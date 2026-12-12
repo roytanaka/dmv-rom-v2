@@ -23,6 +23,7 @@ use App\Models\HoursRecord;
 use App\Models\Meeting;
 use App\Models\MeetingLink;
 use App\Models\Member;
+use App\Models\Post;
 use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\ShiftKind;
@@ -33,6 +34,9 @@ use App\Support\Audiences\AudienceResolver;
 use App\Support\Bookings\BookingPayloads;
 use App\Support\DocumentLibrary;
 use App\Support\OrgTime;
+use App\Support\Posts\PostAudiences;
+use App\Support\Posts\PostFeed;
+use App\Support\Posts\PostPayload;
 use App\Support\RouteSegments;
 use App\Support\Tours\TourPayloads;
 use Carbon\CarbonImmutable;
@@ -55,6 +59,9 @@ use Inertia\Response;
  */
 class GroupController extends Controller
 {
+    /** How many of a Group's latest Posts its Overview shows (#987). */
+    private const OVERVIEW_POSTS = 3;
+
     /**
      * The Group page. The {section} segment selects the active tab; a bare slug
      * lands on Overview. The Group is bound by slug ({@see Group::getRouteKeyName}),
@@ -454,6 +461,19 @@ class GroupController extends Controller
                     ])
                     ->all(),
                 'leadership' => $this->leadership($group),
+                // The Group's latest Posts the viewer may read (#987, spec #980), resolved only on
+                // the Overview: a non-member gets none of them, under the feed's own read rule.
+                'posts' => $section === 'overview'
+                    ? PostFeed::query($request->user(), $group)
+                        ->limit(self::OVERVIEW_POSTS)
+                        ->get()
+                        ->map(fn (Post $post) => PostPayload::card($post, $request->user()))
+                        ->all()
+                    : [],
+                // News filtered to this Group, in this locale; it lands on the Group's empty
+                // message when there is nothing to read yet. Null on a Group nobody posts to
+                // (the root), which shows no News card.
+                'news_href' => PostAudiences::takesPosts($group) ? route('news', ['group' => $group->slug]) : null,
                 'facts' => [
                     // The root's roster is the Directory (ADR-0020 §B): its membership is derived
                     // from Category, never stored, so the count is the Directory's, not the rows'.

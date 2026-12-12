@@ -35,6 +35,7 @@ import { type EmailReason, type Recipient } from '@/emailing/composer';
 import { bannerSources, defaultBannerKey, groupBannerKeys, groupBanners } from '@/groups/banners';
 import { useChromeBar } from '@/composables/useChromeReveal';
 import AppLayout from '@/layouts/AppLayout.vue';
+import type { PostCard as PostCardData } from '@/news/types';
 import {
     type GroupHours as GroupHoursData,
     type GroupLibrary,
@@ -44,7 +45,7 @@ import {
     type Scheduling,
     type SharedData,
 } from '@/types';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { PhImage, PhPencilSimple } from '@phosphor-icons/vue';
 import { useElementSize } from '@vueuse/core';
@@ -179,6 +180,10 @@ const props = defineProps<{
         is_root: boolean;
         children: ChildGroup[];
         leadership: LeadershipEntry[];
+        // The Group's three latest Posts the viewer may read (#987), newest first, and News
+        // filtered to this Group; null on the root, which nobody posts to (no card).
+        posts: PostCardData[];
+        news_href: string | null;
         facts: Facts;
     };
 }>();
@@ -434,6 +439,31 @@ const pickBanner = (key: string | null) => {
                                     <p v-if="overview.description" class="text-rom-ink text-base whitespace-pre-line">{{ overview.description }}</p>
                                     <p v-else class="text-muted-foreground text-sm">{{ trans('group.about_empty') }}</p>
                                 </template>
+                            </CardContent>
+                        </Card>
+
+                        <!-- Latest News (#987, spec #980): the Group's three latest Posts the viewer
+                             may read, each opening its Post page, and News filtered to the Group. -->
+                        <Card v-if="overview.news_href">
+                            <CardHeader class="flex flex-row items-center justify-between gap-2 space-y-0">
+                                <CardTitle class="text-sm font-semibold tracking-wide uppercase">{{ trans('group.news') }}</CardTitle>
+                                <TextLink :href="overview.news_href" class="text-sm">{{ trans('group.news_all') }}</TextLink>
+                            </CardHeader>
+                            <CardContent>
+                                <ul v-if="overview.posts.length" class="flex flex-col gap-3">
+                                    <li v-for="post in overview.posts" :key="post.id" class="flex flex-col gap-0.5">
+                                        <Link
+                                            :href="route('news.show', { post: post.id })"
+                                            class="text-rom-ink font-medium break-words hover:underline"
+                                            >{{ post.title }}</Link
+                                        >
+                                        <span class="text-muted-foreground text-sm">
+                                            {{ post.author.name }} · {{ formatDate(post.created_at)
+                                            }}<template v-if="post.edited_at"> ({{ trans('news.edited') }})</template>
+                                        </span>
+                                    </li>
+                                </ul>
+                                <p v-else class="text-muted-foreground text-sm">{{ trans('group.news_empty') }}</p>
                             </CardContent>
                         </Card>
 

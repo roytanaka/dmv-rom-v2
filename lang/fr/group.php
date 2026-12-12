@@ -24,6 +24,10 @@ return [
     'about' => 'À propos',
     'about_empty' => 'Aucune description pour le moment.',
     'children' => 'Groupes',
+    // La carte des dernières publications de l’aperçu (#987, spec #980).
+    'news' => 'Nouvelles',
+    'news_empty' => 'Aucune publication pour ce groupe pour le moment.',
+    'news_all' => 'Voir toutes les nouvelles',
     'leadership' => 'Direction',
     'leadership_empty' => 'Aucun officier inscrit.',
     'facts' => 'En bref',
