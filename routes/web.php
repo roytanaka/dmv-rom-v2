@@ -284,6 +284,10 @@ Route::group([
     // own Groups. Writes live on the non-localized seam routes below.
     Route::get(LaravelLocalization::transRoute('routes.news'), [NewsController::class, 'index'])
         ->middleware('auth')->name('news');
+    // One Post's page (#982): the Post in full, under the feed's read rules (PostPolicy::view).
+    // /news/{post} ↔ /fr/nouvelles/{post}; the email copy and a Group's Overview link here.
+    Route::get(LaravelLocalization::transRoute('routes.news.show'), [NewsController::class, 'show'])
+        ->middleware('auth')->name('news.show');
 
     // Invitations (#902, ADR-0034). The page opens on My invitations; Hosting and the
     // Host's writes check the InvitationPolicy. The writes stay inside this group, like

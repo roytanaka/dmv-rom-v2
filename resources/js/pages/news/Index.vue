@@ -11,7 +11,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import PostComposerSheet from '@/news/PostComposerSheet.vue';
 import type { PostAudienceOption, PostCard } from '@/news/types';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
@@ -83,7 +83,9 @@ const destroy = (post: PostCard) => {
                     </form>
                     <template v-else>
                         <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                            <h2 class="text-rom-ink min-w-0 font-semibold break-words">{{ post.title }}</h2>
+                            <h2 class="text-rom-ink min-w-0 font-semibold break-words">
+                                <Link :href="route('news.show', { post: post.id })" class="hover:underline">{{ post.title }}</Link>
+                            </h2>
                             <div v-if="post.can.update || post.can.delete" class="flex shrink-0 flex-wrap gap-2">
                                 <Button v-if="post.can.update" type="button" variant="ghost" size="sm" @click="startEdit(post)">
                                     {{ trans('news.edit') }}

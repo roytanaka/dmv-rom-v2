@@ -12,6 +12,7 @@ use App\Support\Posts\PostAudiences;
 use App\Support\Posts\PostPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -43,6 +44,21 @@ class NewsController extends Controller
         return Inertia::render('news/Index', [
             'posts' => $posts->map(fn (Post $post) => PostPayload::card($post, $viewer))->all(),
             'postableAudiences' => PostAudiences::postableBy($viewer),
+        ]);
+    }
+
+    /**
+     * One Post in full, under the feed's read rules: a Member who may not read it gets 403, even
+     * with the link.
+     */
+    public function show(Request $request, Post $post): Response
+    {
+        Gate::authorize('view', $post);
+
+        $post->load(['author', 'group']);
+
+        return Inertia::render('news/Show', [
+            'post' => PostPayload::card($post, $request->user()),
         ]);
     }
 
