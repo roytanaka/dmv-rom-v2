@@ -29,6 +29,10 @@ return [
     'about' => 'About Us',
     'about_empty' => 'No description yet.',
     'children' => 'Groups',
+    // The Overview's latest Posts card (#987, spec #980).
+    'news' => 'News',
+    'news_empty' => 'No posts for this group yet.',
+    'news_all' => 'See all news',
     'leadership' => 'Leadership',
     'leadership_empty' => 'No officers recorded.',
     'facts' => 'At a glance',
