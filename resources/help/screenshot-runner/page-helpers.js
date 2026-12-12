@@ -82,6 +82,44 @@
         return true;
     }
 
+    // Open the New post sheet and pick the first Group Audience, so "Also email it" and
+    // "Pin it" both show. The NativeSelect is a plain <select>, so a `change` event drives it.
+    async function fillNewsComposer() {
+        if (!openNewsComposer()) return false;
+        await settle(400);
+        const select = document.getElementById('post-audience');
+        const option = select && Array.from(select.options).find((element) => element.value.startsWith('group:'));
+        if (!option) return false;
+        setControl(select, option.value, 'change');
+        typeInto(document.getElementById('post-title'), 'Volunteer lounge closed Monday');
+        return settle(400);
+    }
+
+    // Open the three-dot menu on the first Post the viewer may edit (their own Post).
+    function openOwnPostMenu() {
+        const trigger = Array.from(document.querySelectorAll('article button[aria-haspopup="menu"]'))[0];
+        if (!trigger) return false;
+        trigger.closest('article').scrollIntoView({ block: 'center' });
+        return openMenuFrom(trigger);
+    }
+
+    // Follow the first Post title on News to its Post page. Post ids are not stable across
+    // seeds, so a script cannot `nav` to one.
+    function openFirstPostPage() {
+        const link = Array.from(document.querySelectorAll('article h2 a[href*="/news/"]'))[0];
+        if (!link) return false;
+        return followLink(link);
+    }
+
+    // The News card on a Group's Overview tab.
+    function showGroupNewsCard() {
+        const link = Array.from(document.querySelectorAll('a')).find((element) => /^see all news$/i.test(element.textContent.trim()));
+        const card = link?.closest('[data-slot="card"]');
+        if (!card) return false;
+        scrollUnderStickyStrip(card, 16);
+        return settle();
+    }
+
     // The Group page's tab strip sticks under the top bar once the page scrolls, so an element
     // scrolled to `block: 'start'` lands under both. Back off by their height together (the
     // 64 px top bar plus the 68 px tab strip, measured at 1280 px), plus `lead` for any heading
@@ -1217,6 +1255,10 @@
         openHelpMenu,
         openLanguageSwitcher,
         openNewsComposer,
+        fillNewsComposer,
+        openOwnPostMenu,
+        openFirstPostPage,
+        showGroupNewsCard,
         openFirstSchedule,
         openCurrentMonthSchedule,
         showScheduleList,

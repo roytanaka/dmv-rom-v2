@@ -1,13 +1,17 @@
 # À quoi servent les nouvelles
 
-Les nouvelles forment un seul fil pour tout le DMV. Chaque membre connecté lit le même fil.
+Les nouvelles permettent aux membres de partager des publications avec tous les membres ou avec un groupe.
 
 ## Lire les nouvelles
 
-Sélectionnez **Nouvelles** dans la barre supérieure. Chaque élément affiche un titre, le message, le groupe qui l'a publié et la date.
+Sélectionnez **Nouvelles** dans la barre supérieure. Vous voyez les publications pour tous les membres et celles destinées à vos groupes, les plus récentes en premier. Une publication épinglée reste en haut. La rangée de filtres affiche un seul groupe de destinataires à la fois. Lisez [Lire les nouvelles](read-news) pour en savoir plus.
 
-![Le fil des nouvelles : des éléments avec un titre, le message, le groupe qui l'a publié et la date](01.png)
+![Le fil des nouvelles : une publication épinglée en haut, la rangée de filtres et des publications avec l'auteur, le groupe et la date](01.png)
 
-## Publier des nouvelles
+## Publier dans les nouvelles
 
-La plupart des membres lisent le fil sans y publier. Un officier d'un groupe publie pour ce groupe, et quiconque peut écrire à tous les membres publie pour tous les membres. Lisez [Publier une nouvelle](post-a-news-item) pour les étapes.
+La plupart des membres lisent les nouvelles sans y publier. Un officier d'un groupe peut publier pour ce groupe. Quiconque peut écrire à tous les membres peut publier pour tous les membres. Lisez [Rédiger une publication](post-a-news-item) pour les étapes.
+
+## Les nouvelles sur la page d'un groupe
+
+L'aperçu d'un groupe affiche ses trois publications les plus récentes. **Voir toutes les nouvelles** ouvre les nouvelles filtrées pour ce groupe.
