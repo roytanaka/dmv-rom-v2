@@ -25,5 +25,10 @@ return [
         'audience_placeholder' => 'Choisissez qui la voit',
         'title' => 'Titre',
         'body' => 'Contenu',
+        'email' => 'L’envoyer aussi par courriel',
+    ],
+    // La ligne sous la copie courriel d’une publication (#983), dans la langue du lecteur.
+    'mail' => [
+        'link' => 'La lire dans les Nouvelles',
     ],
 ];

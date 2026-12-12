@@ -7,8 +7,11 @@
 // Given a `post`, the same sheet edits it (#986): filled with its title and body, no Audience
 // picker (a Post keeps its Audience), saving through `posts.update`, which sets the edited time.
 //
-// Later tickets add "Also email it" and "Pin it" here.
+// "Also email it" (#983) shows on a new Post only: ticked, the server also sends the Post as a
+// normal Broadcast to the same Audience. Editing never sends email, so the edit sheet has no box.
+// A later ticket adds "Pin it" here.
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -29,7 +32,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
 
-const form = useForm({ audience_key: '', title: '', body: '' });
+const form = useForm({ audience_key: '', title: '', body: '', email: false });
 
 const editing = computed(() => !!props.post);
 
@@ -81,6 +84,7 @@ function submit(): void {
         group_id: chosen.value?.group_id,
         title: data.title,
         body: data.body,
+        email: data.email,
     })).post(route('posts.store'), {
         preserveScroll: true,
         onSuccess: () => emit('update:open', false),
@@ -115,6 +119,11 @@ function submit(): void {
                     <Label class="mb-1 block">{{ trans('news.form.body') }}</Label>
                     <RichTextEditor v-model="form.body" />
                     <InputError :message="form.errors.body" />
+                </div>
+
+                <div v-if="!editing" class="flex items-center gap-2">
+                    <Checkbox id="post-email" :checked="form.email" @update:checked="(checked: boolean) => (form.email = checked)" />
+                    <Label for="post-email">{{ trans('news.form.email') }}</Label>
                 </div>
 
                 <div class="mt-auto flex justify-end gap-2 pt-4">

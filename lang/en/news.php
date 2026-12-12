@@ -24,5 +24,10 @@ return [
         'audience_placeholder' => 'Choose who sees it',
         'title' => 'Title',
         'body' => 'Body',
+        'email' => 'Also email it',
+    ],
+    // The line under a Post's email copy (#983), in the reader's language.
+    'mail' => [
+        'link' => 'Read it on News',
     ],
 ];

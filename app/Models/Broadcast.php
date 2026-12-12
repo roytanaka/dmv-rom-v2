@@ -35,6 +35,7 @@ class Broadcast extends Model
         'sender_id',
         'group_id',
         'invitation_id',
+        'post_id',
         'audience_key',
         'audience_label',
         'edited',
@@ -89,6 +90,17 @@ class Broadcast extends Model
     public function invitation(): BelongsTo
     {
         return $this->belongsTo(Invitation::class)->withTrashed();
+    }
+
+    /**
+     * The Post this Broadcast was sent for ("Also email it", #983, ADR-0040); null on every
+     * other Broadcast, and once the Post is deleted. The mail links to its page.
+     *
+     * @return BelongsTo<Post, $this>
+     */
+    public function post(): BelongsTo
+    {
+        return $this->belongsTo(Post::class);
     }
 
     /**

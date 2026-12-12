@@ -10,6 +10,7 @@ use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 /**
  * One recipient's copy of a Broadcast (spec #479, ADR-0024 §3, §6). The send writes one
@@ -44,13 +45,34 @@ class BroadcastMail extends Mailable
     }
 
     /**
-     * The body — the sanitized HTML stored on the record, sent as authored.
+     * The body — the sanitized HTML stored on the record, sent as authored — then the link to
+     * the Post page when the Broadcast was sent for a Post.
      */
     public function content(): Content
     {
         return new Content(
-            htmlString: $this->broadcast->body,
+            htmlString: $this->broadcast->body.self::postLink($this->broadcast),
         );
+    }
+
+    /**
+     * The link to the Post a Broadcast was sent for ("Also email it", #983, ADR-0040), in the
+     * render locale, or an empty string for any other Broadcast or once the Post is deleted. Like
+     * the Invitation link, it is chrome under the author's text, which stays as written.
+     */
+    public static function postLink(Broadcast $broadcast): string
+    {
+        if ($broadcast->post_id === null) {
+            return '';
+        }
+
+        $url = LaravelLocalization::getURLFromRouteNameTranslated(
+            app()->getLocale(),
+            'routes.news.show',
+            ['post' => $broadcast->post_id],
+        );
+
+        return '<hr><p><a href="'.e($url).'">'.e(__('news.mail.link')).'</a></p>';
     }
 
     /**

@@ -5,18 +5,15 @@ namespace App\Http\Controllers;
 use App\Enums\AudienceKey;
 use App\Enums\BroadcastKind;
 use App\Enums\ContextType;
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
 use App\Enums\InvitationState;
 use App\Http\Requests\SendBroadcastRequest;
-use App\Models\Applicant;
 use App\Models\Broadcast;
 use App\Models\Delivery;
 use App\Models\Member;
 use App\Support\Audiences\AudienceContextFactory;
 use App\Support\Audiences\AudienceResolver;
-use App\Support\Audiences\ResolvedAudience;
 use App\Support\Mail\BroadcastAttachmentStorage;
+use App\Support\Mail\BroadcastWriter;
 use App\Support\Mail\HtmlSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
@@ -42,6 +39,7 @@ class BroadcastController extends Controller
         private readonly AudienceContextFactory $contexts,
         private readonly HtmlSanitizer $sanitizer,
         private readonly BroadcastAttachmentStorage $attachments,
+        private readonly BroadcastWriter $writer,
     ) {}
 
     public function store(SendBroadcastRequest $request): JsonResponse
@@ -92,23 +90,15 @@ class BroadcastController extends Controller
         $manifest = $this->attachments->store($this->uploadedFiles($request));
 
         $broadcast = DB::transaction(function () use ($actor, $context, $key, $kind, $resolved, $request, $manifest): Broadcast {
-            $broadcast = Broadcast::create([
+            $broadcast = $this->writer->write([
                 'kind' => $kind,
-                'sender_id' => $actor->getKey(),
                 'group_id' => $context->owningGroup()?->getKey(),
                 'invitation_id' => $kind === BroadcastKind::Invitation ? $context->subject->getKey() : null,
                 'audience_key' => $key->value,
-                'audience_label' => $resolved->label,
-                'edited' => $resolved->edited,
-                'recipient_count' => $resolved->recipients->count(),
                 'subject' => $request->string('subject')->value(),
                 'body' => $this->sanitizer->sanitize($request->string('body')->value()),
                 'attachments' => $manifest,
-                'queued_at' => now(),
-            ]);
-
-            $this->writeRecipientDeliveries($broadcast, $resolved);
-            $this->writeSenderCopy($broadcast, $actor);
+            ], $resolved, $actor);
 
             // Mailing Accepted Guests is the Host's door tool, and a Draft can hold Accepted
             // Replies, so that send opens nothing (#908).
@@ -122,49 +112,6 @@ class BroadcastController extends Controller
         return response()->json([
             'queued' => $broadcast->recipient_count,
             'skipped' => $resolved->skipped->map(fn (Member $member): string => $member->fullName())->values(),
-        ]);
-    }
-
-    /**
-     * One Broadcast Delivery per recipient, snapshotting the address at write time. An address
-     * that fails validation here is a permanent failure written failed at once (ADR-0024 §4), so
-     * the row still exists to be named in the sender's copy but is never handed to the transport.
-     * An Applicant (#929) is no Member: its row carries no Member, and the payload names it for
-     * the sender's copy and takes the sender's language for the Drain.
-     */
-    private function writeRecipientDeliveries(Broadcast $broadcast, ResolvedAudience $resolved): void
-    {
-        foreach ($resolved->recipients as $recipient) {
-            $valid = filter_var($recipient->email, FILTER_VALIDATE_EMAIL) !== false;
-            $applicant = $recipient instanceof Applicant;
-
-            $broadcast->deliveries()->create([
-                'kind' => $broadcast->kind->deliveryKind(),
-                'member_id' => $applicant ? null : $recipient->getKey(),
-                'payload' => $applicant ? ['name' => $recipient->fullName(), 'locale' => app()->getLocale()] : null,
-                // An imported Applicant or Member may have no address: the row is written failed.
-                'email' => $recipient->email ?? '',
-                'state' => $valid ? DeliveryState::Pending : DeliveryState::Failed,
-                'attempts' => $valid ? 0 : 1,
-                'next_attempt_at' => now(),
-                'failed_at' => $valid ? null : now(),
-                'last_error' => $valid ? null : __('validation.email', ['attribute' => 'email']),
-            ]);
-        }
-    }
-
-    /**
-     * The one sender-copy Delivery — the done signal, sent last, only once every sibling is
-     * terminal (ADR-0024 §4). It is a peer row on the same Broadcast, its own kind.
-     */
-    private function writeSenderCopy(Broadcast $broadcast, Member $actor): void
-    {
-        $broadcast->deliveries()->create([
-            'kind' => DeliveryKind::SenderCopy,
-            'member_id' => $actor->getKey(),
-            'email' => $actor->email,
-            'state' => DeliveryState::Pending,
-            'next_attempt_at' => now(),
         ]);
     }
 

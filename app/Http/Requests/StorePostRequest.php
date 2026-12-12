@@ -47,6 +47,8 @@ class StorePostRequest extends FormRequest
             'group_id' => ['nullable', 'required_if:audience,'.PostAudience::Group->value, 'integer', 'exists:groups,id'],
             'title' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string'],
+            // "Also email it" (#983): also send the Post as a Broadcast to the same Audience.
+            'email' => ['sometimes', 'boolean'],
         ];
     }
 }

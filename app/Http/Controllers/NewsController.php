@@ -2,16 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AudienceKey;
+use App\Enums\BroadcastKind;
 use App\Enums\PostAudience;
 use App\Http\Requests\DeletePostRequest;
 use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
+use App\Models\Group;
+use App\Models\Member;
 use App\Models\Post;
+use App\Support\Audiences\AudienceContext;
+use App\Support\Audiences\AudienceResolver;
+use App\Support\Mail\BroadcastWriter;
 use App\Support\Mail\HtmlSanitizer;
 use App\Support\Posts\PostAudiences;
 use App\Support\Posts\PostPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -24,7 +32,11 @@ use Inertia\Response;
  */
 class NewsController extends Controller
 {
-    public function __construct(private readonly HtmlSanitizer $sanitizer) {}
+    public function __construct(
+        private readonly HtmlSanitizer $sanitizer,
+        private readonly AudienceResolver $audiences,
+        private readonly BroadcastWriter $broadcasts,
+    ) {}
 
     /**
      * The viewer's readable Posts, newest first, and the Audiences they may post to (empty means
@@ -64,21 +76,55 @@ class NewsController extends Controller
 
     /**
      * Post to the chosen Audience. The Audience was re-checked in the Form Request; the body is
-     * sanitised like a Broadcast body.
+     * sanitised like a Broadcast body. With "Also email it" ticked, the same transaction queues a
+     * normal Broadcast to the matching Audience (#983).
      */
     public function store(StorePostRequest $request): RedirectResponse
     {
         $audience = PostAudience::from($request->string('audience')->value());
+        $author = $request->user();
+        $group = $audience === PostAudience::Group ? $request->group() : null;
+        $body = $this->sanitizedBody($request->string('body')->value());
 
-        Post::create([
-            'author_id' => $request->user()->getKey(),
-            'audience' => $audience,
-            'group_id' => $audience === PostAudience::Group ? $request->group()?->getKey() : null,
-            'title' => $request->string('title')->value(),
-            'body' => $this->sanitizedBody($request->string('body')->value()),
-        ]);
+        DB::transaction(function () use ($request, $audience, $author, $group, $body): void {
+            $post = Post::create([
+                'author_id' => $author->getKey(),
+                'audience' => $audience,
+                'group_id' => $group?->getKey(),
+                'title' => $request->string('title')->value(),
+                'body' => $body,
+            ]);
+
+            if ($request->boolean('email')) {
+                $this->emailPost($post, $author, $group);
+            }
+        });
 
         return back();
+    }
+
+    /**
+     * "Also email it" (#983, ADR-0040): the Post as a normal Broadcast from its author, through
+     * the Broadcast pipeline: All Members for an All Members Post, the Group's Whole Group for a
+     * Group Post, resolved under the picker rule and the no-email skip, then queued for the
+     * throttled Drain with the sender's copy. The Broadcast links to the Post, and the mail links
+     * to the Post page.
+     */
+    private function emailPost(Post $post, Member $author, ?Group $group): void
+    {
+        [$context, $key] = $group === null
+            ? [AudienceContext::directory(), AudienceKey::AllMembers]
+            : [AudienceContext::group($group), AudienceKey::WholeGroup];
+
+        $this->broadcasts->write([
+            'kind' => BroadcastKind::Broadcast,
+            'group_id' => $group?->getKey(),
+            'post_id' => $post->getKey(),
+            'audience_key' => $key->value,
+            'subject' => $post->title,
+            'body' => $post->body,
+            'attachments' => [],
+        ], $this->audiences->resolve($author, $context, $key), $author);
     }
 
     /**
