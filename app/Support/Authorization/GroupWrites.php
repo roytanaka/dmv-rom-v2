@@ -12,7 +12,7 @@ use App\Models\GroupMember;
 use App\Models\HandlingObject;
 use App\Models\HoursRecord;
 use App\Models\Meeting;
-use App\Models\News;
+use App\Models\Post;
 use App\Models\Qualification;
 use App\Models\Schedule;
 use App\Models\Shift;
@@ -72,6 +72,7 @@ final class GroupWrites
         'correctEarned',
         'enterExhibitionRevenue',
         'recalculate',
+        'pin',
     ];
 
     /**
@@ -128,7 +129,6 @@ final class GroupWrites
             $model instanceof Schedule => $model->group,
             $model instanceof Shift => $model->schedule->group,
             $model instanceof SignUp => $model->shift->schedule->group,
-            $model instanceof News => $model->postingGroup,
             $model instanceof Qualification => $model->membership->group,
             $model instanceof Meeting,
             $model instanceof Document,
@@ -140,7 +140,8 @@ final class GroupWrites
             $model instanceof Tour,
             $model instanceof ShiftKind,
             $model instanceof HandlingObject,
-            $model instanceof HoursRecord => $model->group,
+            $model instanceof HoursRecord,
+            $model instanceof Post => $model->group,
             default => null,
         };
     }

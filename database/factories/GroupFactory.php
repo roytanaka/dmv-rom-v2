@@ -42,7 +42,6 @@ class GroupFactory extends Factory
             'has_documents' => false,
             'has_scheduling' => false,
             'has_vetting' => false,
-            'has_announcements' => false,
             // Hours is always-on (ADR-0022 §3); the multiplier defaults to 1 and is
             // raised only for a Group that converts activity to hours at a ratio
             // (ROMWalks → 2).

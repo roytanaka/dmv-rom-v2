@@ -1,85 +1,61 @@
 <script setup lang="ts">
-// Org-wide news feed (#155, ADR-0017 §5). One feed, read by every logged-in member
-// regardless of their Groups; writing is gated by a capability-scoped news-editor
-// role on the posting Group. All authority decisions are made server-side and
-// arrive as `can` hints — this page renders controls from those hints and never
-// computes authority itself. The richer feed UI is a later slice; this is the
-// functional seam over the CRUD + NewsPolicy.
+// News (ADR-0040, spec #980): the viewer's readable Posts — All Members Posts and Posts to their
+// own Groups — newest first. Every authority decision is made server-side: the New post button
+// shows when the server lists at least one postable Audience, and each Post carries `can`
+// hints for Edit and Delete. Each Post renders as a PostCard; Edit reopens the composer sheet
+// filled with the Post (#986). The feed is paged and filtered server-side (#984): the filter
+// lives in the URL (`?audience=all_members` / `?group=<slug>`), each chip and the Older / Newer
+// links are plain links the server builds.
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import PostCard from '@/news/PostCard.vue';
+import PostComposerSheet from '@/news/PostComposerSheet.vue';
+import type { FeedFilter, FeedFilterOption, FeedPaging, PostAudienceOption, PostCard as PostCardData } from '@/news/types';
+import { type BreadcrumbItem } from '@/types';
+import { Head, Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
-interface NewsItem {
-    id: number;
-    title: string;
-    body: string;
-    group: string;
-    posted_at: string;
-    // Per-item UI hints from the NewsPolicy. Drive whether the edit/delete controls
-    // render; the server enforces every mutation regardless.
-    can: { update: boolean; delete: boolean };
-}
-
-interface PostableGroup {
-    id: number;
-    name: string;
-}
-
 const props = defineProps<{
-    news: NewsItem[];
-    postableGroups: PostableGroup[];
-    can: { create: boolean };
+    // Pinned Posts the viewer reads (#985): page one only, never among `posts`.
+    pinned: PostCardData[];
+    posts: PostCardData[];
+    postableAudiences: PostAudienceOption[];
+    filter: FeedFilter | null;
+    filterOptions: FeedFilterOption[];
+    paging: FeedPaging;
 }>();
+
+// Pins on top with no heading of their own; their cards carry the pin icon and tint.
+const items = computed(() => [...props.pinned, ...props.posts]);
 
 // `computed` so the label survives a full-page locale switch — the messages load
 // async, so a `trans()` snapshot taken at setup would capture the raw key.
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: trans('news.title'), href: '#' }]);
 
-const locale = computed(() => usePage<SharedData>().props.locale);
-const formatDate = (iso: string) => new Intl.DateTimeFormat(locale.value, { dateStyle: 'long' }).format(new Date(iso));
-
-// New post — visible only when the server says this member may post somewhere.
-const showCreate = ref(false);
-const createForm = useForm({
-    posting_group_id: props.postableGroups[0]?.id ?? null,
-    title: '',
-    body: '',
-});
-const submitCreate = () =>
-    createForm.post(route('news.store'), {
-        preserveScroll: true,
-        onSuccess: () => {
-            createForm.reset('title', 'body');
-            showCreate.value = false;
-        },
-    });
-
-// Inline edit — one item at a time, revealed by the per-item edit control.
-const editingId = ref<number | null>(null);
-const editForm = useForm({ title: '', body: '' });
-const startEdit = (item: NewsItem) => {
-    editingId.value = item.id;
-    editForm.title = item.title;
-    editForm.body = item.body;
-    editForm.clearErrors();
+// One composer sheet for New post and Edit: `editing` is the Post being edited, or null.
+const composerOpen = ref(false);
+const editing = ref<PostCardData | null>(null);
+const composerAudienceKey = ref<string | null>(null);
+// New post, optionally with an Audience picked (a filtered feed's empty state).
+const openNew = (audienceKey: string | null = null) => {
+    editing.value = null;
+    composerAudienceKey.value = audienceKey;
+    composerOpen.value = true;
 };
-const submitEdit = () =>
-    editForm.patch(route('news.update', { news: editingId.value as number }), {
-        preserveScroll: true,
-        onSuccess: () => (editingId.value = null),
-    });
-
-const destroy = (item: NewsItem) => {
-    if (window.confirm(trans('news.confirm_delete'))) {
-        router.delete(route('news.destroy', { news: item.id }), { preserveScroll: true });
-    }
+const openEdit = (post: PostCardData) => {
+    editing.value = post;
+    composerOpen.value = true;
 };
+
+// Chips: Everything, All Members and the viewer's Groups with Posts. A Group opened by URL
+// before it has Posts gets its own chip, so the active filter is always visible.
+const chips = computed<FeedFilterOption[]>(() =>
+    props.filter && !props.filterOptions.some((option) => option.key === props.filter?.key)
+        ? [...props.filterOptions, props.filter]
+        : props.filterOptions,
+);
+const activeKey = computed(() => props.filter?.key ?? null);
 </script>
 
 <template>
@@ -87,85 +63,59 @@ const destroy = (item: NewsItem) => {
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-6">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-4">
                 <h1 class="text-rom-ink text-lg font-semibold">{{ trans('news.title') }}</h1>
-                <Button v-if="can.create" type="button" @click="showCreate = !showCreate">{{ trans('news.new_post') }}</Button>
+                <Button v-if="postableAudiences.length" type="button" @click="openNew()">{{ trans('news.new_post') }}</Button>
             </div>
 
-            <!-- New post form -->
-            <form v-if="can.create && showCreate" class="border-border flex flex-col gap-4 rounded-lg border p-4" @submit.prevent="submitCreate">
-                <div class="grid gap-2">
-                    <Label for="create-group">{{ trans('news.form.group') }}</Label>
-                    <NativeSelect id="create-group" v-model="createForm.posting_group_id">
-                        <option v-for="group in postableGroups" :key="group.id" :value="group.id">{{ group.name }}</option>
-                    </NativeSelect>
-                </div>
-                <div class="grid gap-2">
-                    <Label for="create-title">{{ trans('news.form.title') }}</Label>
-                    <Input id="create-title" v-model="createForm.title" required />
-                </div>
-                <div class="grid gap-2">
-                    <Label for="create-body">{{ trans('news.form.body') }}</Label>
-                    <textarea
-                        id="create-body"
-                        v-model="createForm.body"
-                        required
-                        rows="4"
-                        class="border-input bg-background rounded-md border px-3 py-2 text-sm shadow-xs"
-                    ></textarea>
-                </div>
-                <div class="flex gap-2">
-                    <Button type="submit" :disabled="createForm.processing">{{ trans('news.publish') }}</Button>
-                    <Button type="button" variant="ghost" @click="showCreate = false">{{ trans('news.cancel') }}</Button>
-                </div>
-            </form>
+            <PostComposerSheet v-model:open="composerOpen" :audiences="postableAudiences" :audience-key="composerAudienceKey" :post="editing" />
 
-            <!-- Feed -->
-            <p v-if="!news.length" class="text-muted-foreground text-sm">{{ trans('news.empty') }}</p>
+            <!-- Chips scroll sideways on a phone and wrap from sm up. -->
+            <nav :aria-label="trans('news.filter.label')" class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:overflow-visible sm:px-0">
+                <ul class="flex gap-2 sm:flex-wrap">
+                    <li v-for="chip in chips" :key="chip.key ?? 'everything'" class="shrink-0">
+                        <Link
+                            :href="chip.href"
+                            :aria-current="chip.key === activeKey ? 'page' : undefined"
+                            class="focus-visible:ring-ring inline-flex min-h-11 items-center rounded-full border px-4 text-base whitespace-nowrap focus-visible:ring-2 focus-visible:outline-none"
+                            :class="
+                                chip.key === activeKey
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'border-border hover:bg-muted text-rom-ink'
+                            "
+                        >
+                            {{ chip.label }}
+                        </Link>
+                    </li>
+                </ul>
+            </nav>
+
+            <div v-if="!items.length" class="flex flex-col items-start gap-3">
+                <p class="text-muted-foreground text-base">
+                    {{ filter ? trans('news.filter.empty', { audience: filter.label }) : trans('news.empty') }}
+                </p>
+                <Button v-if="filter?.can_post" type="button" @click="openNew(filter.key)">{{ trans('news.new_post') }}</Button>
+            </div>
 
             <ul v-else class="flex flex-col gap-4">
-                <li v-for="item in news" :key="item.id" class="border-border rounded-lg border p-4">
-                    <template v-if="editingId === item.id">
-                        <form class="flex flex-col gap-4" @submit.prevent="submitEdit">
-                            <div class="grid gap-2">
-                                <Label :for="`edit-title-${item.id}`">{{ trans('news.form.title') }}</Label>
-                                <Input :id="`edit-title-${item.id}`" v-model="editForm.title" required />
-                            </div>
-                            <div class="grid gap-2">
-                                <Label :for="`edit-body-${item.id}`">{{ trans('news.form.body') }}</Label>
-                                <textarea
-                                    :id="`edit-body-${item.id}`"
-                                    v-model="editForm.body"
-                                    required
-                                    rows="4"
-                                    class="border-input bg-background rounded-md border px-3 py-2 text-sm shadow-xs"
-                                ></textarea>
-                            </div>
-                            <div class="flex gap-2">
-                                <Button type="submit" :disabled="editForm.processing">{{ trans('news.save') }}</Button>
-                                <Button type="button" variant="ghost" @click="editingId = null">{{ trans('news.cancel') }}</Button>
-                            </div>
-                        </form>
-                    </template>
-                    <template v-else>
-                        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                            <h2 class="text-rom-ink font-semibold">{{ item.title }}</h2>
-                            <div v-if="item.can.update || item.can.delete" class="flex shrink-0 flex-wrap gap-2">
-                                <Button v-if="item.can.update" type="button" variant="ghost" size="sm" @click="startEdit(item)">
-                                    {{ trans('news.edit') }}
-                                </Button>
-                                <Button v-if="item.can.delete" type="button" variant="ghost" size="sm" @click="destroy(item)">
-                                    {{ trans('news.delete') }}
-                                </Button>
-                            </div>
-                        </div>
-                        <p class="text-rom-ink mt-2 text-sm whitespace-pre-line">{{ item.body }}</p>
-                        <p class="text-muted-foreground mt-3 text-sm">
-                            {{ trans('news.posted_by') }} {{ item.group }} · {{ formatDate(item.posted_at) }}
-                        </p>
-                    </template>
+                <li v-for="post in items" :key="post.id" class="min-w-0">
+                    <PostCard :post="post" @edit="openEdit">
+                        <template #title>
+                            <Link :href="route('news.show', { post: post.id })" class="hover:underline">{{ post.title }}</Link>
+                        </template>
+                    </PostCard>
                 </li>
             </ul>
+
+            <nav v-if="paging.newer || paging.older" :aria-label="trans('news.paging.label')" class="flex items-center justify-between gap-4">
+                <Button v-if="paging.newer" variant="outline" as-child>
+                    <Link :href="paging.newer">{{ trans('news.paging.newer') }}</Link>
+                </Button>
+                <span v-else />
+                <Button v-if="paging.older" variant="outline" as-child>
+                    <Link :href="paging.older">{{ trans('news.paging.older') }}</Link>
+                </Button>
+            </nav>
         </div>
     </AppLayout>
 </template>

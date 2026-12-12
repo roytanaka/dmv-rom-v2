@@ -280,12 +280,14 @@ Route::group([
     Route::get(LaravelLocalization::transRoute('routes.members.show'), [MemberController::class, 'show'])
         ->middleware('auth')->name('members.show');
 
-    // Org-wide news feed (#155, ADR-0017 §5). The read is open to every logged-in
-    // member regardless of their Groups — one feed, localized chrome. Writes live
-    // on the non-localized seam routes below; this is the canonical feed page,
-    // replacing the earlier ComingSoon stub now that the feature has landed.
+    // News (ADR-0040): the viewer's readable Posts — All Members Posts and Posts to their
+    // own Groups. Writes live on the non-localized seam routes below.
     Route::get(LaravelLocalization::transRoute('routes.news'), [NewsController::class, 'index'])
         ->middleware('auth')->name('news');
+    // One Post's page (#982): the Post in full, under the feed's read rules (PostPolicy::view).
+    // /news/{post} ↔ /fr/nouvelles/{post}; the email copy and a Group's Overview link here.
+    Route::get(LaravelLocalization::transRoute('routes.news.show'), [NewsController::class, 'show'])
+        ->middleware('auth')->name('news.show');
 
     // Invitations (#902, ADR-0034). The page opens on My invitations; Hosting and the
     // Host's writes check the InvitationPolicy. The writes stay inside this group, like
@@ -593,20 +595,21 @@ Route::put('officer/settings/stewardships/{function}', [DmvSettingsController::c
     ->middleware(['auth'])
     ->name('dmv-settings.stewardships.update');
 
-// News feed mutations (#155, ADR-0017 §5). The non-localized write seam: posting,
-// editing, and deleting are each structurally authorized in their Form Request,
-// which delegates to the NewsPolicy — a news-editor of the posting Group, only
-// while its announcements capability is on. The localized read lives on the `news`
-// route above.
-Route::post('news', [NewsController::class, 'store'])
+// News Post writes (ADR-0040, spec #980). The non-localized write seam: posting, editing and
+// deleting are each authorized in their Form Request against the PostPolicy. The localized
+// read lives on the `news` route above.
+Route::post('news/posts', [NewsController::class, 'store'])
     ->middleware(['auth'])
-    ->name('news.store');
-Route::patch('news/{news}', [NewsController::class, 'update'])
+    ->name('posts.store');
+Route::patch('news/posts/{post}', [NewsController::class, 'update'])
     ->middleware(['auth'])
-    ->name('news.update');
-Route::delete('news/{news}', [NewsController::class, 'destroy'])
+    ->name('posts.update');
+Route::delete('news/posts/{post}', [NewsController::class, 'destroy'])
     ->middleware(['auth'])
-    ->name('news.destroy');
+    ->name('posts.destroy');
+Route::patch('news/posts/{post}/pin', [NewsController::class, 'pin'])
+    ->middleware(['auth'])
+    ->name('posts.pin');
 
 // Group officer edits (#191, PRD #186). The first group-officer write seam:
 // inline About Us text and the curated banner selection, structurally authorized

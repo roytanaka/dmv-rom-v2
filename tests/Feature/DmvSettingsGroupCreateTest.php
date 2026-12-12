@@ -141,7 +141,6 @@ it('starts the new Group at every default', function () {
         ->and($group->has_documents)->toBeFalse()
         ->and($group->has_scheduling)->toBeFalse()
         ->and($group->has_vetting)->toBeFalse()
-        ->and($group->has_announcements)->toBeFalse()
         ->and($group->has_bookings)->toBeFalse()
         ->and($group->collects_visitor_count)->toBeFalse()
         ->and($group->collects_extra_interactions)->toBeFalse()

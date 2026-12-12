@@ -273,7 +273,7 @@ final class HelpManifest
 
             new HelpArticle('news', HelpSection::News, isOverview: true, status: ArticleStatus::Published, route: 'news'),
             new HelpArticle('read-news', HelpSection::News, status: ArticleStatus::Published, route: 'news'),
-            new HelpArticle('post-a-news-item', HelpSection::News, requires: ['news_editor'], status: ArticleStatus::Published, route: 'news'),
+            new HelpArticle('post-a-news-item', HelpSection::News, status: ArticleStatus::Published, route: 'news'),
 
             // Invitations (#910, spec #901, ADR-0034). Replying is for every Member; the Host's
             // tasks need Full access, which is a Category, not a role token, so they carry no badge.

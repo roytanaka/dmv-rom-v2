@@ -346,9 +346,9 @@ class HandleInertiaRequests extends Middleware
      * Secretary / Treasurer). The cluster — heading included — is emitted only when at
      * least one item survives for this Member, so an ordinary Member never sees it.
      *
-     * Members and Communications map to existing Gate abilities (Records / member-admin
-     * stewardship and news-editor of an announcements-on Group). Reports, Flash Messages
-     * and DMV Settings are super-tier-only on an interim basis — they are ComingSoon
+     * Members maps to an existing Gate ability (Records / member-admin stewardship).
+     * Communications, Reports, Flash Messages and DMV Settings are super-tier-only on an
+     * interim basis (Communications lost its news gate when ADR-0040 retired the role) — they are ComingSoon
      * stubs with no real ability yet, a placeholder a real gate later replaces (PRD #209).
      * Super-tier passes the abilities too via the Gate::before short-circuit, so it sees
      * all five.
@@ -373,7 +373,7 @@ class HandleInertiaRequests extends Middleware
             // administration (and the super-tier) reach it as the Members item's seventh list, so
             // the item stays off their rail (`unless`).
             ['key' => 'applicants', 'route' => 'officer.members.list.applicants', 'labelKey' => 'nav.officer.applicants', 'gate' => 'viewAny', 'arguments' => [Applicant::class], 'unless' => 'administer-members'],
-            ['key' => 'communications', 'route' => 'officer.communications', 'labelKey' => 'nav.officer.communications', 'gate' => 'post-news'],
+            ['key' => 'communications', 'route' => 'officer.communications', 'labelKey' => 'nav.officer.communications'],
             ['key' => 'reports', 'route' => 'officer.reports', 'labelKey' => 'nav.officer.reports'],
             ['key' => 'flash-messages', 'route' => 'officer.flash-messages', 'labelKey' => 'nav.officer.flash_messages'],
             ['key' => 'settings', 'route' => 'officer.settings', 'labelKey' => 'nav.officer.dmv_settings', 'gate' => 'enter-dmv-settings'],

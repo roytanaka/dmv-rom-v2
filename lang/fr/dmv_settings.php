@@ -35,7 +35,6 @@ return [
             'has_documents' => 'D',
             'has_scheduling' => 'S',
             'has_vetting' => 'V',
-            'has_announcements' => 'N',
             'has_bookings' => 'B',
         ],
         'capability_on' => ':capability : activée',
@@ -117,7 +116,6 @@ return [
         'has_documents' => 'Documents',
         'has_scheduling' => 'Horaire',
         'has_vetting' => 'Vérification',
-        'has_announcements' => 'Nouvelles',
         'has_bookings' => 'Réservations',
     ],
     // Une ligne sous chaque interrupteur de fonction (#854).
@@ -126,7 +124,6 @@ return [
         'has_documents' => 'Le groupe tient une bibliothèque de documents.',
         'has_scheduling' => 'Le groupe publie des quarts et les membres s’y inscrivent.',
         'has_vetting' => 'Le groupe note les visites que chaque membre peut donner.',
-        'has_announcements' => 'Le groupe publie dans le fil de nouvelles du DMV.',
         'has_bookings' => 'Le groupe accepte les réservations de visites de clients externes.',
     ],
     'collection' => [
@@ -173,7 +170,6 @@ return [
         'documents' => '{1} :count document|[2,*] :count documents',
         'shifts' => '{1} :count quart|[2,*] :count quarts',
         'tours' => '{1} :count visite|[2,*] :count visites',
-        'news' => '{1} :count annonce|[2,*] :count annonces',
         'bookings' => '{1} :count réservation|[2,*] :count réservations',
     ],
     // Les mêmes éléments une fois la fonction désactivée dans le brouillon (#848) : masqués, pas supprimés.
@@ -182,7 +178,6 @@ return [
         'documents' => '{1} :count document devient masqué|[2,*] :count documents deviennent masqués',
         'shifts' => '{1} :count quart devient masqué|[2,*] :count quarts deviennent masqués',
         'tours' => '{1} :count visite devient masquée|[2,*] :count visites deviennent masquées',
-        'news' => '{1} :count annonce devient masquée|[2,*] :count annonces deviennent masquées',
         'bookings' => '{1} :count réservation devient masquée|[2,*] :count réservations deviennent masquées',
     ],
     'save' => 'Enregistrer',

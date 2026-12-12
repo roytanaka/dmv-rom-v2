@@ -59,7 +59,7 @@ Member::canActAs(Role $role, Group $group): bool
 
 ### 5. Cross-cutting permissions
 
-- **"Can edit news" is a capability-scoped role**: an `announcements` Group capability ([ADR-0010](0010-group-model.md)) gates a **News-editor** role ([ADR-0011](0011-authorization-model.md)). News is one org-wide feed; the capability is multi-Group; each item carries a `posting_group_id`; the read is org-wide (the one capability not read group-scoped).
+- _(Withdrawn 2026-12-12.)_ News no longer has its own permission: who may post a **Post** follows the email Audiences ([ADR-0040](0040-news-posts-follow-audiences.md)).
 - **Ad-hoc grants decoupled from any Group** (e.g. `initiate-support-session`, [ADR-0009](0009-user-switching-and-support-impersonation.md)) stay **standalone gates**.
 - A **generic named-permission table is not built** until a third case proves the need.
 - _(Amended 2026-07-02 — one exception to "standalone gates": a cross-cutting check that must_ **exclude** _super-tier cannot be a gate at all. §1's `Gate::before` short-circuits super-tier to `true` before any gate runs, so a gate ability can never_ deny _super-tier. The dev switcher's `support_operator` marker ([ADR-0009](0009-user-switching-and-support-impersonation.md)) is therefore read as a direct `Member::isSupportOperator()` predicate,_ **outside the Gate system** _— the only way to stop the President's org authority from conferring the maintainer's impersonation power. Standalone_ gates _remain correct for ad-hoc grants that super-tier may legitimately hold, such as the production `initiate-support-session`.)_

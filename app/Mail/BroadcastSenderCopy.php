@@ -57,7 +57,7 @@ class BroadcastSenderCopy extends Mailable
     public function content(): Content
     {
         return new Content(
-            htmlString: $this->broadcast->body.$this->footer(),
+            htmlString: $this->broadcast->body.BroadcastMail::postLink($this->broadcast).$this->footer(),
         );
     }
 

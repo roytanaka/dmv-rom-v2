@@ -525,13 +525,13 @@ function recordsSteward(): Member
     return $member;
 }
 
-/** A Member holding the news-editor role in an announcements-on Group. */
-function newsEditor(): Member
+/** A Member holding a Secretary role in a Group — an Officer who may post to its News. */
+function groupSecretary(): Member
 {
-    $group = Group::factory()->create(['has_announcements' => true]);
+    $group = Group::factory()->create();
     $member = Member::factory()->create();
     $membership = GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $member->id]);
-    GroupMemberRole::factory()->role(Role::NewsEditor)->create(['group_member_id' => $membership->id]);
+    GroupMemberRole::factory()->role(Role::Secretary)->create(['group_member_id' => $membership->id]);
 
     return $member;
 }
@@ -553,13 +553,14 @@ it('gives a Records steward Officer Tools with Members only', function () {
             ->count('rail.officer.items', 1));
 });
 
-it('gives a news-editor Officer Tools with Communications only', function () {
-    $this->actingAs(newsEditor())
+it('gives a Group Officer who may post News no Communications item (ADR-0040)', function () {
+    $this->actingAs(groupSecretary())
         ->get('/dashboard')
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('rail.officer.items.0', ['key' => 'communications', 'labelKey' => 'nav.officer.communications', 'href' => '/officer/communications'])
-            ->count('rail.officer.items', 1));
+        ->assertInertia(fn (Assert $page) => $page->where(
+            'rail.officer.items',
+            fn ($items) => ! collect($items)->contains('key', 'communications'),
+        ));
 });
 
 it('gives a super-tier officer all eight Officer Tools items, the status pages last', function () {

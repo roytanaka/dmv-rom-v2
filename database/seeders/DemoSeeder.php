@@ -14,6 +14,7 @@ use App\Enums\LifecycleState;
 use App\Enums\ListingVisibility;
 use App\Enums\MeetingLinkKind;
 use App\Enums\MembershipStatus;
+use App\Enums\PostAudience;
 use App\Enums\Role;
 use App\Enums\ScheduleState;
 use App\Enums\ShiftAudience;
@@ -34,7 +35,7 @@ use App\Models\HoursRecord;
 use App\Models\Meeting;
 use App\Models\MeetingLink;
 use App\Models\Member;
-use App\Models\News;
+use App\Models\Post;
 use App\Models\Qualification;
 use App\Models\RenewalSetting;
 use App\Models\SavedQuery;
@@ -503,7 +504,7 @@ class DemoSeeder extends Seeder
         $this->scheduling();
         $this->afterShiftRecords();
         $this->hours();
-        $this->news();
+        $this->posts();
         $this->meetings();
         $this->documentLibraries();
     }
@@ -3339,27 +3340,35 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * A few items on the org-wide feed (#155), so the News page shows a feed rather
-     * than "No news yet" — the help screenshots (#528) read it. Posted by
-     * Communications, the standing committee with announcements on and the Group the
-     * news-editor Persona posts for. Keyed on (Group, title) so a reseed heals rather
-     * than duplicates; dated a few days apart so the feed shows a spread of dates.
+     * A few News Posts (ADR-0040), so the News page shows a feed rather than an empty message —
+     * the help screenshots (#528) read it. All Members Posts by the President, a Group Post to
+     * Communications by its Secretary Persona, and one to Docents by its Chair. Keyed on
+     * (author, title) so a reseed heals rather than duplicates; dated a few days apart so the
+     * feed shows a spread of dates.
      */
-    private function news(): void
+    private function posts(): void
     {
-        $communications = $this->findGroup('communications');
-
-        if ($communications === null) {
-            return;
-        }
-
         $now = OrgTime::now();
 
-        foreach ($this->newsItems() as $index => [$title, $body]) {
-            $item = News::firstOrNew(['posting_group_id' => $communications->id, 'title' => $title]);
-            $item->body = $body;
-            $item->created_at ??= $now->subDays(1 + $index * 3);
-            $item->save();
+        foreach ($this->postItems() as $index => [$email, $groupSlug, $title, $body]) {
+            $author = Member::where('email', $email)->first();
+            $group = $groupSlug === null ? null : $this->findGroup($groupSlug);
+
+            if ($author === null || ($groupSlug !== null && $group === null)) {
+                continue;
+            }
+
+            $post = Post::firstOrNew(['author_id' => $author->id, 'title' => $title]);
+            $post->audience = $group === null ? PostAudience::AllMembers : PostAudience::Group;
+            $post->group_id = $group?->id;
+            $post->body = $body;
+            $post->created_at ??= $now->subDays(1 + $index * 3);
+            $post->save();
+
+            // The first item is the All Members Pinned Post (#985), so News shows a pin.
+            if ($index === 0) {
+                $post->pin();
+            }
         }
     }
 
@@ -3702,24 +3711,33 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * The seeded feed, newest first. Plain notices a Group would really post.
+     * The seeded Posts, newest first: author email, Group slug (null for All Members), title,
+     * body HTML. Plain notices a Group would really post.
      *
-     * @return list<array{string, string}>
+     * @return list<array{string, string|null, string, string}>
      */
-    private function newsItems(): array
+    private function postItems(): array
     {
         return [
             [
+                'margaret.chen@dmv.test', null,
                 'Fall orientation for new Volunteers',
-                'New Volunteers start the fall term with a morning orientation in the volunteer lounge. Returning Members are welcome to sit in. Coffee is ready from 9 a.m., and the session runs from 9:30 to noon.',
+                '<p>New Volunteers start the fall term with a morning orientation in the volunteer lounge. Returning Members are welcome to sit in.</p><p>Coffee is ready from 9 a.m., and the session runs from <strong>9:30 to noon</strong>.</p>',
             ],
             [
+                'nadia.haddad@dmv.test', 'communications',
+                'Newsletter copy due Friday',
+                '<p>Send your pieces for the next newsletter by Friday. Short items are welcome: a photo and two lines is plenty.</p>',
+            ],
+            [
+                self::CHAIR_EMAIL, 'docents',
+                'New tour notes in the library',
+                '<p>The updated tour notes are in the Docents library. Please read them before your next Shift.</p>',
+            ],
+            [
+                'margaret.chen@dmv.test', null,
                 'Add your photo to the Directory',
-                'The Directory now shows a photo beside every name. Open My Profile from your initials in the top bar and add a recent photo. A square head-and-shoulders shot works best.',
-            ],
-            [
-                'Extra hours are due at month end',
-                'Record any hours you worked outside your scheduled Shifts before the month closes. Open the Hours tab on your Group to add them. Scheduled Shifts and meetings are already counted.',
+                '<p>The Directory now shows a photo beside every name. Open My Profile from your initials in the top bar and add a recent photo. A square head-and-shoulders shot works best.</p>',
             ],
         ];
     }
@@ -3760,7 +3778,7 @@ class DemoSeeder extends Seeder
                     $this->sc('Associated Friends'),
                     $this->sc('Awards'),
                     $this->sc("Chairs' Corner"),
-                    $this->sc('Communications', capabilities: ['has_announcements' => true]),
+                    $this->sc('Communications'),
                     $this->sc('DEI Committee'),
                     $this->sc('Endowments'),
                     $this->sc('Executive'),
@@ -3957,8 +3975,7 @@ class DemoSeeder extends Seeder
      * A standing-committee node — a real coordinating Group (the org-level section
      * containers are separate, see {@see container()}). `capabilities` overrides
      * specific Kind-derived flags for the rare node whose capability profile differs
-     * (e.g. Communications turning on announcements so the news-editor Persona's
-     * `post-news` gate is satisfiable).
+     * (e.g. a Group switching on a capability its Kind does not default to).
      *
      * `logo` gives a Friends-of committee its own identity mark on the launcher
      * (PRD #253); most standing committees stay null and fall back.

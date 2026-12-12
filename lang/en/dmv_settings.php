@@ -34,7 +34,6 @@ return [
             'has_documents' => 'D',
             'has_scheduling' => 'S',
             'has_vetting' => 'V',
-            'has_announcements' => 'N',
             'has_bookings' => 'B',
         ],
         'capability_on' => ':capability: on',
@@ -116,7 +115,6 @@ return [
         'has_documents' => 'Documents',
         'has_scheduling' => 'Scheduling',
         'has_vetting' => 'Vetting',
-        'has_announcements' => 'News',
         'has_bookings' => 'Bookings',
     ],
     // One line under each capability switch (#854).
@@ -125,7 +123,6 @@ return [
         'has_documents' => 'The Group keeps a document library.',
         'has_scheduling' => 'The Group posts shifts and members sign up.',
         'has_vetting' => 'The Group records which tours each member may give.',
-        'has_announcements' => 'The Group posts to the DMV-wide News feed.',
         'has_bookings' => 'The Group takes tour bookings from outside clients.',
     ],
     'collection' => [
@@ -172,7 +169,6 @@ return [
         'documents' => '{1} :count document|[2,*] :count documents',
         'shifts' => '{1} :count shift|[2,*] :count shifts',
         'tours' => '{1} :count tour|[2,*] :count tours',
-        'news' => '{1} :count post|[2,*] :count posts',
         'bookings' => '{1} :count booking|[2,*] :count bookings',
     ],
     // The same records once the capability is switched off in the draft (#848): hidden, not deleted.
@@ -181,7 +177,6 @@ return [
         'documents' => '{1} :count document becomes hidden|[2,*] :count documents become hidden',
         'shifts' => '{1} :count shift becomes hidden|[2,*] :count shifts become hidden',
         'tours' => '{1} :count tour becomes hidden|[2,*] :count tours become hidden',
-        'news' => '{1} :count post becomes hidden|[2,*] :count posts become hidden',
         'bookings' => '{1} :count booking becomes hidden|[2,*] :count bookings become hidden',
     ],
     'save' => 'Save',
