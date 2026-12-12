@@ -28,6 +28,7 @@ return [
     // map can point at; {document} is the id in both locales.
     'documents.download' => 'documents/{document}/download',
     'news' => 'news',
+    'news.show' => 'news/{post}',
     // Invitations (#902, ADR-0034): My invitations at the root, the Hosting tab, a Host's
     // create and edit pages. {invitation} is the id in both locales.
     'invitations' => 'invitations',

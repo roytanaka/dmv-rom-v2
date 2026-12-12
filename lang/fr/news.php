@@ -15,6 +15,11 @@ return [
     'cancel' => 'Annuler',
     'publish' => 'Publier',
     'confirm_delete' => 'Supprimer cette publication ?',
+    'edit_post' => 'Modifier la publication',
+    'more_actions' => 'Autres actions pour :title',
+    'read_more' => 'Lire la suite',
+    'show_less' => 'Réduire',
+    'confirm_delete_body' => '« :title » sera retirée pour toutes les personnes qui peuvent la voir.',
     'form' => [
         'audience' => 'Destinataires',
         'audience_placeholder' => 'Choisissez qui la voit',

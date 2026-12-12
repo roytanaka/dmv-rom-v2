@@ -14,6 +14,11 @@ return [
     'cancel' => 'Cancel',
     'publish' => 'Publish',
     'confirm_delete' => 'Delete this post?',
+    'edit_post' => 'Edit post',
+    'more_actions' => 'More actions for :title',
+    'read_more' => 'Read more',
+    'show_less' => 'Show less',
+    'confirm_delete_body' => '“:title” will be removed for everyone who can see it.',
     'form' => [
         'audience' => 'Audience',
         'audience_placeholder' => 'Choose who sees it',

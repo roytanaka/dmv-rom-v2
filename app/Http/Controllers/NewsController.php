@@ -14,6 +14,7 @@ use App\Support\Posts\PostFeed;
 use App\Support\Posts\PostPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -71,33 +72,18 @@ class NewsController extends Controller
     }
 
     /**
-     * One feed filter: Everything (null), All Members, or a Group. `key` matches the composer's
-     * Audience keys (`all_members`, `group:<id>`); `href` opens its first page in this locale.
-     *
-     * @return array{key: string|null, label: string, group_id: int|null, href: string}
+     * One Post in full, under the feed's read rules: a Member who may not read it gets 403, even
+     * with the link.
      */
-    private function filterOption(Request $request, Group|PostAudience|null $filter): array
+    public function show(Request $request, Post $post): Response
     {
-        return match (true) {
-            $filter instanceof Group => [
-                'key' => 'group:'.$filter->id,
-                'label' => $filter->name,
-                'group_id' => $filter->id,
-                'href' => $request->url().'?'.http_build_query(['group' => $filter->slug]),
-            ],
-            $filter === PostAudience::AllMembers => [
-                'key' => PostAudience::AllMembers->value,
-                'label' => (string) __('audience.all_members'),
-                'group_id' => null,
-                'href' => $request->url().'?'.http_build_query(['audience' => PostAudience::AllMembers->value]),
-            ],
-            default => [
-                'key' => null,
-                'label' => (string) __('news.filter.everything'),
-                'group_id' => null,
-                'href' => $request->url(),
-            ],
-        };
+        Gate::authorize('view', $post);
+
+        $post->load(['author', 'group']);
+
+        return Inertia::render('news/Show', [
+            'post' => PostPayload::card($post, $request->user()),
+        ]);
     }
 
     /**
@@ -150,5 +136,35 @@ class NewsController extends Controller
         }
 
         return $clean;
+    }
+
+    /**
+     * One feed filter: Everything (null), All Members, or a Group. `key` matches the composer's
+     * Audience keys (`all_members`, `group:<id>`); `href` opens its first page in this locale.
+     *
+     * @return array{key: string|null, label: string, group_id: int|null, href: string}
+     */
+    private function filterOption(Request $request, Group|PostAudience|null $filter): array
+    {
+        return match (true) {
+            $filter instanceof Group => [
+                'key' => 'group:'.$filter->id,
+                'label' => $filter->name,
+                'group_id' => $filter->id,
+                'href' => $request->url().'?'.http_build_query(['group' => $filter->slug]),
+            ],
+            $filter === PostAudience::AllMembers => [
+                'key' => PostAudience::AllMembers->value,
+                'label' => (string) __('audience.all_members'),
+                'group_id' => null,
+                'href' => $request->url().'?'.http_build_query(['audience' => PostAudience::AllMembers->value]),
+            ],
+            default => [
+                'key' => null,
+                'label' => (string) __('news.filter.everything'),
+                'group_id' => null,
+                'href' => $request->url(),
+            ],
+        };
     }
 }
