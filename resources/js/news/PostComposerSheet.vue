@@ -4,7 +4,10 @@
 // come from the server (only those the viewer may post to); one is pre-selected when it is the
 // only one. The server re-checks the chosen Audience on store.
 //
-// Later tickets add "Also email it" and "Pin it" here, and open it for Edit.
+// Given a `post`, the same sheet edits it (#986): filled with its title and body, no Audience
+// picker (a Post keeps its Audience), saving through `posts.update`, which sets the edited time.
+//
+// Later tickets add "Also email it" and "Pin it" here.
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,7 +15,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import InputError from '@/components/InputError.vue';
 import RichTextEditor from '@/emailing/RichTextEditor.vue';
-import type { PostAudienceOption } from '@/news/types';
+import type { PostAudienceOption, PostCard } from '@/news/types';
 import { useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, watch } from 'vue';
@@ -20,27 +23,39 @@ import { computed, watch } from 'vue';
 const props = defineProps<{
     open: boolean;
     audiences: PostAudienceOption[];
+    // The Post being edited; absent for a new Post.
+    post?: PostCard | null;
 }>();
 
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
 
 const form = useForm({ audience_key: '', title: '', body: '' });
 
-// Reset each time the sheet opens, pre-selecting the Audience when there is only one.
+const editing = computed(() => !!props.post);
+
+// Reset each time the sheet opens: filled with the Post when editing, otherwise blank with the
+// Audience pre-selected when there is only one.
 watch(
     () => props.open,
     (open) => {
         if (open) {
             form.reset();
             form.clearErrors();
-            form.audience_key = props.audiences.length === 1 ? props.audiences[0].key : '';
+            if (props.post) {
+                form.title = props.post.title;
+                form.body = props.post.body;
+            } else {
+                form.audience_key = props.audiences.length === 1 ? props.audiences[0].key : '';
+            }
         }
     },
     { immediate: true },
 );
 
 const chosen = computed(() => props.audiences.find((option) => option.key === form.audience_key) ?? null);
-const sendable = computed(() => chosen.value !== null && form.title.trim() !== '' && form.body.replace(/<[^>]*>/g, '').trim() !== '');
+const sendable = computed(
+    () => (editing.value || chosen.value !== null) && form.title.trim() !== '' && form.body.replace(/<[^>]*>/g, '').trim() !== '',
+);
 
 // The server validates `audience` / `group_id`, which the form posts through `transform`.
 const audienceError = computed(() => {
@@ -50,6 +65,14 @@ const audienceError = computed(() => {
 
 function submit(): void {
     if (!sendable.value || form.processing) {
+        return;
+    }
+
+    if (props.post) {
+        form.transform((data) => ({ title: data.title, body: data.body })).patch(route('posts.update', { post: props.post.id }), {
+            preserveScroll: true,
+            onSuccess: () => emit('update:open', false),
+        });
         return;
     }
 
@@ -69,11 +92,11 @@ function submit(): void {
     <Sheet :open="open" @update:open="(value: boolean) => emit('update:open', value)">
         <SheetContent class="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md">
             <SheetHeader class="mb-4">
-                <SheetTitle>{{ trans('news.new_post') }}</SheetTitle>
+                <SheetTitle>{{ editing ? trans('news.edit_post') : trans('news.new_post') }}</SheetTitle>
             </SheetHeader>
 
             <form class="flex flex-1 flex-col gap-4" @submit.prevent="submit">
-                <div>
+                <div v-if="!editing">
                     <Label for="post-audience" class="mb-1 block">{{ trans('news.form.audience') }}</Label>
                     <NativeSelect id="post-audience" v-model="form.audience_key" class="w-full">
                         <option value="" disabled>{{ trans('news.form.audience_placeholder') }}</option>
@@ -96,7 +119,7 @@ function submit(): void {
 
                 <div class="mt-auto flex justify-end gap-2 pt-4">
                     <Button type="button" variant="outline" @click="emit('update:open', false)">{{ trans('news.cancel') }}</Button>
-                    <Button type="submit" :disabled="!sendable || form.processing">{{ trans('news.publish') }}</Button>
+                    <Button type="submit" :disabled="!sendable || form.processing">{{ editing ? trans('news.save') : trans('news.publish') }}</Button>
                 </div>
             </form>
         </SheetContent>
