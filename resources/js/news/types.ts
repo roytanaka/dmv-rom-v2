@@ -23,7 +23,7 @@ export interface PostCard {
     edited_at: string | null;
     pinned: boolean;
     // UI hints from the PostPolicy; the server enforces every write.
-    can: { update: boolean; delete: boolean };
+    can: { update: boolean; delete: boolean; pin: boolean };
 }
 
 // One feed filter chip: Everything (`key` null), All Members (`all_members`) or a Group

@@ -8,8 +8,9 @@
 // Given a `post`, the same sheet edits it (#986): filled with its title and body, no Audience
 // picker (a Post keeps its Audience), saving through `posts.update`, which sets the edited time.
 //
-// Later tickets add "Also email it" and "Pin it" here.
+// Later tickets add "Also email it" here.
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -32,7 +33,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
 
-const form = useForm({ audience_key: '', title: '', body: '' });
+const form = useForm({ audience_key: '', title: '', body: '', pinned: false });
 
 const editing = computed(() => !!props.post);
 
@@ -85,6 +86,7 @@ function submit(): void {
         group_id: chosen.value?.group_id,
         title: data.title,
         body: data.body,
+        pinned: data.pinned,
     })).post(route('posts.store'), {
         preserveScroll: true,
         onSuccess: () => emit('update:open', false),
@@ -120,6 +122,13 @@ function submit(): void {
                     <RichTextEditor v-model="form.body" />
                     <InputError :message="form.errors.body" />
                 </div>
+
+                <!-- Anyone who may post to an Audience may pin in it (#985), so "Pin it" shows once
+                     one is chosen; pinning replaces its previous pin. -->
+                <label v-if="!editing && chosen" class="flex items-center gap-2 text-sm">
+                    <Checkbox :checked="form.pinned" @update:checked="(on: boolean) => (form.pinned = on)" />
+                    {{ trans('news.pin.pin_it') }}
+                </label>
 
                 <div class="mt-auto flex justify-end gap-2 pt-4">
                     <Button type="button" variant="outline" @click="emit('update:open', false)">{{ trans('news.cancel') }}</Button>

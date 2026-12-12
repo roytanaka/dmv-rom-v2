@@ -35,4 +35,10 @@ return [
         'newer' => 'Newer',
         'older' => 'Older',
     ],
+    'pin' => [
+        'pin_it' => 'Pin it',
+        'pin' => 'Pin',
+        'unpin' => 'Unpin',
+        'pinned' => 'Pinned',
+    ],
 ];

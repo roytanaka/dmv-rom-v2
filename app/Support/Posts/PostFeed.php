@@ -38,6 +38,25 @@ final class PostFeed
     }
 
     /**
+     * The viewer's readable Pinned Posts under the same filter as {@see self::query()}: the All
+     * Members pin first, then the pins of the viewer's Groups by Group name (ticket #985).
+     *
+     * @return list<Post>
+     */
+    public static function pinned(Member $viewer, ?Group $group = null, bool $allMembersOnly = false): array
+    {
+        return self::query($viewer, $group, $allMembersOnly)
+            ->where('pinned', true)
+            ->get()
+            ->sortBy([
+                fn (Post $a, Post $b) => $b->isForAllMembers() <=> $a->isForAllMembers(),
+                fn (Post $a, Post $b) => strcasecmp($a->group->name ?? '', $b->group->name ?? ''),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
      * The Groups offered as feed filters: those where the viewer's membership reads Group Posts
      * ({@see MembershipStatus::readsGroupPosts()}) and that have at least one Post, by name.
      *

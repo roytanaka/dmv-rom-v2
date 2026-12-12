@@ -47,6 +47,7 @@ class StorePostRequest extends FormRequest
             'group_id' => ['nullable', 'required_if:audience,'.PostAudience::Group->value, 'integer', 'exists:groups,id'],
             'title' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string'],
+            'pinned' => ['sometimes', 'boolean'],
         ];
     }
 }

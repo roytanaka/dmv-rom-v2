@@ -36,4 +36,10 @@ return [
         'newer' => 'Plus récentes',
         'older' => 'Plus anciennes',
     ],
+    'pin' => [
+        'pin_it' => 'L’épingler',
+        'pin' => 'Épingler',
+        'unpin' => 'Désépingler',
+        'pinned' => 'Épinglée',
+    ],
 ];
