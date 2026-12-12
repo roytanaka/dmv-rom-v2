@@ -63,6 +63,15 @@ class PostPolicy
         return $this->manages($actor, $post);
     }
 
+    /**
+     * Who may pin or unpin a Post: anyone who may post to its Audience (spec #980, #985). Each
+     * Audience keeps at most one Pinned Post ({@see Post::pin()}).
+     */
+    public function pin(Member $actor, Post $post): bool
+    {
+        return $this->create($actor, $post->group);
+    }
+
     private function manages(Member $actor, Post $post): bool
     {
         if ($actor->getKey() === $post->author_id && $this->create($actor, $post->group)) {

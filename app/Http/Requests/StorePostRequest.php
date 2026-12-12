@@ -49,6 +49,8 @@ class StorePostRequest extends FormRequest
             'body' => ['required', 'string'],
             // "Also email it" (#983): also send the Post as a Broadcast to the same Audience.
             'email' => ['sometimes', 'boolean'],
+            // "Pin it" (#985): pin the new Post, replacing its Audience's previous pin.
+            'pinned' => ['sometimes', 'boolean'],
         ];
     }
 }

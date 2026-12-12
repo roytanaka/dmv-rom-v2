@@ -6,6 +6,7 @@ use App\Enums\AudienceKey;
 use App\Enums\BroadcastKind;
 use App\Enums\PostAudience;
 use App\Http\Requests\DeletePostRequest;
+use App\Http\Requests\PinPostRequest;
 use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Models\Group;
@@ -54,9 +55,12 @@ class NewsController extends Controller
             : null;
         $allMembers = $group === null && $request->query('audience') === PostAudience::AllMembers->value;
 
+        // Pinned Posts sit above page one only and never count toward (or repeat in) the pages.
         $posts = PostFeed::query($viewer, $group, $allMembers)
+            ->where('pinned', false)
             ->simplePaginate(self::PER_PAGE)
             ->withQueryString();
+        $pinned = $posts->onFirstPage() ? PostFeed::pinned($viewer, $group, $allMembers) : [];
 
         $postable = PostAudiences::postableBy($viewer);
         $filter = match (true) {
@@ -66,6 +70,7 @@ class NewsController extends Controller
         };
 
         return Inertia::render('news/Index', [
+            'pinned' => array_map(fn (Post $post) => PostPayload::card($post, $viewer), $pinned),
             'posts' => collect($posts->items())->map(fn (Post $post) => PostPayload::card($post, $viewer))->all(),
             // The active filter; `can_post` (a UI hint) puts New post in its empty state.
             'filter' => $filter === null ? null : [...$filter, 'can_post' => collect($postable)->contains('key', $filter['key'])],
@@ -118,6 +123,10 @@ class NewsController extends Controller
                 'body' => $body,
             ]);
 
+            if ($request->boolean('pinned')) {
+                $post->pin();
+            }
+
             if ($request->boolean('email')) {
                 $this->emailPost($post, $author, $group);
             }
@@ -167,6 +176,20 @@ class NewsController extends Controller
     public function destroy(DeletePostRequest $request, Post $post): RedirectResponse
     {
         $post->delete();
+
+        return back();
+    }
+
+    /**
+     * Pin a Post (replacing its Audience's previous pin) or unpin it.
+     */
+    public function pin(PinPostRequest $request, Post $post): RedirectResponse
+    {
+        if ($request->boolean('pinned')) {
+            $post->pin();
+        } else {
+            $post->update(['pinned' => false]);
+        }
 
         return back();
     }

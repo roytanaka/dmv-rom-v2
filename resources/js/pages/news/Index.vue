@@ -17,12 +17,17 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
+    // Pinned Posts the viewer reads (#985): page one only, never among `posts`.
+    pinned: PostCardData[];
     posts: PostCardData[];
     postableAudiences: PostAudienceOption[];
     filter: FeedFilter | null;
     filterOptions: FeedFilterOption[];
     paging: FeedPaging;
 }>();
+
+// Pins on top with no heading of their own; their cards carry the pin icon and tint.
+const items = computed(() => [...props.pinned, ...props.posts]);
 
 // `computed` so the label survives a full-page locale switch — the messages load
 // async, so a `trans()` snapshot taken at setup would capture the raw key.
@@ -85,7 +90,7 @@ const activeKey = computed(() => props.filter?.key ?? null);
                 </ul>
             </nav>
 
-            <div v-if="!posts.length" class="flex flex-col items-start gap-3">
+            <div v-if="!items.length" class="flex flex-col items-start gap-3">
                 <p class="text-muted-foreground text-base">
                     {{ filter ? trans('news.filter.empty', { audience: filter.label }) : trans('news.empty') }}
                 </p>
@@ -93,7 +98,7 @@ const activeKey = computed(() => props.filter?.key ?? null);
             </div>
 
             <ul v-else class="flex flex-col gap-4">
-                <li v-for="post in posts" :key="post.id" class="min-w-0">
+                <li v-for="post in items" :key="post.id" class="min-w-0">
                     <PostCard :post="post" @edit="openEdit">
                         <template #title>
                             <Link :href="route('news.show', { post: post.id })" class="hover:underline">{{ post.title }}</Link>

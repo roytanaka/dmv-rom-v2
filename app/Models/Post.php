@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A News **Post** (ADR-0040, spec #980): a message a Member publishes for one Audience, All
@@ -78,6 +79,24 @@ class Post extends Model
     public function isForAllMembers(): bool
     {
         return $this->audience === PostAudience::AllMembers;
+    }
+
+    /**
+     * Make this the Audience's one **Pinned Post**: the previous pin in the same Audience (All
+     * Members, or this Post's Group) is unpinned. Pins in other Audiences are untouched.
+     */
+    public function pin(): void
+    {
+        DB::transaction(function () {
+            self::query()
+                ->where('pinned', true)
+                ->whereKeyNot($this->getKey())
+                ->where('audience', $this->audience)
+                ->when(! $this->isForAllMembers(), fn (Builder $query) => $query->where('group_id', $this->group_id))
+                ->update(['pinned' => false]);
+
+            $this->update(['pinned' => true]);
+        });
     }
 
     /**

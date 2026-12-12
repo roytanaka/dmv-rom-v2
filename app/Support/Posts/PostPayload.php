@@ -14,7 +14,7 @@ use App\Policies\PostPolicy;
 final class PostPayload
 {
     /**
-     * @return array{id: int, title: string, body: string, audience: string, group: array{id: int, name: string, slug: string}|null, author: array{id: int, name: string, photo: string|null}, created_at: mixed, edited_at: mixed, pinned: bool, can: array{update: bool, delete: bool}}
+     * @return array{id: int, title: string, body: string, audience: string, group: array{id: int, name: string, slug: string}|null, author: array{id: int, name: string, photo: string|null}, created_at: mixed, edited_at: mixed, pinned: bool, can: array{update: bool, delete: bool, pin: bool}}
      */
     public static function card(Post $post, Member $viewer): array
     {
@@ -39,6 +39,7 @@ final class PostPayload
             'can' => [
                 'update' => $viewer->can('update', $post),
                 'delete' => $viewer->can('delete', $post),
+                'pin' => $viewer->can('pin', $post),
             ],
         ];
     }

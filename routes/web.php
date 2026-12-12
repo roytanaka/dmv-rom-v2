@@ -607,6 +607,9 @@ Route::patch('news/posts/{post}', [NewsController::class, 'update'])
 Route::delete('news/posts/{post}', [NewsController::class, 'destroy'])
     ->middleware(['auth'])
     ->name('posts.destroy');
+Route::patch('news/posts/{post}/pin', [NewsController::class, 'pin'])
+    ->middleware(['auth'])
+    ->name('posts.pin');
 
 // Group officer edits (#191, PRD #186). The first group-officer write seam:
 // inline About Us text and the curated banner selection, structurally authorized

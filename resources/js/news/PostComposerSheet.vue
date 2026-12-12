@@ -10,7 +10,7 @@
 //
 // "Also email it" (#983) shows on a new Post only: ticked, the server also sends the Post as a
 // normal Broadcast to the same Audience. Editing never sends email, so the edit sheet has no box.
-// A later ticket adds "Pin it" here.
+// "Pin it" (#985) also shows on a new Post only.
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -35,7 +35,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
 
-const form = useForm({ audience_key: '', title: '', body: '', email: false });
+const form = useForm({ audience_key: '', title: '', body: '', email: false, pinned: false });
 
 const editing = computed(() => !!props.post);
 
@@ -89,6 +89,7 @@ function submit(): void {
         title: data.title,
         body: data.body,
         email: data.email,
+        pinned: data.pinned,
     })).post(route('posts.store'), {
         preserveScroll: true,
         onSuccess: () => emit('update:open', false),
@@ -129,6 +130,13 @@ function submit(): void {
                     <Checkbox id="post-email" :checked="form.email" @update:checked="(checked: boolean) => (form.email = checked)" />
                     <Label for="post-email">{{ trans('news.form.email') }}</Label>
                 </div>
+
+                <!-- Anyone who may post to an Audience may pin in it (#985), so "Pin it" shows once
+                     one is chosen; pinning replaces its previous pin. -->
+                <label v-if="!editing && chosen" class="flex items-center gap-2 text-sm">
+                    <Checkbox :checked="form.pinned" @update:checked="(on: boolean) => (form.pinned = on)" />
+                    {{ trans('news.pin.pin_it') }}
+                </label>
 
                 <div class="mt-auto flex justify-end gap-2 pt-4">
                     <Button type="button" variant="outline" @click="emit('update:open', false)">{{ trans('news.cancel') }}</Button>

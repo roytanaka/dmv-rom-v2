@@ -3364,6 +3364,11 @@ class DemoSeeder extends Seeder
             $post->body = $body;
             $post->created_at ??= $now->subDays(1 + $index * 3);
             $post->save();
+
+            // The first item is the All Members Pinned Post (#985), so News shows a pin.
+            if ($index === 0) {
+                $post->pin();
+            }
         }
     }
 

@@ -72,6 +72,7 @@ final class GroupWrites
         'correctEarned',
         'enterExhibitionRevenue',
         'recalculate',
+        'pin',
     ];
 
     /**
