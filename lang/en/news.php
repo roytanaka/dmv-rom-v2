@@ -30,4 +30,14 @@ return [
     'mail' => [
         'link' => 'Read it on News',
     ],
+    'filter' => [
+        'label' => 'Filter posts',
+        'everything' => 'Everything',
+        'empty' => 'No posts for :audience yet.',
+    ],
+    'paging' => [
+        'label' => 'Pages',
+        'newer' => 'Newer',
+        'older' => 'Older',
+    ],
 ];
