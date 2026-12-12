@@ -47,9 +47,9 @@ class Group extends Model
      */
     public const EXECUTIVE_SLUG = 'executive';
 
-    /** The six capability flags: each switches a feature on for the Group (ADR-0010). */
+    /** The five capability flags: each switches a feature on for the Group (ADR-0010; announcements retired by ADR-0040). */
     public const CAPABILITY_FLAGS = [
-        'has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_announcements', 'has_bookings',
+        'has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_bookings',
     ];
 
     /** The visitor-figure collection flags (ADR-0036 §5). */
@@ -67,7 +67,6 @@ class Group extends Model
         'has_documents' => 'documents',
         'has_scheduling' => 'shifts',
         'has_vetting' => 'tours',
-        'has_announcements' => 'news',
         'has_bookings' => 'bookings',
     ];
 
@@ -95,7 +94,6 @@ class Group extends Model
         'has_documents',
         'has_scheduling',
         'has_vetting',
-        'has_announcements',
         'has_bookings',
         'collects_visitor_count',
         'collects_extra_interactions',
@@ -137,7 +135,6 @@ class Group extends Model
             'has_documents' => 'boolean',
             'has_scheduling' => 'boolean',
             'has_vetting' => 'boolean',
-            'has_announcements' => 'boolean',
             'has_bookings' => 'boolean',
             'collects_visitor_count' => 'boolean',
             'collects_extra_interactions' => 'boolean',
@@ -325,14 +322,13 @@ class Group extends Model
     }
 
     /**
-     * The News posts this Group published — read and written only while its
-     * `has_announcements` capability is on.
+     * The News Posts to this Group's Whole Group (ADR-0040).
      *
-     * @return HasMany<News, $this>
+     * @return HasMany<Post, $this>
      */
-    public function news(): HasMany
+    public function posts(): HasMany
     {
-        return $this->hasMany(News::class, 'posting_group_id');
+        return $this->hasMany(Post::class);
     }
 
     /**

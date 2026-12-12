@@ -52,7 +52,6 @@ return [
             'scheduler' => 'Responsable horaire',
             'vetting' => 'Vérification',
             'librarian' => 'Bibliothécaire',
-            'news_editor' => 'Responsable des nouvelles',
             'booker' => 'Responsable des réservations',
             'super_tier' => 'Super-niveau',
             'support_operator' => 'Opérateur de soutien',

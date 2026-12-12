@@ -11,6 +11,7 @@ use App\Enums\LifecycleState;
 use App\Enums\ListingVisibility;
 use App\Enums\MeetingLinkKind;
 use App\Enums\MembershipStatus;
+use App\Enums\PostAudience;
 use App\Enums\RenewalEligibility;
 use App\Enums\Role;
 use App\Enums\ScheduleState;
@@ -33,6 +34,7 @@ use App\Models\HoursRecord;
 use App\Models\Meeting;
 use App\Models\MeetingLink;
 use App\Models\Member;
+use App\Models\Post;
 use App\Models\Qualification;
 use App\Models\RenewalSetting;
 use App\Models\SavedQuery;
@@ -46,6 +48,7 @@ use App\Support\Audiences\AudienceContext;
 use App\Support\Audiences\AudienceResolver;
 use App\Support\CommitteeHoursStatistics;
 use App\Support\OrgTime;
+use App\Support\Posts\PostAudiences;
 use App\Support\VisitorInteractionStatistics;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
@@ -401,16 +404,13 @@ it('seeds the support operator with operator access split cleanly from super-tie
     expect(Member::where('super_tier', true)->where('support_operator', true)->exists())->toBeFalse();
 });
 
-it('satisfies canPostNews for the news-editor Persona on an announcements Group', function () {
-    $editor = Member::where('email', 'nadia.haddad@dmv.test')
-        ->with('memberships.roles', 'memberships.group')
-        ->firstOrFail();
-
+it('makes the Communications Persona an Officer who may post to her Group (ADR-0040)', function () {
+    $officer = Member::where('email', 'nadia.haddad@dmv.test')->firstOrFail();
     $communications = Group::where('slug', 'communications')->firstOrFail();
 
-    expect($communications->has_announcements)->toBeTrue()
-        ->and($editor->canActAs(Role::NewsEditor, $communications))->toBeTrue()
-        ->and($editor->canPostNews())->toBeTrue();
+    expect($officer->can('create', [Post::class, $communications]))->toBeTrue()
+        ->and(Post::where('group_id', $communications->id)->exists())->toBeTrue()
+        ->and(Post::where('audience', PostAudience::AllMembers)->exists())->toBeTrue();
 });
 
 it('excludes the departed Persona from the Directory and My-Groups sources', function () {
@@ -477,7 +477,7 @@ it('demotes test@example.com to an ordinary member with no authority', function 
 
     expect($member->super_tier)->toBeFalse()
         ->and($member->isAllDmv())->toBeFalse()
-        ->and($member->canPostNews())->toBeFalse()
+        ->and(PostAudiences::postableBy($member))->toBe([])
         ->and($member->hasMemberAdminAuthority())->toBeFalse();
 
     // No stored membership at all: root-DMV membership is derived from Category, never a

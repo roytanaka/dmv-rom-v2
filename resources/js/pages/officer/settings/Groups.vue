@@ -33,7 +33,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
 // The six capability slots, in the order the row shows them.
-const CAPABILITIES = ['has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_announcements', 'has_bookings'] as const;
+const CAPABILITIES = ['has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_bookings'] as const;
 type Capability = (typeof CAPABILITIES)[number];
 
 interface TreeRow {

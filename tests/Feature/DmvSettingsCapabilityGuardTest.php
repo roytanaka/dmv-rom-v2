@@ -9,7 +9,6 @@ use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
 use App\Models\Meeting;
 use App\Models\Member;
-use App\Models\News;
 use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\Tour;
@@ -33,7 +32,7 @@ function guardGroup(): Group
     return Group::factory()->program()->create([
         'parent_id' => $root->id, 'slug' => 'youth-tours', 'name' => 'Youth Tours',
         'has_meetings' => true, 'has_documents' => true, 'has_scheduling' => true,
-        'has_vetting' => true, 'has_announcements' => true, 'has_bookings' => true,
+        'has_vetting' => true, 'has_bookings' => true,
     ]);
 }
 
@@ -62,7 +61,6 @@ function guardPayload(Group $group, array $overrides = []): array
         'has_documents' => $group->has_documents,
         'has_scheduling' => $group->has_scheduling,
         'has_vetting' => $group->has_vetting,
-        'has_announcements' => $group->has_announcements,
         'has_bookings' => $group->has_bookings,
         'collects_visitor_count' => false,
         'collects_extra_interactions' => false,
@@ -88,7 +86,6 @@ it('blocks turning a capability off while a Member holds a role that needs it, n
     'scheduling' => ['has_scheduling', Role::Scheduler, 'Scheduler'],
     'vetting' => ['has_vetting', Role::Vetting, 'Vetting'],
     'documents' => ['has_documents', Role::Librarian, 'Librarian'],
-    'announcements' => ['has_announcements', Role::NewsEditor, 'News Editor'],
     'bookings' => ['has_bookings', Role::Booker, 'Booker'],
 ]);
 
@@ -142,7 +139,6 @@ it('counts the records behind each capability that is on', function () {
     Document::factory()->count(3)->create(['group_id' => $group->id]);
     $schedule = Schedule::factory()->create(['group_id' => $group->id]);
     Shift::factory()->count(4)->create(['schedule_id' => $schedule->id]);
-    News::factory()->count(5)->create(['posting_group_id' => $group->id]);
     Booking::factory()->create(['booking_type_id' => BookingType::factory()->create(['group_id' => $group->id])->id]);
     // Another Group's records count for that Group only.
     Document::factory()->create(['group_id' => Group::factory()->create(['has_documents' => true])->id]);
@@ -155,7 +151,6 @@ it('counts the records behind each capability that is on', function () {
                 'has_meetings' => ['count' => 2, 'key' => 'dmv_settings.count.meetings'],
                 'has_documents' => ['count' => 3, 'key' => 'dmv_settings.count.documents'],
                 'has_scheduling' => ['count' => 4, 'key' => 'dmv_settings.count.shifts'],
-                'has_announcements' => ['count' => 5, 'key' => 'dmv_settings.count.news'],
                 'has_bookings' => ['count' => 1, 'key' => 'dmv_settings.count.bookings'],
             ]));
 });

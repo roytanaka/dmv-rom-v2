@@ -714,21 +714,6 @@ class Member extends Authenticatable implements HasLocalePreference
     }
 
     /**
-     * Whether this Member may post to the org-wide news feed at all — i.e. can act
-     * as news-editor of any announcements-on Group they belong to (ADR-0017 §5).
-     * The coarse hint behind the feed's "New post" control; the per-item edit/
-     * delete decisions still run through the NewsPolicy. Super-tier passes via the
-     * `Gate::before` short-circuit on the `post-news` gate, not through here.
-     */
-    public function canPostNews(): bool
-    {
-        return $this->memberships->contains(
-            fn (GroupMember $membership) => $membership->group->has_announcements
-                && $this->canActAs(Role::NewsEditor, $membership->group)
-        );
-    }
-
-    /**
      * The catalog skills this Member is willing to use for DMV/ROM (PRD #243). A
      * plain `belongsToMany` over the bare `member_skill` pivot: selection is a flat
      * multi-select with no per-skill state, so — unlike the roles/status the

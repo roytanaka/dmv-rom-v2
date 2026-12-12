@@ -2,96 +2,99 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Role;
-use App\Http\Requests\DeleteNewsRequest;
-use App\Http\Requests\StoreNewsRequest;
-use App\Http\Requests\UpdateNewsRequest;
-use App\Models\GroupMember;
-use App\Models\News;
+use App\Enums\PostAudience;
+use App\Http\Requests\DeletePostRequest;
+use App\Http\Requests\StorePostRequest;
+use App\Http\Requests\UpdatePostRequest;
+use App\Models\Post;
+use App\Support\Mail\HtmlSanitizer;
+use App\Support\Posts\PostAudiences;
+use App\Support\Posts\PostPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The org-wide news feed (#155, ADR-0017 §5). Reading is open to every logged-in
- * member; writing is gated by a capability-scoped news-editor role on the posting
- * Group, enforced in the Form Requests (StoreNewsRequest / UpdateNewsRequest) and
- * the NewsPolicy. The `can` props are UI hints only — the server enforces.
+ * News: a feed of Posts, each for All Members or one Group's Whole Group (ADR-0040, spec #980).
+ * Authority lives in the PostPolicy, enforced in the Form Requests; the page's `can` hints and
+ * Audience list are UI hints only.
  */
 class NewsController extends Controller
 {
+    public function __construct(private readonly HtmlSanitizer $sanitizer) {}
+
     /**
-     * The feed: one org-wide stream, newest first, readable by every member
-     * regardless of their Groups. Eager-loads each item's posting Group for
-     * attribution and the viewer's roles so the per-item `can` hints resolve in
-     * memory rather than per-call.
+     * The viewer's readable Posts, newest first, and the Audiences they may post to (empty means
+     * no New post button).
      */
     public function index(Request $request): Response
     {
         $viewer = $request->user();
-        $viewer->loadMissing('memberships.roles', 'memberships.group');
 
-        $items = News::with('postingGroup')->latest()->get();
+        $posts = Post::query()
+            ->readableBy($viewer)
+            ->with(['author', 'group'])
+            ->latest()
+            ->latest('id')
+            ->get();
 
         return Inertia::render('news/Index', [
-            'news' => $items->map(fn (News $item) => [
-                'id' => $item->id,
-                'title' => $item->title,
-                'body' => $item->body,
-                'group' => $item->postingGroup->name,
-                'posted_at' => $item->created_at,
-                'can' => [
-                    'update' => $viewer->can('update', $item),
-                    'delete' => $viewer->can('delete', $item),
-                ],
-            ])->all(),
-            // The announcements-on Groups this member may post on behalf of — the
-            // options for the "New post" form. Empty for a member who holds no
-            // news-editor role anywhere.
-            'postableGroups' => $viewer->memberships
-                ->filter(fn (GroupMember $m) => $m->group->has_announcements
-                    && $viewer->canActAs(Role::NewsEditor, $m->group))
-                ->map(fn (GroupMember $m) => ['id' => $m->group->id, 'name' => $m->group->name])
-                ->values()
-                ->all(),
-            // Coarse hint for the "New post" control: may this member post to the
-            // feed on behalf of any announcements-on Group they belong to?
-            'can' => [
-                'create' => $viewer->can('post-news'),
-            ],
+            'posts' => $posts->map(fn (Post $post) => PostPayload::card($post, $viewer))->all(),
+            'postableAudiences' => PostAudiences::postableBy($viewer),
         ]);
     }
 
     /**
-     * Post a new item. Authorization and the field whitelist both live in the
-     * Form Request (ADR-0017 §4).
+     * Post to the chosen Audience. The Audience was re-checked in the Form Request; the body is
+     * sanitised like a Broadcast body.
      */
-    public function store(StoreNewsRequest $request): RedirectResponse
+    public function store(StorePostRequest $request): RedirectResponse
     {
-        News::create($request->validated());
+        $audience = PostAudience::from($request->string('audience')->value());
+
+        Post::create([
+            'author_id' => $request->user()->getKey(),
+            'audience' => $audience,
+            'group_id' => $audience === PostAudience::Group ? $request->group()?->getKey() : null,
+            'title' => $request->string('title')->value(),
+            'body' => $this->sanitizedBody($request->string('body')->value()),
+        ]);
 
         return back();
     }
 
     /**
-     * Edit an item. The posting Group is fixed at creation, so only the content
-     * fields are updated.
+     * Edit a Post's title and body. Editing never re-sends anything and marks the Post edited.
      */
-    public function update(UpdateNewsRequest $request, News $news): RedirectResponse
+    public function update(UpdatePostRequest $request, Post $post): RedirectResponse
     {
-        $news->update($request->validated());
+        $post->update([
+            'title' => $request->string('title')->value(),
+            'body' => $this->sanitizedBody($request->string('body')->value()),
+            'edited_at' => now(),
+        ]);
 
         return back();
     }
 
-    /**
-     * Delete an item. Authorization lives in the Form Request (ADR-0017 §4).
-     */
-    public function destroy(DeleteNewsRequest $request, News $news): RedirectResponse
+    public function destroy(DeletePostRequest $request, Post $post): RedirectResponse
     {
-        $news->delete();
+        $post->delete();
 
         return back();
+    }
+
+    /** The body reduced to the Broadcast allowlist; a body with nothing left is refused. */
+    private function sanitizedBody(string $body): string
+    {
+        $clean = $this->sanitizer->sanitize($body);
+
+        if (trim(strip_tags($clean)) === '') {
+            throw ValidationException::withMessages(['body' => __('validation.required', ['attribute' => 'body'])]);
+        }
+
+        return $clean;
     }
 }

@@ -1,22 +1,22 @@
 # Publier une nouvelle
 
-Publiez une nouvelle d'un groupe dans le fil de tout le DMV. Vous devez avoir le rôle de responsable des nouvelles.
+Publiez une nouvelle pour tous les membres ou pour un groupe. Vous pouvez publier pour un groupe où vous avez un rôle, et pour tous les membres si vous pouvez écrire à tous les membres.
 
 ## Rédiger une publication
 
 1. Sélectionnez **Nouvelles** dans la barre supérieure.
 
-    ![La page Nouvelles vue par un responsable des nouvelles, avec le bouton Nouvelle publication en haut à droite du fil](01.png)
+    ![La page Nouvelles vue par un officier de groupe, avec le bouton Nouvelle publication en haut à droite du fil](01.png)
 
 2. Sélectionnez **Nouvelle publication**.
 
-    ![Le formulaire de nouvelle publication ouvert au-dessus du fil : Groupe de publication, Titre, Contenu et le bouton Publier](02.png)
+    ![Le panneau Nouvelle publication ouvert à côté du fil : Destinataires, Titre, Contenu et le bouton Publier](02.png)
 
-3. Choisissez le groupe pour lequel vous publiez dans **Groupe de publication**.
+3. Choisissez qui la voit dans **Destinataires** : tous les membres ou l'un de vos groupes.
 4. Saisissez un **Titre** et un **Contenu**.
 5. Sélectionnez **Publier**.
 
-Votre publication apparaît en haut du fil pour chaque membre.
+Votre publication apparaît en haut du fil pour toutes les personnes visées.
 
 ## Modifier ou supprimer une publication
 

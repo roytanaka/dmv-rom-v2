@@ -302,7 +302,7 @@ it('builds the Help topics tree from published articles, overview first, grouped
         new HelpArticle('basics', HelpSection::GettingStarted, isOverview: true),
         new HelpArticle('officer-one', HelpSection::GettingStarted, requires: ['scheduler', 'chair']),
         new HelpArticle('member-one', HelpSection::GettingStarted),
-        new HelpArticle('editor-one', HelpSection::GettingStarted, requires: ['news_editor']),
+        new HelpArticle('editor-one', HelpSection::GettingStarted, requires: ['booker']),
         new HelpArticle('officer-two', HelpSection::GettingStarted, requires: ['scheduler', 'chair']),
         new HelpArticle('draft-one', HelpSection::GettingStarted, status: ArticleStatus::Draft),
         new HelpArticle('operator-one', HelpSection::Support, requires: ['support_operator']),
@@ -316,7 +316,7 @@ it('builds the Help topics tree from published articles, overview first, grouped
     expect($topics)->toHaveCount(2)
         ->and($topics[0]['section'])->toBe(HelpSection::GettingStarted)
         ->and($topics[0]['overview']->slug)->toBe('basics')
-        ->and(array_column($topics[0]['groups'], 'requires'))->toBe([[], ['scheduler', 'chair'], ['news_editor']])
+        ->and(array_column($topics[0]['groups'], 'requires'))->toBe([[], ['scheduler', 'chair'], ['booker']])
         ->and($slugs($topics[0]['groups'][0]['articles']))->toBe(['member-one'])
         ->and($slugs($topics[0]['groups'][1]['articles']))->toBe(['officer-one', 'officer-two'])
         ->and($slugs($topics[0]['groups'][2]['articles']))->toBe(['editor-one'])

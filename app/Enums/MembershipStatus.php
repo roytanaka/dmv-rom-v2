@@ -55,6 +55,30 @@ enum MembershipStatus: string
     }
 
     /**
+     * Whether a membership in this standing reads its Group's News Posts (ADR-0040): every
+     * standing whose membership has not departed, on leave and inactive included. Wider than
+     * {@see countsAsBelonging()} on purpose — an inactive member can catch up whenever they
+     * sign in. Only Resigned and Deceased do not read.
+     */
+    public function readsGroupPosts(): bool
+    {
+        return ! in_array($this, [self::Resigned, self::Deceased], true);
+    }
+
+    /**
+     * The stored values of every standing that {@see readsGroupPosts()}, for a query's `whereIn`.
+     *
+     * @return list<string>
+     */
+    public static function groupPostReaderValues(): array
+    {
+        return array_values(array_map(
+            fn (self $status): string => $status->value,
+            array_filter(self::cases(), fn (self $status): bool => $status->readsGroupPosts()),
+        ));
+    }
+
+    /**
      * The stored values of every standing that {@see countsAsBelonging()}: a Group's active
      * roster, for a query's `whereIn`.
      *

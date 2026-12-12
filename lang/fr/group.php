@@ -759,7 +759,6 @@ return [
         'statistician' => 'Statisticien·ne',
         'vetting' => 'Vérification',
         'librarian' => 'Bibliothécaire',
-        'news_editor' => 'Responsable des nouvelles',
         'booker' => 'Responsable des réservations',
         'executive' => 'Direction générale',
     ],

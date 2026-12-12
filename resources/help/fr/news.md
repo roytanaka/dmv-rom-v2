@@ -10,4 +10,4 @@ Sélectionnez **Nouvelles** dans la barre supérieure. Chaque élément affiche 
 
 ## Publier des nouvelles
 
-La plupart des membres lisent le fil sans y publier. Un responsable des nouvelles publie au nom d'un groupe. Lisez [Publier une nouvelle](post-a-news-item) pour les étapes.
+La plupart des membres lisent le fil sans y publier. Un officier d'un groupe publie pour ce groupe, et quiconque peut écrire à tous les membres publie pour tous les membres. Lisez [Publier une nouvelle](post-a-news-item) pour les étapes.

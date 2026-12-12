@@ -223,7 +223,6 @@ it('starts the sub-group at its defaults and ignores a crafted slug, kind or fla
         'slug' => 'my-own-slug',
         'kind' => 'standing_committee',
         'has_scheduling' => true,
-        'has_announcements' => true,
         'hours_multiplier' => 3,
     ])->assertSessionHasNoErrors();
 
@@ -241,7 +240,6 @@ it('starts the sub-group at its defaults and ignores a crafted slug, kind or fla
         ->and($group->has_documents)->toBeTrue()
         ->and($group->has_scheduling)->toBeFalse()
         ->and($group->has_vetting)->toBeFalse()
-        ->and($group->has_announcements)->toBeFalse()
         ->and($group->has_bookings)->toBeFalse()
         ->and($group->collects_visitor_count)->toBeFalse()
         ->and($group->collects_extra_interactions)->toBeFalse()

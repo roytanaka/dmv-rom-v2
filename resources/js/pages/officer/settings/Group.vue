@@ -46,7 +46,7 @@ import { PhArchive } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
-const CAPABILITIES = ['has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_announcements', 'has_bookings'] as const;
+const CAPABILITIES = ['has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_bookings'] as const;
 const COLLECTIONS = [
     'collects_visitor_count',
     'collects_extra_interactions',

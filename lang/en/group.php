@@ -776,7 +776,6 @@ return [
         'statistician' => 'Statistician',
         'vetting' => 'Vetting',
         'librarian' => 'Librarian',
-        'news_editor' => 'News Editor',
         'booker' => 'Booker',
         // Synthetic label for the root DMV Group's executive leadership (President /
         // VPs), which carry no per-Group role row — see GroupController::leadership.

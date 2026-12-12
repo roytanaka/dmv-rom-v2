@@ -164,8 +164,9 @@ final class PersonaCatalogue
             new Persona('ravi.singh@dmv.test', 'Ravi', 'Singh', PersonaGroup::Roles, 'Statistician · Docents', placements: [
                 new PersonaPlacement(self::DOCENTS, roles: [Role::Statistician]),
             ]),
-            new Persona('nadia.haddad@dmv.test', 'Nadia', 'Haddad', PersonaGroup::Roles, 'News Editor · Communications', placements: [
-                new PersonaPlacement(self::COMMUNICATIONS, roles: [Role::NewsEditor]),
+            // A Group Officer who posts to her Group's News (ADR-0040).
+            new Persona('nadia.haddad@dmv.test', 'Nadia', 'Haddad', PersonaGroup::Roles, 'Secretary · Communications', placements: [
+                new PersonaPlacement(self::COMMUNICATIONS, roles: [Role::Secretary]),
             ]),
 
             // Standings — varied within-Group standings on no-office memberships.

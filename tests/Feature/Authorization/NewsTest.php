@@ -1,270 +1,368 @@
 <?php
 
+use App\Enums\MembershipStatus;
+use App\Enums\PostAudience;
 use App\Enums\Role;
+use App\Enums\StewardshipFunction;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
+use App\Models\GroupStewardship;
 use App\Models\Member;
-use App\Models\News;
+use App\Models\Post;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
- * Role-matrix HTTP harness for the org-wide news feed (#155, ADR-0017 §5).
- *
- * Exercises the feed through every layer — route → auth middleware → Form Request
- * authorize() → NewsPolicy → Gate::before — as a per-action allow-and-deny matrix
- * over the spine factories. Reading is open to every member; writing is gated by a
- * capability-scoped news-editor role on the posting Group. The deny rows
- * (no-role member, wrong-Group editor, non-announcements Group, unauthenticated)
- * are required, not optional: they prove the deny-by-default / fail-closed posture.
+ * News Posts per actor (ADR-0040, spec #980, ticket #981). Exercises the News page and the
+ * store / update / delete requests through every layer — route → auth → Form Request →
+ * PostPolicy → Gate::before — as the Members the spec names: super-tier, an org-wide sender
+ * (a Chair elsewhere, a member of an org_mail-stewarding Group), a Group Officer, a plain Group
+ * member, a member on leave or inactive, a departed member, a non-member, and a Member with no
+ * posting rights.
  */
 
-/** An announcements-on Group — the only kind a news item may be posted on behalf of. */
-function announcementsGroup(): Group
+/** A Member in the Group with the given standing and roles. */
+function newsMemberOf(Group $group, array $roles = [], MembershipStatus $status = MembershipStatus::Full, ?Member $member = null): Member
 {
-    return Group::factory()->create(['has_announcements' => true]);
+    $member ??= Member::factory()->create();
+    $membership = GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $member->id, 'status' => $status]);
+
+    foreach ($roles as $role) {
+        GroupMemberRole::factory()->role($role)->create(['group_member_id' => $membership->id]);
+    }
+
+    return $member->fresh();
 }
 
-/** A member holding the news-editor role in the given Group. */
-function newsEditorOf(Group $group): Member
+/** A Group whose members may email (and so post to) All Members via the org_mail stewardship. */
+function newsOrgMailGroup(): Group
 {
-    $member = Member::factory()->create();
-    $membership = GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $member->id]);
-    GroupMemberRole::factory()->role(Role::NewsEditor)->create(['group_member_id' => $membership->id]);
+    $group = Group::factory()->create();
+    GroupStewardship::factory()->stewarding(StewardshipFunction::OrgMail)->create(['group_id' => $group->id]);
 
-    return $member;
+    return $group;
 }
 
-/** A member holding a given role in the given Group. */
-function roleHolderOf(Group $group, Role $role): Member
-{
-    $member = Member::factory()->create();
-    $membership = GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $member->id]);
-    GroupMemberRole::factory()->role($role)->create(['group_member_id' => $membership->id]);
+$content = ['title' => 'A headline', 'body' => '<p>Some news.</p>'];
 
-    return $member;
-}
+// --- New post: who sees it, and which Audiences ---------------------------------
 
-$post = ['title' => 'A headline', 'body' => 'Some news body.'];
+it('offers super-tier All Members and every active Group, and lets them post to each (#112)', function () use ($content) {
+    $docents = Group::factory()->create(['name' => 'Docents']);
+    $archived = Group::factory()->archived()->create();
+    $president = Member::factory()->superTier()->create();
 
-// --- Reading the feed (open to every member) --------------------------------
-
-it('lets any logged-in member read the feed regardless of their Groups', function () {
-    News::factory()->count(3)->create();
-
-    $this->actingAs(Member::factory()->create())
+    $this->actingAs($president)
         ->get(route('news'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('news/Index')->has('news', 3));
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('news/Index')
+            ->where('postableAudiences.0.key', 'all_members')
+            ->where('postableAudiences', fn ($audiences) => collect($audiences)->contains('group_id', $docents->id)
+                && ! collect($audiences)->contains('group_id', $archived->id)));
+
+    $this->actingAs($president)
+        ->post(route('posts.store'), [...$content, 'audience' => 'all_members'])
+        ->assertSessionHasNoErrors()->assertRedirect();
+    $this->actingAs($president)
+        ->post(route('posts.store'), [...$content, 'audience' => 'group', 'group_id' => $docents->id])
+        ->assertSessionHasNoErrors()->assertRedirect();
+
+    expect(Post::where('audience', PostAudience::AllMembers)->count())->toBe(1)
+        ->and(Post::where('group_id', $docents->id)->count())->toBe(1);
 });
 
-it('redirects an unauthenticated feed read to login', function () {
+it('lets a Chair of any active Group post to All Members', function () use ($content) {
+    $chair = newsMemberOf(Group::factory()->create(), [Role::Chair]);
+
+    $this->actingAs($chair)
+        ->post(route('posts.store'), [...$content, 'audience' => 'all_members'])
+        ->assertSessionHasNoErrors()->assertRedirect();
+
+    expect(Post::sole()->author_id)->toBe($chair->id);
+});
+
+it('lets a member of an org_mail-stewarding Group post to All Members, with no role', function () use ($content) {
+    $executive = newsMemberOf(newsOrgMailGroup());
+
+    $this->actingAs($executive)
+        ->get(route('news'))
+        ->assertInertia(fn (Assert $page) => $page->has('postableAudiences', 1)->where('postableAudiences.0.key', 'all_members'));
+
+    $this->actingAs($executive)
+        ->post(route('posts.store'), [...$content, 'audience' => 'all_members'])
+        ->assertSessionHasNoErrors()->assertRedirect();
+
+    expect(Post::count())->toBe(1);
+});
+
+it('lets members post to All Members once DMV Settings grants their Group org_mail (story 40)', function () use ($content) {
+    $communications = Group::factory()->create();
+    $member = newsMemberOf($communications);
+
+    $this->actingAs($member)
+        ->post(route('posts.store'), [...$content, 'audience' => 'all_members'])
+        ->assertForbidden();
+
+    GroupStewardship::factory()->stewarding(StewardshipFunction::OrgMail)->create(['group_id' => $communications->id]);
+
+    $this->actingAs($member->fresh())
+        ->post(route('posts.store'), [...$content, 'audience' => 'all_members'])
+        ->assertSessionHasNoErrors()->assertRedirect();
+});
+
+it('lets a Group Officer post to that Group and refuses a Group where they hold no role', function () use ($content) {
+    $group = Group::factory()->create();
+    $other = Group::factory()->create();
+    $officer = newsMemberOf($group, [Role::Statistician]);
+    newsMemberOf($other, member: $officer);
+
+    $this->actingAs($officer)
+        ->post(route('posts.store'), [...$content, 'audience' => 'group', 'group_id' => $group->id])
+        ->assertSessionHasNoErrors()->assertRedirect();
+
+    $this->actingAs($officer)
+        ->post(route('posts.store'), [...$content, 'audience' => 'group', 'group_id' => $other->id])
+        ->assertForbidden();
+
+    $this->actingAs($officer)
+        ->post(route('posts.store'), [...$content, 'audience' => 'all_members'])
+        ->assertForbidden();
+
+    expect(Post::sole()->group_id)->toBe($group->id);
+});
+
+it('offers an Officer of one Group exactly that one Audience', function () {
+    $group = Group::factory()->create(['name' => 'Docents']);
+    $officer = newsMemberOf($group, [Role::Secretary]);
+
+    $this->actingAs($officer)
+        ->get(route('news'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('postableAudiences', 1)
+            ->where('postableAudiences.0', [
+                'key' => 'group:'.$group->id,
+                'audience' => 'group',
+                'group_id' => $group->id,
+                'label' => 'Docents',
+            ]));
+});
+
+it('gives a plain Group member and a Member with no rights no Audience, and refuses their store', function () use ($content) {
+    $group = Group::factory()->create();
+    $plain = newsMemberOf($group);
+    $nobody = Member::factory()->create();
+
+    foreach ([$plain, $nobody] as $actor) {
+        $this->actingAs($actor)
+            ->get(route('news'))
+            ->assertInertia(fn (Assert $page) => $page->has('postableAudiences', 0));
+
+        $this->actingAs($actor)
+            ->post(route('posts.store'), [...$content, 'audience' => 'all_members'])
+            ->assertForbidden();
+        $this->actingAs($actor)
+            ->post(route('posts.store'), [...$content, 'audience' => 'group', 'group_id' => $group->id])
+            ->assertForbidden();
+    }
+
+    expect(Post::count())->toBe(0);
+});
+
+it('refuses posting to an archived Group, even for super-tier', function () use ($content) {
+    $archived = Group::factory()->archived()->create();
+
+    $this->actingAs(Member::factory()->superTier()->create())
+        ->post(route('posts.store'), [...$content, 'audience' => 'group', 'group_id' => $archived->id])
+        ->assertForbidden();
+});
+
+it('refuses an unknown Audience or Group, and redirects a guest to login', function () use ($content) {
+    $president = Member::factory()->superTier()->create();
+
+    $this->actingAs($president)
+        ->post(route('posts.store'), [...$content, 'audience' => 'group', 'group_id' => 999999])
+        ->assertForbidden();
+    $this->actingAs($president)
+        ->post(route('posts.store'), [...$content, 'audience' => 'officers'])
+        ->assertForbidden();
+
+    auth()->logout();
+    $this->post(route('posts.store'), [...$content, 'audience' => 'all_members'])->assertRedirect(route('login'));
     $this->get(route('news'))->assertRedirect(route('login'));
 });
 
-// --- Posting (store) — allow rows -------------------------------------------
+// --- Reading the feed ------------------------------------------------------------
 
-it('lets a news-editor post on behalf of their announcements-on Group', function () use ($post) {
-    $group = announcementsGroup();
+it('shows a Group Post to members, on leave and inactive included, and hides it from others', function () {
+    $group = Group::factory()->create(['name' => 'Docents']);
+    $post = Post::factory()->forGroup($group)->create();
+    Post::factory()->create(['title' => 'For everyone']);
 
-    $this->actingAs(newsEditorOf($group))
-        ->post(route('news.store'), [...$post, 'posting_group_id' => $group->id])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect();
+    $readers = [
+        newsMemberOf($group),
+        newsMemberOf($group, status: MembershipStatus::Loa),
+        newsMemberOf($group, status: MembershipStatus::Inactive),
+    ];
+    $outsiders = [
+        Member::factory()->create(),
+        newsMemberOf($group, status: MembershipStatus::Resigned),
+        newsMemberOf($group, status: MembershipStatus::Deceased),
+    ];
 
-    expect(News::sole()->posting_group_id)->toBe($group->id);
+    foreach ($readers as $reader) {
+        $this->actingAs($reader)
+            ->get(route('news'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('posts', 2)
+                ->where('posts', fn ($posts) => collect($posts)->contains('id', $post->id)));
+    }
+
+    foreach ($outsiders as $outsider) {
+        $this->actingAs($outsider)
+            ->get(route('news'))
+            ->assertInertia(fn (Assert $page) => $page->has('posts', 1)->where('posts.0.title', 'For everyone'));
+    }
 });
 
-it('lets a Chair of an announcements-on Group post (Chair-implication)', function () use ($post) {
-    $group = announcementsGroup();
+it('signs a Group Post with author and Group, and an All Members Post with the author only', function () {
+    $group = Group::factory()->create(['name' => 'Docents']);
+    $author = Member::factory()->create(['first_name' => 'Ada', 'last_name' => 'Lovelace']);
+    Post::factory()->forGroup($group)->create(['author_id' => $author->id, 'created_at' => now()->subDay()]);
+    Post::factory()->create(['author_id' => $author->id, 'created_at' => now()]);
 
-    $this->actingAs(roleHolderOf($group, Role::Chair))
-        ->post(route('news.store'), [...$post, 'posting_group_id' => $group->id])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect();
-
-    expect(News::count())->toBe(1);
-});
-
-it('lets a super-tier member post on behalf of any announcements-on Group', function () use ($post) {
-    $group = announcementsGroup();
-
-    $this->actingAs(Member::factory()->superTier()->create())
-        ->post(route('news.store'), [...$post, 'posting_group_id' => $group->id])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect();
-
-    expect(News::count())->toBe(1);
-});
-
-// --- Posting (store) — deny rows (required) ---------------------------------
-
-it('forbids a member with no role from posting', function () use ($post) {
-    $group = announcementsGroup();
-
-    $this->actingAs(Member::factory()->create())
-        ->post(route('news.store'), [...$post, 'posting_group_id' => $group->id])
-        ->assertForbidden();
-
-    expect(News::count())->toBe(0);
-});
-
-it('forbids a news-editor of one Group from posting on behalf of another', function () use ($post) {
-    $editor = newsEditorOf(announcementsGroup());
-    $other = announcementsGroup();
-
-    $this->actingAs($editor)
-        ->post(route('news.store'), [...$post, 'posting_group_id' => $other->id])
-        ->assertForbidden();
-
-    expect(News::count())->toBe(0);
-});
-
-it('forbids posting on behalf of a Group with announcements off', function () use ($post) {
-    // A Chair (Chair-implication would grant news-editor) of a Group whose
-    // announcements capability is off — there is nothing to post to.
-    $group = Group::factory()->create(['has_announcements' => false]);
-
-    $this->actingAs(roleHolderOf($group, Role::Chair))
-        ->post(route('news.store'), [...$post, 'posting_group_id' => $group->id])
-        ->assertForbidden();
-
-    expect(News::count())->toBe(0);
-});
-
-it('redirects an unauthenticated post to login', function () use ($post) {
-    $group = announcementsGroup();
-
-    $this->post(route('news.store'), [...$post, 'posting_group_id' => $group->id])
-        ->assertRedirect(route('login'));
-});
-
-// --- Editing (update) -------------------------------------------------------
-
-it('lets a news-editor edit an item their Group posted', function () {
-    $group = announcementsGroup();
-    $item = News::factory()->create(['posting_group_id' => $group->id]);
-
-    $this->actingAs(newsEditorOf($group))
-        ->patch(route('news.update', $item), ['title' => 'Edited', 'body' => 'Edited body.'])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect();
-
-    expect($item->fresh()->title)->toBe('Edited');
-});
-
-it('lets a super-tier member edit any item', function () {
-    $item = News::factory()->create();
-
-    $this->actingAs(Member::factory()->superTier()->create())
-        ->patch(route('news.update', $item), ['title' => 'Edited', 'body' => 'Edited body.'])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect();
-
-    expect($item->fresh()->title)->toBe('Edited');
-});
-
-it('forbids a news-editor of another Group from editing an item', function () {
-    $item = News::factory()->create(['posting_group_id' => announcementsGroup()->id]);
-
-    $this->actingAs(newsEditorOf(announcementsGroup()))
-        ->patch(route('news.update', $item), ['title' => 'Edited', 'body' => 'Edited body.'])
-        ->assertForbidden();
-
-    expect($item->fresh()->title)->not->toBe('Edited');
-});
-
-it('forbids a member with no role from editing an item', function () {
-    $item = News::factory()->create();
-
-    $this->actingAs(Member::factory()->create())
-        ->patch(route('news.update', $item), ['title' => 'Edited', 'body' => 'Edited body.'])
-        ->assertForbidden();
-
-    expect($item->fresh()->title)->not->toBe('Edited');
-});
-
-it('redirects an unauthenticated edit to login', function () {
-    $item = News::factory()->create();
-
-    $this->patch(route('news.update', $item), ['title' => 'Edited', 'body' => 'Edited body.'])
-        ->assertRedirect(route('login'));
-});
-
-// --- Deleting (destroy) -----------------------------------------------------
-
-it('lets a news-editor delete an item their Group posted', function () {
-    $group = announcementsGroup();
-    $item = News::factory()->create(['posting_group_id' => $group->id]);
-
-    $this->actingAs(newsEditorOf($group))
-        ->delete(route('news.destroy', $item))
-        ->assertSessionHasNoErrors()
-        ->assertRedirect();
-
-    expect(News::count())->toBe(0);
-});
-
-it('lets a super-tier member delete any item', function () {
-    $item = News::factory()->create();
-
-    $this->actingAs(Member::factory()->superTier()->create())
-        ->delete(route('news.destroy', $item))
-        ->assertSessionHasNoErrors()
-        ->assertRedirect();
-
-    expect(News::count())->toBe(0);
-});
-
-it('forbids a news-editor of another Group from deleting an item', function () {
-    $item = News::factory()->create(['posting_group_id' => announcementsGroup()->id]);
-
-    $this->actingAs(newsEditorOf(announcementsGroup()))
-        ->delete(route('news.destroy', $item))
-        ->assertForbidden();
-
-    expect(News::count())->toBe(1);
-});
-
-it('forbids a member with no role from deleting an item', function () {
-    $item = News::factory()->create();
-
-    $this->actingAs(Member::factory()->create())
-        ->delete(route('news.destroy', $item))
-        ->assertForbidden();
-
-    expect(News::count())->toBe(1);
-});
-
-it('redirects an unauthenticated delete to login', function () {
-    $item = News::factory()->create();
-
-    $this->delete(route('news.destroy', $item))->assertRedirect(route('login'));
-});
-
-// --- `can` hints drive the controls (UI hint only) --------------------------
-
-it('hints create on for a news-editor and off for an ordinary member', function () {
-    $editor = newsEditorOf(announcementsGroup());
-
-    $this->actingAs($editor)
+    $this->actingAs(newsMemberOf($group))
         ->get(route('news'))
-        ->assertInertia(fn (Assert $page) => $page->where('can.create', true)->has('postableGroups', 1));
-
-    $this->actingAs(Member::factory()->create())
-        ->get(route('news'))
-        ->assertInertia(fn (Assert $page) => $page->where('can.create', false)->has('postableGroups', 0));
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('posts.0.audience', 'all_members')
+            ->where('posts.0.author.name', 'Ada Lovelace')
+            ->where('posts.0.group', null)
+            ->where('posts.1.audience', 'group')
+            ->where('posts.1.author.name', 'Ada Lovelace')
+            ->where('posts.1.group.name', 'Docents'));
 });
 
-it('hints per-item update/delete only for an editor of the posting Group', function () {
-    $group = announcementsGroup();
-    News::factory()->create(['posting_group_id' => $group->id]);
+// --- Edit and delete -------------------------------------------------------------
 
-    $this->actingAs(newsEditorOf($group))
-        ->get(route('news'))
-        ->assertInertia(fn (Assert $page) => $page->where('news.0.can.update', true)->where('news.0.can.delete', true));
+it('lets the author, the Group Chair and super-tier edit a Group Post, setting the edited time', function () {
+    $group = Group::factory()->create();
+    $author = newsMemberOf($group, [Role::Statistician]);
+    $chair = newsMemberOf($group, [Role::Chair]);
+    $post = Post::factory()->forGroup($group)->create(['author_id' => $author->id]);
 
-    $this->actingAs(Member::factory()->create())
+    expect($post->edited_at)->toBeNull();
+
+    foreach ([$author, $chair, Member::factory()->superTier()->create()] as $actor) {
+        $this->actingAs($actor)
+            ->patch(route('posts.update', $post), ['title' => 'Edited by '.$actor->id, 'body' => '<p>Edited.</p>'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        expect($post->fresh()->title)->toBe('Edited by '.$actor->id);
+    }
+
+    expect($post->fresh()->edited_at)->not->toBeNull();
+});
+
+it('lets the author, the Group Chair and super-tier delete a Group Post', function () {
+    $group = Group::factory()->create();
+    $author = newsMemberOf($group, [Role::Secretary]);
+    $chair = newsMemberOf($group, [Role::Chair]);
+
+    foreach ([$author, $chair, Member::factory()->superTier()->create()] as $actor) {
+        $post = Post::factory()->forGroup($group)->create(['author_id' => $author->id]);
+
+        $this->actingAs($actor)
+            ->delete(route('posts.destroy', $post))
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        expect(Post::find($post->id))->toBeNull();
+    }
+});
+
+it('refuses edit and delete for an author who has lost the right to post to that Audience', function () {
+    $group = Group::factory()->create();
+    $author = newsMemberOf($group, [Role::Secretary]);
+    $post = Post::factory()->forGroup($group)->create(['author_id' => $author->id]);
+
+    GroupMemberRole::query()->delete();
+    $author = $author->fresh();
+
+    $this->actingAs($author)
+        ->patch(route('posts.update', $post), ['title' => 'Edited', 'body' => '<p>Edited.</p>'])
+        ->assertForbidden();
+    $this->actingAs($author)->delete(route('posts.destroy', $post))->assertForbidden();
+
+    expect($post->fresh()->title)->not->toBe('Edited');
+});
+
+it('refuses edit and delete for an All Members author who is no longer an org-wide sender', function () {
+    $group = Group::factory()->create();
+    $chair = newsMemberOf($group, [Role::Chair]);
+    $post = Post::factory()->create(['author_id' => $chair->id]);
+
+    $this->actingAs($chair)
         ->get(route('news'))
-        ->assertInertia(fn (Assert $page) => $page->where('news.0.can.update', false)->where('news.0.can.delete', false));
+        ->assertInertia(fn (Assert $page) => $page->where('posts.0.can.update', true)->where('posts.0.can.delete', true));
+
+    GroupMemberRole::query()->delete();
+
+    $this->actingAs($chair->fresh())->delete(route('posts.destroy', $post))->assertForbidden();
+    expect(Post::count())->toBe(1);
+});
+
+it('refuses edit and delete for another Officer, a plain member and a non-member', function () {
+    $group = Group::factory()->create();
+    $post = Post::factory()->forGroup($group)->create();
+
+    foreach ([newsMemberOf($group, [Role::Secretary]), newsMemberOf($group), Member::factory()->create()] as $actor) {
+        $this->actingAs($actor)
+            ->patch(route('posts.update', $post), ['title' => 'Edited', 'body' => '<p>Edited.</p>'])
+            ->assertForbidden();
+        $this->actingAs($actor)->delete(route('posts.destroy', $post))->assertForbidden();
+    }
+
+    expect(Post::count())->toBe(1);
+});
+
+it('hints edit and delete per item only for those who may', function () {
+    $group = Group::factory()->create();
+    Post::factory()->forGroup($group)->create();
+
+    $this->actingAs(newsMemberOf($group, [Role::Chair]))
+        ->get(route('news'))
+        ->assertInertia(fn (Assert $page) => $page->where('posts.0.can.update', true)->where('posts.0.can.delete', true));
+
+    $this->actingAs(newsMemberOf($group))
+        ->get(route('news'))
+        ->assertInertia(fn (Assert $page) => $page->where('posts.0.can.update', false)->where('posts.0.can.delete', false));
+});
+
+// --- Body sanitising -------------------------------------------------------------
+
+it('sanitises the body like a Broadcast body on store and on edit', function () {
+    $chair = newsMemberOf(Group::factory()->create(), [Role::Chair]);
+    $dirty = '<p onclick="steal()">Hello <strong>there</strong></p><script>alert(1)</script><a href="javascript:alert(1)">x</a>';
+
+    $this->actingAs($chair)
+        ->post(route('posts.store'), ['title' => 'T', 'body' => $dirty, 'audience' => 'all_members'])
+        ->assertSessionHasNoErrors();
+
+    $post = Post::sole();
+    expect($post->body)->toBe('<p>Hello <strong>there</strong></p><a>x</a>');
+
+    $this->actingAs($chair)
+        ->patch(route('posts.update', $post), ['title' => 'T', 'body' => '<p style="color:red">Edited</p><iframe src="x"></iframe>'])
+        ->assertSessionHasNoErrors();
+
+    expect($post->fresh()->body)->toBe('<p>Edited</p>');
+});
+
+it('refuses a body with nothing left after sanitising', function () {
+    $chair = newsMemberOf(Group::factory()->create(), [Role::Chair]);
+
+    $this->actingAs($chair)
+        ->post(route('posts.store'), ['title' => 'T', 'body' => '<script>alert(1)</script>', 'audience' => 'all_members'])
+        ->assertSessionHasErrors('body');
+
+    expect(Post::count())->toBe(0);
 });

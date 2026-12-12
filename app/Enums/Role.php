@@ -3,8 +3,8 @@
 namespace App\Enums;
 
 /**
- * A role held on a membership — the closed spine catalog of 8 (PRD #126, slice 4;
- * news-editor added per ADR-0011 delta for the announcements capability; Content
+ * A role held on a membership — the closed spine catalog (PRD #126, slice 4; the
+ * news-editor role retired by ADR-0040 with the announcements capability; Content
  * Maintainer withdrawn when ADR-0030 §1 merged the content catalog into Documents).
  * Roles are stored as their own rows on the membership, never as boolean columns.
  *
@@ -30,7 +30,6 @@ enum Role: string
     case Scheduler = 'scheduler';
     case Vetting = 'vetting';
     case Librarian = 'librarian';
-    case NewsEditor = 'news_editor';
     // ADR-0032 §3: adds, changes and deletes Bookings and keeps the booking types.
     case Booker = 'booker';
 
@@ -45,7 +44,6 @@ enum Role: string
             self::Scheduler => 'has_scheduling',
             self::Vetting => 'has_vetting',
             self::Librarian => 'has_documents',
-            self::NewsEditor => 'has_announcements',
             self::Booker => 'has_bookings',
         };
     }

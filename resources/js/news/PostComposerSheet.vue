@@ -1,0 +1,104 @@
+<script setup lang="ts">
+// The New post side sheet (ADR-0040, spec #980): the same right-hand sheet and rich text editor
+// the Broadcast composer uses, holding an Audience picker, a title and a body. The Audiences
+// come from the server (only those the viewer may post to); one is pre-selected when it is the
+// only one. The server re-checks the chosen Audience on store.
+//
+// Later tickets add "Also email it" and "Pin it" here, and open it for Edit.
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import InputError from '@/components/InputError.vue';
+import RichTextEditor from '@/emailing/RichTextEditor.vue';
+import type { PostAudienceOption } from '@/news/types';
+import { useForm } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import { computed, watch } from 'vue';
+
+const props = defineProps<{
+    open: boolean;
+    audiences: PostAudienceOption[];
+}>();
+
+const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
+
+const form = useForm({ audience_key: '', title: '', body: '' });
+
+// Reset each time the sheet opens, pre-selecting the Audience when there is only one.
+watch(
+    () => props.open,
+    (open) => {
+        if (open) {
+            form.reset();
+            form.clearErrors();
+            form.audience_key = props.audiences.length === 1 ? props.audiences[0].key : '';
+        }
+    },
+    { immediate: true },
+);
+
+const chosen = computed(() => props.audiences.find((option) => option.key === form.audience_key) ?? null);
+const sendable = computed(() => chosen.value !== null && form.title.trim() !== '' && form.body.replace(/<[^>]*>/g, '').trim() !== '');
+
+// The server validates `audience` / `group_id`, which the form posts through `transform`.
+const audienceError = computed(() => {
+    const errors = form.errors as Record<string, string | undefined>;
+    return errors.audience ?? errors.group_id;
+});
+
+function submit(): void {
+    if (!sendable.value || form.processing) {
+        return;
+    }
+
+    form.transform((data) => ({
+        audience: chosen.value?.audience,
+        group_id: chosen.value?.group_id,
+        title: data.title,
+        body: data.body,
+    })).post(route('posts.store'), {
+        preserveScroll: true,
+        onSuccess: () => emit('update:open', false),
+    });
+}
+</script>
+
+<template>
+    <Sheet :open="open" @update:open="(value: boolean) => emit('update:open', value)">
+        <SheetContent class="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md">
+            <SheetHeader class="mb-4">
+                <SheetTitle>{{ trans('news.new_post') }}</SheetTitle>
+            </SheetHeader>
+
+            <form class="flex flex-1 flex-col gap-4" @submit.prevent="submit">
+                <div>
+                    <Label for="post-audience" class="mb-1 block">{{ trans('news.form.audience') }}</Label>
+                    <NativeSelect id="post-audience" v-model="form.audience_key" class="w-full">
+                        <option value="" disabled>{{ trans('news.form.audience_placeholder') }}</option>
+                        <option v-for="option in audiences" :key="option.key" :value="option.key">{{ option.label }}</option>
+                    </NativeSelect>
+                    <InputError :message="audienceError" />
+                </div>
+
+                <div>
+                    <Label for="post-title" class="mb-1 block">{{ trans('news.form.title') }}</Label>
+                    <Input id="post-title" v-model="form.title" />
+                    <InputError :message="form.errors.title" />
+                </div>
+
+                <div>
+                    <Label class="mb-1 block">{{ trans('news.form.body') }}</Label>
+                    <RichTextEditor v-model="form.body" />
+                    <InputError :message="form.errors.body" />
+                </div>
+
+                <div class="mt-auto flex justify-end gap-2 pt-4">
+                    <Button type="button" variant="outline" @click="emit('update:open', false)">{{ trans('news.cancel') }}</Button>
+                    <Button type="submit" :disabled="!sendable || form.processing">{{ trans('news.publish') }}</Button>
+                </div>
+            </form>
+        </SheetContent>
+    </Sheet>
+</template>
