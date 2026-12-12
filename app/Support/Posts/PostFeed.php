@@ -5,33 +5,35 @@ namespace App\Support\Posts;
 use App\Enums\MembershipStatus;
 use App\Enums\PostAudience;
 use App\Models\Group;
-use App\Models\GroupMember;
 use App\Models\Member;
 use App\Models\Post;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The News feed query (spec #980, ticket #984): the Posts a Member reads, optionally narrowed
- * to All Members Posts or one Group's Posts, newest first, author and Group eager-loaded. The
- * read rule itself is {@see Post::scopeReadableBy()}, so a filter only ever narrows it.
+ * by a filter, newest first, author and Group eager-loaded. The read rule itself is
+ * {@see Post::scopeReadableBy()}, so a filter only ever narrows it.
+ *
+ * A filter is null (everything the viewer reads), {@see PostAudience::AllMembers} (All Members
+ * Posts only) or a Group (that Group's Posts only), as on the feed's chips
+ * ({@see FeedFilterOptions}).
  */
 final class PostFeed
 {
     /**
-     * The viewer's readable Posts, newest first. `$group` narrows to that Group's Posts;
-     * otherwise `$allMembersOnly` narrows to All Members Posts.
+     * The viewer's readable Posts under the filter, newest first.
      *
      * @return Builder<Post>
      */
-    public static function query(Member $viewer, ?Group $group = null, bool $allMembersOnly = false): Builder
+    public static function query(Member $viewer, Group|PostAudience|null $filter = null): Builder
     {
         return Post::query()
             ->readableBy($viewer)
-            ->when($group, fn (Builder $query, Group $group) => $query
+            ->when($filter instanceof Group, fn (Builder $query) => $query
                 ->where('audience', PostAudience::Group)
-                ->where('group_id', $group->id))
-            ->when($group === null && $allMembersOnly, fn (Builder $query) => $query
-                ->where('audience', PostAudience::AllMembers))
+                ->where('group_id', $filter->id))
+            ->when($filter instanceof PostAudience, fn (Builder $query) => $query
+                ->where('audience', $filter))
             ->with(['author', 'group'])
             ->latest()
             ->latest('id');
@@ -43,9 +45,9 @@ final class PostFeed
      *
      * @return list<Post>
      */
-    public static function pinned(Member $viewer, ?Group $group = null, bool $allMembersOnly = false): array
+    public static function pinned(Member $viewer, Group|PostAudience|null $filter = null): array
     {
-        return self::query($viewer, $group, $allMembersOnly)
+        return self::query($viewer, $filter)
             ->where('pinned', true)
             ->get()
             ->sortBy([
@@ -65,10 +67,7 @@ final class PostFeed
     public static function filterGroups(Member $viewer): array
     {
         return Group::query()
-            ->whereIn('id', GroupMember::query()
-                ->select('group_id')
-                ->where('member_id', $viewer->getKey())
-                ->whereIn('status', MembershipStatus::groupPostReaderValues()))
+            ->whereIn('id', Post::readableGroupIds($viewer))
             ->whereHas('posts')
             ->orderBy('name')
             ->get()

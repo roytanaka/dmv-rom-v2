@@ -38,7 +38,9 @@ it('gives a member the Group\'s three latest Posts, newest first', function () {
             ->where('overview.posts.0.title', 'Post 4')
             ->where('overview.posts.1.title', 'Post 3')
             ->where('overview.posts.2.title', 'Post 2')
-            ->where('overview.posts.0.group.slug', $group->slug));
+            ->where('overview.posts.0', fn ($post) => collect($post)->keys()->sort()->values()->all()
+                === ['author', 'created_at', 'edited_at', 'id', 'title'])
+            ->where('overview.posts.0.author', fn ($author) => collect($author)->keys()->all() === ['name']));
 });
 
 it('gives a non-member, or a member who has left, none of the Group\'s Posts', function (?MembershipStatus $status) {

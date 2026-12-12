@@ -34,7 +34,7 @@ return new class extends Migration
             $table->foreignId('group_id')->nullable()->constrained('groups')->cascadeOnDelete();
             $table->string('title');
             $table->text('body');
-            // Stored now; the Pinned Post rules land in a later ticket (#985).
+            // The Audience's one Pinned Post (#985, Post::pin()).
             $table->boolean('pinned')->default(false);
             $table->timestamp('edited_at')->nullable();
             $table->timestamps();

@@ -27,6 +27,9 @@ return [
         'body' => 'Contenu',
         'email' => 'L’envoyer aussi par courriel',
     ],
+    'error' => [
+        'body_empty' => ':attribute doit contenir du texte.',
+    ],
     // La ligne sous la copie courriel d’une publication (#983), dans la langue du lecteur.
     'mail' => [
         'link' => 'La lire dans les Nouvelles',

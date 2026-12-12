@@ -467,7 +467,7 @@ class GroupController extends Controller
                     ? PostFeed::query($request->user(), $group)
                         ->limit(self::OVERVIEW_POSTS)
                         ->get()
-                        ->map(fn (Post $post) => PostPayload::card($post, $request->user()))
+                        ->map(fn (Post $post) => PostPayload::summary($post))
                         ->all()
                     : [],
                 // News filtered to this Group, in this locale; it lands on the Group's empty

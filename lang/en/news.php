@@ -26,6 +26,9 @@ return [
         'body' => 'Body',
         'email' => 'Also email it',
     ],
+    'error' => [
+        'body_empty' => ':attribute needs some text.',
+    ],
     // The line under a Post's email copy (#983), in the reader's language.
     'mail' => [
         'link' => 'Read it on News',

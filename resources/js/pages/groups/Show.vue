@@ -35,7 +35,8 @@ import { type EmailReason, type Recipient } from '@/emailing/composer';
 import { bannerSources, defaultBannerKey, groupBannerKeys, groupBanners } from '@/groups/banners';
 import { useChromeBar } from '@/composables/useChromeReveal';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { PostCard as PostCardData } from '@/news/types';
+import PostByline from '@/news/PostByline.vue';
+import type { PostSummary } from '@/news/types';
 import {
     type GroupHours as GroupHoursData,
     type GroupLibrary,
@@ -182,7 +183,7 @@ const props = defineProps<{
         leadership: LeadershipEntry[];
         // The Group's three latest Posts the viewer may read (#987), newest first, and News
         // filtered to this Group; null on the root, which nobody posts to (no card).
-        posts: PostCardData[];
+        posts: PostSummary[];
         news_href: string | null;
         facts: Facts;
     };
@@ -457,10 +458,12 @@ const pickBanner = (key: string | null) => {
                                             class="text-rom-ink font-medium break-words hover:underline"
                                             >{{ post.title }}</Link
                                         >
-                                        <span class="text-muted-foreground text-sm">
-                                            {{ post.author.name }} · {{ formatDate(post.created_at)
-                                            }}<template v-if="post.edited_at"> ({{ trans('news.edited') }})</template>
-                                        </span>
+                                        <PostByline
+                                            class="text-muted-foreground text-sm"
+                                            :author="post.author.name"
+                                            :created-at="post.created_at"
+                                            :edited-at="post.edited_at"
+                                        />
                                     </li>
                                 </ul>
                                 <p v-else class="text-muted-foreground text-sm">{{ trans('group.news_empty') }}</p>

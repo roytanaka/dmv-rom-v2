@@ -337,6 +337,16 @@ it('hints edit and delete per item only for those who may', function () {
         ->assertInertia(fn (Assert $page) => $page->where('posts.0.can.update', false)->where('posts.0.can.delete', false));
 });
 
+it('hides a Group Post from its author once they have resigned from the Group', function () {
+    $group = Group::factory()->create();
+    $author = newsMemberOf($group, status: MembershipStatus::Resigned);
+    Post::factory()->forGroup($group)->create(['author_id' => $author->id]);
+
+    $this->actingAs($author)
+        ->get(route('news'))
+        ->assertInertia(fn (Assert $page) => $page->has('posts', 0)->has('pinned', 0));
+});
+
 // --- Body sanitising -------------------------------------------------------------
 
 it('sanitises the body like a Broadcast body on store and on edit', function () {
@@ -362,7 +372,15 @@ it('refuses a body with nothing left after sanitising', function () {
 
     $this->actingAs($chair)
         ->post(route('posts.store'), ['title' => 'T', 'body' => '<script>alert(1)</script>', 'audience' => 'all_members'])
-        ->assertSessionHasErrors('body');
+        ->assertSessionHasErrors(['body' => __('news.error.body_empty', ['attribute' => __('news.form.body')])]);
 
     expect(Post::count())->toBe(0);
+
+    $post = Post::factory()->create(['author_id' => $chair->id, 'body' => '<p>Kept</p>']);
+
+    $this->actingAs($chair)
+        ->patch(route('posts.update', $post), ['title' => 'T', 'body' => '<p><iframe src="x"></iframe></p>'])
+        ->assertSessionHasErrors('body');
+
+    expect($post->fresh()->body)->toBe('<p>Kept</p>');
 });

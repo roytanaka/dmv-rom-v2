@@ -16,8 +16,7 @@ use App\Policies\PostPolicy;
  * Every option is re-asked of {@see PostPolicy::create()} (super-tier and the read-only rule
  * through `Gate::before`), so the list never offers an Audience the store would refuse.
  *
- * Each option: `key` (stable picker value: `all_members` or `group:<id>`), `audience`
- * ({@see PostAudience} value), `group_id` (null for All Members), `label`.
+ * Each option is a {@see PostAudienceOption}.
  */
 final class PostAudiences
 {
@@ -38,22 +37,12 @@ final class PostAudiences
         $options = [];
 
         if ($member->can('create', [Post::class, null])) {
-            $options[] = [
-                'key' => PostAudience::AllMembers->value,
-                'audience' => PostAudience::AllMembers->value,
-                'group_id' => null,
-                'label' => (string) __('audience.all_members'),
-            ];
+            $options[] = PostAudienceOption::of(PostAudience::AllMembers);
         }
 
         foreach (self::candidateGroups($member) as $group) {
             if ($member->can('create', [Post::class, $group])) {
-                $options[] = [
-                    'key' => 'group:'.$group->id,
-                    'audience' => PostAudience::Group->value,
-                    'group_id' => $group->id,
-                    'label' => $group->name,
-                ];
+                $options[] = PostAudienceOption::of($group);
             }
         }
 
@@ -61,8 +50,9 @@ final class PostAudiences
     }
 
     /**
-     * The Groups worth asking about, by name: every active Group for the super-tier, otherwise
-     * the active Groups where the Member holds a role.
+     * The Groups worth asking about, by name: every active Group that takes Posts for the
+     * super-tier (whom `Gate::before` grants everything), otherwise the active Groups where the
+     * Member holds a role.
      *
      * @return iterable<Group>
      */
@@ -70,10 +60,10 @@ final class PostAudiences
     {
         if ($member->isAllDmv()) {
             return Group::query()->active()
-                ->where('slug', '!=', Group::ROOT_SLUG)
-                ->where('kind', '!=', Kind::Container->value)
                 ->orderBy('name')
-                ->get();
+                ->get()
+                ->filter(fn (Group $group): bool => self::takesPosts($group))
+                ->values();
         }
 
         $member->loadMissing(['memberships.roles', 'memberships.group']);

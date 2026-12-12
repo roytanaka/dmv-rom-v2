@@ -4,8 +4,8 @@
 // about six lines with an in-place Read more, so the reader keeps their place in the feed.
 // Edit and Delete sit in a "more" menu, each shown only with its `can` hint (the PostPolicy
 // enforces every write). Edit is raised to the page, which opens the composer side sheet;
-// Delete confirms in the app's own dialog. Reused by the News feed, the Post page, the pinned
-// list and a Group's Overview.
+// Delete confirms in the app's own dialog. Used by the News feed, pinned Posts included (the
+// Post page and a Group's Overview render their own, simpler layouts).
 //
 // A Pinned Post (#985) shows a pin icon and a light tint, no heading. Pin / Unpin sits in the
 // same menu, shown with the `can.pin` hint; pinning replaces the Audience's previous pin.
@@ -23,9 +23,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import PostByline from '@/news/PostByline.vue';
 import type { PostCard } from '@/news/types';
-import { type SharedData } from '@/types';
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { PhDotsThreeVertical, PhPencilSimple, PhPushPin, PhPushPinSlash, PhTrash } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -33,9 +33,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 const props = defineProps<{ post: PostCard }>();
 
 const emit = defineEmits<{ (e: 'edit', post: PostCard): void }>();
-
-const locale = computed(() => usePage<SharedData>().props.locale);
-const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(new Date(props.post.created_at)));
 
 // Two-initial fallback when the author has no photo (or it fails to load).
 const initials = computed(() => {
@@ -116,10 +113,7 @@ function confirmDelete(): void {
                     <Badge v-if="post.group" variant="secondary" class="max-w-full min-w-0">
                         <span class="truncate">{{ post.group.name }}</span>
                     </Badge>
-                    <span>
-                        <time :datetime="post.created_at">{{ date }}</time>
-                        <template v-if="post.edited_at"> · {{ trans('news.edited') }}</template>
-                    </span>
+                    <PostByline :created-at="post.created_at" :edited-at="post.edited_at" date-style="medium" />
                 </div>
             </div>
 

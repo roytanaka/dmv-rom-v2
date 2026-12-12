@@ -21,13 +21,14 @@ use App\Support\Posts\PostAudiences;
 class PostPolicy
 {
     /**
-     * Who may read a Post: anyone for an All Members Post; for a Group Post, the author and every
-     * member of the Group whose membership has not departed (on leave and inactive included).
-     * The policy twin of {@see Post::scopeReadableBy()}.
+     * Who may read a Post: anyone for an All Members Post; for a Group Post, every member of the
+     * Group whose membership has not departed (on leave and inactive included). Its author has
+     * no exception: one who has left the Group no longer reads it. The policy twin of
+     * {@see Post::scopeReadableBy()}.
      */
     public function view(Member $actor, Post $post): bool
     {
-        if ($post->isForAllMembers() || $actor->getKey() === $post->author_id) {
+        if ($post->isForAllMembers()) {
             return true;
         }
 

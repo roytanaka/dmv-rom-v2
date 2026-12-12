@@ -133,10 +133,10 @@ function submit(): void {
 
                 <!-- Anyone who may post to an Audience may pin in it (#985), so "Pin it" shows once
                      one is chosen; pinning replaces its previous pin. -->
-                <label v-if="!editing && chosen" class="flex items-center gap-2 text-sm">
-                    <Checkbox :checked="form.pinned" @update:checked="(on: boolean) => (form.pinned = on)" />
-                    {{ trans('news.pin.pin_it') }}
-                </label>
+                <div v-if="!editing && chosen" class="flex items-center gap-2">
+                    <Checkbox id="post-pinned" :checked="form.pinned" @update:checked="(on: boolean) => (form.pinned = on)" />
+                    <Label for="post-pinned">{{ trans('news.pin.pin_it') }}</Label>
+                </div>
 
                 <div class="mt-auto flex justify-end gap-2 pt-4">
                     <Button type="button" variant="outline" @click="emit('update:open', false)">{{ trans('news.cancel') }}</Button>

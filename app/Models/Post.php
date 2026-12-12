@@ -100,10 +100,9 @@ class Post extends Model
     }
 
     /**
-     * Limit the query to the Posts a Member reads on News: every All Members Post, the Posts to
-     * each Group where the Member's membership has not departed (on leave and inactive
-     * included, {@see MembershipStatus::readsGroupPosts()}), and the Member's own Posts. The
-     * query twin of {@see PostPolicy::view()}.
+     * Limit the query to the Posts a Member reads on News: every All Members Post and the Posts
+     * to each Group where the Member's membership has not departed ({@see self::readableGroupIds()}).
+     * The query twin of {@see PostPolicy::view()}.
      *
      * @param  Builder<Post>  $query
      */
@@ -111,12 +110,23 @@ class Post extends Model
     {
         $query->where(fn (Builder $query) => $query
             ->where('audience', PostAudience::AllMembers)
-            ->orWhere('author_id', $viewer->getKey())
             ->orWhere(fn (Builder $query) => $query
                 ->where('audience', PostAudience::Group)
-                ->whereIn('group_id', GroupMember::query()
-                    ->select('group_id')
-                    ->where('member_id', $viewer->getKey())
-                    ->whereIn('status', MembershipStatus::groupPostReaderValues()))));
+                ->whereIn('group_id', self::readableGroupIds($viewer))));
+    }
+
+    /**
+     * The ids of the Groups whose Posts a Member reads: those where their membership has not
+     * departed (on leave and inactive included, {@see MembershipStatus::readsGroupPosts()}). A
+     * subquery for `whereIn`.
+     *
+     * @return Builder<GroupMember>
+     */
+    public static function readableGroupIds(Member $viewer): Builder
+    {
+        return GroupMember::query()
+            ->select('group_id')
+            ->where('member_id', $viewer->getKey())
+            ->whereIn('status', MembershipStatus::groupPostReaderValues());
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesPostContent;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -11,6 +12,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdatePostRequest extends FormRequest
 {
+    use ValidatesPostContent;
+
     public function authorize(): bool
     {
         return $this->user()->can('update', $this->route('post'));
@@ -21,9 +24,6 @@ class UpdatePostRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'title' => ['required', 'string', 'max:255'],
-            'body' => ['required', 'string'],
-        ];
+        return $this->postContentRules();
     }
 }

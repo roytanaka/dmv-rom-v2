@@ -10,8 +10,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 /*
  * The Post page per actor (ADR-0040, spec #980, ticket #982). One Post in full, with the feed's
  * read rules: an All Members Post opens for any signed-in Member; a Group Post for that Group's
- * members (on leave and inactive included) and its author, and for no one else, even with the
- * link.
+ * members (on leave and inactive included), and for no one else, its author included, even with
+ * the link.
  */
 
 /** A Member in the Group with the given standing. */
@@ -39,16 +39,14 @@ it('opens an All Members Post page for any signed-in Member', function () {
             ->where('post.group', null));
 });
 
-it('opens a Group Post page for its members, on leave and inactive included, and its author', function () {
+it('opens a Group Post page for its members, on leave and inactive included', function () {
     $group = Group::factory()->create(['name' => 'Docents']);
-    $author = Member::factory()->create();
-    $post = Post::factory()->forGroup($group)->create(['author_id' => $author->id, 'edited_at' => now()]);
+    $post = Post::factory()->forGroup($group)->create(['edited_at' => now()]);
 
     $readers = [
         postPageMemberOf($group),
         postPageMemberOf($group, status: MembershipStatus::Loa),
         postPageMemberOf($group, status: MembershipStatus::Inactive),
-        $author,
     ];
 
     foreach ($readers as $reader) {
@@ -102,4 +100,12 @@ it('serves the Post page on the English and French routes, and sends a guest to 
 
 it('returns not-found for a Post that does not exist', function () {
     $this->actingAs(Member::factory()->create())->get('/news/999999')->assertNotFound();
+});
+
+it('refuses a Group Post page to its author once they have resigned from the Group', function () {
+    $group = Group::factory()->create();
+    $author = postPageMemberOf($group, status: MembershipStatus::Resigned);
+    $post = Post::factory()->forGroup($group)->create(['author_id' => $author->id]);
+
+    $this->actingAs($author)->get(route('news.show', $post))->assertForbidden();
 });

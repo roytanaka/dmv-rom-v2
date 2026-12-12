@@ -1,6 +1,6 @@
 // The shapes News pages receive (ADR-0040, spec #980). Single-sourced here so the feed, the
-// Post page and a Group's Overview share them. Server side: App\Support\Posts\PostPayload and
-// App\Support\Posts\PostAudiences.
+// Post page and a Group's Overview share them. Server side: App\Support\Posts\PostPayload,
+// App\Support\Posts\PostAudienceOption and App\Support\Posts\FeedFilterOptions.
 
 // One Audience the viewer may post to: All Members, or one Group's Whole Group.
 export interface PostAudienceOption {
@@ -26,10 +26,20 @@ export interface PostCard {
     can: { update: boolean; delete: boolean; pin: boolean };
 }
 
+// A Post's headline, for a Group's Overview (PostPayload::summary).
+export interface PostSummary {
+    id: number;
+    title: string;
+    author: { name: string };
+    created_at: string;
+    edited_at: string | null;
+}
+
 // One feed filter chip: Everything (`key` null), All Members (`all_members`) or a Group
 // (`group:<id>`, the same keys as PostAudienceOption). `href` opens its first page.
 export interface FeedFilterOption {
     key: string | null;
+    audience: 'all_members' | 'group' | null;
     label: string;
     group_id: number | null;
     href: string;
