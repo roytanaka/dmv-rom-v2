@@ -6,9 +6,11 @@ use App\Enums\PostAudience;
 use App\Http\Requests\DeletePostRequest;
 use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
+use App\Models\Group;
 use App\Models\Post;
 use App\Support\Mail\HtmlSanitizer;
 use App\Support\Posts\PostAudiences;
+use App\Support\Posts\PostFeed;
 use App\Support\Posts\PostPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,27 +25,79 @@ use Inertia\Response;
  */
 class NewsController extends Controller
 {
+    private const PER_PAGE = 20;
+
     public function __construct(private readonly HtmlSanitizer $sanitizer) {}
 
     /**
-     * The viewer's readable Posts, newest first, and the Audiences they may post to (empty means
-     * no New post button).
+     * One page of the viewer's readable Posts, newest first, narrowed by the URL's filter
+     * (`?audience=all_members` or `?group=<slug>`); the filter chips; the Older / Newer links;
+     * and the Audiences they may post to (empty means no New post button).
      */
     public function index(Request $request): Response
     {
         $viewer = $request->user();
+        $group = $request->filled('group')
+            ? Group::query()->where('slug', $request->string('group')->value())->firstOrFail()
+            : null;
+        $allMembers = $group === null && $request->query('audience') === PostAudience::AllMembers->value;
 
-        $posts = Post::query()
-            ->readableBy($viewer)
-            ->with(['author', 'group'])
-            ->latest()
-            ->latest('id')
-            ->get();
+        $posts = PostFeed::query($viewer, $group, $allMembers)
+            ->simplePaginate(self::PER_PAGE)
+            ->withQueryString();
+
+        $postable = PostAudiences::postableBy($viewer);
+        $filter = match (true) {
+            $group !== null => $this->filterOption($request, $group),
+            $allMembers => $this->filterOption($request, PostAudience::AllMembers),
+            default => null,
+        };
 
         return Inertia::render('news/Index', [
-            'posts' => $posts->map(fn (Post $post) => PostPayload::card($post, $viewer))->all(),
-            'postableAudiences' => PostAudiences::postableBy($viewer),
+            'posts' => collect($posts->items())->map(fn (Post $post) => PostPayload::card($post, $viewer))->all(),
+            // The active filter; `can_post` (a UI hint) puts New post in its empty state.
+            'filter' => $filter === null ? null : [...$filter, 'can_post' => collect($postable)->contains('key', $filter['key'])],
+            'filterOptions' => [
+                $this->filterOption($request, null),
+                $this->filterOption($request, PostAudience::AllMembers),
+                ...array_map(
+                    fn (Group $group) => $this->filterOption($request, $group),
+                    PostFeed::filterGroups($viewer),
+                ),
+            ],
+            'paging' => ['newer' => $posts->previousPageUrl(), 'older' => $posts->nextPageUrl()],
+            'postableAudiences' => $postable,
         ]);
+    }
+
+    /**
+     * One feed filter: Everything (null), All Members, or a Group. `key` matches the composer's
+     * Audience keys (`all_members`, `group:<id>`); `href` opens its first page in this locale.
+     *
+     * @return array{key: string|null, label: string, group_id: int|null, href: string}
+     */
+    private function filterOption(Request $request, Group|PostAudience|null $filter): array
+    {
+        return match (true) {
+            $filter instanceof Group => [
+                'key' => 'group:'.$filter->id,
+                'label' => $filter->name,
+                'group_id' => $filter->id,
+                'href' => $request->url().'?'.http_build_query(['group' => $filter->slug]),
+            ],
+            $filter === PostAudience::AllMembers => [
+                'key' => PostAudience::AllMembers->value,
+                'label' => (string) __('audience.all_members'),
+                'group_id' => null,
+                'href' => $request->url().'?'.http_build_query(['audience' => PostAudience::AllMembers->value]),
+            ],
+            default => [
+                'key' => null,
+                'label' => (string) __('news.filter.everything'),
+                'group_id' => null,
+                'href' => $request->url(),
+            ],
+        };
     }
 
     /**

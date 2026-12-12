@@ -21,4 +21,14 @@ return [
         'title' => 'Titre',
         'body' => 'Contenu',
     ],
+    'filter' => [
+        'label' => 'Filtrer les publications',
+        'everything' => 'Tout',
+        'empty' => 'Aucune publication pour :audience pour le moment.',
+    ],
+    'paging' => [
+        'label' => 'Pages',
+        'newer' => 'Plus récentes',
+        'older' => 'Plus anciennes',
+    ],
 ];

@@ -2,7 +2,7 @@
 // The New post side sheet (ADR-0040, spec #980): the same right-hand sheet and rich text editor
 // the Broadcast composer uses, holding an Audience picker, a title and a body. The Audiences
 // come from the server (only those the viewer may post to); one is pre-selected when it is the
-// only one. The server re-checks the chosen Audience on store.
+// only one, or when the opener names it (`audienceKey`, e.g. a filtered feed's empty state). The server re-checks the chosen Audience on store.
 //
 // Later tickets add "Also email it" and "Pin it" here, and open it for Edit.
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,8 @@ import { computed, watch } from 'vue';
 const props = defineProps<{
     open: boolean;
     audiences: PostAudienceOption[];
+    // Pre-select this Audience (a PostAudienceOption key) when the sheet opens.
+    audienceKey?: string | null;
 }>();
 
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
@@ -33,7 +35,8 @@ watch(
         if (open) {
             form.reset();
             form.clearErrors();
-            form.audience_key = props.audiences.length === 1 ? props.audiences[0].key : '';
+            const named = props.audiences.find((option) => option.key === props.audienceKey);
+            form.audience_key = named?.key ?? (props.audiences.length === 1 ? props.audiences[0].key : '');
         }
     },
     { immediate: true },

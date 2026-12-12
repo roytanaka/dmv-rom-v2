@@ -25,3 +25,24 @@ export interface PostCard {
     // UI hints from the PostPolicy; the server enforces every write.
     can: { update: boolean; delete: boolean };
 }
+
+// One feed filter chip: Everything (`key` null), All Members (`all_members`) or a Group
+// (`group:<id>`, the same keys as PostAudienceOption). `href` opens its first page.
+export interface FeedFilterOption {
+    key: string | null;
+    label: string;
+    group_id: number | null;
+    href: string;
+}
+
+// The active filter. `can_post` (a UI hint) puts New post in its empty state.
+export interface FeedFilter extends FeedFilterOption {
+    key: string;
+    can_post: boolean;
+}
+
+// Older / Newer page links, null at either end.
+export interface FeedPaging {
+    newer: string | null;
+    older: string | null;
+}
