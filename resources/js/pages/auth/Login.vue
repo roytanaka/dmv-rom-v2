@@ -94,10 +94,8 @@ const submit = () => {
                 <InputError :message="form.errors.password" />
             </div>
 
-            <!-- radix-vue names the checkbox from the label's innerText once, at mount, before the
-                 translations load, so it would cache the raw key (#989). The explicit aria-label wins. -->
             <Label for="remember" class="flex items-center gap-2">
-                <Checkbox id="remember" v-model:checked="form.remember" tabindex="4" :aria-label="trans('auth.login.remember')" />
+                <Checkbox id="remember" v-model:checked="form.remember" tabindex="4" />
                 {{ trans('auth.login.remember') }}
             </Label>
 

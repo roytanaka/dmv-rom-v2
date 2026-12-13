@@ -7,6 +7,7 @@ import type { LanguageJsonFileInterface } from 'laravel-vue-i18n/interfaces/lang
 import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
+import { mountOnce } from './lib/mountOnce';
 
 // Extend Vite's ImportMetaEnv with app-specific keys.
 declare global {
@@ -25,17 +26,20 @@ createInertiaApp({
         // (shared as an Inertia prop), so chrome renders correctly on first paint.
         const locale = (props.initialPage.props.locale as string) ?? 'en';
 
-        createApp({ render: () => h(App, props) })
+        const app = createApp({ render: () => h(App, props) })
             .use(plugin)
-            .use(ZiggyVue)
-            .use(i18nVue, {
-                lang: locale,
-                resolve: async (lang: string) => {
-                    const langs = import.meta.glob<LanguageJsonFileInterface>('../../lang/*.json');
-                    return await langs[`../../lang/php_${lang}.json`]();
-                },
-            })
-            .mount(el);
+            .use(ZiggyVue);
+
+        // Mount only after the locale's translations load, so a hard load never shows raw
+        // keys (#996). Costs first paint one small JSON fetch.
+        app.use(i18nVue, {
+            lang: locale,
+            resolve: async (lang: string) => {
+                const langs = import.meta.glob<LanguageJsonFileInterface>('../../lang/*.json');
+                return await langs[`../../lang/php_${lang}.json`]();
+            },
+            onLoad: mountOnce(() => app.mount(el)),
+        });
     },
     progress: {
         color: '#4B5563',
