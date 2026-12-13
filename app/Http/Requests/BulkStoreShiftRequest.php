@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Controllers\ShiftController;
+use App\Http\Requests\Concerns\RefusesGroupTourKind;
 use App\Http\Requests\Concerns\ValidatesShiftAudience;
 use App\Models\Shift;
 use App\Rules\OnMinuteGrid;
@@ -30,6 +31,7 @@ use Illuminate\Validation\Validator;
  */
 class BulkStoreShiftRequest extends FormRequest
 {
+    use RefusesGroupTourKind;
     use ValidatesShiftAudience;
 
     /**
@@ -67,6 +69,7 @@ class BulkStoreShiftRequest extends FormRequest
                 Rule::exists('shift_kinds', 'id')
                     ->where('group_id', $schedule->group_id)
                     ->where('active', true),
+                $this->notTheGroupTourKind($schedule),
             ],
             'days_of_week' => ['required', 'array', 'min:1'],
             'days_of_week.*' => ['integer', 'between:0,6'],

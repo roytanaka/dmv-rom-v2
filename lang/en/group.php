@@ -569,6 +569,8 @@ return [
         'shift_outside_range' => 'This shift falls outside the schedule’s date range.',
         // A Shift ends after it starts, on the same day (#1003).
         'shift_ends_before_start' => 'The end time must be after the start time.',
+        // The group-tour kind goes on Shifts only through Bookings (#1003).
+        'group_tour_kind_refused' => 'This kind is only for group tours. Choose another kind.',
         'schedule_range_conflict' => 'The schedule’s dates cannot leave out a shift already on it. Move or delete those shifts first.',
         // Bulk-create / bulk-delete (#362, ADR-0021 §2) — a bulk run is N single writes
         // plus a report. These name the rows a run skipped: they are useful output, not

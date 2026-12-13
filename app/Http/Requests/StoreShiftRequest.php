@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\RefusesGroupTourKind;
 use App\Http\Requests\Concerns\ValidatesShiftAudience;
 use App\Models\Shift;
 use App\Rules\OnMinuteGrid;
@@ -26,6 +27,7 @@ use Illuminate\Validation\Validator;
  */
 class StoreShiftRequest extends FormRequest
 {
+    use RefusesGroupTourKind;
     use ValidatesShiftAudience;
 
     /**
@@ -79,6 +81,7 @@ class StoreShiftRequest extends FormRequest
                 Rule::exists('shift_kinds', 'id')
                     ->where('group_id', $schedule->group_id)
                     ->where('active', true),
+                $this->notTheGroupTourKind($schedule),
             ],
             ...$this->audienceRules($schedule->group),
         ];
