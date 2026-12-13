@@ -1625,7 +1625,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         />
                         <InputError :message="shiftServerError('starts_at')" />
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid items-start gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
                             <Label for="shift-starts-time">{{ trans('group.scheduling_panel.shift_field.starts_time') }}</Label>
                             <TimeField id="shift-starts-time" v-model="shiftForm.starts_time" required />
