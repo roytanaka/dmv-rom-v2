@@ -71,6 +71,7 @@ import { useLocalizedHref } from '@/composables/useLocalizedHref';
 import EmailMenu from '@/emailing/EmailMenu.vue';
 import { type EmailReason, type Recipient } from '@/emailing/composer';
 import { buildAgenda, splitAtDay } from '@/scheduling/agenda';
+import { ALL_DAYS, allDaysState, toggleAllDays } from '@/scheduling/allDays';
 import { type RecordCallbacks, type RecordPayload } from '@/scheduling/recordDraft';
 import { deriveEndsAt } from '@/scheduling/selfServeShift';
 import { defaultShiftDate, endsAfterStart, splitShiftInstants, toShiftInstants, type ShiftDayTimes } from '@/scheduling/shiftTimes';
@@ -905,7 +906,7 @@ const destroySelfServe = (shift: ShiftAgendaItem) => {
 // UTC keeps each label on its own day regardless of the viewer's device zone. The stamped
 // wall-clock times are read org-local server-side, matching the Agenda's day grouping.
 const WEEKDAYS = computed(() =>
-    Array.from({ length: 7 }, (_, index) => ({
+    ALL_DAYS.map((index) => ({
         value: index,
         label: new Intl.DateTimeFormat(page.props.locale, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 0, 1 + index))),
     })),
@@ -1778,6 +1779,17 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                 <form class="flex flex-col gap-4" @submit.prevent="runBulk('create')">
                     <fieldset class="grid gap-2">
                         <legend class="mb-1 text-sm leading-none font-medium">{{ trans('group.scheduling_panel.bulk.field.weekdays') }}</legend>
+                        <!-- All days (#1002): the usual select-all over the seven weekdays below. -->
+                        <label class="flex items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                :checked="allDaysState(bulkForm.days_of_week).checked"
+                                :indeterminate="allDaysState(bulkForm.days_of_week).indeterminate"
+                                class="accent-rom-slate size-4"
+                                @change="bulkForm.days_of_week = toggleAllDays(($event.target as HTMLInputElement).checked)"
+                            />
+                            {{ trans('group.scheduling_panel.bulk.field.all_days') }}
+                        </label>
                         <div class="flex flex-wrap gap-x-4 gap-y-2">
                             <label v-for="day in WEEKDAYS" :key="day.value" class="flex items-center gap-2 text-sm">
                                 <input v-model="bulkForm.days_of_week" type="checkbox" :value="day.value" class="accent-rom-slate size-4" />
@@ -1894,6 +1906,17 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         <legend class="mb-1 text-sm leading-none font-medium">
                             {{ trans('group.scheduling_panel.bulk_assign.field.weekdays') }}
                         </legend>
+                        <!-- All days (#1002): the usual select-all over the seven weekdays below. -->
+                        <label class="flex items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                :checked="allDaysState(bulkAssignForm.days_of_week).checked"
+                                :indeterminate="allDaysState(bulkAssignForm.days_of_week).indeterminate"
+                                class="accent-rom-slate size-4"
+                                @change="bulkAssignForm.days_of_week = toggleAllDays(($event.target as HTMLInputElement).checked)"
+                            />
+                            {{ trans('group.scheduling_panel.bulk_assign.field.all_days') }}
+                        </label>
                         <div class="flex flex-wrap gap-x-4 gap-y-2">
                             <label v-for="day in WEEKDAYS" :key="day.value" class="flex items-center gap-2 text-sm">
                                 <input v-model="bulkAssignForm.days_of_week" type="checkbox" :value="day.value" class="accent-rom-slate size-4" />
