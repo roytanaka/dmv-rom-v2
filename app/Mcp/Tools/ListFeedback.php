@@ -22,13 +22,14 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
  * List Feedback items with any activity since a date (ADR-0041, #1033), newest activity
  * first, filtered by status and type as the Feedback page does
  * ({@see FeedbackController::index()}), and paged. Activity is a new comment or a status
- * change, whatever the item's status, so a reply on a Fixed item shows up.
+ * change, whatever the item's status, so a reply on a Fixed item shows up, and flagged
+ * (#1036) when it came from a Tester.
  *
  * Paged in the query, with no per-item policy filter: only the Support-operator reaches the
  * endpoint, and they may view every item.
  */
 #[Name('list_feedback')]
-#[Description('List Feedback items, newest activity first (a new comment or status change counts as activity). Optional filters: since (date or date-time, items with activity at or after it), status (new, confirmed, fixed, wont-fix, duplicate, or the groups open / closed), type, and page.')]
+#[Description('List Feedback items, newest activity first (a new comment or status change counts as activity). Each entry has flagged: a Tester commented after the item was closed, waiting for a status change or reply. Optional filters: since (date or date-time, items with activity at or after it), status (new, confirmed, fixed, wont-fix, duplicate, or the groups open / closed), type, and page.')]
 #[IsReadOnly]
 class ListFeedback extends Tool
 {
@@ -59,6 +60,7 @@ class ListFeedback extends Tool
             ->when($status, fn ($query) => $query->where('status', $status))
             ->when($open !== null, fn ($query) => $query->whereIn('status', FeedbackStatus::grouped($open)))
             ->withCount(['comments', 'screenshots', 'commentImages'])
+            ->withFlag()
             ->orderByDesc('last_activity_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE, ['*'], 'page', (int) ($validated['page'] ?? 1));
@@ -74,6 +76,7 @@ class ListFeedback extends Tool
                 'last_activity_at' => $item->last_activity_at->toIso8601String(),
                 'comment_count' => $item->comments_count,
                 'image_count' => $item->screenshots_count + $item->comment_images_count,
+                'flagged' => $item->flagged,
             ])->all(),
             'page' => $page->currentPage(),
             'per_page' => $page->perPage(),
