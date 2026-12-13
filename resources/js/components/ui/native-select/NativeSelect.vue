@@ -3,7 +3,8 @@
 // - restyled to match Input: h-11, square corners, text-base, rom-slate focus ring;
 // - Phosphor caret instead of Lucide, with pr-9 so the text stops short of it;
 // - `class` sizes the wrapper (w-full by default, upstream is w-fit), not the <select>;
-// - the value type is local (NativeSelectValue), not reka-ui's AcceptableValue.
+// - the value type is local (NativeSelectValue), not reka-ui's AcceptableValue;
+// - v-model is not passive, so a parent's @change sees the new value (#1001, see below).
 import type { HTMLAttributes } from 'vue'
 import type { NativeSelectValue } from '.'
 import { PhCaretDown } from '@phosphor-icons/vue'
