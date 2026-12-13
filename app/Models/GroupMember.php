@@ -37,7 +37,7 @@ class GroupMember extends Model
         'group_id',
         'member_id',
         'status',
-        // Free text in the Group's own words (#1004); grants nothing, unlike `roles`.
+        // Free text in the Group's own words (#1004).
         'position',
         'loa_start',
         'loa_end',

@@ -243,7 +243,7 @@ export interface RosterMember {
     standing: string;
     group_roles: string[];
     group_standing: string;
-    // Free-text Position in this Group (#1004), shown beside the roles; grants nothing.
+    // Free-text Position in this Group (#1004), shown beside the roles.
     position: string | null;
     email?: string;
     phone?: string | null;

@@ -754,7 +754,7 @@ class GroupController extends Controller
                     ->values()
                     ->all(),
                 'group_standing' => $membership->status->value,
-                // The free-text Position (#1004), shown beside the roles. Grants nothing.
+                // The free-text Position (#1004), shown beside the roles.
                 'position' => $membership->position,
                 // Officer CRUD targeting + the leave window for the change-standing
                 // editor. The hard-remove affordance is offered only for a membership
