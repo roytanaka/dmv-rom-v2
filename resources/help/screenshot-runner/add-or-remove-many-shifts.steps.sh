@@ -9,4 +9,4 @@ persona james.tremblay@dmv.test
 start /groups/docents/scheduling
 
 act openDraftSchedule 01            # the draft Schedule's agenda: the Bulk shifts control
-act openBulkShiftsDialog 02         # the Bulk-create shifts dialog: weekdays, times, dates, and both verbs
+act openBulkShiftsDialog 02         # the Bulk-create shifts dialog: weekdays with All days, times, dates, and both verbs

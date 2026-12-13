@@ -11,9 +11,9 @@ Créez des quarts à des heures fixes, sur les jours choisis d'une plage de date
 
 3. Sélectionnez **Créneaux en lot**.
 
-    ![La fenêtre Créer des créneaux en lot : jours, heures avec Ajouter une heure, dates, capacité et type, puis Créer les créneaux et Supprimer les correspondants](02.png)
+    ![La fenêtre Créer des créneaux en lot : jours avec Tous les jours, heures avec Ajouter une heure, dates, capacité et type, puis Créer les créneaux et Supprimer les correspondants](02.png)
 
-4. Sous **Jours de la semaine**, cochez chaque jour à planifier.
+4. Sous **Jours de la semaine**, cochez chaque jour à planifier. Pour planifier tous les jours, cochez **Tous les jours**.
 5. Réglez l'**Heure de début** et l'**Heure de fin**.
 
     > **Conseil :** Pour créer le quart à plus d'une heure par jour, sélectionnez **Ajouter une heure**. Réglez les heures sur chaque nouvelle ligne.
