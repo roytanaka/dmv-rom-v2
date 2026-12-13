@@ -19,6 +19,7 @@ return [
     'news' => [
         'heading' => 'Recent News',
         'empty' => 'No news yet.',
+        'see_all' => 'See all News',
     ],
 
     'groups' => [
