@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import EmailMenu from '@/emailing/EmailMenu.vue';
 import { formatShiftDate } from '@/scheduling/agenda';
+import { seatsNeeded } from '@/scheduling/seatsNeeded';
 import InputError from '@/components/InputError.vue';
 import {
     buildRecordPayload,
@@ -109,6 +110,9 @@ const timeRange = (starts: string, ends: string) =>
 // is set (the cross-Schedule My-sign-ups panel). Read on the org wall clock from the same
 // instant, so the card names the day the Agenda already filed the Shift under.
 const shiftDate = computed(() => formatShiftDate(props.shift.starts_at, page.props.locale, timeZone));
+
+// Free seats, shown beside Sign up only (#969).
+const needed = computed(() => seatsNeeded(props.shift));
 
 const signUpName = (signUp: ShiftSignUp) => `${signUp.first_name} ${signUp.last_name}`;
 
@@ -503,9 +507,15 @@ const formId = useId();
                             {{ trans('group.scheduling_panel.substitute.action') }}
                         </Button>
                     </template>
-                    <Button v-else-if="shift.can.signUp" type="button" size="sm" @click="emit('take', shift)">
-                        {{ trans('group.scheduling_panel.agenda.sign_up.take') }}
-                    </Button>
+                    <template v-else-if="shift.can.signUp">
+                        <!-- How many places are open, beside the button that takes one (#969). -->
+                        <span v-if="needed !== null" class="text-muted-foreground text-sm font-medium">
+                            {{ transChoice('group.scheduling_panel.agenda.sign_up.needed', needed, { count: String(needed) }) }}
+                        </span>
+                        <Button type="button" size="sm" @click="emit('take', shift)">
+                            {{ trans('group.scheduling_panel.agenda.sign_up.take') }}
+                        </Button>
+                    </template>
                     <span v-else-if="shift.taken >= shift.capacity" class="text-muted-foreground text-sm font-medium">
                         {{ trans('group.scheduling_panel.agenda.sign_up.full') }}
                     </span>

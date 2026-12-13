@@ -628,6 +628,7 @@ return [
                 'take' => 'S’inscrire',
                 'drop' => 'Se désister',
                 'full' => 'Complet',
+                'needed' => '{1} :count place à pourvoir|[2,*] :count places à pourvoir',
                 'nobody' => 'Personne inscrit·e pour l’instant',
                 'signed_up_label' => 'Inscrit·es',
             ],

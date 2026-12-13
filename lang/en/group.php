@@ -647,6 +647,7 @@ return [
                 'take' => 'Sign up',
                 'drop' => 'Drop',
                 'full' => 'Full',
+                'needed' => '{1} :count needed|[2,*] :count needed',
                 'nobody' => 'No one signed up yet',
                 'signed_up_label' => 'Signed up',
             ],

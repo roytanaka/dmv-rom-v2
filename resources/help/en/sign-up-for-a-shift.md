@@ -13,7 +13,7 @@ Take a seat on a shift you want to work.
 
     ![The schedule's agenda: its name and dates, then its shifts by day](02.png)
 
-4. Find a shift with a free seat.
+4. Find a shift with a free seat. The number of seats it needs shows beside its **Sign up** button.
 
     ![Shifts with a free seat, each with its Sign up button](03.png)
 

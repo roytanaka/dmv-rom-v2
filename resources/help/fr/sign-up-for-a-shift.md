@@ -13,7 +13,7 @@ Prenez une place sur un quart que vous voulez travailler.
 
     ![L'agenda de l'horaire : son nom et ses dates, puis ses quarts par jour](02.png)
 
-4. Trouvez un quart avec une place libre.
+4. Trouvez un quart avec une place libre. Le nombre de places à pourvoir s'affiche à côté de son bouton **S'inscrire**.
 
     ![Des quarts avec une place libre, chacun avec son bouton S'inscrire](03.png)
 
