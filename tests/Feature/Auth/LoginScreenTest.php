@@ -42,6 +42,19 @@ class LoginScreenTest extends TestCase
         );
     }
 
+    public function test_remember_me_checkbox_takes_its_accessible_name_from_the_translation(): void
+    {
+        // radix-vue names the checkbox from its <label>'s innerText once, at mount, before
+        // the translations load, so it caches the raw key (#989). An explicit aria-label
+        // bound to trans() wins and stays reactive. The strings themselves are pinned above.
+        $source = file_get_contents(resource_path('js/pages/auth/Login.vue'));
+
+        $this->assertMatchesRegularExpression(
+            '/<Checkbox\s[^>]*id="remember"[^>]*:aria-label="trans\(\'auth\.login\.remember\'\)"/',
+            $source,
+        );
+    }
+
     public function test_framework_auth_messages_are_preserved(): void
     {
         // Adding lang/{en,fr}/auth.php must not shadow Laravel's own auth keys,
