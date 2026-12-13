@@ -22,6 +22,8 @@ Model authorization as **three composable layers**, evaluated together.
 
 A volunteer's membership status resolves to **Full / Limited / None**, with **Leave-of-Absence = "full view, no sign-up."** This is the floor: a Limited or LOA volunteer cannot perform sign-up actions regardless of any roles they hold.
 
+_(Clarified 2026-12-13 — see [#1011](https://github.com/roytanaka/dmv-rom-v2/issues/1011).)_ **Departure ends authority in a Group too.** A membership in Resigned or Deceased standing is a departed membership. It confers nothing: no role, no stewardship power, and no "member of the Group" read. Every role and steward check needs a membership that has not departed (`GroupMember::confersAuthority()`), so `membershipIn($group)` returns null for a departed one. Departure also removes the roles: when a membership moves to Resigned or Deceased, its role rows are deleted in the same write, for a roster Resign and for a Records change of Category alike. Reinstating brings no role back; an officer grants it again. On leave and Inactive have not departed, and those members keep their roles.
+
 ### 2. Per-Group roles via a membership pivot
 
 Group membership is a join row carrying the role(s) a volunteer holds _within that Group_. Policies receive both the volunteer and the Group and decide from the membership. `Chair` implies the other officer roles within its **own** Group, **except `Treasurer`** (separation of duties — a Chair is not auto-granted finance authority).

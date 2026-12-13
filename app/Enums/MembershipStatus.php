@@ -62,7 +62,28 @@ enum MembershipStatus: string
      */
     public function readsGroupPosts(): bool
     {
-        return ! in_array($this, [self::Resigned, self::Deceased], true);
+        return ! $this->hasDeparted();
+    }
+
+    /**
+     * Whether this standing means the Member has left the Group: Resigned or Deceased (#1011,
+     * ADR-0011 §1). A departed membership confers nothing: no role, no steward power, and no
+     * "member of the Group" read. Leaving removes its roles ({@see GroupMember}). On leave and
+     * inactive have not departed and keep their roles.
+     */
+    public function hasDeparted(): bool
+    {
+        return in_array($this, [self::Resigned, self::Deceased], true);
+    }
+
+    /**
+     * The stored values of every standing that {@see hasDeparted()}, for a query's `whereNotIn`.
+     *
+     * @return list<string>
+     */
+    public static function departedValues(): array
+    {
+        return [self::Resigned->value, self::Deceased->value];
     }
 
     /**

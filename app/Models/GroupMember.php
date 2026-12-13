@@ -58,6 +58,32 @@ class GroupMember extends Model
     }
 
     /**
+     * Departure removes roles (#1011, ADR-0011 §1): a membership saved into a departed
+     * standing loses every role row in the same write. Both departure paths, the roster's
+     * Resign and a Records change of Category, save through here, so they cannot drift.
+     * Coming back brings no role back: an officer grants it again, on purpose.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (GroupMember $membership): void {
+            if ($membership->wasChanged('status') && ! $membership->confersAuthority()) {
+                $membership->roles()->delete();
+                $membership->unsetRelation('roles');
+            }
+        });
+    }
+
+    /**
+     * Whether this membership confers anything (#1011): true unless its standing has
+     * departed ({@see MembershipStatus::hasDeparted()}). Every role, steward and "member of
+     * the Group" check reads a membership only when this holds.
+     */
+    public function confersAuthority(): bool
+    {
+        return ! $this->status->hasDeparted();
+    }
+
+    /**
      * The Group this membership is in.
      *
      * @return BelongsTo<Group, $this>

@@ -8,6 +8,7 @@ use App\Enums\CategoryGroup;
 use App\Enums\DepartureReason;
 use App\Enums\DirectoryList;
 use App\Enums\Kind;
+use App\Enums\MembershipStatus;
 use App\Enums\RenewalEligibility;
 use App\Enums\Role;
 use App\Enums\StewardshipFunction;
@@ -486,6 +487,10 @@ class Member extends Authenticatable implements HasLocalePreference
      * member of it. Standing is per-Group, so this is the entry point every
      * Group-scoped authorization decision reads.
      *
+     * A departed membership (Resigned or Deceased) counts as none (#1011, ADR-0011 §1):
+     * it confers no role, no steward power and no "member of the Group" read, even if a
+     * stray role row from old data survives on it ({@see GroupMember::confersAuthority()}).
+     *
      * Resolves against the `memberships` relation collection, which loads once
      * and then resolves in memory — so a gate/policy that asks repeated
      * authorization questions about one Member (or eager-loads
@@ -503,7 +508,23 @@ class Member extends Authenticatable implements HasLocalePreference
     {
         $this->loadMissing('memberships.roles');
 
-        return $this->memberships->firstWhere('group_id', $group->getKey());
+        return $this->memberships
+            ->where('group_id', $group->getKey())
+            ->first(fn (GroupMember $membership): bool => $membership->confersAuthority());
+    }
+
+    /**
+     * Whether this Member's membership in the Group has departed (Resigned or Deceased, #1011).
+     * {@see membershipIn()} hides such a row; the one standing gate that must still tell a
+     * departed member from an outsider (an `open` Shift's per-Group floor) asks this.
+     */
+    public function hasDepartedFrom(Group $group): bool
+    {
+        $this->loadMissing('memberships.roles');
+
+        return $this->memberships
+            ->where('group_id', $group->getKey())
+            ->contains(fn (GroupMember $membership): bool => ! $membership->confersAuthority());
     }
 
     /**
@@ -522,7 +543,8 @@ class Member extends Authenticatable implements HasLocalePreference
      * other Group, or derived root membership ({@see isRootMember()}) in the root. Read
      * gates that open to "a member of the Group" ask this rather than {@see membershipIn()}
      * so the root — which stores no rows — opens to its derived roster. Standing-specific
-     * and role questions keep reading the stored row directly.
+     * and role questions keep reading the stored row directly. A departed membership
+     * counts as none here, as in {@see membershipIn()} (#1011).
      */
     public function isMemberOf(Group $group): bool
     {
@@ -643,7 +665,8 @@ class Member extends Authenticatable implements HasLocalePreference
         // Most Members hold no Secretary or Chair role anywhere: answer without the tree.
         $officerRoles = [Role::Secretary, Role::Chair];
         $officerSomewhere = $this->memberships->contains(
-            fn (GroupMember $membership) => $membership->roles->contains(fn (GroupMemberRole $row) => in_array($row->role, $officerRoles, true)),
+            fn (GroupMember $membership) => $membership->confersAuthority()
+                && $membership->roles->contains(fn (GroupMemberRole $row) => in_array($row->role, $officerRoles, true)),
         );
         if (! $officerSomewhere) {
             return false;
@@ -697,7 +720,7 @@ class Member extends Authenticatable implements HasLocalePreference
 
     /**
      * {@see administers()} as a query: active, structurally editable Groups where this Member's
-     * membership carries a Secretary or Chair role row (a Chair implies Secretary).
+     * membership, not departed, carries a Secretary or Chair role row (a Chair implies Secretary).
      *
      * @return Builder<Group>
      */
@@ -709,6 +732,7 @@ class Member extends Authenticatable implements HasLocalePreference
             ->where('kind', '!=', Kind::Container->value)
             ->whereHas('memberships', fn (Builder $membership) => $membership
                 ->where('member_id', $this->getKey())
+                ->whereNotIn('status', MembershipStatus::departedValues())
                 ->whereHas('roles', fn (Builder $role) => $role->whereIn('role', [Role::Secretary, Role::Chair])))
             ->orderBy('id');
     }
@@ -743,8 +767,9 @@ class Member extends Authenticatable implements HasLocalePreference
     }
 
     /**
-     * Whether this Member has applicant authority (ADR-0038 §2): membership, any status and any
-     * role, in the Group that stewards `applicants` (Membership today). Such a Member edits the
+     * Whether this Member has applicant authority (ADR-0038 §2): membership, in any standing not
+     * departed (not Resigned or Deceased) and any role, in the Group that stewards `applicants`
+     * (Membership today). Such a Member edits the
      * Applicants they mentor and reads the rest; the Applicant Chair ({@see isApplicantChair()})
      * edits all. False when no Group stewards the function. The super-tier inherits it through
      * the `administer-applicants` Gate, not here.
@@ -782,7 +807,8 @@ class Member extends Authenticatable implements HasLocalePreference
         $this->loadMissing(['memberships.roles', 'memberships.group']);
 
         return $this->memberships->contains(
-            fn (GroupMember $membership): bool => $membership->group->isActive()
+            fn (GroupMember $membership): bool => $membership->confersAuthority()
+                && $membership->group->isActive()
                 && $membership->roles->contains('role', Role::Chair),
         );
     }
@@ -803,7 +829,7 @@ class Member extends Authenticatable implements HasLocalePreference
         $officerRoles = [Role::Chair, Role::Secretary, Role::Treasurer, Role::Statistician];
 
         return $this->memberships->contains(
-            fn (GroupMember $membership): bool => $membership->roles
+            fn (GroupMember $membership): bool => $membership->confersAuthority() && $membership->roles
                 ->contains(fn (GroupMemberRole $role): bool => in_array($role->role, $officerRoles, true)),
         );
     }
@@ -837,6 +863,10 @@ class Member extends Authenticatable implements HasLocalePreference
         $this->loadMissing(['memberships.roles', 'memberships.group.stewardships']);
 
         return $this->memberships->contains(function (GroupMember $membership): bool {
+            if (! $membership->confersAuthority()) {
+                return false;
+            }
+
             $group = $membership->group;
 
             return $group->stewardships->contains('function', StewardshipFunction::OrgMail)

@@ -74,8 +74,9 @@ class SignUpPolicy
         $clearsAudience = $shift->audience === ShiftAudience::Group
             ? $membership !== null && $membership->status->canSignUp()
             // `open`: a Member of the owning Group still answers to their per-Group floor
-            // there; a Member of another Group has none and passes on the read check above.
-            : $membership === null || $membership->status->canSignUp();
+            // there, and so does one who left it (#1011); a Member of another Group has none
+            // and passes on the read check above.
+            : ($membership === null ? ! $actor->hasDepartedFrom($schedule->group) : $membership->status->canSignUp());
 
         if (! $clearsAudience) {
             return false;

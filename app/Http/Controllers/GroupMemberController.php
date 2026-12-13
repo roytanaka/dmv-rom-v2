@@ -77,14 +77,18 @@ class GroupMemberController extends Controller
         }
 
         $from = $membership->status;
-        $membership->update($data);
 
-        // The status rules (#793, ADR-0033 §7) run only on an actual change of standing.
-        $rules->apply($membership, $from);
+        // One transaction: a Resign removes the roles in the same write (#1011).
+        DB::transaction(function () use ($membership, $data, $from, $rules, $hasRoles, $roles) {
+            $membership->update($data);
 
-        if ($hasRoles) {
-            $this->syncRoles($membership, $roles);
-        }
+            // The status rules (#793, ADR-0033 §7) run only on an actual change of standing.
+            $rules->apply($membership, $from);
+
+            if ($hasRoles) {
+                $this->syncRoles($membership, $roles);
+            }
+        });
 
         return back();
     }
@@ -106,12 +110,17 @@ class GroupMemberController extends Controller
      * small officer-role set, where each save sends the complete intended state. The
      * capability-gating invariant on {@see GroupMemberRole} still guards
      * each write, the validation rule having already failed-closed on a bad role.
+     * A departed membership takes none (#1011): roles sent with a Resign are dropped.
      *
      * @param  list<string>  $roles
      */
     private function syncRoles(GroupMember $membership, array $roles): void
     {
         $membership->roles()->delete();
+
+        if (! $membership->confersAuthority()) {
+            return;
+        }
 
         foreach ($roles as $role) {
             $membership->roles()->create(['role' => $role]);
