@@ -63,15 +63,15 @@ Legacy's five states are all dropped. **Accepted consequence: there is no way to
 
 ### 2. `Shift` — a slot, not a seat
 
-| Field           | Notes                       |
-| --------------- | --------------------------- |
-| `schedule_id`   | mandatory FK                |
-| `starts_at`     | required                    |
-| `ends_at`       | **required**                |
-| `capacity`      | integer, default 1          |
-| `shift_kind_id` | **nullable** FK             |
-| `audience`      | `group` (default) \| `open` |
-| timestamps      |                             |
+| Field           | Notes                                                         |
+| --------------- | ------------------------------------------------------------- |
+| `schedule_id`   | mandatory FK                                                  |
+| `starts_at`     | required                                                      |
+| `ends_at`       | **required**                                                  |
+| `capacity`      | integer, default 1                                            |
+| `shift_kind_id` | **nullable** FK                                               |
+| `audience`      | `group` (default) \| `open` \| `chosen` (#1012, §4 amendment) |
+| timestamps      |                                                               |
 
 **Nothing else.** No `Count` in either of its senses, no `location`, no state column, no free-text note, no duration column (duration is always derived), and no uniqueness constraint on identical Shifts.
 
@@ -118,6 +118,15 @@ Legacy's five states are all dropped. **Accepted consequence: there is no way to
 **Cross-Group participation is a read concern — a query, never a relationship.** A Member may take any Shift whose audience includes them, wherever it lives. No second row, no synchronisation, no ownership ambiguity. This is what **permanently closes** the cross-Group shared-Shift question rather than merely deferring it: legacy's row-stapling (claim-or-create on publish, six call sites kept in step, never unwound on un-publish) is not replaced by anything, because the filter gives back everything it bought.
 
 Four of legacy's five audience values are dropped: `0` "nobody" (that is an unpublished Schedule), `99` "MIS" (a hardcoded union of six committees that nobody maintains), a committee id, and a subcommittee id + 100. **The default is `group`, not legacy's `everyone`** — legacy's permissive default is a Visitor Wayfinders artifact, and Wayfinders is out of the first pass. Two values are chosen so the enum widens to a Group-list without reshaping `Sign-up`.
+
+> **Amendment (2026-12-13, [#1012](https://github.com/roytanaka/dmv-rom-v2/issues/1012)).** The Group-list audience deferred below lands, for every Group, not as a Wayfinders special case. Tester feedback showed Visitor Wayfinders, Friends groups and others used v1's "MIS", one-other-Group and sub-group audiences, so leaving it out broke parity.
+>
+> - **A third value, `chosen`.** The Shift is offered to Members of the Groups stored on it (the `group_shift` pivot). Any active Group may be chosen except the root and Containers; the owning Group is preselected but may be removed.
+> - **Opt-in per Group.** A **Choose who can sign up** switch (`groups.chosen_audiences`, off by default) on the Settings tab ([ADR-0027](0027-group-settings-tab.md)), behind the same Scheduler / Chair gate as the self-serve card. While it is off the forms offer only `group` and `open` and the server rejects `chosen`. Turning it off leaves existing Chosen Shifts working as saved; an edit then has to pick `group` or `open`.
+> - **Saved group lists replace the hardcoded MIS union.** The super-tier keeps named lists in DMV Settings ([ADR-0036](0036-group-administration.md)); "MIS" is seeded with legacy's six Groups. **A list expands at save time:** picking it adds its Groups to the Shift, and the Shift keeps no link to the list. So editing a list never silently changes who may take a Shift already published, and enforcement stays one query on the Shift's own rows.
+> - **Enforced on the server.** v1 only hid the button. `SignUpPolicy::create` admits a `chosen` Shift's actor only with a membership whose status permits sign-up in at least one chosen Group; the read floor and the owning Group's per-Group floor apply exactly as for `open`. A Private Group's Chosen Shift stays invisible to non-members, so the settings card says so. Chosen Shifts join `open` ones in the "Open to you" query, filtered by the same policy verdict.
+> - **Per Shift, not per activity.** v1 set it per activity per event; per Shift fits this model and is more flexible. Self-serve Shifts stay `group` ([ADR-0026](0026-gallery-interpreters-self-serve-shifts.md)). Scheduler placement still ignores audience.
+> - **Legacy import.** `specialRoles.Eligible` maps: Everyone → `open`; own Group → `group`; MIS → `chosen` with the MIS Groups; another Group or a Wayfinders sub-group → `chosen` with that Group; "No one" keeps its current handling. Any Group with such Shifts gets `chosen_audiences` on.
 
 **A Scheduler is bound by both floors but not by `audience`** — placing a named person she has already spoken to is exactly the case the discovery filter is not for. **Capacity binds everyone, Scheduler included.** No override: a Scheduler who wants a sixth person on a capacity-5 Shift raises capacity to six, and the number on screen stays honest.
 
@@ -240,7 +249,7 @@ Recorded here because a closed map is a bad place to keep them. None is rejected
 - **The "current and next month" window** for non-members ([#306](https://github.com/roytanaka/dmv-rom-v2/issues/306)) — dropped. Read-only is the whole rule.
 - **All persisted recurrence** — Group-wide shift templates, per-event day patterns (`specialDayPattern`), and a recurrence column on `Sign-up` alike.
 - **Duplicating an existing Schedule.** See _Considered alternatives_.
-- **Audience values beyond `group` and `open`** — a Group-list audience (legacy's hardcoded `MIS` union) and subgroup audiences. Deferred to the Wayfinders port, the only Group that uses them.
+- ~~**Audience values beyond `group` and `open`**~~ — _(Landed 2026-12-13 as `chosen` with saved group lists, for every Group; see the §4 amendment.)_
 - **Swap, assistants (delegated Scheduler access), and the daily reminder pipeline.** _(The reminder pipeline is settled 2026-09-07 by [ADR-0024](0024-emailing-model.md) §7; swap and assistants stay deferred.)_
 - **The group-booking capability** — an outside organization engages a Group for a dated engagement. **Booking is a capability, not a Group shape**: five Groups have it (Outreach, ROMBus, Walker, **and Docents and GDR**, who are squarely shift-shaped), so it switches on independently of scheduling exactly as [ADR-0010](0010-group-model.md) models capabilities. What is deferred is the **client half**, none of which is staffing: `Client_Name`, `Client_Address`, contact fields, `OrgType`, `PayType`, `Earned` (honorarium), the billing class `*groupTourType` with `RatePerVisitor` / `RatePerDocentHour`, `OrderNumber` / `OrderDate` / `Posted`, `ObjectsTaken`, and `rombusGuests` (an external non-member manifest CSV-imported from an outside ticketing system). **The staffing half is not lost** — a Group that wants a booking staffed authors it as a Schedule with the Shifts it needs. Note legacy is not a design to port: **there is no organization table at all**; the client is re-entered on every booking and auto-filled by a `LIKE` search of prior bookings, so the organization is emergent from booking history.
 - **ADR-0015's other strategies** — object reservation, guest manifest, event linkage. [#262](https://github.com/roytanaka/dmv-rom-v2/issues/262) tracks the reservation/manifest end. _(Object reservation and GI event linkage settled 2026-09-22 by [ADR-0026](0026-gallery-interpreters-self-serve-shifts.md): Objects are reserved on the Sign-up with a server-side overlap block, an off-site flag on the kind widens the hold by a day each side, and a GI event is Scheduler-authored Shifts with no entity of its own. Guest manifest stays deferred.)_

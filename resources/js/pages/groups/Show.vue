@@ -122,6 +122,7 @@ const props = defineProps<{
         manageReminders: boolean;
         manageEmptyDesk: boolean;
         manageSelfServe: boolean;
+        manageAudiences: boolean;
         manageShiftKinds: boolean;
         manageObjects: boolean;
         // `manageTours` gates the Settings tab's Tours card (#788).
@@ -165,6 +166,7 @@ const props = defineProps<{
         reminders: { enabled: boolean; leadDays: number } | null;
         emptyDesk: { enabled: boolean; daysAhead: number; shiftKinds: { id: number; name: string; watched: boolean }[] } | null;
         selfServe: { enabled: boolean; unitMinutes: number } | null;
+        audiences: { enabled: boolean; private: boolean } | null;
         shiftKinds: { id: number; name: string; active: boolean; offSite: boolean; sortOrder: number; tours: string[] }[] | null;
         objects: { id: number; name: string; active: boolean; sortOrder: number }[] | null;
         // The Tours card (#788): the Tour list and the kinds to map onto.
@@ -625,6 +627,8 @@ const pickBanner = (key: string | null) => {
                     :can-manage-empty-desk="can.manageEmptyDesk"
                     :self-serve="settings.selfServe"
                     :can-manage-self-serve="can.manageSelfServe"
+                    :audiences="settings.audiences"
+                    :can-manage-audiences="can.manageAudiences"
                     :shift-kinds="settings.shiftKinds"
                     :can-manage-shift-kinds="can.manageShiftKinds"
                     :objects="settings.objects"

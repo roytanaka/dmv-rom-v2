@@ -489,6 +489,27 @@
         return settle();
     }
 
+    // The "Choose who can sign up" card on the Group Settings tab (#1012).
+    function showChooseWhoCanSignUp() {
+        return showCardTitled(/^choose who can sign up/i);
+    }
+
+    // In the open New shift dialog, set Audience to Chosen groups, then add the seeded MIS list
+    // (#1012). Both selects are native v-models, so fire `change` and let Vue settle between them.
+    async function chooseChosenGroupsWithMis() {
+        const audience = document.getElementById('shift-audience');
+        if (!audience) return false;
+        audience.value = 'chosen';
+        audience.dispatchEvent(new Event('change', { bubbles: true }));
+        await settle();
+        const list = document.getElementById('shift-audience-list');
+        const option = list && Array.from(list.options).find((element) => element.textContent.trim() === 'MIS');
+        if (!option) return false;
+        list.value = option.value;
+        list.dispatchEvent(new Event('change', { bubbles: true }));
+        return settle();
+    }
+
     // Open the "Sign up for a shift" dialog a self-serve Group's Member sees on an opened Schedule
     // (#590, ADR-0026 §1). A plain click handler opens it, so a DOM click is enough.
     function openSelfServeShiftDialog() {
@@ -1288,6 +1309,8 @@
         showShiftReminders,
         showEmptyDeskAlert,
         showShiftKinds,
+        showChooseWhoCanSignUp,
+        chooseChosenGroupsWithMis,
         showTours,
         showTourRules,
         showGroupTours,

@@ -269,12 +269,20 @@ _Avoid_: confusing with **Login** (authentication) — a Sign-up is _staffing a 
 _Avoid_: legacy's `Confirmed`, which means _signed out at the end of a shift_ rather than _was present_, is live in only six of ten Groups, and gates credit in only four of those. Legacy's `Attended` is a column no live code reads or writes. And do not read a Sign-up on a past Shift as proof anyone was there — it is proof of a booking nobody corrected.
 
 **Audience** (of a **Shift**):
-Who may take it: `group` (the default — Members of the owning Group, in a per-Group standing that permits sign-up) or `open` (any Member who can read the **Schedule**). This is what makes cross-Group participation a **read filter** rather than a relationship — there is no second row and nothing to keep in sync. A **Scheduler** placing a named volunteer is not bound by it.
+Who may take it: `group` (the default — Members of the owning Group, in a per-Group standing that permits sign-up), `open` (any Member who can read the **Schedule**), or `chosen` (Members of the **Chosen groups** stored on the Shift). This is what makes cross-Group participation a **read filter** rather than a relationship — there is no second row and nothing to keep in sync. A **Scheduler** placing a named volunteer is not bound by it.
 _Avoid_: reading audience as an eligibility gate. Two separate floors decide whether a person may work at all (`Category::canSignUp()` DMV-wide, `MembershipStatus::canSignUp()` per Group); audience only decides who is shown a Sign-up button.
+
+**Chosen groups**:
+The third **Audience** of a **Shift** ([#1012](https://github.com/roytanaka/dmv-rom-v2/issues/1012), [ADR-0021 §4](docs/adr/0021-scheduling-first-pass.md)): the Groups whose Members may take it, stored on the Shift itself. Offered only while the owning Group has **Choose who can sign up** on in its Settings tab. A Member qualifies with a membership in at least one chosen Group whose standing permits sign-up; the server checks it on every Sign-up, not just the button. Any active Group may be chosen, sub-groups and Friends groups included.
+_Avoid_: reading it as linked to a **Group list**. A list only fills the pick; the Shift keeps the Groups.
+
+**Group list**:
+A saved, named set of Groups the super-tier keeps in **DMV Settings**, such as "MIS" (legacy's hardcoded union of Gallery Interpreters, Docents, Guides du ROM, Visitor Guides, ROMForYou and Visitor Wayfinders). In a Shift form, picking a list adds its Groups to the **Chosen groups**. Editing or deleting a list never changes a Shift already saved.
+_Avoid_: "MIS audience" as a fixed value; MIS is just the seeded list.
 
 **Audience** (of a **Broadcast**):
 A named set of recipients, resolved **on the server at send time** from the Group model: "Whole Group", "The Group's officers", "Sign-ups on this Shift", "All Members", "Board of Directors", and the rest of the table in [ADR-0024 §5](docs/adr/0024-emailing-model.md). Who may pick an Audience is part of its definition: any member of a Group gets its roster sets, the Group's officers get the officer and Sign-up sets, and the org-wide sets need an **org-wide sender** — a member of the Executive, Records, or Awards Group, or a Chair of any active Group at any depth (super-tier inherits it). The three leadership sets — Board of Directors, Committee Chairs, and All Chairs — are open to any Member. This is legacy's DMV-list rule ([ADR-0024 §5](docs/adr/0024-emailing-model.md)). An officer may remove names from a resolved Audience; the record then keeps the Audience's name with an edited flag.
-_Avoid_: confusing it with a **Shift**'s `audience` (`group` / `open`), which decides who may take a Shift, not who gets mail. And never let the browser post a recipient list: the server resolves the Audience, the browser only names it.
+_Avoid_: confusing it with a **Shift**'s `audience` (`group` / `open` / `chosen`), which decides who may take a Shift, not who gets mail. And never let the browser post a recipient list: the server resolves the Audience, the browser only names it.
 
 **Broadcast**:
 A message an **Officer** writes and sends to an **Audience**, from the "Email ▾" control on a Group page, roster, Schedule, Shift, or the Directory. Rich text, up to two attachments, one language as written (it is **content**). Sent by the app from one address with the Group's name as display name; Reply-To is the officer, who also gets a copy, sent last, naming anyone not reached. Stored as a sent record with its **Delivery** rows ([ADR-0024](docs/adr/0024-emailing-model.md)).

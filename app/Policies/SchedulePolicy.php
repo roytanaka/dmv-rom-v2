@@ -159,6 +159,16 @@ class SchedulePolicy
     }
 
     /**
+     * Who may turn a Group's "Choose who can sign up" setting on or off (#1012, ADR-0021 §4): a
+     * schedule admin of the Group, the same Scheduler / Chair gate as the self-serve card, with
+     * the scheduling-capability guard folded in.
+     */
+    public function updateAudiences(Member $actor, Group $group): bool
+    {
+        return $this->administersSchedulingFor($actor, $group);
+    }
+
+    /**
      * Who may maintain a Group's shift kinds (#567, ADR-0021 §3): a schedule admin of the
      * Group — the same Scheduler / Chair gate, with the scheduling-capability guard folded in.
      * Add, rename, retire, reinstate and reorder all move through the one endpoint set, so the

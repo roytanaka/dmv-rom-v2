@@ -27,6 +27,7 @@ use App\Models\Document;
 use App\Models\DocumentFolder;
 use App\Models\ExhibitionRevenue;
 use App\Models\Group;
+use App\Models\GroupList;
 use App\Models\GroupMember;
 use App\Models\GroupStewardship;
 use App\Models\HandlingObject;
@@ -501,6 +502,7 @@ class DemoSeeder extends Seeder
         $this->renewalPersona();
         $this->prunePhotoFiles();
         $this->objects();
+        $this->groupLists();
         $this->scheduling();
         $this->afterShiftRecords();
         $this->hours();
@@ -2905,6 +2907,23 @@ class DemoSeeder extends Seeder
         'Inuit soapstone carving', 'First Nations beadwork', 'Woven basket', 'Silk textile sample', 'Cotton boll',
         'Bamboo section', 'Cacao pod replica', 'Spice box', 'Hand mill (quern) stone', 'Clay oil lamp replica',
     ];
+
+    /** The Groups in legacy's hardcoded "MIS" audience, the union v1 offered as one choice (#1012). */
+    private const MIS_GROUPS = ['gallery-interpreters', 'docents', 'guides-du-rom', 'visitor-guides', 'romforyou', 'visitor-wayfinders'];
+
+    /**
+     * Seed the saved group list "MIS" (#1012, ADR-0021 §4) with legacy's six program Groups, and
+     * turn "Choose who can sign up" on for Visitor Wayfinders, which offered its shifts to MIS
+     * and to other Groups in v1, and for Docents, whose Scheduler shoots the help article. Keyed
+     * on the list name, so a reseed heals the members.
+     */
+    private function groupLists(): void
+    {
+        $ids = Group::query()->whereIn('slug', self::MIS_GROUPS)->pluck('id')->all();
+        GroupList::firstOrCreate(['name' => 'MIS'])->groups()->sync($ids);
+
+        Group::query()->whereIn('slug', [self::VISITOR_WAYFINDERS, self::PROGRAM])->update(['chosen_audiences' => true]);
+    }
 
     /**
      * Seed the Gallery Interpreters' handling collection (#584, ADR-0026 §3): the ~40 named Objects

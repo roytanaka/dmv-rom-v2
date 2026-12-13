@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ShiftAudience;
 use App\Http\Requests\BulkDeleteShiftRequest;
 use App\Http\Requests\BulkStoreShiftRequest;
 use App\Http\Requests\DeleteShiftRequest;
@@ -12,6 +13,8 @@ use App\Models\Shift;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Shift authoring (#356, PRD #352, ADR-0021 §2) — the Scheduler's write seam for the
@@ -30,11 +33,17 @@ class ShiftController extends Controller
      * Add a Shift to a Schedule. The owning Schedule comes from the route; the fields
      * come from the Form Request whitelist. Adding is purely additive, so it is
      * permitted even on a `published` Schedule (ADR-0021 §2). `capacity` and `audience`
-     * fall to the database defaults (1, `group`) when absent.
+     * fall to the database defaults (1, `group`) when absent; a `chosen` audience stores its
+     * Groups on the Shift (#1012).
      */
     public function store(StoreShiftRequest $request, Schedule $schedule): RedirectResponse
     {
-        $schedule->shifts()->create($request->validated());
+        $data = $request->validated();
+
+        DB::transaction(function () use ($schedule, $data): void {
+            $schedule->shifts()->create(Arr::except($data, 'audience_group_ids'))
+                ->syncAudienceGroups($data['audience_group_ids'] ?? []);
+        });
 
         return back();
     }
@@ -46,7 +55,17 @@ class ShiftController extends Controller
      */
     public function update(UpdateShiftRequest $request, Shift $shift): RedirectResponse
     {
-        $shift->update($request->validated());
+        $data = $request->validated();
+
+        DB::transaction(function () use ($shift, $data): void {
+            $shift->update(Arr::except($data, 'audience_group_ids'));
+
+            // The chosen Groups follow the audience only when the edit sends one (#1012), so a
+            // capacity-only edit leaves them as they are.
+            if (array_key_exists('audience', $data)) {
+                $shift->syncAudienceGroups($data['audience_group_ids'] ?? []);
+            }
+        });
 
         if ($shift->wasChanged('shift_kind_id')) {
             $shift->clearToursNotOffered();
@@ -114,7 +133,8 @@ class ShiftController extends Controller
                     'ends_at' => $endsAt,
                     'capacity' => $data['capacity'] ?? 1,
                     'shift_kind_id' => $data['shift_kind_id'] ?? null,
-                ]);
+                    'audience' => $data['audience'] ?? ShiftAudience::Group->value,
+                ])->syncAudienceGroups($data['audience_group_ids'] ?? []);
                 $created++;
             }
         }

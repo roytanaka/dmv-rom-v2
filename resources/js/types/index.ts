@@ -861,6 +861,8 @@ export interface ShiftAgendaItem {
     // `audience` (the discovery filter) and the id of its chosen kind (null for a kind-less
     // Shift), so the form pre-selects both rather than guessing from the display name.
     audience: string;
+    // A Chosen Shift's Groups (#1012), for a schedule admin only; empty for anyone else.
+    audience_groups: { id: number; name: string }[];
     shift_kind_id: number | null;
     // The Booking this Shift staffs (#795, ADR-0032 §5), null on every other Shift.
     booking: ShiftBooking | null;
@@ -998,6 +1000,13 @@ export interface ScheduleAbilities {
     delete: boolean;
 }
 
+// What the Shift forms offer for a `chosen` audience (#1012).
+export interface AudienceChoices {
+    owner_id: number;
+    groups: { id: number; name: string }[];
+    lists: { id: number; name: string; group_ids: number[] }[];
+}
+
 // The Scheduling tab's payload: the viewer's visible Schedules, and the one (if any)
 // that opens directly. Exactly one of `schedules` / `open` is populated at a time.
 export interface Scheduling {
@@ -1013,6 +1022,10 @@ export interface Scheduling {
     // end) — id and name of each active ShiftKind. Present only for a schedule admin on an
     // opened Schedule; empty for a plain reader and on the list.
     shift_kinds: ShiftKind[];
+    // What the Shift forms offer for a `chosen` audience (#1012): the pickable Groups and the
+    // saved group lists. Null unless the Group has "Choose who can sign up" on and the viewer
+    // authors Shifts; the forms then offer only Group and Open.
+    audience_choices: AudienceChoices | null;
     // The Group's active Objects for the write / take / place pickers (#586, ADR-0026 §3) — id
     // and name in picker order. Present on the opened Schedule for every reader; the picker itself
     // renders only when the list is non-empty and only on the flows that reserve Objects. Empty on

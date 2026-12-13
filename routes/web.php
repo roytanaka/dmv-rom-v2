@@ -25,8 +25,10 @@ use App\Http\Controllers\DownloadFeedbackScreenshotController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackTriageController;
 use App\Http\Controllers\FeedbackUnfollowController;
+use App\Http\Controllers\GroupAudienceSettingsController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\GroupEmptyDeskSettingsController;
+use App\Http\Controllers\GroupListController;
 use App\Http\Controllers\GroupMemberController;
 use App\Http\Controllers\GroupReminderSettingsController;
 use App\Http\Controllers\GroupSelfServeSettingsController;
@@ -203,6 +205,10 @@ Route::group([
         ->middleware('auth')->name('officer.settings.stewardships');
     Route::get(LaravelLocalization::transRoute('routes.officer.settings.group'), [DmvSettingsController::class, 'group'])
         ->middleware('auth')->name('officer.settings.group');
+    // DMV Settings › Group lists (#1012, ADR-0021 §4): the super-tier's saved group lists, such as
+    // "MIS" (/officer/settings/group-lists ↔ /fr/officier/parametres/listes-de-groupes).
+    Route::get(LaravelLocalization::transRoute('routes.officer.settings.group-lists'), [GroupListController::class, 'index'])
+        ->middleware('auth')->name('officer.settings.group-lists');
 
     // Help centre (#517, PRD #516, ADR-0025). The reader's two surfaces: the index of
     // sections and articles, and one article rendered from its Markdown file. Both are
@@ -595,6 +601,19 @@ Route::put('officer/settings/stewardships/{function}', [DmvSettingsController::c
     ->middleware(['auth'])
     ->name('dmv-settings.stewardships.update');
 
+// DMV Settings › Group lists write seams (#1012, ADR-0021 §4). Super-tier only via
+// `administer-groups` (SaveGroupListRequest, and the controller for delete). A Shift keeps the
+// Groups a list gave it, so no write here changes a saved Shift.
+Route::post('officer/settings/group-lists', [GroupListController::class, 'store'])
+    ->middleware(['auth'])
+    ->name('dmv-settings.group-lists.store');
+Route::patch('officer/settings/group-lists/{groupList}', [GroupListController::class, 'update'])
+    ->middleware(['auth'])
+    ->name('dmv-settings.group-lists.update');
+Route::delete('officer/settings/group-lists/{groupList}', [GroupListController::class, 'destroy'])
+    ->middleware(['auth'])
+    ->name('dmv-settings.group-lists.destroy');
+
 // News Post writes (ADR-0040, spec #980). The non-localized write seam: posting, editing and
 // deleting are each authorized in their Form Request against the PostPolicy. The localized
 // read lives on the `news` route above.
@@ -759,6 +778,13 @@ Route::patch('groups/{group}/empty-desk-settings', [GroupEmptyDeskSettingsContro
 Route::patch('groups/{group}/self-serve-settings', [GroupSelfServeSettingsController::class, 'update'])
     ->middleware(['auth'])
     ->name('groups.self-serve.update');
+
+// Group "Choose who can sign up" setting (#1012, ADR-0021 §4). The Settings tab's card that lets
+// the Group's Shift forms offer a third audience, `chosen`. Edited by a Scheduler or Chair,
+// authorized in UpdateAudienceSettingsRequest on the SchedulePolicy's `updateAudiences` gate.
+Route::patch('groups/{group}/audience-settings', [GroupAudienceSettingsController::class, 'update'])
+    ->middleware(['auth'])
+    ->name('groups.audience-settings.update');
 
 // Shift-kind maintenance (#567, ADR-0021 §3). The Scheduling section's shift-kind block — add,
 // rename, retire, reinstate and reorder a Group's kinds — edited by a Scheduler or Chair. There

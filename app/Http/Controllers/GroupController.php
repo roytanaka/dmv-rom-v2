@@ -16,6 +16,7 @@ use App\Models\BookingType;
 use App\Models\Document;
 use App\Models\DocumentFolder;
 use App\Models\Group;
+use App\Models\GroupList;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
 use App\Models\HandlingObject;
@@ -211,6 +212,7 @@ class GroupController extends Controller
         $canManageReminders = $group->has_scheduling && $request->user()->can('updateReminders', [Schedule::class, $group]);
         $canManageEmptyDesk = $group->has_scheduling && $request->user()->can('updateEmptyDeskAlert', [Schedule::class, $group]);
         $canManageSelfServe = $group->has_scheduling && $request->user()->can('updateSelfServe', [Schedule::class, $group]);
+        $canManageAudiences = $group->has_scheduling && $request->user()->can('updateAudiences', [Schedule::class, $group]);
         $canManageShiftKinds = $group->has_scheduling && $request->user()->can('manageShiftKinds', [Schedule::class, $group]);
         $canManageObjects = $group->has_scheduling && $request->user()->can('manageObjects', [Schedule::class, $group]);
         $canManageTours = $group->has_vetting && $request->user()->can('manage', [Tour::class, $group]);
@@ -226,7 +228,7 @@ class GroupController extends Controller
         $canManageSubGroups = $group->isStructurallyEditable() && $group->isActive() && $request->user()->administers($group);
 
         $canManageSettings = $canManageTours || $canManageBookings || $canManageReminders
-            || $canManageEmptyDesk || $canManageSelfServe || $canManageShiftKinds || $canManageObjects
+            || $canManageEmptyDesk || $canManageSelfServe || $canManageAudiences || $canManageShiftKinds || $canManageObjects
             || $canManageSubGroups;
 
         if ($section === 'settings') {
@@ -334,6 +336,10 @@ class GroupController extends Controller
                 // ADR-0026 §1 and §2) — the same Scheduler/Chair gate. UI hint only;
                 // UpdateSelfServeSettingsRequest re-checks the gate on PATCH.
                 'manageSelfServe' => $canManageSelfServe,
+                // `manageAudiences` drives the Settings tab's "Choose who can sign up" card (#1012)
+                // — the same Scheduler/Chair gate. UI hint only; UpdateAudienceSettingsRequest
+                // re-checks the gate on PATCH.
+                'manageAudiences' => $canManageAudiences,
                 // `manageShiftKinds` drives the Settings tab's Shift kinds card (#567, ADR-0021 §3)
                 // — the same Scheduler/Chair gate. UI hint only; the shift-kind Form Requests
                 // re-check the gate on write.
@@ -397,7 +403,7 @@ class GroupController extends Controller
             // visible Schedules and which one (if any) opens directly.
             'scheduling' => $section === 'scheduling'
                 ? $this->scheduling($request, $group, $schedule)
-                : ['schedules' => [], 'open' => null, 'roster' => [], 'shift_kinds' => [], 'objects' => [], 'mine' => []],
+                : ['schedules' => [], 'open' => null, 'roster' => [], 'shift_kinds' => [], 'audience_choices' => null, 'objects' => [], 'mine' => []],
             // Two on-demand reads for the Scheduling tab's dialogs (ADR-0005: a partial reload, not
             // a JSON endpoint). Never sent on a visit; the dialog asks for its prop when it opens.
             // The Booking form's client suggestions (§10), for whoever may add or change a Booking.
@@ -430,8 +436,8 @@ class GroupController extends Controller
             'tours' => $section === 'tours' && $qualifications === null && ! $joinNotice ? TourPayloads::toursPage($group) : [],
             'settings' => [
                 ...($section === 'settings'
-                    ? $this->settings($group, $canManageReminders, $canManageEmptyDesk, $canManageSelfServe, $canManageShiftKinds, $canManageObjects, $canManageTours, $canManageTourRules, $canManageBookings)
-                    : ['reminders' => null, 'emptyDesk' => null, 'selfServe' => null, 'shiftKinds' => null, 'objects' => null, 'tours' => null, 'tourRules' => null, 'bookings' => null]),
+                    ? $this->settings($group, $canManageReminders, $canManageEmptyDesk, $canManageSelfServe, $canManageAudiences, $canManageShiftKinds, $canManageObjects, $canManageTours, $canManageTourRules, $canManageBookings)
+                    : ['reminders' => null, 'emptyDesk' => null, 'selfServe' => null, 'audiences' => null, 'shiftKinds' => null, 'objects' => null, 'tours' => null, 'tourRules' => null, 'bookings' => null]),
                 // The "Manage sub-groups" link (#888, ADR-0036 §11): DMV Settings, scrolled to this
                 // Group's row, so its subtree is in view. The feature stays in DMV Settings.
                 'subGroupsHref' => $section === 'settings' && $canManageSubGroups
@@ -512,6 +518,7 @@ class GroupController extends Controller
      *     reminders: array{enabled: bool, leadDays: int}|null,
      *     emptyDesk: array{enabled: bool, daysAhead: int, shiftKinds: list<array{id: int, name: string, watched: bool}>}|null,
      *     selfServe: array{enabled: bool, unitMinutes: int}|null,
+     *     audiences: array{enabled: bool, private: bool}|null,
      *     shiftKinds: list<array{id: int, name: string, active: bool, offSite: bool, sortOrder: int}>|null,
      *     objects: list<array{id: int, name: string, active: bool, sortOrder: int}>|null,
      *     tours: array{tours: list<array<string, mixed>>, shiftKinds: list<array{id: int, name: string, active: bool}>}|null,
@@ -524,6 +531,7 @@ class GroupController extends Controller
         bool $canManageReminders,
         bool $canManageEmptyDesk,
         bool $canManageSelfServe,
+        bool $canManageAudiences,
         bool $canManageShiftKinds,
         bool $canManageObjects,
         bool $canManageTours,
@@ -554,6 +562,12 @@ class GroupController extends Controller
             'selfServe' => $group->has_scheduling && $canManageSelfServe ? [
                 'enabled' => $group->self_serve_shifts,
                 'unitMinutes' => $group->self_serve_unit_minutes,
+            ] : null,
+            // The "Choose who can sign up" card (#1012): its switch, and whether the Group is
+            // Private, so the card can say a Private Group's Shifts stay hidden from non-members.
+            'audiences' => $group->has_scheduling && $canManageAudiences ? [
+                'enabled' => $group->chosen_audiences,
+                'private' => $group->listing_visibility === ListingVisibility::Private,
             ] : null,
             'shiftKinds' => $group->has_scheduling && $canManageShiftKinds
                 ? $shiftKinds
@@ -1068,6 +1082,7 @@ class GroupController extends Controller
                 'open' => $this->scheduleDetail($request, $schedule),
                 'roster' => $this->assignmentRoster($request, $group),
                 'shift_kinds' => $this->shiftKinds($request, $group, $schedule),
+                'audience_choices' => $this->audienceChoices($request, $group, $schedule),
                 // The Group's active Objects for the write / take / place pickers (#586, ADR-0026
                 // §3) — id and name, in picker order. Present on the opened Schedule for every
                 // reader; the picker itself renders only when the list is non-empty and only on the
@@ -1118,6 +1133,7 @@ class GroupController extends Controller
             // neither.
             'roster' => [],
             'shift_kinds' => [],
+            'audience_choices' => null,
             'objects' => [],
             // The Booking form's pickers (#795), for a Booker on the list as on an opened Schedule:
             // the month's first Booking creates its Schedule, so the add starts from the list.
@@ -1175,6 +1191,7 @@ class GroupController extends Controller
                     // after them, so a first save shows its summary here instead of dropping out.
                     ->orWhereIn('id', $justSaved)))
             ->with([
+                'shift.audienceGroups',
                 'shift.kind.tours',
                 'shift.booking.tour',
                 'shift.booking.bookingType',
@@ -1277,7 +1294,7 @@ class GroupController extends Controller
         $viewer = $request->user();
 
         $shifts = $schedule->shifts()
-            ->with(['kind.tours', 'booking.tour', 'booking.bookingType', 'signUps.tour', 'signUps.member.memberships.group', 'signUps.member.memberships.roles', 'signUps.objects', 'signUps.lastEditedBy'])
+            ->with(['audienceGroups', 'kind.tours', 'booking.tour', 'booking.bookingType', 'signUps.tour', 'signUps.member.memberships.group', 'signUps.member.memberships.roles', 'signUps.objects', 'signUps.lastEditedBy'])
             ->orderBy('starts_at')
             ->get()
             // The per-Shift SignUpPolicy check reads `$shift->schedule` (and its Group); set
@@ -1298,7 +1315,7 @@ class GroupController extends Controller
     }
 
     /**
-     * The other Groups' `open` Shifts a reader discovers on this Schedule (#361, ADR-0021
+     * The other Groups' `open` and `chosen` Shifts a reader discovers on this Schedule (#361, ADR-0021
      * §Sign-up) — the foreign set. Cross-Group participation is a **read concern: a query,
      * never a relationship** (no join table, no linked-Shift row, no synchronisation). The
      * query gathers `open` Shifts on *other* Groups' published Schedules that fall in this
@@ -1322,12 +1339,14 @@ class GroupController extends Controller
         $rangeEnd = CarbonImmutable::instance($schedule->ends_on)->endOfDay();
 
         $candidates = Shift::query()
-            ->where('audience', ShiftAudience::Open)
+            // `chosen` rides with `open` (#1012); the policy filter below keeps only the
+            // Shifts whose chosen Groups include the viewer.
+            ->whereIn('audience', [ShiftAudience::Open, ShiftAudience::Chosen])
             ->whereBetween('starts_at', [$rangeStart, $rangeEnd])
             ->whereHas('schedule', fn (Builder $query) => $query
                 ->where('group_id', '!=', $schedule->group_id)
                 ->where('state', ScheduleState::Published))
-            ->with(['schedule.group', 'kind.tours', 'booking.tour', 'booking.bookingType', 'signUps.tour', 'signUps.member.memberships.group', 'signUps.member.memberships.roles', 'signUps.objects', 'signUps.lastEditedBy'])
+            ->with(['schedule.group', 'audienceGroups', 'kind.tours', 'booking.tour', 'booking.bookingType', 'signUps.tour', 'signUps.member.memberships.group', 'signUps.member.memberships.roles', 'signUps.objects', 'signUps.lastEditedBy'])
             ->orderBy('starts_at')
             ->get();
 
@@ -1417,6 +1436,11 @@ class GroupController extends Controller
             // kind-less shape), so the form pre-selects both rather than guessing from the
             // display name. UI hints only — the Form Requests re-validate every write.
             'audience' => $shift->audience->value,
+            // A Chosen Shift's Groups (#1012), for a schedule admin only: the card names them and
+            // the edit form pre-selects them. Empty for every other reader and audience.
+            'audience_groups' => $canManage
+                ? $shift->audienceGroups->sortBy('name')->map(fn (Group $chosen) => ['id' => $chosen->id, 'name' => $chosen->name])->values()->all()
+                : [],
             'shift_kind_id' => $shift->shift_kind_id,
             // The Booking this Shift staffs (#795, ADR-0032 §5), filtered to what the viewer may
             // read; null on every Shift but a group tour's.
@@ -1575,6 +1599,37 @@ class GroupController extends Controller
             ->values();
 
         return MemberResource::directoryCollection($placeable)->resolve();
+    }
+
+    /**
+     * What the Shift forms offer for a `chosen` audience (#1012, ADR-0021 §4): the active Groups
+     * to pick and the saved group lists, each with its Groups' ids, so picking a list adds them
+     * to the pick in the browser. Null unless the Group has the setting on and the viewer may
+     * author Shifts here; the forms then offer only Group and Open.
+     *
+     * @return array{owner_id: int, groups: list<array{id: int, name: string}>, lists: list<array{id: int, name: string, group_ids: list<int>}>}|null
+     */
+    private function audienceChoices(Request $request, Group $group, Schedule $schedule): ?array
+    {
+        if (! $group->chosen_audiences || ! $request->user()->can('create', [Shift::class, $schedule])) {
+            return null;
+        }
+
+        $groups = Group::query()->audienceChoices()->get(['id', 'name']);
+        $active = $groups->modelKeys();
+
+        return [
+            // The owning Group, preselected when the form switches to Chosen groups.
+            'owner_id' => $group->id,
+            'groups' => $groups->map(fn (Group $choice) => ['id' => $choice->id, 'name' => $choice->name])->all(),
+            // A list keeps an archived Group; the form adds only the ones still pickable.
+            'lists' => GroupList::query()->with('groups:id')->orderBy('name')->get()
+                ->map(fn (GroupList $list) => [
+                    'id' => $list->id,
+                    'name' => $list->name,
+                    'group_ids' => collect($list->groups->modelKeys())->intersect($active)->sort()->values()->all(),
+                ])->all(),
+        ];
     }
 
     /**

@@ -11,6 +11,7 @@ use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
@@ -258,6 +259,28 @@ class Shift extends Model
     public function kind(): BelongsTo
     {
         return $this->belongsTo(ShiftKind::class, 'shift_kind_id');
+    }
+
+    /**
+     * The Groups a `chosen` Shift is offered to (#1012, ADR-0021 §4). Empty for `group` and
+     * `open`. A saved group list is expanded into these rows when the Shift is saved.
+     *
+     * @return BelongsToMany<Group, $this>
+     */
+    public function audienceGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(Group::class);
+    }
+
+    /**
+     * Store the audience and, for `chosen`, replace its Groups (#1012). The Groups are cleared
+     * for `group` and `open`, so a Shift never keeps a stale list behind another audience.
+     *
+     * @param  list<int>  $groupIds
+     */
+    public function syncAudienceGroups(array $groupIds): void
+    {
+        $this->audienceGroups()->sync($this->audience === ShiftAudience::Chosen ? $groupIds : []);
     }
 
     /**

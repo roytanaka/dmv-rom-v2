@@ -350,6 +350,8 @@ final class HelpManifest
             new HelpArticle('correct-a-visitor-count', HelpSection::Scheduling, requires: ['scheduler', 'chair'], status: ArticleStatus::Published, route: 'groups.scheduling.show'),
             new HelpArticle('set-reminders-and-the-empty-desk-alert', HelpSection::Scheduling, requires: ['scheduler', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),
             new HelpArticle('manage-your-groups-shift-kinds', HelpSection::Scheduling, requires: ['scheduler', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),
+            // Offer a Shift to chosen Groups or a saved group list (#1012, ADR-0021 §4).
+            new HelpArticle('offer-a-shift-to-chosen-groups', HelpSection::Scheduling, requires: ['scheduler', 'chair'], status: ArticleStatus::Draft, route: 'groups.scheduling.show'),
             // Self-serve maintenance for schedule admins (#590, ADR-0026 §3, §4, §8) — the Objects
             // handling collection and the off-site kind that widens their hold.
             new HelpArticle('objects-and-off-site-stations', HelpSection::Scheduling, requires: ['scheduler', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),

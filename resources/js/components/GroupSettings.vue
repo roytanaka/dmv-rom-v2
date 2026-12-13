@@ -33,6 +33,9 @@ const props = defineProps<{
     // The Group's self-serve settings (#582), resolved only with `canManageSelfServe`.
     selfServe: { enabled: boolean; unitMinutes: number } | null;
     canManageSelfServe: boolean;
+    // The "Choose who can sign up" setting (#1012), resolved only with `canManageAudiences`.
+    audiences: { enabled: boolean; private: boolean } | null;
+    canManageAudiences: boolean;
     // The Group's shift kinds (#567) — the full list in picker order, retired kinds included.
     // Resolved only with `canManageShiftKinds`.
     // Each kind also names its mapped Tours, read-only (#788).
@@ -62,6 +65,7 @@ const props = defineProps<{
 const showReminders = computed(() => props.canManageReminders && props.runsScheduling && props.reminders !== null);
 const showEmptyDesk = computed(() => props.canManageEmptyDesk && props.runsScheduling && props.emptyDesk !== null);
 const showSelfServe = computed(() => props.canManageSelfServe && props.runsScheduling && props.selfServe !== null);
+const showAudiences = computed(() => props.canManageAudiences && props.runsScheduling && props.audiences !== null);
 const showShiftKinds = computed(() => props.canManageShiftKinds && props.runsScheduling && props.shiftKinds !== null);
 const showObjects = computed(() => props.canManageObjects && props.runsScheduling && props.objects !== null);
 const showTours = computed(() => props.canManageTours && props.tours !== null);
@@ -73,6 +77,7 @@ const showAnyCard = computed(
         showReminders.value ||
         showEmptyDesk.value ||
         showSelfServe.value ||
+        showAudiences.value ||
         showShiftKinds.value ||
         showObjects.value ||
         showTours.value ||
@@ -117,6 +122,12 @@ const selfServeForm = useForm<{ self_serve_shifts: boolean; self_serve_unit_minu
 });
 
 const saveSelfServe = () => selfServeForm.patch(route('groups.self-serve.update', { group: props.groupSlug }), { preserveScroll: true });
+
+// --- Choose who can sign up (#1012, ADR-0021 §4) — the schedule-admin's switch that lets the
+// Group's Shift forms offer chosen Groups. One PATCH; the server re-checks the gate.
+const audiencesForm = useForm<{ chosen_audiences: boolean }>({ chosen_audiences: props.audiences?.enabled ?? false });
+
+const saveAudiences = () => audiencesForm.patch(route('groups.audience-settings.update', { group: props.groupSlug }), { preserveScroll: true });
 
 // --- Shift-kind maintenance (#567, ADR-0021 §3) — the schedule-admin adds, renames, retires,
 // reinstates and reorders the Group's kinds, gated by `canManageShiftKinds`. There is no delete.
@@ -357,6 +368,30 @@ const moveObject = (index: number, delta: number) => {
                     </div>
                     <div class="flex justify-end">
                         <Button type="button" size="sm" :disabled="selfServeForm.processing" @click="saveSelfServe">
+                            {{ trans('group.scheduling_panel.save') }}
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <!-- Choose who can sign up (#1012, ADR-0021 §4) — the switch for the chosen-Groups
+                 audience. A Private Group's card says other Groups cannot see its Schedules. -->
+            <Card v-if="showAudiences">
+                <CardHeader>
+                    <CardTitle>{{ trans('group.scheduling_panel.chosen_audiences.heading') }}</CardTitle>
+                </CardHeader>
+                <CardContent class="flex flex-col gap-4">
+                    <p class="text-muted-foreground text-sm">{{ trans('group.scheduling_panel.chosen_audiences.description') }}</p>
+                    <p v-if="audiences?.private" class="text-sm">{{ trans('group.scheduling_panel.chosen_audiences.private_note') }}</p>
+                    <label class="flex items-center gap-2 text-sm">
+                        <Checkbox
+                            :checked="audiencesForm.chosen_audiences"
+                            @update:checked="(on: boolean) => (audiencesForm.chosen_audiences = on)"
+                        />
+                        {{ trans('group.scheduling_panel.chosen_audiences.enabled_label') }}
+                    </label>
+                    <div class="flex justify-end">
+                        <Button type="button" size="sm" :disabled="audiencesForm.processing" @click="saveAudiences">
                             {{ trans('group.scheduling_panel.save') }}
                         </Button>
                     </div>

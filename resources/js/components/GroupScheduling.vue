@@ -39,6 +39,7 @@ if (typeof window !== 'undefined') {
 // PATCH carrying the new `state`. Every mutation is enforced by the SchedulePolicy
 // regardless of what renders. Names and descriptions are as-authored content
 // (ADR-0004); everything else is translated chrome.
+import AudienceGroupsPicker from '@/components/AudienceGroupsPicker.vue';
 import BookingDialog from '@/components/BookingDialog.vue';
 import DateTimeField from '@/components/DateTimeField.vue';
 import ForeignShiftBand from '@/components/ForeignShiftBand.vue';
@@ -74,6 +75,7 @@ import { buildAgenda, splitAtDay } from '@/scheduling/agenda';
 import { ALL_DAYS, allDaysState, toggleAllDays } from '@/scheduling/allDays';
 import { type RecordCallbacks, type RecordPayload } from '@/scheduling/recordDraft';
 import { deriveEndsAt } from '@/scheduling/selfServeShift';
+import { seededChosenGroups, shiftAudienceOptions } from '@/scheduling/shiftAudience';
 import { defaultShiftDate, endsAfterStart, splitShiftInstants, toShiftInstants, type ShiftDayTimes } from '@/scheduling/shiftTimes';
 import {
     type ScheduleDetail,
@@ -635,9 +637,20 @@ const submitChangeTour = () => {
 // server's `can` hints (the schedule-admin gate; `can.delete` folds in the zero-Sign-ups rule).
 // Every mutation is re-checked by the Shift Form Requests regardless of what renders.
 
-// The two audience cases a Shift can carry (ShiftAudience) — the discovery filter the picker
-// offers, labelled from the lang file. `group` is the default; `open` invites the whole org.
-const AUDIENCES = ['group', 'open'] as const;
+// The audience cases a Shift can carry (ShiftAudience) — the discovery filter the picker offers,
+// labelled from the lang file. `group` is the default; `open` invites the whole org; `chosen`
+// (#1012) offers it to picked Groups, only while the Group has "Choose who can sign up" on
+// (`audience_choices`). An edited Shift already Chosen keeps the option shown after the setting
+// goes off, so the server's "pick Group or Open" error lands on a visible choice.
+const audienceChoices = computed(() => props.scheduling.audience_choices);
+const shiftAudienceKept = ref(false);
+const shiftAudiences = computed(() => shiftAudienceOptions(audienceChoices.value !== null, shiftAudienceKept.value));
+const audienceGroupsError = (form: { errors: Record<string, string | undefined> }): string | undefined => form.errors.audience_group_ids;
+
+// Switching to Chosen groups with nothing picked starts from the owning Group (#1012).
+const seedChosen = (form: { audience: string; audience_group_ids: number[] }) => {
+    form.audience_group_ids = seededChosenGroups(form.audience, form.audience_group_ids, audienceChoices.value?.owner_id ?? null);
+};
 
 // A Shift's times are instants on the org wall clock, like a Meeting's. A DateTimeField value
 // has no zone of its own, so pre-fill renders the UTC instant on the org wall clock and the
@@ -662,13 +675,14 @@ const shiftMode = ref<'create' | number | null>(null);
 
 // A Shift starts and ends on one day (#1003), so the dialog asks for a date and two grid times
 // and sends them as the `starts_at` / `ends_at` pair the Shift endpoints take.
-const shiftForm = useForm<ShiftDayTimes & { capacity: number; shift_kind_id: number | null; audience: string }>({
+const shiftForm = useForm<ShiftDayTimes & { capacity: number; shift_kind_id: number | null; audience: string; audience_group_ids: number[] }>({
     date: '',
     starts_time: '',
     ends_time: '',
     capacity: 1,
     shift_kind_id: null,
     audience: 'group',
+    audience_group_ids: [],
 }).transform(({ date, starts_time, ends_time, ...rest }) => ({ ...rest, ...toShiftInstants({ date, starts_time, ends_time }) }));
 
 // The server names its errors by the fields it receives (`starts_at`, `ends_at`), not the
@@ -704,6 +718,7 @@ const openShiftCreate = () => {
     shiftForm.reset();
     shiftForm.clearErrors();
     shiftKindKept.value = null;
+    shiftAudienceKept.value = false;
     const open = props.scheduling.open;
     if (open) shiftForm.date = defaultShiftDate(open.today, open.starts_on, open.ends_on);
     shiftMode.value = 'create';
@@ -723,9 +738,19 @@ const openShiftEdit = (shift: ShiftAgendaItem) => {
             ? { id: shift.shift_kind_id, name: shift.kind }
             : null;
     shiftForm.audience = shift.audience;
+    // Only Groups still pickable: a Group archived since the save has no tick box, and the
+    // server refuses it, so keeping it would trap every edit of the Shift.
+    const pickable = new Set(audienceChoices.value?.groups.map((group) => group.id) ?? []);
+    shiftForm.audience_group_ids = shift.audience_groups.map((group) => group.id).filter((id) => pickable.has(id));
+    shiftAudienceKept.value = shift.audience === 'chosen';
     shiftForm.clearErrors();
     shiftMode.value = shift.id;
 };
+
+watch(
+    () => shiftForm.audience,
+    () => seedChosen(shiftForm),
+);
 
 const closeShift = () => {
     shiftMode.value = null;
@@ -928,6 +953,8 @@ const bulkForm = useForm<{
     days_of_week: number[];
     from_date: string;
     to_date: string;
+    audience: string;
+    audience_group_ids: number[];
 }>({
     times: [{ key: 0, starts_time: '', ends_time: '' }],
     capacity: 1,
@@ -935,6 +962,8 @@ const bulkForm = useForm<{
     days_of_week: [],
     from_date: '',
     to_date: '',
+    audience: 'group',
+    audience_group_ids: [],
 }).transform((data) => ({ ...data, times: data.times.map(({ starts_time, ends_time }) => ({ starts_time, ends_time })) }));
 
 const openBulk = () => {
@@ -954,6 +983,11 @@ const bulkDialogOpen = computed({
         if (!open) closeBulk();
     },
 });
+
+watch(
+    () => bulkForm.audience,
+    () => seedChosen(bulkForm),
+);
 
 const closeBulk = () => {
     bulkOpen.value = false;
@@ -1667,12 +1701,19 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                     <div class="grid gap-2">
                         <Label for="shift-audience">{{ trans('group.scheduling_panel.shift_field.audience') }}</Label>
                         <NativeSelect id="shift-audience" v-model="shiftForm.audience">
-                            <option v-for="value in AUDIENCES" :key="value" :value="value">
+                            <option v-for="value in shiftAudiences" :key="value" :value="value">
                                 {{ trans(`group.scheduling_panel.audience.${value}`) }}
                             </option>
                         </NativeSelect>
                         <InputError :message="shiftForm.errors.audience" />
                     </div>
+                    <AudienceGroupsPicker
+                        v-if="shiftForm.audience === 'chosen' && audienceChoices"
+                        v-model="shiftForm.audience_group_ids"
+                        :choices="audienceChoices"
+                        id-prefix="shift"
+                        :error="audienceGroupsError(shiftForm)"
+                    />
 
                     <div class="flex gap-2">
                         <Button type="submit" size="sm" :disabled="shiftForm.processing">{{ trans('group.scheduling_panel.save') }}</Button>
@@ -1861,6 +1902,24 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         </NativeSelect>
                         <InputError :message="bulkForm.errors.shift_kind_id" />
                     </div>
+                    <template v-if="audienceChoices">
+                        <div class="grid gap-2">
+                            <Label for="bulk-audience">{{ trans('group.scheduling_panel.shift_field.audience') }}</Label>
+                            <NativeSelect id="bulk-audience" v-model="bulkForm.audience">
+                                <option v-for="value in shiftAudiences" :key="value" :value="value">
+                                    {{ trans(`group.scheduling_panel.audience.${value}`) }}
+                                </option>
+                            </NativeSelect>
+                            <InputError :message="bulkForm.errors.audience" />
+                        </div>
+                        <AudienceGroupsPicker
+                            v-if="bulkForm.audience === 'chosen'"
+                            v-model="bulkForm.audience_group_ids"
+                            :choices="audienceChoices"
+                            id-prefix="bulk"
+                            :error="audienceGroupsError(bulkForm)"
+                        />
+                    </template>
 
                     <div class="flex flex-wrap gap-2">
                         <Button type="submit" size="sm" :disabled="bulkForm.processing">{{ trans('group.scheduling_panel.bulk.create') }}</Button>
