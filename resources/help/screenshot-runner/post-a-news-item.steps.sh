@@ -10,8 +10,8 @@ persona nadia.haddad@dmv.test
 start /news
 
 nav /news 01                # News with the "New post" button
-act openNewsComposer 02     # the New post panel open: Audience, Title, Body
+act openNewsComposer 02     # the New post panel open: Audience (the one Group, preselected), Title, Body, Also email it, Pin it
 nav /news                   # reload to close the panel
-act fillNewsComposer 03     # Communications chosen: Also email it and Pin it showing
+act fillNewsComposer 03     # the panel filled in: Communications, a title and a body
 nav /news                   # reload to close the panel
 act openOwnPostMenu 04      # the three-dot menu on her Post: Edit, Pin, Delete
