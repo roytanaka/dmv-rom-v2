@@ -86,6 +86,8 @@ return [
         ],
         'resign' => 'Faire démissionner',
         'confirm_resign' => 'Faire démissionner ce membre? Son historique est conservé et il peut être réintégré.',
+        'reinstate' => 'Réintégrer le membre',
+        'confirm_reinstate' => 'Réintégrer ce membre? Ce membre revient au statut Régulier·ère, sans aucun rôle. Vous pouvez ajouter des rôles sous Gérer.',
         'remove' => 'Retirer (ajouté par erreur)',
         'confirm_remove' => 'Retirer définitivement ce membre? Cette action est irréversible.',
         'save' => 'Enregistrer',

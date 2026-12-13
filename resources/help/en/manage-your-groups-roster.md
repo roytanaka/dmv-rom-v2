@@ -72,6 +72,8 @@ Open the three-dot menu at the end of the Member's row.
 
 > **Note:** Check **Show past members** to see Members you have resigned.
 
+To bring back a Member who resigned, check **Show past members**, open their menu and select **Reinstate member**. They return as Full, with no roles. Select **Manage** to give them roles again.
+
 ## What next
 
 Roles you set here decide what each Member can do in the Group. To record a meeting, read [Record a meeting](record-a-meeting).

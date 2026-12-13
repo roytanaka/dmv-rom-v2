@@ -127,6 +127,25 @@ it('brings no roles back on Reinstate', function () {
         ->and($membership->roles()->count())->toBe(0);
 });
 
+it('reinstates a resigned membership from the roster to Full, with no roles', function () {
+    $group = departureGroup();
+    $membership = GroupMember::factory()->create(['group_id' => $group->id]);
+    GroupMemberRole::factory()->create(['group_member_id' => $membership->id, 'role' => Role::Scheduler]);
+    $secretary = departureOfficer($group, MembershipStatus::Full, Role::Secretary);
+
+    $this->actingAs($secretary)
+        ->patch(route('group-members.update', $membership), ['status' => MembershipStatus::Resigned->value])
+        ->assertSessionHasNoErrors();
+
+    // The roster's Reinstate sends only the standing.
+    $this->actingAs($secretary)
+        ->patch(route('group-members.update', $membership), ['status' => MembershipStatus::Full->value])
+        ->assertSessionHasNoErrors();
+
+    expect($membership->fresh()->status)->toBe(MembershipStatus::Full)
+        ->and($membership->roles()->count())->toBe(0);
+});
+
 // --- Layer 2: a departed membership confers nothing --------------------------------------
 
 it('resolves no role on a departed membership', function (Role $role, MembershipStatus $status) {

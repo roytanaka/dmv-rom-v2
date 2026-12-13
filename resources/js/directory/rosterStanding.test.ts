@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dmvStandingMarker } from './rosterStanding.ts';
+import { dmvStandingMarker, rosterMembershipActions } from './rosterStanding.ts';
 
 test('a roster manager sees an LOA Member marked', () => {
     assert.equal(dmvStandingMarker('loa', true), 'loa');
@@ -24,4 +24,18 @@ test('an Active Member carries no marker', () => {
 
 test('a viewer who does not manage the roster sees no marker', () => {
     assert.equal(dmvStandingMarker('loa', false), null);
+});
+
+test('a current membership offers Manage and Resign, not Reinstate', () => {
+    for (const standing of ['full', 'loa', 'inactive', 'trainee']) {
+        assert.deepEqual(rosterMembershipActions(standing), { manage: true, resign: true, reinstate: false });
+    }
+});
+
+test('a Resigned membership offers only Reinstate', () => {
+    assert.deepEqual(rosterMembershipActions('resigned'), { manage: false, resign: false, reinstate: true });
+});
+
+test('a Deceased membership offers none of the three', () => {
+    assert.deepEqual(rosterMembershipActions('deceased'), { manage: false, resign: false, reinstate: false });
 });

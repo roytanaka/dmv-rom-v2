@@ -72,6 +72,8 @@ Ouvrez le menu à trois points au bout de la ligne du·de la membre.
 
 > **Note :** Cochez **Afficher les anciens membres** pour voir les membres que vous avez fait démissionner.
 
+Pour faire revenir un·e membre qui a démissionné, cochez **Afficher les anciens membres**, ouvrez son menu et sélectionnez **Réintégrer le membre**. Ce·tte membre revient au statut Régulier·ère, sans aucun rôle. Sélectionnez **Gérer** pour lui redonner des rôles.
+
 ## Et ensuite
 
 Les rôles que vous réglez ici décident ce que chaque membre peut faire dans le groupe. Pour consigner une réunion, lisez [Consigner une réunion](record-a-meeting).
