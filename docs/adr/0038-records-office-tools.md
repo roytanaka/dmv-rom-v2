@@ -32,6 +32,7 @@ Each ships on its own. (c) waits on the Records Chair for the reminder dates, th
 
 - **Member administration** (the `member_admin` stewardship, Records today) covers all of (a), and the Renewal settings in (c). The super-tier inherits it.
 - **Applicants** get a new stewardship, **`applicants`**, held by the Membership Group. This is the Legacy app's rule: the Membership subcommittee ran intake, not Records. The holder's Chair edits every Applicant. A member of the holder edits the Applicants they mentor and reads the rest. A Chair of any active Group reads. A member admin reads, through the Applicants Member list. The stewardship is assigned on DMV Settings like the other two ([ADR-0036 §7](0036-group-administration.md)).
+    - _(Amended 2026-12-13 — see [#1011](https://github.com/roytanaka/dmv-rom-v2/issues/1011).)_ "A member of the holder" means a membership in any standing that has not departed: not Resigned or Deceased. On leave and Inactive still count. The same rule holds for member administration through Records and for org-wide sending through an `org_mail` Group. A Member who resigns from the Membership Group loses applicant authority, and its resigned Chair is no longer the Applicant Chair ([ADR-0011 §1](0011-authorization-model.md)).
 - **A Member** edits their own contact fields, address, phones, ROM membership expiry, photo, skills and the renewal form. Nothing else on their own record.
 - **Every action checks a policy on the server.** A member admin may edit every field of a Member record except Category, which moves only through a Category history entry (§4).
 
@@ -108,18 +109,18 @@ v2 records every sign-in: Member, time, IP address, user agent. After one year a
 
 The import overwrites Legacy-sourced fields on every run and never touches v2-only fields ([ADR-0035 §4](0035-beta-and-cutover.md)).
 
-| Legacy-sourced (import overwrites) | v2-only (import leaves alone) |
-|---|---|
-| first name, last name, email, phones (3), address (5) | password, remember token, email verified at |
-| Category, departure reason, status date, Category history | first-sign-in hash (import writes it once, never restores it) |
-| membership number, ROM membership expiry | `support_operator`, `no_email`, `super_tier` |
-| amount paid, paid-through year, fee category | locale |
-| entry year, service awards, last and next award year, other awards | personal data removed at |
-| emergency contact and number, newsletter opt-in | `created_by`, `updated_by` |
-| code of conduct year, renewal year, renewal status, placements (4) | Sign-in log rows written by v2 |
-| photo, photo-public flag, mentor, experience and education, notes | |
-| languages (parsed), skills | |
-| board positions, Applicants and their fields, Saved queries, Renewal settings, fee table | |
+| Legacy-sourced (import overwrites)                                                       | v2-only (import leaves alone)                                 |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| first name, last name, email, phones (3), address (5)                                    | password, remember token, email verified at                   |
+| Category, departure reason, status date, Category history                                | first-sign-in hash (import writes it once, never restores it) |
+| membership number, ROM membership expiry                                                 | `support_operator`, `no_email`, `super_tier`                  |
+| amount paid, paid-through year, fee category                                             | locale                                                        |
+| entry year, service awards, last and next award year, other awards                       | personal data removed at                                      |
+| emergency contact and number, newsletter opt-in                                          | `created_by`, `updated_by`                                    |
+| code of conduct year, renewal year, renewal status, placements (4)                       | Sign-in log rows written by v2                                |
+| photo, photo-public flag, mentor, experience and education, notes                        |                                                               |
+| languages (parsed), skills                                                               |                                                               |
+| board positions, Applicants and their fields, Saved queries, Renewal settings, fee table |                                                               |
 
 The Sign-in log is Legacy-sourced for rows before Cutover and v2-only after. The departure reason comes from the eighteen legacy reason codes. The Past list comes from the legacy "expired retired" group.
 

@@ -101,7 +101,7 @@ One row per sign-in: Member, time, IP address, user agent. After a year the IP a
 _Avoid_: "audit log" (it records sign-ins, not changes) and keeping the IP forever.
 
 **Officer**:
-A Member who holds at least one authority-bearing **role** (Chair, Secretary, Scheduler, Booker, Statistician, Vetting, Librarian, Treasurer) in a given **Group**. Always **per-Group** — a Member can be an officer of one Group and an ordinary member of another; there is no global officer status. See [ADR-0011](docs/adr/0011-authorization-model.md).
+A Member who holds at least one authority-bearing **role** (Chair, Secretary, Scheduler, Booker, Statistician, Vetting, Librarian, Treasurer) in a given **Group**. Always **per-Group** — a Member can be an officer of one Group and an ordinary member of another; there is no global officer status. A departed Membership (Resigned or Deceased) holds no role: resigning or dying removes the roles, and reinstating brings none back. See [ADR-0011](docs/adr/0011-authorization-model.md).
 _Avoid_: using "officer" as an org-wide rank or as a synonym for the all-DMV grant (that is the **super-tier** — see **Admin**).
 
 **DMV Executive**:
