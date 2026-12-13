@@ -83,6 +83,18 @@ class StoreShiftRequest extends FormRequest
     }
 
     /**
+     * The end-before-start message the Shift dialog shows on its End time field (#1003).
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'ends_at.after' => trans('group.scheduling_panel.shift_ends_before_start'),
+        ];
+    }
+
+    /**
      * A closure rule rejecting a Shift whose instants fall outside the Schedule's date
      * range. Resolved in PHP against the route-bound Schedule so the comparison never
      * depends on the database engine.

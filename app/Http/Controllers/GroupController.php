@@ -1580,7 +1580,8 @@ class GroupController extends Controller
      * new or edited Shift. Present only for someone who may add a Shift to the opened Schedule
      * (the same schedule-admin gate that reveals the form); a plain reader gets an empty list
      * and no picker. Only *active* kinds are offered — an inactive kind still labels the Shifts
-     * already carrying it, but is no longer put on new ones ({@see ShiftKind::scopeActive}).
+     * already carrying it, but is no longer put on new ones ({@see ShiftKind::scopeActive}). The
+     * Group's group-tour kind is left out on any Schedule but a group-tour one (#1003).
      *
      * @return list<array<string, mixed>>
      */
@@ -1594,8 +1595,14 @@ class GroupController extends Controller
             return [];
         }
 
+        // The Group's group-tour kind is put on Shifts only through Bookings (#795, #796), so an
+        // ordinary Schedule does not offer it (#1003). It still labels the Shifts that carry it.
         return $group->shiftKinds()
             ->active()
+            ->when(
+                ! $schedule->isGroupTour() && $group->group_tour_shift_kind_id !== null,
+                fn ($query) => $query->whereKeyNot($group->group_tour_shift_kind_id),
+            )
             ->orderBy('sort_order')
             ->get()
             ->map(fn (ShiftKind $kind) => ['id' => $kind->id, 'name' => $kind->name])

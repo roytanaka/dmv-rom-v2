@@ -12,4 +12,4 @@ act showNewScheduleButton 01        # the Scheduling tab: the New schedule butto
 act openNewScheduleDialog 02        # the New schedule dialog: Name, Start date, End date, Description
 nav /groups/docents/scheduling      # reload to close the dialog
 act openDraftSchedule 03            # the draft Schedule: its Draft badge, Publish, and New shift
-act openNewShiftDialog 04           # the New shift dialog: Start, End, Capacity, Kind, Audience
+act openNewShiftDialog 04           # the New shift dialog: Date, Start time, End time, Capacity, Kind, Audience
