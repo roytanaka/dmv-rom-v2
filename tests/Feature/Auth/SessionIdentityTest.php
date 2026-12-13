@@ -42,6 +42,17 @@ it('signs the session out when a different person now holds the Member id', func
     $this->assertGuest();
 });
 
+it('leaves the new person\'s own Remember me token alone when it signs the old session out', function () {
+    $member = Member::factory()->create(['email' => 'tester@dmv.test']);
+    sessionIdentitySignIn($member);
+
+    $member->forceFill(['email' => 'someone-else@dmv.test', 'remember_token' => 'their-own-token'])->save();
+    sessionIdentityNextRequest();
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
+
+    expect($member->fresh()->remember_token)->toBe('their-own-token');
+});
+
 it('keeps a Member signed in after they change their own email', function () {
     $member = Member::factory()->create();
     sessionIdentitySignIn($member);

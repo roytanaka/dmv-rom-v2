@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
-use App\Http\Middleware\EnsureSessionIdentity;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Support\ProfilePhotoStorage;
+use App\Support\SessionIdentity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -75,7 +75,7 @@ class ProfileController extends Controller
         }
 
         // A changed email is still the same person: keep the session's identity check in step (#1022).
-        EnsureSessionIdentity::remember($request->session(), EnsureSessionIdentity::MEMBER_KEY, $member);
+        SessionIdentity::save($request->session(), SessionIdentity::MEMBER, $member);
 
         if ($previousPath !== null) {
             $photos->delete($previousPath);

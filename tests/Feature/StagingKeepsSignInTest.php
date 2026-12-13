@@ -2,6 +2,7 @@
 
 use App\Models\Member;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 /*
  * Staging keeps people signed in across a redeploy (#1022). Every staging deploy runs
@@ -50,8 +51,9 @@ it('keeps a Remember me sign-in across a reseed', function () {
     keepSignInCloseBrowser();
 
     keepSignInRunOnStaging('remember-tokens:save');
-    // The reseed rebuilds the Member under the same id with a fresh token.
-    $member->forceFill(['remember_token' => 'reseeded-token'])->save();
+    // The reseed rebuilds the Member under the same id, with a fresh token and a fresh hash
+    // of the same password (the remember cookie also checks the hash).
+    $member->forceFill(['remember_token' => 'reseeded-token', 'password' => Hash::make('password')])->save();
     keepSignInRunOnStaging('remember-tokens:restore');
 
     $this->withCookie(keepSignInRecallerName(), $recaller)
@@ -90,6 +92,20 @@ it('matches a saved token by email, ignoring case and spaces', function () {
     keepSignInRunOnStaging('remember-tokens:restore');
 
     expect($member->fresh()->remember_token)->toBe('saved-token');
+});
+
+it('keeps saved tokens when a reseed fails halfway and the next save finds no Members', function () {
+    $member = Member::factory()->create(['email' => 'tester@dmv.test']);
+    $member->forceFill(['remember_token' => 'saved-token'])->save();
+    keepSignInRunOnStaging('remember-tokens:save');
+
+    // The reseed failed after dropping the Members; the next deploy saves again first.
+    $member->delete();
+    keepSignInRunOnStaging('remember-tokens:save');
+    $tester = Member::factory()->create(['email' => 'tester@dmv.test']);
+    keepSignInRunOnStaging('remember-tokens:restore');
+
+    expect($tester->fresh()->remember_token)->toBe('saved-token');
 });
 
 it('refuses to save or restore tokens in production', function (string $command) {
