@@ -93,6 +93,7 @@ return [
         'field' => [
             'standing' => 'Standing',
             'roles' => 'Roles',
+            'position' => 'Position',
             'loa_start' => 'Leave starts',
             'loa_end' => 'Leave ends',
         ],

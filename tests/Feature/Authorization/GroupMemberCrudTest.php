@@ -415,6 +415,75 @@ it('assigns a capability-backed role when the Group runs that capability', funct
     expect($membership->fresh()->roles->pluck('role')->all())->toBe([Role::Scheduler]);
 });
 
+// --- Position (update, #1004) -------------------------------------------------
+
+it('lets a Secretary set a member Position', function () {
+    $group = Group::factory()->create();
+    $membership = GroupMember::factory()->create(['group_id' => $group->id]);
+
+    $this->actingAs(crudOfficerOf($group, Role::Secretary))
+        ->patch(route('group-members.update', $membership), ['position' => 'Representing Gallery Interpreters'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    expect($membership->fresh()->position)->toBe('Representing Gallery Interpreters');
+});
+
+it('clears a member Position when sent empty', function () {
+    $group = Group::factory()->create();
+    $membership = GroupMember::factory()->create(['group_id' => $group->id, 'position' => 'Representing Outreach']);
+
+    $this->actingAs(crudOfficerOf($group, Role::Chair))
+        ->patch(route('group-members.update', $membership), ['position' => ''])
+        ->assertSessionHasNoErrors();
+
+    expect($membership->fresh()->position)->toBeNull();
+});
+
+it('keeps the Position on a standing-only edit', function () {
+    $group = Group::factory()->create();
+    $membership = GroupMember::factory()->create(['group_id' => $group->id, 'position' => 'Representing Outreach']);
+
+    $this->actingAs(crudOfficerOf($group, Role::Chair))
+        ->patch(route('group-members.update', $membership), ['status' => MembershipStatus::Inactive->value])
+        ->assertSessionHasNoErrors();
+
+    expect($membership->fresh()->position)->toBe('Representing Outreach');
+});
+
+it('rejects a Position over 100 characters', function () {
+    $group = Group::factory()->create();
+    $membership = GroupMember::factory()->create(['group_id' => $group->id]);
+
+    $this->actingAs(crudOfficerOf($group, Role::Secretary))
+        ->patch(route('group-members.update', $membership), ['position' => str_repeat('a', 101)])
+        ->assertSessionHasErrors('position');
+
+    expect($membership->fresh()->position)->toBeNull();
+});
+
+it('forbids an ordinary member from setting a Position', function () {
+    $group = Group::factory()->create();
+    $membership = GroupMember::factory()->create(['group_id' => $group->id]);
+
+    $this->actingAs(crudMemberOf($group))
+        ->patch(route('group-members.update', $membership), ['position' => 'Representing Outreach'])
+        ->assertForbidden();
+
+    expect($membership->fresh()->position)->toBeNull();
+});
+
+it('forbids an officer of another Group from setting a Position', function () {
+    $group = Group::factory()->create();
+    $membership = GroupMember::factory()->create(['group_id' => $group->id]);
+
+    $this->actingAs(crudOfficerOf(Group::factory()->create(), Role::Chair))
+        ->patch(route('group-members.update', $membership), ['position' => 'Representing Outreach'])
+        ->assertForbidden();
+
+    expect($membership->fresh()->position)->toBeNull();
+});
+
 // --- Resign (soft remove) ---------------------------------------------------
 
 it('resigns a member, keeping the row and its history', function () {

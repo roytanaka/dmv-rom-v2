@@ -80,6 +80,7 @@ return [
         'field' => [
             'standing' => 'Statut',
             'roles' => 'Rôles',
+            'position' => 'Poste',
             'loa_start' => 'Début du congé',
             'loa_end' => 'Fin du congé',
         ],

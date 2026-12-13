@@ -12,6 +12,10 @@ _Avoid_: Volunteer (the department's name contains "Volunteers," but the person/
 A Member's join-row in a **Group** — carrying that Member's status within the Group and the **role(s)** they hold there. A Member may hold many memberships; each is scoped to exactly one Group.
 _Avoid_: reusing **Member** for this (the person is the Member; the relationship is the Membership). "Group member" is fine prose for a person in a Group, but is never the schema name for the identity.
 
+**Position** (on a Membership):
+Optional free text on a **Membership** that says, in the Group's own words, what the Member does there, for example "Representing Gallery Interpreters" on a council (#1004). Shown beside the role(s) on the Members tab. It grants nothing: no authorization check reads it.
+_Avoid_: confusing it with a **role** (a closed permission set), a board position (a history on the Member, not a Membership), or the legacy scheduling "position" (a **shift kind**).
+
 **Category** (of a Member):
 A Member's standing in DMV _as a whole_ — Active, Sustaining, Honourary, Provisional, Pre-active, LOA, Resigned, Withdrawn, Deceased, and the non-member standings Donor, Guest, Volunteer, Admin and Security. Lives once on the `members` record and sets the base access tier (Full / Limited / None). **Independent of the per-Group status a Membership carries** — a Member can be DMV-wide Active yet on leave from one Group. A Category changes only through a **Category history** entry. Resigned and Withdrawn carry a **departure reason**. See [ADR-0038](docs/adr/0038-records-office-tools.md).
 _Avoid_: conflating with a **Membership**'s within-Group status; they are different facts set by different officers. And the Legacy app's eighteen reason-coded categories: a reason is a field beside the Category, not a Category.
