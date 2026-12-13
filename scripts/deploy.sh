@@ -76,14 +76,21 @@ if [[ "$ENVIRONMENT" == "staging" ]]; then
     # Trap so an interrupted rebuild still flips maintenance off.
     trap '$ARTISAN up || true' EXIT
 
+    # The config cache from the previous deploy can predate new settings (the feedback
+    # connection, the Feedback token below), so clear it before the seed reads config;
+    # Step 5 rebuilds it.
+    $ARTISAN config:clear
+
+    # The seed also recreates the staging Feedback token (ADR-0041 §6) from two lines in
+    # the staging .env: FEEDBACK_MCP_TOKEN (the secret; empty seeds no token) and
+    # FEEDBACK_MCP_NAME (the name its comments are signed with). Set both by hand on the
+    # server; the repo is public, so neither is in the code.
     $ARTISAN migrate:fresh --seed --force
 
     # Tester feedback (ADR-0029 §1) lives in a second database that deploys never
-    # reset: a plain migrate from its own folder, NEVER fresh. The config cache from
-    # the previous deploy can predate the feedback connection, so clear it first;
-    # Step 5 rebuilds it. Production has no feedback database and skips this.
+    # reset: a plain migrate from its own folder, NEVER fresh. Production has no
+    # feedback database and skips this.
     echo "==> Step 3a: php artisan migrate --database=feedback (staging — never fresh)"
-    $ARTISAN config:clear
     $ARTISAN migrate --database=feedback --path=database/migrations/feedback --force
 
     $ARTISAN up
