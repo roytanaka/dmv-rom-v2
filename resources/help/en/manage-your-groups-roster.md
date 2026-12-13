@@ -41,6 +41,19 @@ To remove a Member from your selection, select the **×** next to their name abo
 
 When you change the Standing from On leave to another Standing, the leave dates are cleared.
 
+## Record a Member's Position
+
+A Position tells what a Member does in your Group, in your own words. For example: "Representing Gallery Interpreters". It shows on the **Members** tab next to the Member's roles.
+
+1. Open the three-dot menu at the end of the Member's row.
+2. Select **Manage**.
+3. Type the text in **Position**. You can type up to 100 characters.
+4. Select **Save**.
+
+To remove a Position, clear the field and select **Save**.
+
+> **Note:** A Position does not give permissions. Only roles decide what a Member can do in the Group.
+
 ## See a Member's DMV standing
 
 The roster has two standing columns:

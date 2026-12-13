@@ -177,8 +177,9 @@ const submitAdd = () => {
 
 // Manage a membership — change standing, set a leave window, assign/revoke roles.
 const editMember = ref<RosterMember | null>(null);
-const editForm = useForm<{ status: string; loa_start: string; loa_end: string; roles: string[] }>({
+const editForm = useForm<{ status: string; position: string; loa_start: string; loa_end: string; roles: string[] }>({
     status: 'full',
+    position: '',
     loa_start: '',
     loa_end: '',
     roles: [],
@@ -193,6 +194,7 @@ const editOpen = computed({
 
 const openManage = (member: RosterMember) => {
     editForm.status = member.group_standing;
+    editForm.position = member.position ?? '';
     editForm.loa_start = member.loa_start ?? '';
     editForm.loa_end = member.loa_end ?? '';
     editForm.roles = [...member.group_roles];
@@ -316,6 +318,7 @@ const hardRemove = (member: RosterMember) => {
                                     <GroupStandingBadge :standing="member.group_standing" class="whitespace-normal" />
                                     <StandingBadge v-if="dmvStanding(member)" :standing="member.standing" class="whitespace-normal" />
                                 </div>
+                                <p v-if="member.position" class="text-muted-foreground mt-1 text-sm md:hidden">{{ member.position }}</p>
                                 <!-- A narrow cell breaks the address after the @ first, and mid-word only if it must. -->
                                 <div v-if="hasContact(member)" class="text-muted-foreground mt-1 flex flex-col text-sm wrap-anywhere lg:hidden">
                                     <a v-if="member.email !== undefined" :href="`mailto:${member.email}`" class="underline-offset-4 hover:underline"
@@ -326,11 +329,16 @@ const hardRemove = (member: RosterMember) => {
                                     }}</a>
                                 </div>
                             </TableCell>
-                            <TableCell class="hidden md:table-cell">
-                                <div v-if="member.group_roles.length" class="flex flex-wrap gap-1.5">
+                            <TableCell class="hidden whitespace-normal md:table-cell">
+                                <!-- Roles, then the free-text Position (#1004): "Chair · Representing …". -->
+                                <div v-if="member.group_roles.length || member.position" class="flex flex-wrap items-center gap-1.5">
                                     <Badge v-for="role in member.group_roles" :key="role" variant="secondary">{{
                                         trans(`group.role.${role}`)
                                     }}</Badge>
+                                    <span v-if="member.group_roles.length && member.position" aria-hidden="true" class="text-muted-foreground"
+                                        >·</span
+                                    >
+                                    <span v-if="member.position" class="text-sm">{{ member.position }}</span>
                                 </div>
                             </TableCell>
                             <TableCell class="text-muted-foreground hidden text-sm lg:table-cell">
@@ -487,6 +495,12 @@ const hardRemove = (member: RosterMember) => {
                         </div>
                         <p v-if="editForm.errors.loa_end" class="text-destructive text-sm">{{ editForm.errors.loa_end }}</p>
                     </template>
+
+                    <div class="grid gap-2">
+                        <Label for="edit-position">{{ trans('group.roster.field.position') }}</Label>
+                        <Input id="edit-position" v-model="editForm.position" maxlength="100" />
+                        <p v-if="editForm.errors.position" class="text-destructive text-sm">{{ editForm.errors.position }}</p>
+                    </div>
 
                     <fieldset v-if="meta.assignableRoles.length" class="grid gap-2">
                         <legend class="text-muted-foreground mb-2 text-sm font-medium">{{ trans('group.roster.field.roles') }}</legend>

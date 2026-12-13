@@ -754,6 +754,8 @@ class GroupController extends Controller
                     ->values()
                     ->all(),
                 'group_standing' => $membership->status->value,
+                // The free-text Position (#1004), shown beside the roles. Grants nothing.
+                'position' => $membership->position,
                 // Officer CRUD targeting + the leave window for the change-standing
                 // editor. The hard-remove affordance is offered only for a membership
                 // with no dependent records — anything else must be resigned.
@@ -790,6 +792,7 @@ class GroupController extends Controller
                 'group_standing' => $member->category === Category::Loa
                     ? MembershipStatus::Loa->value
                     : MembershipStatus::Full->value,
+                'position' => null,
                 'membership_id' => null,
                 'loa_start' => null,
                 'loa_end' => null,

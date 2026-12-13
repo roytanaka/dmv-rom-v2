@@ -41,6 +41,19 @@ Pour retirer un·e membre de votre sélection, sélectionnez le **×** à côté
 
 Quand vous changez le Statut En congé pour un autre Statut, les dates de congé sont effacées.
 
+## Inscrire le poste d'un·e membre
+
+Le poste décrit, dans vos mots, ce que fait un·e membre dans votre groupe. Par exemple : « Représente les Guides des galeries ». Il s'affiche dans l'onglet **Membres**, à côté des rôles du·de la membre.
+
+1. Ouvrez le menu à trois points au bout de la ligne du·de la membre.
+2. Sélectionnez **Gérer**.
+3. Tapez le texte dans **Poste**. Vous pouvez taper jusqu'à 100 caractères.
+4. Sélectionnez **Enregistrer**.
+
+Pour retirer un poste, videz le champ et sélectionnez **Enregistrer**.
+
+> **Remarque :** Le poste ne donne aucune permission. Seuls les rôles décident de ce qu'un·e membre peut faire dans le groupe.
+
 ## Voir le statut DMV d'un·e membre
 
 La liste a deux colonnes de statut :

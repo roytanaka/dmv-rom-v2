@@ -51,6 +51,20 @@ it('lists the Group members A–Z with role and standing fields', function () {
             }));
 });
 
+it('carries each member Position to every roster viewer, null when unset', function () {
+    $group = Group::factory()->create();
+    $chair = rosterMember($group, 'Zoe', 'Young', MembershipStatus::Full, [Role::Chair]);
+    GroupMember::where('member_id', $chair->id)->update(['position' => 'Representing Gallery Interpreters']);
+    rosterMember($group, 'Ada', 'Adams');
+
+    $this->actingAs(Member::factory()->create())
+        ->get(route('groups.show', ['group' => $group, 'section' => 'roster']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('roster', fn (Collection $roster) => $roster->firstWhere('last_name', 'Young')['position'] === 'Representing Gallery Interpreters'
+                && $roster->firstWhere('last_name', 'Adams')['position'] === null));
+});
+
 it('hides Resigned and Deceased members but shows Inactive by default', function () {
     $group = Group::factory()->create();
     $full = rosterMember($group, 'Full', 'Active', MembershipStatus::Full);

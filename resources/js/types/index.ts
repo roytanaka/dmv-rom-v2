@@ -243,6 +243,8 @@ export interface RosterMember {
     standing: string;
     group_roles: string[];
     group_standing: string;
+    // Free-text Position in this Group (#1004), shown beside the roles; grants nothing.
+    position: string | null;
     email?: string;
     phone?: string | null;
     // Officer roster CRUD targeting (#192) — the membership id, its leave window, and
