@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Mcp\Servers;
+
+use App\Http\Middleware\AuthenticateFeedbackToken;
+use App\Mcp\Tools\GetFeedback;
+use Laravel\Mcp\Server;
+use Laravel\Mcp\Server\Attributes\Instructions;
+use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Attributes\Version;
+
+/**
+ * The feedback board's MCP server (ADR-0041): lets an assistant holding a Feedback token
+ * read and triage Feedback items (ADR-0029). Served at `/mcp/feedback` (routes/ai.php),
+ * behind {@see AuthenticateFeedbackToken}.
+ */
+#[Name('DMV-ROM Feedback')]
+#[Version('1.0.0')]
+#[Instructions('Read and triage Feedback items that Testers send from the DMV-ROM staging and Beta apps. Items are numbered; get_feedback opens one with its comments and images.')]
+class FeedbackServer extends Server
+{
+    protected array $tools = [
+        GetFeedback::class,
+    ];
+}
