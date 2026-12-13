@@ -17,10 +17,13 @@ If you cannot post anywhere, News has no **New post** button.
 
 2. Select **New post**.
 
-    ![The New post panel open beside the feed: Audience, Title, Body, and the Publish button](02.png)
+    ![The New post panel open over the feed: Audience, Title, Body, and the Publish button](02.png)
 
 3. Choose who sees it in **Audience**: All Members or one of your Groups.
 4. Type a **Title** and a **Body**.
+
+    ![The New post panel filled in: Communications as the Audience, a title and a body, with Also email it and Pin it below](03.png)
+
 5. To email the Post as well, tick **Also email it**.
 6. To keep the Post at the top of News, tick **Pin it**.
 7. Select **Publish**.
@@ -38,6 +41,9 @@ The email goes to the same Audience as the Post, like a Broadcast. The subject i
 Each Audience has one pinned Post at a time. A new pin replaces the old one. A pin stays until someone removes it.
 
 1. Select the three-dot menu at the top right of the Post.
+
+    ![The three-dot menu open on a Post: Edit, Pin, and Delete](04.png)
+
 2. Select **Pin**. To take the pin off, select **Unpin**.
 
 Anyone who can post to an Audience can pin or unpin its Posts.

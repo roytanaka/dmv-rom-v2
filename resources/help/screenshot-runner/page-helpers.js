@@ -71,27 +71,28 @@
         return pressEnterOn(triggers.find((element) => /^(EN|FR)\b/.test(element.textContent.trim().toUpperCase())));
     }
 
-    // Reveal the "New post" form on the News page. The form is a plain v-if toggle, not a
-    // Radix overlay, but the step vocabulary is nav/act only, so a mid-page click comes
-    // through a helper. The trigger is the header button whose label is the new-post text
-    // (English chrome, the language the shots are taken in).
+    // Open the "New post" side sheet on the News page. The trigger is the header button whose
+    // label is the new-post text (English chrome, the language the shots are taken in). The
+    // sheet slides in from the right; waitFor finds its title field, then pauses for the slide.
     function openNewsComposer() {
         const button = Array.from(document.querySelectorAll('button')).find((element) => /new post/i.test(element.textContent.trim()));
         if (!button) return false;
         button.click();
-        return true;
+        return waitFor(() => document.getElementById('post-title'));
     }
 
-    // Open the New post sheet and pick the first Group Audience, so "Also email it" and
-    // "Pin it" both show. The NativeSelect is a plain <select>, so a `change` event drives it.
+    // Open the New post sheet, pick the first Group Audience so "Also email it" and "Pin it"
+    // both show, and write a sample title and body. The NativeSelect is a plain <select>, so
+    // a `change` event drives it; the body goes through fillRichBody.
     async function fillNewsComposer() {
-        if (!openNewsComposer()) return false;
-        await settle(400);
+        if (!(await openNewsComposer())) return false;
         const select = document.getElementById('post-audience');
         const option = select && Array.from(select.options).find((element) => element.value.startsWith('group:'));
         if (!option) return false;
         setControl(select, option.value, 'change');
         typeInto(document.getElementById('post-title'), 'Volunteer lounge closed Monday');
+        if (!fillRichBody('<p>The volunteer lounge is closed on Monday for painting. Please use the staff room on the second floor.</p>'))
+            return false;
         return settle(400);
     }
 
@@ -721,9 +722,20 @@
         return showShiftWithButton(/^drop$/i);
     }
 
-    // The open dialog: the composer sheet, once the Email menu or the Message button opens it.
+    // The open dialog: the email composer sheet (from the Email menu or the Message button),
+    // the News post sheet, or any other open dialog.
     function openDialog() {
         return document.querySelector('[role="dialog"]');
+    }
+
+    // Write `html` into the open dialog's rich text body. The body is a contenteditable that
+    // emits on `input`, so it gets its value and then the event. False when there is no body.
+    function fillRichBody(html) {
+        const body = openDialog()?.querySelector('[contenteditable="true"]');
+        if (!body) return false;
+        body.innerHTML = html;
+        body.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
     }
 
     function dialogButtonLabelled(pattern) {
@@ -779,17 +791,17 @@
         return clickAndWaitFor(dialogButtonLabelled(/^next$/i), () => document.getElementById('composer-subject'));
     }
 
-    // Fill the Message step as a sender would. The subject is a v-model input and the body a
-    // contenteditable that emits on `input`, so each gets its value and then the event.
+    // Fill the Message step as a sender would. The subject is a v-model input, so it gets its
+    // value and then the `input` event; the body goes through fillRichBody.
     function writeSampleEmail() {
         const subject = document.getElementById('composer-subject');
-        const body = openDialog()?.querySelector('[contenteditable="true"]');
-        if (!subject || !body) return false;
+        if (!subject) return false;
         subject.value = 'Spring training dates';
         subject.dispatchEvent(new Event('input', { bubbles: true }));
-        body.innerHTML =
-            '<p>Hello,</p><p>The spring training sessions are now on the Schedule. Please sign up for one session by the end of the month.</p><p>Thank you!</p>';
-        body.dispatchEvent(new Event('input', { bubbles: true }));
+        const filled = fillRichBody(
+            '<p>Hello,</p><p>The spring training sessions are now on the Schedule. Please sign up for one session by the end of the month.</p><p>Thank you!</p>',
+        );
+        if (!filled) return false;
         return settle();
     }
 

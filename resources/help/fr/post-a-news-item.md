@@ -17,10 +17,13 @@ Si vous ne pouvez publier nulle part, les nouvelles n'ont pas de bouton **Nouvel
 
 2. Sélectionnez **Nouvelle publication**.
 
-    ![Le panneau Nouvelle publication ouvert à côté du fil : Destinataires, Titre, Contenu et le bouton Publier](02.png)
+    ![Le panneau Nouvelle publication ouvert par-dessus le fil : Destinataires, Titre, Contenu et le bouton Publier](02.png)
 
 3. Choisissez qui la voit dans **Destinataires** : tous les membres ou l'un de vos groupes.
 4. Saisissez un **Titre** et un **Contenu**.
+
+    ![Le panneau Nouvelle publication rempli : Communications comme destinataires, un titre et un contenu, avec L’envoyer aussi par courriel et L’épingler en dessous](03.png)
+
 5. Pour envoyer aussi la publication par courriel, cochez **L’envoyer aussi par courriel**.
 6. Pour garder la publication en haut des nouvelles, cochez **L’épingler**.
 7. Sélectionnez **Publier**.
@@ -38,6 +41,9 @@ Le courriel va aux mêmes destinataires que la publication, comme une diffusion.
 Chaque groupe de destinataires a une seule publication épinglée à la fois. Une nouvelle épingle remplace l'ancienne. Une épingle reste jusqu'à ce que quelqu'un la retire.
 
 1. Sélectionnez le menu à trois points en haut à droite de la publication.
+
+    ![Le menu à trois points ouvert sur une publication : Modifier, Épingler et Supprimer](04.png)
+
 2. Sélectionnez **Épingler**. Pour retirer l'épingle, sélectionnez **Désépingler**.
 
 Quiconque peut publier pour des destinataires peut épingler ou désépingler leurs publications.
