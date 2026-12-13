@@ -41,4 +41,12 @@ return [
         'url' => env('AKARAISIN_URL', 'https://rom.akaraisin.com/ui/dmv2/donations/start?it=1'),
     ],
 
+    // The staging Feedback token (ADR-0041 §6): the seeder recreates it on the seeded
+    // Support-operator from this secret, stored only as its hash, signed with `name`
+    // (default: the Member's full name). Empty token seeds none.
+    'feedback_mcp' => [
+        'token' => env('FEEDBACK_MCP_TOKEN'),
+        'name' => env('FEEDBACK_MCP_NAME'),
+    ],
+
 ];
