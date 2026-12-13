@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ChoosesTour;
+use App\Http\Requests\Concerns\RefusesGroupTourKind;
 use App\Http\Requests\Concerns\ReservesObjects;
 use App\Models\Shift;
 use App\Rules\OnMinuteGrid;
@@ -24,6 +25,7 @@ use Illuminate\Validation\Rule;
 class UpdateSelfServeShiftRequest extends FormRequest
 {
     use ChoosesTour;
+    use RefusesGroupTourKind;
     use ReservesObjects;
 
     /**
@@ -67,6 +69,7 @@ class UpdateSelfServeShiftRequest extends FormRequest
                     ->where('group_id', $schedule->group_id)
                     ->where('active', true),
                 $this->notATourKind(),
+                $this->notTheGroupTourKind($schedule, $shift->shift_kind_id),
             ],
             'starts_at' => ['required', 'date', new OnMinuteGrid(15), $this->notBeforeToday(), $this->withinRange()],
             'units' => ['required', 'integer', 'min:1', 'max:'.Shift::SELF_SERVE_MAX_UNITS],

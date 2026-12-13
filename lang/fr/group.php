@@ -544,6 +544,8 @@ return [
         'shift_outside_range' => 'Ce créneau se situe en dehors de la plage de dates de l’horaire.',
         // Un créneau se termine après son début, le même jour (#1003).
         'shift_ends_before_start' => 'L’heure de fin doit être après l’heure de début.',
+        // The group-tour kind goes on Shifts only through Bookings (#1003).
+        'group_tour_kind_refused' => 'Ce type est réservé aux visites de groupe. Choisissez un autre type.',
         'schedule_range_conflict' => 'Les dates de l’horaire ne peuvent exclure un créneau qui s’y trouve déjà. Déplacez ou supprimez ces créneaux d’abord.',
         // Création / suppression en lot (#362, ADR-0021 §2) — un lot est N écritures
         // simples plus un rapport. Ces messages nomment les lignes ignorées par une
