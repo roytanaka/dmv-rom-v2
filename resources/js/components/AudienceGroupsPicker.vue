@@ -6,10 +6,10 @@
 import InputError from '@/components/InputError.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { NativeSelect, type NativeSelectValue } from '@/components/ui/native-select';
 import { type AudienceChoices } from '@/types';
 import { trans } from 'laravel-vue-i18n';
-import { ref, watch } from 'vue';
+import { ref } from 'vue';
 
 const props = defineProps<{ choices: AudienceChoices; idPrefix: string; error?: string }>();
 const selected = defineModel<number[]>({ required: true });
@@ -18,21 +18,21 @@ const toggle = (id: number, on: boolean) => {
     selected.value = on ? [...selected.value, id] : selected.value.filter((groupId) => groupId !== id);
 };
 
-// The select acts on the value picked (the v-model settles after the native change), then resets.
-const pickedList = ref<number | null>(null);
-watch(pickedList, (id) => {
-    if (id === null) return;
+// The select acts on the value picked, then returns to its prompt. Its model stays null, so Vue
+// never re-renders the <select> and the DOM would keep the pick: a new key remounts it (#1015).
+const listSelectKey = ref(0);
+const addList = (id: NativeSelectValue) => {
     const list = props.choices.lists.find((candidate) => candidate.id === id);
     if (list) selected.value = [...new Set([...selected.value, ...list.group_ids])];
-    pickedList.value = null;
-});
+    listSelectKey.value++;
+};
 </script>
 
 <template>
     <div class="flex flex-col gap-3">
         <div v-if="choices.lists.length > 0" class="grid gap-2">
             <Label :for="`${idPrefix}-audience-list`">{{ trans('group.scheduling_panel.shift_field.audience_list') }}</Label>
-            <NativeSelect :id="`${idPrefix}-audience-list`" v-model="pickedList">
+            <NativeSelect :id="`${idPrefix}-audience-list`" :key="listSelectKey" :model-value="null" @update:model-value="addList">
                 <option :value="null">{{ trans('group.scheduling_panel.shift_field.audience_list_none') }}</option>
                 <option v-for="list in choices.lists" :key="list.id" :value="list.id">{{ list.name }}</option>
             </NativeSelect>

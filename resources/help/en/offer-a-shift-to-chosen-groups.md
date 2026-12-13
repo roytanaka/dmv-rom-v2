@@ -6,6 +6,9 @@ Pick which Groups can sign up for a Shift, beyond your own Group's Members. You 
 
 1. Open your Group's **Settings** tab.
 2. Find the **Choose who can sign up** card.
+
+    ![The Choose who can sign up card: Let schedulers choose which groups can sign up is ticked, with Save below](01.png)
+
 3. Tick **Let schedulers choose which groups can sign up**.
 4. Select **Save**.
 
@@ -18,6 +21,9 @@ Pick which Groups can sign up for a Shift, beyond your own Group's Members. You 
 3. Set **Audience** to **Chosen groups**. Your own Group is ticked to start.
 4. Tick each Group that can sign up. Untick your own Group if it should not.
 5. To add a saved list such as MIS, choose it under **Add a saved list**. Its Groups are ticked for you.
+
+    ![The New shift dialog: Audience is Chosen groups, and the MIS list has ticked its Groups, such as Gallery Interpreters and Guides du ROM](02.png)
+
 6. Select **Save**.
 
 The Shift card shows its Chosen groups to you and the other Schedulers. Members of those Groups see the Shift on their own Group's Schedule, under the Shifts open to them.

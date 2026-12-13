@@ -496,7 +496,32 @@
 
     // In the open New shift dialog, set Audience to Chosen groups, then add the seeded MIS list
     // (#1012). Both selects are native v-models, so fire `change` and let Vue settle between them.
+    // The Groups box scrolls on its own and holds about seven rows, so scroll it to the ticked row
+    // that shows the most ticked rows below it. Then scroll the dialog down to the box's foot, so
+    // Audience stays in the shot above it (#1015).
     async function chooseChosenGroupsWithMis() {
+        if (!(await pickChosenGroupsWithMis())) return false;
+        const fieldset = document.querySelector('[role="dialog"] fieldset');
+        const box = fieldset?.querySelector('.overflow-y-auto');
+        if (!box) return false;
+        const boxTop = box.getBoundingClientRect().top - box.scrollTop;
+        const checkedRows = Array.from(box.querySelectorAll('label'))
+            .filter((row) => row.querySelector('[data-state="checked"]'))
+            .map((row) => row.getBoundingClientRect())
+            .map((rect) => ({ top: rect.top - boxTop, bottom: rect.bottom - boxTop }));
+        if (checkedRows.length === 0) return false;
+        const maxScroll = box.scrollHeight - box.clientHeight;
+        const shown = (wanted) => {
+            const start = Math.min(wanted, maxScroll);
+            return checkedRows.filter((row) => row.top >= start && row.bottom <= start + box.clientHeight).length;
+        };
+        const best = checkedRows.reduce((winner, row) => (shown(row.top) > shown(winner.top) ? row : winner));
+        box.scrollTop = best.top;
+        fieldset.scrollIntoView({ block: 'end' });
+        return settle();
+    }
+
+    async function pickChosenGroupsWithMis() {
         const audience = document.getElementById('shift-audience');
         if (!audience) return false;
         audience.value = 'chosen';
