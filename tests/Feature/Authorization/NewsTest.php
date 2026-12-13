@@ -148,6 +148,39 @@ it('offers an Officer of one Group exactly that one Audience', function () {
             ]));
 });
 
+it('names a sub-team after its program, so repeated names stay apart, and keeps top-level names bare', function () {
+    $root = Group::factory()->create(['slug' => Group::ROOT_SLUG, 'name' => 'DMV']);
+    $governance = Group::factory()->container()->create(['name' => 'Governance & Operations', 'parent_id' => $root->id]);
+    $social = Group::factory()->create(['name' => 'Social', 'parent_id' => $governance->id]);
+    $programs = Group::factory()->container()->create(['name' => 'Programs', 'parent_id' => $root->id]);
+    $handsOn = Group::factory()->program()->create(['name' => 'Hands-on Tours', 'parent_id' => $programs->id]);
+    $handsOnSocial = Group::factory()->workingGroup()->create(['name' => 'Social', 'parent_id' => $handsOn->id]);
+    $handsOnTraining = Group::factory()->workingGroup()->create(['name' => 'Training', 'parent_id' => $handsOn->id]);
+    $walks = Group::factory()->program()->create(['name' => 'Walks', 'parent_id' => $programs->id]);
+    $walksTraining = Group::factory()->workingGroup()->create(['name' => 'Training', 'parent_id' => $walks->id]);
+    $president = Member::factory()->superTier()->create();
+
+    $this->actingAs($president)
+        ->get(route('news'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('postableAudiences', fn ($audiences) => collect($audiences)->pluck('label')->all() === [
+                'All members',
+                'Hands-on Tours',
+                'Hands-on Tours › Social',
+                'Hands-on Tours › Training',
+                'Social',
+                'Walks',
+                'Walks › Training',
+            ]));
+
+    $chair = newsMemberOf($walksTraining, [Role::Chair]);
+
+    $this->actingAs($chair)
+        ->get(route('news'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('postableAudiences', fn ($audiences) => collect($audiences)->pluck('label')->contains('Walks › Training')));
+});
+
 it('gives a plain Group member and a Member with no rights no Audience, and refuses their store', function () use ($content) {
     $group = Group::factory()->create();
     $plain = newsMemberOf($group);

@@ -60,7 +60,7 @@ final class PostFeed
 
     /**
      * The Groups offered as feed filters: those where the viewer's membership reads Group Posts
-     * ({@see MembershipStatus::readsGroupPosts()}) and that have at least one Post, by name.
+     * ({@see MembershipStatus::readsGroupPosts()}) and that have at least one Post, by label ({@see PostAudienceOption::groupLabel()}).
      *
      * @return list<Group>
      */
@@ -69,8 +69,10 @@ final class PostFeed
         return Group::query()
             ->whereIn('id', Post::readableGroupIds($viewer))
             ->whereHas('posts')
-            ->orderBy('name')
+            ->with('parent')
             ->get()
+            ->sortBy(fn (Group $group): string => PostAudienceOption::groupLabel($group), SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
             ->all();
     }
 }

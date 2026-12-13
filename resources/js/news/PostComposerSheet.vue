@@ -19,6 +19,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import InputError from '@/components/InputError.vue';
 import RichTextEditor from '@/emailing/RichTextEditor.vue';
+import { composerFields } from '@/news/composerFields';
 import type { PostAudienceOption, PostCard } from '@/news/types';
 import { useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -40,20 +41,16 @@ const form = useForm({ audience_key: '', title: '', body: '', email: false, pinn
 const editing = computed(() => !!props.post);
 
 // Reset each time the sheet opens: filled with the Post when editing, otherwise blank with the
-// Audience pre-selected when there is only one.
+// Audience pre-selected when there is only one. The fields become the form's defaults first,
+// because a successful submit makes the submitted data useForm's defaults, so `reset()` alone
+// would bring back the last post's text and ticks.
 watch(
     () => props.open,
     (open) => {
         if (open) {
+            form.defaults(composerFields(props.post, props.audiences, props.audienceKey));
             form.reset();
             form.clearErrors();
-            if (props.post) {
-                form.title = props.post.title;
-                form.body = props.post.body;
-            } else {
-                const named = props.audiences.find((option) => option.key === props.audienceKey);
-                form.audience_key = named?.key ?? (props.audiences.length === 1 ? props.audiences[0].key : '');
-            }
         }
     },
     { immediate: true },

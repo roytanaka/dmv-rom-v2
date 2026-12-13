@@ -50,7 +50,7 @@ final class PostAudiences
     }
 
     /**
-     * The Groups worth asking about, by name: every active Group that takes Posts for the
+     * The Groups worth asking about, by label (so a sub-team sits under its program): every active Group that takes Posts for the
      * super-tier (whom `Gate::before` grants everything), otherwise the active Groups where the
      * Member holds a role.
      *
@@ -60,18 +60,19 @@ final class PostAudiences
     {
         if ($member->isAllDmv()) {
             return Group::query()->active()
-                ->orderBy('name')
+                ->with('parent')
                 ->get()
                 ->filter(fn (Group $group): bool => self::takesPosts($group))
+                ->sortBy(fn (Group $group): string => PostAudienceOption::groupLabel($group), SORT_NATURAL | SORT_FLAG_CASE)
                 ->values();
         }
 
-        $member->loadMissing(['memberships.roles', 'memberships.group']);
+        $member->loadMissing(['memberships.roles', 'memberships.group.parent']);
 
         return $member->memberships
             ->filter(fn (GroupMember $membership): bool => $membership->roles->isNotEmpty() && $membership->group->isActive())
             ->map(fn (GroupMember $membership): Group => $membership->group)
-            ->sortBy('name')
+            ->sortBy(fn (Group $group): string => PostAudienceOption::groupLabel($group), SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
     }
 }
