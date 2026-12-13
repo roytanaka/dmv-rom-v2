@@ -13,6 +13,7 @@ use App\Models\GroupMember;
 use App\Models\Member;
 use App\Personas\Persona;
 use App\Personas\PersonaCatalogue;
+use App\Personas\PersonaDrift;
 use App\Support\AppVersion;
 use App\Support\FeedbackIdentity;
 use App\Support\RouteSegments;
@@ -285,9 +286,13 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
+        // Labels read live state (PersonaDrift): a tester may have resigned the Chair since
+        // the last reseed, and the picker should say so rather than still call him Chair.
+        $descriptors = PersonaDrift::descriptors(PersonaCatalogue::all());
+
         return [
-            'personas' => $this->personaGroups(),
-            'active' => $active ? $this->activeImpersonation($member, $operatorId) : null,
+            'personas' => $this->personaGroups($descriptors),
+            'active' => $active ? $this->activeImpersonation($member, $operatorId, $descriptors) : null,
         ];
     }
 
@@ -297,9 +302,10 @@ class HandleInertiaRequests extends Middleware
      * so the list and the seeded data can never drift. Each row carries the realistic
      * name, the `{role · group}` descriptor, and the email the toolbar posts to start.
      *
+     * @param  array<string, string>  $descriptors  each Persona's descriptor with any drift, by email
      * @return list<array{key: string, label: string, personas: list<array{email: string, name: string, descriptor: string}>}>
      */
-    private function personaGroups(): array
+    private function personaGroups(array $descriptors): array
     {
         return collect(PersonaCatalogue::all())
             ->groupBy(fn (Persona $persona) => $persona->group->value)
@@ -309,7 +315,7 @@ class HandleInertiaRequests extends Middleware
                 'personas' => $personas->map(fn (Persona $persona) => [
                     'email' => $persona->email,
                     'name' => $persona->name(),
-                    'descriptor' => $persona->descriptor,
+                    'descriptor' => $descriptors[$persona->email] ?? $persona->descriptor,
                 ])->values()->all(),
             ])
             ->values()
@@ -321,9 +327,10 @@ class HandleInertiaRequests extends Middleware
      * resolved from the catalogue by the current Member's email) and the operator to
      * return to. Drives the loud "⚠ IMPERSONATING {persona} · as {operator}" bar.
      *
+     * @param  array<string, string>  $descriptors  each Persona's descriptor with any drift, by email
      * @return array{as: array{name: string, descriptor: string}, operator: string}
      */
-    private function activeImpersonation(Member $member, int $operatorId): array
+    private function activeImpersonation(Member $member, int $operatorId, array $descriptors): array
     {
         $persona = collect(PersonaCatalogue::all())
             ->first(fn (Persona $candidate) => $candidate->email === $member->email);
@@ -333,7 +340,7 @@ class HandleInertiaRequests extends Middleware
         return [
             'as' => [
                 'name' => $persona?->name() ?? "{$member->first_name} {$member->last_name}",
-                'descriptor' => $persona?->descriptor ?? '',
+                'descriptor' => $persona ? ($descriptors[$persona->email] ?? $persona->descriptor) : '',
             ],
             'operator' => $operator ? "{$operator->first_name} {$operator->last_name}" : '',
         ];

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\MembershipStatus;
 use App\Models\Member;
 use App\Personas\PersonaCatalogue;
 use Database\Seeders\DemoSeeder;
@@ -79,6 +80,65 @@ it('shares the active state to a Persona being impersonated, even with no author
             ->where('impersonation.active.as.descriptor', 'Resigned · Docents')
             ->where('impersonation.active.operator', "{$operator->first_name} {$operator->last_name}")
             ->has('impersonation.personas'));
+});
+
+it('labels every freshly seeded Persona by its catalogue descriptor alone', function () {
+    $this->actingAs(operator())
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(function (Assert $page) {
+            $descriptors = collect($page->toArray()['props']['impersonation']['personas'])
+                ->flatMap(fn (array $group) => $group['personas'])
+                ->pluck('descriptor', 'email');
+
+            foreach (PersonaCatalogue::all() as $catalogued) {
+                expect($descriptors[$catalogued->email])->toBe($catalogued->descriptor);
+            }
+        });
+});
+
+it('says a Persona resigned since the reseed, in the picker and the active bar', function () {
+    $operator = operator();
+    $chair = persona(PersonaCatalogue::CHAIR_EMAIL);
+    $chair->memberships()
+        ->whereHas('group', fn ($query) => $query->where('slug', 'docents'))
+        ->firstOrFail()
+        ->update(['status' => MembershipStatus::Resigned]);
+
+    $this->actingAs($operator)
+        ->post(route('impersonation.start'), ['email' => $chair->email]);
+
+    $this->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(function (Assert $page) use ($chair) {
+            $props = $page->toArray()['props']['impersonation'];
+            $row = collect($props['personas'])
+                ->flatMap(fn (array $group) => $group['personas'])
+                ->firstWhere('email', $chair->email);
+
+            expect($row['descriptor'])->toBe('Chair · Docents (now: Resigned in Docents)')
+                ->and($props['active']['as']['descriptor'])->toBe('Chair · Docents (now: Resigned in Docents)');
+        });
+});
+
+it('says a Persona lost its catalogued role since the reseed', function () {
+    $scheduler = persona(PersonaCatalogue::SCHEDULER_EMAIL);
+    $scheduler->memberships()
+        ->whereHas('group', fn ($query) => $query->where('slug', 'docents'))
+        ->firstOrFail()
+        ->roles()
+        ->delete();
+
+    $this->actingAs(operator())
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(function (Assert $page) use ($scheduler) {
+            $row = collect($page->toArray()['props']['impersonation']['personas'])
+                ->flatMap(fn (array $group) => $group['personas'])
+                ->firstWhere('email', $scheduler->email);
+
+            expect($row['descriptor'])->toBe('Scheduler · Docents (now: no Scheduler role in Docents)');
+        });
 });
 
 // --- Start ------------------------------------------------------------------
