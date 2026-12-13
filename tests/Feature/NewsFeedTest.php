@@ -81,6 +81,23 @@ it('filters to All Members Posts or one Group, never showing Posts the viewer ca
         ->assertInertia(fn (Assert $page) => $page->has('posts', 2)->where('filter', null));
 });
 
+it('names a sub-team’s filter chip after its program', function () {
+    $docents = Group::factory()->program()->create(['name' => 'Docents']);
+    $sections = Group::factory()->workingGroup()->create(['name' => 'Sections', 'parent_id' => $docents->id]);
+    $viewer = feedMemberOf([$docents, $sections]);
+    Post::factory()->forGroup($docents)->create();
+    Post::factory()->forGroup($sections)->create();
+
+    $this->actingAs($viewer)
+        ->get(route('news'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filterOptions', fn ($options) => collect($options)->pluck('label')->all() === ['Everything', 'All members', 'Docents', 'Docents › Sections']));
+
+    $this->actingAs($viewer)
+        ->get(route('news', ['group' => $sections->slug]))
+        ->assertInertia(fn (Assert $page) => $page->where('filter.label', 'Docents › Sections'));
+});
+
 it('returns 404 for a Group filter that names no Group', function () {
     $this->actingAs(Member::factory()->create())
         ->get(route('news', ['group' => 'no-such-group']))
