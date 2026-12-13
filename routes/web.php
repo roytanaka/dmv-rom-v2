@@ -14,6 +14,7 @@ use App\Http\Controllers\BookingMailController;
 use App\Http\Controllers\BookingTypeController;
 use App\Http\Controllers\BroadcastController;
 use App\Http\Controllers\CategoryChangeController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DmvSettingsController;
 use App\Http\Controllers\DocumentCategoryController;
 use App\Http\Controllers\DocumentController;
@@ -89,9 +90,8 @@ Route::group([
     'prefix' => LaravelLocalization::setLocale(),
     'middleware' => ['localize'],
 ], function () {
-    Route::get(LaravelLocalization::transRoute('routes.dashboard'), function () {
-        return Inertia::render('Dashboard');
-    })->middleware('auth')->name('dashboard');
+    Route::get(LaravelLocalization::transRoute('routes.dashboard'), DashboardController::class)
+        ->middleware('auth')->name('dashboard');
 
     // Route stubs (#109). Representative Zone A (personal) and Zone C (officer)
     // routes, each with a French twin whose segments are translated words —
