@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
@@ -28,5 +29,11 @@ export default defineConfig({
         alias: {
             '@': path.resolve(__dirname, './resources/js'),
         },
+    },
+    // Component tests (#1001) are *.spec.ts under Vitest with a DOM; the plain
+    // logic tests stay *.test.ts under `node --test` (test:unit).
+    test: {
+        include: ['resources/js/**/*.spec.ts'],
+        environment: 'happy-dom',
     },
 });
