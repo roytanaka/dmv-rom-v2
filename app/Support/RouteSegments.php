@@ -13,7 +13,8 @@ use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
  * The frontend localises English-canonical nav hrefs by mapping each path segment
  * through {@see table()}, so a Volunteer on /fr/… navigates to /fr/… twins rather than
  * reverting to English. A route whose free segment is a translated word — the Group
- * page's {section} — reads it back to English with {@see canonical()}.
+ * page's {section} — reads it back to English with {@see canonical()}, and a server-built link
+ * fills it with {@see localized()}.
  */
 class RouteSegments
 {
@@ -73,5 +74,14 @@ class RouteSegments
         $english = array_search($segment, self::table()[$locale] ?? [], true);
 
         return $english === false ? $segment : $english;
+    }
+
+    /**
+     * The word for an English segment in $locale (`scheduling` → `horaire` under fr), the
+     * reverse of {@see canonical()}. A segment with no translation passes through unchanged.
+     */
+    public static function localized(string $segment, string $locale): string
+    {
+        return self::table()[$locale][$segment] ?? $segment;
     }
 }

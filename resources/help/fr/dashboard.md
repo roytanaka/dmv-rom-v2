@@ -18,7 +18,7 @@ Si une invitation a des options, **Accepter** ouvre sa page pour que vous cochie
 
 ## Mes prochains quarts
 
-Ce panneau liste vos trois prochains quarts dans tous vos groupes, les plus proches en premier. Chacun affiche sa date, ses heures et son groupe. Sélectionnez-en un pour ouvrir son horaire.
+Ce panneau liste vos trois prochains quarts dans tous vos groupes, les plus proches en premier. Chacun affiche sa date, ses heures et son groupe, et son type quand il en a un. Sélectionnez-en un pour ouvrir son horaire.
 
 Sans quart à venir, le panneau donne un lien vers l'horaire de chacun de vos groupes qui en utilise un.
 

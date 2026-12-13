@@ -60,6 +60,7 @@ class DashboardTest extends TestCase
                 ->component('Dashboard')
                 ->has('invitations', 0)
                 ->has('nextShifts', 0)
+                ->has('shiftScheduleLinks', 0)
                 ->has('recentPosts', 0)
                 ->where('rail.myGroups.items.0.groupId', 'docents')
                 ->count('rail.myGroups.items', 1));
@@ -76,6 +77,7 @@ class DashboardTest extends TestCase
                 ->component('Dashboard')
                 ->has('invitations', 0)
                 ->has('nextShifts', 0)
+                ->has('shiftScheduleLinks', 0)
                 ->has('recentPosts', 0)
                 ->missing('rail.myGroups'));
     }
@@ -91,6 +93,7 @@ class DashboardTest extends TestCase
                     ->component('Dashboard')
                     ->has('invitations', 0)
                     ->has('nextShifts', 0)
+                    ->has('shiftScheduleLinks', 0)
                     ->has('recentPosts', 0));
         });
     }
@@ -118,7 +121,7 @@ class DashboardTest extends TestCase
                 ->where('recentPosts.1.title', 'Second')
                 ->where('recentPosts.1.id', $docentsPost->id)
                 ->where('recentPosts.1.group', 'Docents')
-                ->has('recentPosts.1.created_at')
+                ->where('recentPosts.1.created_at', $docentsPost->created_at->toIso8601String())
                 ->where('recentPosts.2.title', 'Third'));
     }
 

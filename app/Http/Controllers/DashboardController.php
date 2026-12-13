@@ -2,23 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Reply;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Invitation;
 use App\Models\Member;
 use App\Models\Post;
-use App\Models\Shift;
 use App\Models\SignUp;
+use App\Support\Invitations\WaitingInvitations;
+use App\Support\LocalizedUrl;
 use App\Support\Posts\PostAudienceOption;
 use App\Support\Posts\PostFeed;
 use App\Support\RouteSegments;
-use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
+use App\Support\Scheduling\NextShifts;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 /**
  * The Dashboard (PRD #814): four fixed panels, top to bottom — Invitations waiting for
@@ -28,6 +26,8 @@ use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
  */
 class DashboardController extends Controller
 {
+    private const NEXT_SHIFTS = 3;
+
     private const RECENT_POSTS = 3;
 
     public function __invoke(Request $request): Response
@@ -43,25 +43,15 @@ class DashboardController extends Controller
     }
 
     /**
-     * Invitations waiting for the Member's reply (#1027): they are a Guest with No reply and
-     * the Invitation is taking replies, so Drafts and Closed ones stay out. Soonest first.
-     * `has_options` tells the panel whether accepting needs a choice of Options.
+     * Invitations waiting for the Member's reply (#1027), soonest first
+     * ({@see WaitingInvitations}). `has_options` tells the panel whether accepting needs a
+     * choice of Options.
      *
      * @return list<array<string, mixed>>
      */
     private function invitations(Member $member): array
     {
-        return Invitation::query()
-            ->takingReplies()
-            ->whereHas('guests', fn ($query) => $query
-                ->where('member_id', $member->id)
-                ->where('reply', Reply::NoReply))
-            ->with('host')
-            ->withExists('options')
-            ->orderBy('date')
-            ->orderBy('start_time')
-            ->orderBy('id')
-            ->get()
+        return WaitingInvitations::for($member)
             ->map(fn (Invitation $invitation): array => [
                 'id' => $invitation->id,
                 'name' => $invitation->name,
@@ -75,35 +65,26 @@ class DashboardController extends Controller
     }
 
     /**
-     * The Member's next 3 Sign-ups on Shifts that haven't started, across every Group, soonest
-     * first (#1026). A Shift leaves once it starts, the same bound {@see Shift::hasStarted()}
-     * reads. A seat on a Schedule the Member can't open (a draft, or scheduling turned off) is
-     * left out, so every entry's Schedule link works. Times are instants; the client reads them
-     * on the org wall clock.
+     * The Member's next Sign-ups on Shifts that haven't started, across every Group, soonest
+     * first (#1026, {@see NextShifts}). A seat the Member can't open (scheduling turned off, an
+     * inactive Group, a draft Schedule) is left out, so every entry's Schedule link works. Times
+     * are instants; the client reads them on the org wall clock.
      *
      * @return list<array{starts_at: string, ends_at: string, group: string, kind: string|null, href: string}>
      */
     private function nextShifts(Member $member): array
     {
-        return SignUp::query()
-            ->where('member_id', $member->getKey())
-            ->whereHas('shift', fn (Builder $shift) => $shift->where('starts_at', '>', CarbonImmutable::now()))
-            ->with(['shift.kind', 'shift.schedule.group'])
-            ->get()
-            ->sortBy(fn (SignUp $signUp) => $signUp->shift->starts_at)
-            ->filter(fn (SignUp $signUp) => $member->can('view', $signUp->shift->schedule))
-            ->take(3)
+        return NextShifts::for($member, self::NEXT_SHIFTS)
             ->map(fn (SignUp $signUp) => [
                 'starts_at' => $signUp->shift->starts_at->toIso8601String(),
                 'ends_at' => $signUp->shift->ends_at->toIso8601String(),
                 'group' => $signUp->shift->schedule->group->name,
                 'kind' => $signUp->shift->kind?->name,
-                'href' => $this->localizedPath('routes.groups.scheduling.show', [
+                'href' => LocalizedUrl::path('groups.scheduling.show', [
                     'group' => $signUp->shift->schedule->group->slug,
                     'schedule' => $signUp->shift->schedule->id,
                 ]),
             ])
-            ->values()
             ->all();
     }
 
@@ -116,7 +97,7 @@ class DashboardController extends Controller
      */
     private function shiftScheduleLinks(Member $member): array
     {
-        $section = RouteSegments::table()[app()->getLocale()]['scheduling'] ?? 'scheduling';
+        $section = RouteSegments::localized('scheduling', app()->getLocale());
 
         return $member->memberships()
             ->with('group')
@@ -128,7 +109,7 @@ class DashboardController extends Controller
             ->sortBy('name')
             ->map(fn (Group $group) => [
                 'name' => $group->name,
-                'href' => $this->localizedPath('routes.groups.show', ['group' => $group->slug, 'section' => $section]),
+                'href' => LocalizedUrl::path('groups.show', ['group' => $group->slug, 'section' => $section]),
             ])
             ->values()
             ->all();
@@ -139,7 +120,7 @@ class DashboardController extends Controller
      * mixed by date, under the News feed's read rule ({@see PostFeed::query()}). Pinned Posts
      * get no special place. The Group is its program-qualified label, as on the feed.
      *
-     * @return list<array{id: int, title: string, group: string|null, created_at: mixed}>
+     * @return list<array{id: int, title: string, group: string|null, created_at: string}>
      */
     private function recentPosts(Member $member): array
     {
@@ -150,21 +131,8 @@ class DashboardController extends Controller
                 'id' => $post->id,
                 'title' => $post->title,
                 'group' => $post->group === null ? null : PostAudienceOption::groupLabel($post->group),
-                'created_at' => $post->created_at,
+                'created_at' => $post->created_at->toIso8601String(),
             ])
             ->all();
-    }
-
-    /**
-     * The active locale's path for a translated route (ADR-0008), so a French reader's links stay
-     * under /fr/.
-     *
-     * @param  array<string, mixed>  $params
-     */
-    private function localizedPath(string $routeKey, array $params): string
-    {
-        $url = LaravelLocalization::getURLFromRouteNameTranslated(app()->getLocale(), $routeKey, $params);
-
-        return parse_url($url, PHP_URL_PATH) ?: $url;
     }
 }

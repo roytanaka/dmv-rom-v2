@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Dashboard panel 2 (PRD #814, #1026): the Member's next 3 Sign-ups across every Group, soonest
-// first, each linking to its Schedule. With none, the empty line links to the Schedule section of
-// each of the Member's Groups that runs scheduling (`scheduleLinks`), or stands alone.
+// first, each linking to its Schedule. With none, DashboardPanel shows the empty line; under it the
+// footer links to the Schedule section of each of the Member's Groups that runs scheduling
+// (`scheduleLinks`), if there are any.
 import DashboardPanel from '@/components/dashboard/DashboardPanel.vue';
 import { formatShiftDate } from '@/scheduling/agenda';
 import { type SharedData } from '@/types';
@@ -38,12 +39,8 @@ const timeRange = (shift: DashboardShift) =>
 </script>
 
 <template>
-    <DashboardPanel
-        :heading="trans('dashboard.shifts.heading')"
-        :empty="trans('dashboard.shifts.empty')"
-        :is-empty="shifts.length === 0 && scheduleLinks.length === 0"
-    >
-        <ul v-if="shifts.length > 0" class="flex flex-col gap-2">
+    <DashboardPanel :heading="trans('dashboard.shifts.heading')" :empty="trans('dashboard.shifts.empty')" :is-empty="shifts.length === 0">
+        <ul class="flex flex-col gap-2">
             <li v-for="shift in shifts" :key="shift.starts_at + shift.href">
                 <Link :href="shift.href" class="hover:bg-muted block rounded-md border p-3 text-sm">
                     <span class="block font-medium">{{ formatShiftDate(shift.starts_at, page.props.locale, timeZone) }}</span>
@@ -54,15 +51,14 @@ const timeRange = (shift: DashboardShift) =>
                 </Link>
             </li>
         </ul>
-        <div v-else class="text-muted-foreground flex flex-col gap-1 text-sm">
-            <p>{{ trans('dashboard.shifts.empty') }}</p>
-            <p>
+        <template v-if="shifts.length === 0 && scheduleLinks.length > 0" #footer>
+            <p class="text-muted-foreground text-sm">
                 {{ trans('dashboard.shifts.find') }}
                 <template v-for="(link, index) in scheduleLinks" :key="link.href">
                     <template v-if="index > 0">, </template>
                     <Link :href="link.href" class="text-foreground underline">{{ link.name }}</Link>
                 </template>
             </p>
-        </div>
+        </template>
     </DashboardPanel>
 </template>

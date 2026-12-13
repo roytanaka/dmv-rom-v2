@@ -13,6 +13,7 @@ export interface DashboardPost {
     title: string;
     // The Group's program-qualified label for a Group Post; null for an All Members Post.
     group: string | null;
+    // ISO 8601 instant; PostByline formats it.
     created_at: string;
 }
 

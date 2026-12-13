@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\LifecycleState;
 use App\Enums\MembershipStatus;
 use App\Models\Group;
 use App\Models\GroupMember;
@@ -145,6 +146,62 @@ it('leaves out a seat on a draft Schedule the Member cannot open', function () {
     $this->actingAs($member)
         ->get('/dashboard')
         ->assertInertia(fn (Assert $page) => $page->has('nextShifts', 0));
+});
+
+it('still fills three entries when hidden seats come first', function () {
+    $this->travelTo(nextShiftsNow());
+
+    $member = Member::factory()->create();
+    $docents = nextShiftsGroup('Docents', 'docents');
+    nextShiftsJoin($member, $docents);
+    $draft = Schedule::factory()->draft()->create(['group_id' => $docents->id, 'starts_on' => '2026-09-01', 'ends_on' => '2026-09-30']);
+    foreach (['2026-09-11', '2026-09-12', '2026-09-13'] as $day) {
+        $shift = Shift::factory()->create([
+            'schedule_id' => $draft->id,
+            'starts_at' => CarbonImmutable::parse("{$day} 10:00"),
+            'ends_at' => CarbonImmutable::parse("{$day} 13:00"),
+        ]);
+        SignUp::factory()->create(['shift_id' => $shift->id, 'member_id' => $member->id]);
+    }
+    $published = Schedule::factory()->published()->create(['group_id' => $docents->id, 'starts_on' => '2026-10-01', 'ends_on' => '2026-10-31']);
+    foreach (['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04'] as $day) {
+        $shift = Shift::factory()->create([
+            'schedule_id' => $published->id,
+            'starts_at' => CarbonImmutable::parse("{$day} 10:00"),
+            'ends_at' => CarbonImmutable::parse("{$day} 13:00"),
+        ]);
+        SignUp::factory()->create(['shift_id' => $shift->id, 'member_id' => $member->id]);
+    }
+
+    $this->actingAs($member)
+        ->get('/dashboard')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('nextShifts', 3)
+            ->where('nextShifts.0.starts_at', '2026-10-01T10:00:00+00:00')
+            ->where('nextShifts.2.starts_at', '2026-10-03T10:00:00+00:00'));
+});
+
+it('leaves out a seat in a Group that no longer runs scheduling or is not active', function () {
+    $this->travelTo(nextShiftsNow());
+
+    $member = Member::factory()->create();
+    $docents = nextShiftsGroup('Docents', 'docents');
+    $library = nextShiftsGroup('Library', 'library');
+    $archive = nextShiftsGroup('Archive', 'archive');
+    nextShiftsJoin($member, $docents);
+    nextShiftsJoin($member, $library);
+    nextShiftsJoin($member, $archive);
+    nextShiftsSignUp($member, $library, '2026-09-11 10:00');
+    nextShiftsSignUp($member, $archive, '2026-09-12 10:00');
+    nextShiftsSignUp($member, $docents, '2026-09-13 10:00');
+    $library->update(['has_scheduling' => false]);
+    $archive->update(['lifecycle_state' => LifecycleState::Archived]);
+
+    $this->actingAs($member)
+        ->get('/dashboard')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('nextShifts', 1)
+            ->where('nextShifts.0.group', 'Docents'));
 });
 
 it('shows no one else\'s Sign-ups', function () {

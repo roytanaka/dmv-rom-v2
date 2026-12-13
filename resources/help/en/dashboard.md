@@ -18,7 +18,7 @@ If an Invitation has Options, **Accept** opens its page so you can tick the ones
 
 ## My next Shifts
 
-This panel lists your next three Shifts across all your Groups, soonest first. Each one shows its date, times, and Group. Select one to open its Schedule.
+This panel lists your next three Shifts across all your Groups, soonest first. Each one shows its date, times, and Group, and its kind when it has one. Select one to open its Schedule.
 
 With no Shifts coming up, the panel links to the Schedule of each of your Groups that uses one.
 
