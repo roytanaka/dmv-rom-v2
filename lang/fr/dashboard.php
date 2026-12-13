@@ -8,6 +8,8 @@ return [
     'invitations' => [
         'heading' => 'Invitations en attente de votre réponse',
         'empty' => 'Aucune invitation pour le moment.',
+        'host' => 'Organisée par :name',
+        'all' => 'Toutes les invitations',
     ],
 
     'shifts' => [

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Reply;
+use App\Models\Invitation;
 use App\Models\Member;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,13 +29,35 @@ class DashboardController extends Controller
     }
 
     /**
-     * Invitations waiting for the Member's reply (filled by #1025).
+     * Invitations waiting for the Member's reply (#1027): they are a Guest with No reply and
+     * the Invitation is taking replies, so Drafts and Closed ones stay out. Soonest first.
+     * `has_options` tells the panel whether accepting needs a choice of Options.
      *
      * @return list<array<string, mixed>>
      */
     private function invitations(Member $member): array
     {
-        return [];
+        return Invitation::query()
+            ->takingReplies()
+            ->whereHas('guests', fn ($query) => $query
+                ->where('member_id', $member->id)
+                ->where('reply', Reply::NoReply))
+            ->with('host')
+            ->withExists('options')
+            ->orderBy('date')
+            ->orderBy('start_time')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Invitation $invitation): array => [
+                'id' => $invitation->id,
+                'name' => $invitation->name,
+                'date' => $invitation->date->toDateString(),
+                'start_time' => $invitation->start_time,
+                'end_time' => $invitation->end_time,
+                'host' => $invitation->host->fullName(),
+                'has_options' => (bool) $invitation->options_exists,
+            ])
+            ->all();
     }
 
     /**
