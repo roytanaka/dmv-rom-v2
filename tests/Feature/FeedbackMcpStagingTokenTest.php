@@ -44,9 +44,19 @@ it('recreates a working token from the env secret on every reseed', function () 
         ->assertJsonPath('result.isError', false)
         ->assertJsonPath('result.structuredContent.item.message', 'Seen with the staging secret');
 
+    app('auth')->forgetGuards();
+    $this->postJson('/mcp/feedback', [
+        'jsonrpc' => '2.0',
+        'id' => 2,
+        'method' => 'tools/call',
+        'params' => ['name' => 'comment_on_feedback', 'arguments' => ['number' => $item->id, 'body' => 'Looking into it']],
+    ], ['Accept' => 'application/json, text/event-stream', 'Authorization' => 'Bearer placeholder-staging-secret'])
+        ->assertOk()
+        ->assertJsonPath('result.isError', false)
+        ->assertJsonPath('result.structuredContent.comment.tester_name', 'Signing Name');
+
     $tokens = PersonalAccessToken::all();
     expect($tokens)->toHaveCount(1)
-        ->and($tokens->first()->name)->toBe('Signing Name')
         ->and($tokens->first()->tokenable_id)->toBe($operator->id)
         ->and($tokens->first()->token)->not->toContain('placeholder-staging-secret');
 });
