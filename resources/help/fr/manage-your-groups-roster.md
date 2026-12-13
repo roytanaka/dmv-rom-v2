@@ -33,7 +33,7 @@ Pour retirer un·e membre de votre sélection, sélectionnez le **×** à côté
 
 2. Sélectionnez **Gérer**.
 
-    ![La fenêtre Gérer l'adhésion : le Statut et les Rôles](04.png)
+    ![La fenêtre Gérer l'adhésion : le Statut, le Poste et les Rôles](04.png)
 
 3. Changez le **Statut** ou les **Rôles**.
 4. Si le Statut est **En congé**, réglez **Début du congé** et **Fin du congé**. **Fin du congé** est obligatoire. Si vous ne connaissez pas la date de fin, entrez la fin de l'exercice financier.

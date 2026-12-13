@@ -33,7 +33,7 @@ To remove a Member from your selection, select the **×** next to their name abo
 
 2. Select **Manage**.
 
-    ![The Manage membership dialog: Standing and Roles](04.png)
+    ![The Manage membership dialog: Standing, Position and Roles](04.png)
 
 3. Change the **Standing** or the **Roles**.
 4. If the Standing is **On leave**, set **Leave starts** and **Leave ends**. **Leave ends** is required. If you do not know the end date, enter the end of the fiscal year.
