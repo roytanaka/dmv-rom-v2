@@ -39,16 +39,17 @@ const otherLocales = computed(() => page.props.localeSwitcher.options.filter((op
 
         <!-- Floating card — vertically centered, shifted left. shadow-2xl lifts it
              off the photo (the Card default shadow-xs is too quiet over imagery);
-             square corners are the ROM default, kept. -->
-        <div class="relative flex max-w-7xl flex-1 items-center px-4 py-12 sm:px-8 md:w-full">
+             square corners are the ROM default, kept. On short screens (800px tall or
+             less) the spacing tightens so Sign in stays above the fold on a laptop (#989). -->
+        <div class="relative flex max-w-7xl flex-1 items-center px-4 py-12 sm:px-8 md:w-full [@media(max-height:800px)]:py-4">
             <Card class="w-full overflow-hidden shadow-2xl" :class="wide ? 'max-w-3xl' : 'max-w-sm'">
-                <header class="bg-rom-ink px-8 py-5">
+                <header class="bg-rom-ink px-8 py-5 [@media(max-height:800px)]:py-4">
                     <Link :href="route('home')" class="inline-flex items-center" aria-label="ROM DMV">
                         <BrandLogo variant="white" class="h-7 w-auto" />
                     </Link>
                 </header>
 
-                <CardContent class="px-8 py-8">
+                <CardContent class="px-8 py-8 [@media(max-height:800px)]:pt-6">
                     <p v-if="localeSwitch && otherLocales.length > 0" class="-mt-2 mb-4 text-right text-sm">
                         <a
                             v-for="option in otherLocales"
@@ -60,7 +61,7 @@ const otherLocales = computed(() => page.props.localeSwitcher.options.filter((op
                             {{ option.label }}
                         </a>
                     </p>
-                    <div v-if="title || description" class="mb-8 space-y-2">
+                    <div v-if="title || description" class="mb-8 space-y-2 [@media(max-height:800px)]:mb-6">
                         <h1 v-if="title" class="text-2xl font-semibold tracking-tight">{{ title }}</h1>
                         <p v-if="description" class="text-muted-foreground text-sm">{{ description }}</p>
                     </div>

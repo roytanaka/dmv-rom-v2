@@ -42,6 +42,16 @@ class LoginScreenTest extends TestCase
         );
     }
 
+    public function test_remember_me_checkbox_takes_its_accessible_name_from_the_translation(): void
+    {
+        // Without an explicit aria-label the checkbox's name is the raw key (#989; why in
+        // Login.vue). No Vue test harness, so this pins the binding; the strings are pinned above.
+        $source = file_get_contents(resource_path('js/pages/auth/Login.vue'));
+
+        $this->assertSame(1, preg_match('/<Checkbox\s[^>]*\bid="remember"[^>]*>/', $source, $tag));
+        $this->assertStringContainsString(':aria-label="trans(\'auth.login.remember\')"', $tag[0]);
+    }
+
     public function test_framework_auth_messages_are_preserved(): void
     {
         // Adding lang/{en,fr}/auth.php must not shadow Laravel's own auth keys,
