@@ -106,6 +106,7 @@ class Group extends Model
         'empty_desk_days_ahead',
         'self_serve_shifts',
         'self_serve_unit_minutes',
+        'chosen_audiences',
         'trainee_tour_id',
         'loa_removes_qualifications',
         'group_tour_shift_kind_id',
@@ -147,6 +148,7 @@ class Group extends Model
             'empty_desk_days_ahead' => 'integer',
             'self_serve_shifts' => 'boolean',
             'self_serve_unit_minutes' => 'integer',
+            'chosen_audiences' => 'boolean',
             'loa_removes_qualifications' => 'boolean',
         ];
     }
@@ -573,5 +575,19 @@ class Group extends Model
                     ->orWhereNull('end_date')
                     ->orWhereDate('end_date', '>=', now());
             });
+    }
+
+    /**
+     * The Groups a `chosen` Shift or a saved group list may name (#1012, ADR-0021 §4): every
+     * active Group but the root and Containers, which hold no roster to sign up from. By name.
+     *
+     * @param  Builder<Group>  $query
+     */
+    public function scopeAudienceChoices(Builder $query): void
+    {
+        $query->active()
+            ->where('slug', '!=', self::ROOT_SLUG)
+            ->where('kind', '!=', Kind::Container)
+            ->orderBy('name');
     }
 }

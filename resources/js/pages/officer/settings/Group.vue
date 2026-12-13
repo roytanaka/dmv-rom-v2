@@ -87,6 +87,7 @@ const props = defineProps<{
     groupHref: string;
     groupsHref: string;
     stewardshipsHref: string;
+    groupListsHref: string;
 }>();
 
 const page = usePage<SharedData>();
@@ -215,7 +216,12 @@ const countLine = (flag: Capability): string | null => {
                 </p>
             </div>
 
-            <DmvSettingsTabs :groups-href="groupsHref" :stewardships-href="stewardshipsHref" :can-administer-groups="can.administerGroups" />
+            <DmvSettingsTabs
+                :groups-href="groupsHref"
+                :stewardships-href="stewardshipsHref"
+                :group-lists-href="groupListsHref"
+                :can-administer-groups="can.administerGroups"
+            />
 
             <div class="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">
                 <!-- The section index (lg+): in-page anchors, a dot on each section with an error. -->

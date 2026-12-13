@@ -66,6 +66,7 @@ final class GroupWrites
         'updateReminders',
         'updateEmptyDeskAlert',
         'updateSelfServe',
+        'updateAudiences',
         'change',
         'place',
         'sendMails',

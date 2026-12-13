@@ -66,7 +66,7 @@ class DmvSettingsController extends Controller
             $parents = array_values(array_filter($subtrees, fn (OrgTreeNode $node) => $node->group->isActive()));
 
             return Inertia::render('officer/settings/Groups', [
-                ...$this->shell(),
+                ...self::shell(),
                 'can' => ['administerGroups' => false],
                 'tree' => array_map(fn (OrgTreeNode $node) => $this->treeRow($node, head: $node->depth === 0), $subtrees),
                 'parentOptions' => [],
@@ -85,7 +85,7 @@ class DmvSettingsController extends Controller
         }
 
         return Inertia::render('officer/settings/Groups', [
-            ...$this->shell(),
+            ...self::shell(),
             'can' => ['administerGroups' => true],
             'tree' => array_map(fn (OrgTreeNode $node) => $this->treeRow($node), $tree->nodes),
             // Section first, then the parent from its subtree (#850): each option names its
@@ -145,7 +145,7 @@ class DmvSettingsController extends Controller
     public function stewardships(PreviewStewardshipsRequest $request): Response
     {
         return Inertia::render('officer/settings/Stewardships', [
-            ...$this->shell(),
+            ...self::shell(),
             'stewardships' => fn () => collect(self::LIVE_STEWARDSHIPS)
                 ->mapWithKeys(fn (StewardshipFunction $function) => [$function->value => $this->stewardshipCard($function)])
                 ->all(),
@@ -209,7 +209,7 @@ class DmvSettingsController extends Controller
             : OrgTree::load()->subtreeParentChoices($this->headIds($request->user()), $group);
 
         return Inertia::render('officer/settings/Group', [
-            ...$this->shell(),
+            ...self::shell(),
             // The super-tier gets every field and the section strip; a parent officer the
             // Identity card (name, parent and listing visibility) and the Archive section only.
             'can' => ['administerGroups' => $wholeOrg],
@@ -373,16 +373,17 @@ class DmvSettingsController extends Controller
     }
 
     /**
-     * Props every section shares: the two section hrefs, localized per ADR-0008 so the
-     * section switch and the breadcrumb land in the active locale.
+     * Props every section shares: the section hrefs, localized per ADR-0008 so the section
+     * switch and the breadcrumb land in the active locale. Shared with {@see GroupListController}.
      *
      * @return array<string, string>
      */
-    private function shell(): array
+    public static function shell(): array
     {
         return [
             'groupsHref' => route('officer.settings', [], false),
             'stewardshipsHref' => route('officer.settings.stewardships', [], false),
+            'groupListsHref' => route('officer.settings.group-lists', [], false),
         ];
     }
 }

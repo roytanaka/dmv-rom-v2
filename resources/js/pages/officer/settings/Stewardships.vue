@@ -48,6 +48,7 @@ const LIVE: LiveStewardship[] = ['member_admin', 'applicants', 'org_mail'];
 const props = defineProps<{
     groupsHref: string;
     stewardshipsHref: string;
+    groupListsHref: string;
     stewardships: Record<LiveStewardship, StewardshipCard>;
     groups: (NamedRow & { depth: number })[];
     preview: Record<LiveStewardship, AuthorityDiff> | null;
@@ -145,7 +146,7 @@ const cards = computed(() =>
                 <p class="text-muted-foreground mt-1 text-sm">{{ trans('dmv_settings.subtitle') }}</p>
             </div>
 
-            <DmvSettingsTabs :groups-href="groupsHref" :stewardships-href="stewardshipsHref" />
+            <DmvSettingsTabs :groups-href="groupsHref" :stewardships-href="stewardshipsHref" :group-lists-href="groupListsHref" />
 
             <div class="flex max-w-4xl flex-col gap-6">
                 <Card v-for="card in cards" :key="card.fn">

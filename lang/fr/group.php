@@ -379,6 +379,13 @@ return [
             'watched_label' => 'Types de quart à surveiller',
             'no_kinds' => 'Ce groupe n’a pas encore de types de quart à surveiller.',
         ],
+        // La carte « Choisir qui peut s’inscrire » de l’onglet Paramètres (#1012, ADR-0021 §4).
+        'chosen_audiences' => [
+            'heading' => 'Choisir qui peut s’inscrire',
+            'description' => 'Permettre aux planificateurs d’offrir un créneau aux groupes de leur choix, ou à une liste enregistrée de groupes comme MIS.',
+            'enabled_label' => 'Permettre aux planificateurs de choisir les groupes qui peuvent s’inscrire',
+            'private_note' => 'Ce groupe est privé. Les membres des autres groupes ne voient pas ses horaires et ne peuvent donc pas s’inscrire.',
+        ],
         // Réglages du libre-service (#582, ADR-0026 §1 et §2) — l'interrupteur marche/arrêt du
         // libre-service et la durée d'une unité en minutes, affichés sur la vue en liste.
         'self_serve' => [
@@ -515,11 +522,21 @@ return [
             'kind' => 'Type',
             'kind_none' => 'Aucun type',
             'audience' => 'Audience',
+            // Les groupes choisis et le choix d’une liste enregistrée (#1012).
+            'audience_groups' => 'Groupes',
+            'audience_list' => 'Ajouter une liste enregistrée',
+            'audience_list_none' => 'Choisir une liste',
         ],
         'audience' => [
             'group' => 'Membres du groupe',
             'open' => 'Ouvert à tous',
+            'chosen' => 'Groupes choisis',
         ],
+        // L’auditoire choisi (#1012, ADR-0021 §4) : validation et libellé sur la carte d’un créneau.
+        'audience_chosen_off' => 'Ce groupe n’offre pas les groupes choisis. Choisissez Membres du groupe ou Ouvert à tous.',
+        'audience_groups_required' => 'Choisissez au moins un groupe.',
+        'audience_groups_invalid' => 'Choisissez seulement des groupes actifs.',
+        'audience_card_label' => 'Groupes choisis : :groups',
         // Création de créneaux (#356, ADR-0021 §2) — messages de validation affichés par
         // les Form Requests lorsque la plage de dates est appliquée dans les deux sens :
         // un créneau ne peut sortir de son horaire, et un horaire ne peut se resserrer en

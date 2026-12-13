@@ -407,6 +407,13 @@ return [
             'watched_label' => 'Shift kinds to watch',
             'no_kinds' => 'This group has no shift kinds to watch yet.',
         ],
+        // The "Choose who can sign up" card on the Settings tab (#1012, ADR-0021 §4).
+        'chosen_audiences' => [
+            'heading' => 'Choose who can sign up',
+            'description' => 'Let schedulers offer a shift to the groups they choose, or to a saved list of groups such as MIS.',
+            'enabled_label' => 'Let schedulers choose which groups can sign up',
+            'private_note' => 'This group is private. Members of other groups cannot see its schedules, so they cannot sign up.',
+        ],
         // Self-serve settings (#582, ADR-0026 §1 and §2) — the schedule-admin's self-serve on/off
         // switch and the unit length in minutes, shown on the list view.
         'self_serve' => [
@@ -541,11 +548,21 @@ return [
             'kind' => 'Kind',
             'kind_none' => 'No kind',
             'audience' => 'Audience',
+            // The chosen Groups and the saved-list picker (#1012).
+            'audience_groups' => 'Groups',
+            'audience_list' => 'Add a saved list',
+            'audience_list_none' => 'Choose a list',
         ],
         'audience' => [
             'group' => 'Group members',
             'open' => 'Open to all',
+            'chosen' => 'Chosen groups',
         ],
+        // The chosen audience (#1012, ADR-0021 §4): validation and the label on a Shift card.
+        'audience_chosen_off' => 'This group does not offer chosen groups. Choose Group members or Open to all.',
+        'audience_groups_required' => 'Choose at least one group.',
+        'audience_groups_invalid' => 'Choose only active groups.',
+        'audience_card_label' => 'Chosen groups: :groups',
         // Shift authoring (#356, ADR-0021 §2) — validation surfaced by the Form Requests
         // when the date range is enforced both ways: a Shift may not sit outside its
         // Schedule, and a Schedule may not shrink away from the Shifts already on it.

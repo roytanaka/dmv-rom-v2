@@ -10,6 +10,7 @@ return [
     'section' => [
         'groups' => 'Groups',
         'stewardships' => 'Stewardships',
+        'group_lists' => 'Group lists',
     ],
     // The Groups tree (#841, restyled in #848): its toolbar, columns, row notes and facts.
     'tree' => [
@@ -236,5 +237,16 @@ return [
         'confirm' => 'Archive',
         'cancel' => 'Cancel',
         'unarchive' => 'Unarchive',
+    ],
+    // The Group lists section (#1012, ADR-0021 §4): saved lists a Shift form adds in one step.
+    'group_list' => [
+        'description' => 'A saved list adds its groups to a shift in one step. A shift keeps its groups when you change or delete the list.',
+        'new' => 'New list',
+        'name' => 'Name',
+        'groups' => 'Groups',
+        'create' => 'Create list',
+        'delete' => 'Delete',
+        'confirm_delete' => 'Delete this list? Shifts that used it keep their groups.',
+        'empty' => 'No saved lists yet.',
     ],
 ];

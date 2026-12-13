@@ -10,6 +10,7 @@ return [
     'section' => [
         'groups' => 'Groupes',
         'stewardships' => 'Intendances',
+        'group_lists' => 'Listes de groupes',
     ],
     // L’arborescence des groupes (#841, restylée dans #848) : barre d’outils, colonnes, notes et faits.
     'tree' => [
@@ -237,5 +238,16 @@ return [
         'confirm' => 'Archiver',
         'cancel' => 'Annuler',
         'unarchive' => 'Désarchiver',
+    ],
+    // La section Listes de groupes (#1012, ADR-0021 §4) : des listes qu’un formulaire de créneau ajoute d’un coup.
+    'group_list' => [
+        'description' => 'Une liste enregistrée ajoute ses groupes à un créneau d’un seul coup. Le créneau garde ses groupes si vous modifiez ou supprimez la liste.',
+        'new' => 'Nouvelle liste',
+        'name' => 'Nom',
+        'groups' => 'Groupes',
+        'create' => 'Créer la liste',
+        'delete' => 'Supprimer',
+        'confirm_delete' => 'Supprimer cette liste? Les créneaux qui l’ont utilisée gardent leurs groupes.',
+        'empty' => 'Aucune liste enregistrée pour l’instant.',
     ],
 ];

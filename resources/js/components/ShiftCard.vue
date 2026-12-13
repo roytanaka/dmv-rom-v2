@@ -416,6 +416,10 @@ const formId = useId();
                     {{ trans('group.scheduling_panel.agenda.seats', { taken: String(shift.taken), capacity: String(shift.capacity) }) }}
                 </span>
             </div>
+            <!-- A Chosen Shift's Groups (#1012), sent to a schedule admin only. -->
+            <p v-if="shift.audience_groups.length > 0" class="text-muted-foreground text-sm">
+                {{ trans('group.scheduling_panel.audience_card_label', { groups: shift.audience_groups.map((group) => group.name).join(', ') }) }}
+            </p>
 
             <!-- A group tour's client half (#795, ADR-0032 §5) — only what the server sent this
                  viewer: the client, visitors, type, leader and comments to the Group's Members, the

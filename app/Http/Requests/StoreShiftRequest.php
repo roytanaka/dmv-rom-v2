@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\ShiftAudience;
+use App\Http\Requests\Concerns\ValidatesShiftAudience;
 use App\Models\Shift;
 use App\Rules\OnMinuteGrid;
 use App\Support\OrgTime;
@@ -26,6 +26,8 @@ use Illuminate\Validation\Validator;
  */
 class StoreShiftRequest extends FormRequest
 {
+    use ValidatesShiftAudience;
+
     /**
      * Authorize against the ShiftPolicy: the actor must be able to add a Shift to the
      * route-bound Schedule (a Scheduler / Chair / super-tier of its Group, scheduling on).
@@ -78,7 +80,7 @@ class StoreShiftRequest extends FormRequest
                     ->where('group_id', $schedule->group_id)
                     ->where('active', true),
             ],
-            'audience' => ['sometimes', Rule::enum(ShiftAudience::class)],
+            ...$this->audienceRules($schedule->group),
         ];
     }
 
@@ -91,6 +93,7 @@ class StoreShiftRequest extends FormRequest
     {
         return [
             'ends_at.after' => trans('group.scheduling_panel.shift_ends_before_start'),
+            ...$this->audienceMessages(),
         ];
     }
 

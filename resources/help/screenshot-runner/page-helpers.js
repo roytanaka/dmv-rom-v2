@@ -489,6 +489,52 @@
         return settle();
     }
 
+    // The "Choose who can sign up" card on the Group Settings tab (#1012).
+    function showChooseWhoCanSignUp() {
+        return showCardTitled(/^choose who can sign up/i);
+    }
+
+    // In the open New shift dialog, set Audience to Chosen groups, then add the seeded MIS list
+    // (#1012). Both selects are native v-models, so fire `change` and let Vue settle between them.
+    // The Groups box scrolls on its own and holds about seven rows, so scroll it to the ticked row
+    // that shows the most ticked rows below it. Then scroll the dialog down to the box's foot, so
+    // Audience stays in the shot above it (#1015).
+    async function chooseChosenGroupsWithMis() {
+        if (!(await pickChosenGroupsWithMis())) return false;
+        const fieldset = document.querySelector('[role="dialog"] fieldset');
+        const box = fieldset?.querySelector('.overflow-y-auto');
+        if (!box) return false;
+        const boxTop = box.getBoundingClientRect().top - box.scrollTop;
+        const checkedRows = Array.from(box.querySelectorAll('label'))
+            .filter((row) => row.querySelector('[data-state="checked"]'))
+            .map((row) => row.getBoundingClientRect())
+            .map((rect) => ({ top: rect.top - boxTop, bottom: rect.bottom - boxTop }));
+        if (checkedRows.length === 0) return false;
+        const maxScroll = box.scrollHeight - box.clientHeight;
+        const shown = (wanted) => {
+            const start = Math.min(wanted, maxScroll);
+            return checkedRows.filter((row) => row.top >= start && row.bottom <= start + box.clientHeight).length;
+        };
+        const best = checkedRows.reduce((winner, row) => (shown(row.top) > shown(winner.top) ? row : winner));
+        box.scrollTop = best.top;
+        fieldset.scrollIntoView({ block: 'end' });
+        return settle();
+    }
+
+    async function pickChosenGroupsWithMis() {
+        const audience = document.getElementById('shift-audience');
+        if (!audience) return false;
+        audience.value = 'chosen';
+        audience.dispatchEvent(new Event('change', { bubbles: true }));
+        await settle();
+        const list = document.getElementById('shift-audience-list');
+        const option = list && Array.from(list.options).find((element) => element.textContent.trim() === 'MIS');
+        if (!option) return false;
+        list.value = option.value;
+        list.dispatchEvent(new Event('change', { bubbles: true }));
+        return settle();
+    }
+
     // Open the "Sign up for a shift" dialog a self-serve Group's Member sees on an opened Schedule
     // (#590, ADR-0026 §1). A plain click handler opens it, so a DOM click is enough.
     function openSelfServeShiftDialog() {
@@ -1288,6 +1334,8 @@
         showShiftReminders,
         showEmptyDeskAlert,
         showShiftKinds,
+        showChooseWhoCanSignUp,
+        chooseChosenGroupsWithMis,
         showTours,
         showTourRules,
         showGroupTours,

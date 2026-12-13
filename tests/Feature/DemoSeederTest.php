@@ -26,6 +26,7 @@ use App\Models\DocumentCategory;
 use App\Models\DocumentFolder;
 use App\Models\ExhibitionRevenue;
 use App\Models\Group;
+use App\Models\GroupList;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
 use App\Models\GroupStewardship;
@@ -1898,4 +1899,11 @@ it('seeds three Saved queries that each run with results (#923)', function () {
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('count', fn (int $count) => $count > 0));
     }
+});
+
+it('seeds the MIS group list with legacy’s six program Groups (#1012)', function () {
+    $mis = GroupList::where('name', 'MIS')->sole();
+
+    expect($mis->groups->pluck('slug')->sort()->values()->all())
+        ->toBe(['docents', 'gallery-interpreters', 'guides-du-rom', 'romforyou', 'visitor-guides', 'visitor-wayfinders']);
 });

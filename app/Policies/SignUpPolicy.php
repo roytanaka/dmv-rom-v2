@@ -10,6 +10,7 @@ use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\SignUpController;
 use App\Http\Requests\StoreSignUpRequest;
 use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\Member;
 use App\Models\Schedule;
 use App\Models\Shift;
@@ -31,8 +32,8 @@ use App\Models\SignUp;
  *    membership in the owning Group. A Member in good DMV standing may still be paused in
  *    one Group without touching another.
  * 3. **`audience`** — `group` (default) offers the seat only to Members of the owning
- *    Group; `open` offers it to any Member who can read the Schedule, wherever they belong.
- *    Cross-Group participation is a query, never a relationship.
+ *    Group; `open` offers it to any Member who can read the Schedule, wherever they belong;
+ *    `chosen` (#1012) offers it to Members of the Groups stored on the Shift.
  *
  * The super-tier short-circuit lives in the single `Gate::before` (AppServiceProvider) and
  * is never re-checked here. Capacity and the one-seat-per-Member rule are state, not
@@ -50,6 +51,9 @@ class SignUpPolicy
      *   Group is still held to their per-Group standing there (a paused Member cannot take
      *   even their own Group's open Shift), while a Member of another Group has no per-Group
      *   floor to answer to and is admitted by the read check alone.
+     * - `chosen` (#1012) — as `open`, and the actor must also hold a membership whose status
+     *   permits sign-up in at least one of the Shift's chosen Groups. The card only hides the
+     *   button; this check is what binds a direct POST.
      */
     public function create(Member $actor, Shift $shift): bool
     {
@@ -71,12 +75,19 @@ class SignUpPolicy
 
         $membership = $actor->membershipIn($schedule->group);
 
-        $clearsAudience = $shift->audience === ShiftAudience::Group
-            ? $membership !== null && $membership->status->canSignUp()
-            // `open`: a Member of the owning Group still answers to their per-Group floor
-            // there, and so does one who left it (#1011); a Member of another Group has none
-            // and passes on the read check above.
-            : ($membership === null ? ! $actor->hasDepartedFrom($schedule->group) : $membership->status->canSignUp());
+        // `open` and `chosen`: a Member of the owning Group still answers to their per-Group
+        // floor there, and so does one who left it (#1011); a Member of another Group has none.
+        $clearsOwnFloor = $membership === null
+            ? ! $actor->hasDepartedFrom($schedule->group)
+            : $membership->status->canSignUp();
+
+        $clearsAudience = match ($shift->audience) {
+            ShiftAudience::Group => $membership !== null && $membership->status->canSignUp(),
+            // `open`: anyone else passes on the read check above.
+            ShiftAudience::Open => $clearsOwnFloor,
+            // `chosen` (#1012): a sign-up-eligible membership in at least one chosen Group.
+            ShiftAudience::Chosen => $clearsOwnFloor && $this->belongsToChosenGroup($actor, $shift),
+        };
 
         if (! $clearsAudience) {
             return false;
@@ -255,6 +266,21 @@ class SignUpPolicy
     {
         return $signUp->member_id === $actor->getKey()
             || $this->administersSchedulingFor($actor, $signUp->shift->schedule->group);
+    }
+
+    /**
+     * Whether the actor holds a sign-up-eligible membership in one of the Shift's chosen Groups
+     * (#1012). Reads the actor's loaded memberships, so a page of Shifts costs no extra query
+     * per Shift once `audienceGroups` is eager-loaded.
+     */
+    private function belongsToChosenGroup(Member $actor, Shift $shift): bool
+    {
+        $chosen = $shift->audienceGroups->modelKeys();
+        $actor->loadMissing('memberships.roles');
+
+        return $actor->memberships->contains(
+            fn (GroupMember $membership): bool => in_array($membership->group_id, $chosen, true) && $membership->status->canSignUp(),
+        );
     }
 
     /**

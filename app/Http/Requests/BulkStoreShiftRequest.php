@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Controllers\ShiftController;
+use App\Http\Requests\Concerns\ValidatesShiftAudience;
 use App\Models\Shift;
 use App\Rules\OnMinuteGrid;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -29,6 +30,8 @@ use Illuminate\Validation\Validator;
  */
 class BulkStoreShiftRequest extends FormRequest
 {
+    use ValidatesShiftAudience;
+
     /**
      * Authorize against the ShiftPolicy: the actor must be able to add a Shift to the
      * route-bound Schedule (a Scheduler / Chair / super-tier of its Group, scheduling on).
@@ -69,7 +72,18 @@ class BulkStoreShiftRequest extends FormRequest
             'days_of_week.*' => ['integer', 'between:0,6'],
             'from_date' => ['required', 'date'],
             'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            ...$this->audienceRules($schedule->group),
         ];
+    }
+
+    /**
+     * The empty-pick message for the chosen Groups (#1012).
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->audienceMessages();
     }
 
     /**

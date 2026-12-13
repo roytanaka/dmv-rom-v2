@@ -62,6 +62,7 @@ const props = defineProps<{
     visibilities: string[];
     groupsHref: string;
     stewardshipsHref: string;
+    groupListsHref: string;
 }>();
 
 const createOpen = ref(false);
@@ -165,7 +166,12 @@ const indent = (row: TreeRow) => ({ '--indent': `${row.depth}` });
                 <Button v-if="canCreate" class="hidden sm:inline-flex" @click="createOpen = true">{{ createLabel }}</Button>
             </div>
 
-            <DmvSettingsTabs :groups-href="groupsHref" :stewardships-href="stewardshipsHref" :can-administer-groups="can.administerGroups" />
+            <DmvSettingsTabs
+                :groups-href="groupsHref"
+                :stewardships-href="stewardshipsHref"
+                :group-lists-href="groupListsHref"
+                :can-administer-groups="can.administerGroups"
+            />
 
             <div class="flex flex-col gap-3">
                 <!-- The toolbar: a per-screen composition above the Table primitive. Below sm the
