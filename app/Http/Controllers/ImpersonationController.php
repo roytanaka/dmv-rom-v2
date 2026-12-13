@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureSessionIdentity;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Member;
 use App\Personas\PersonaCatalogue;
@@ -38,6 +39,13 @@ class ImpersonationController extends Controller
      * key without duplicating the string.
      */
     public const OPERATOR_KEY = 'impersonator_id';
+
+    /**
+     * Session key holding the original operator's id and email (#1022). A staging reseed can
+     * put someone else under the operator's id; {@see EnsureSessionIdentity} signs the session
+     * out when the operator at OPERATOR_KEY no longer has this email.
+     */
+    public const OPERATOR_IDENTITY_KEY = 'impersonator';
 
     /**
      * Become a catalogued Persona. Authorized for a support operator, or for an
@@ -78,6 +86,10 @@ class ImpersonationController extends Controller
         // login so it survives the regeneration — Stop reads it to find its way home.
         $request->session()->put(self::OPERATOR_KEY, $operatorId);
 
+        if ($originalOperatorId === null) {
+            EnsureSessionIdentity::remember($request->session(), self::OPERATOR_IDENTITY_KEY, $operator);
+        }
+
         return back();
     }
 
@@ -94,7 +106,7 @@ class ImpersonationController extends Controller
         abort_unless($operatorId !== null, 403);
 
         Auth::login(Member::findOrFail($operatorId));
-        $request->session()->forget(self::OPERATOR_KEY);
+        $request->session()->forget([self::OPERATOR_KEY, self::OPERATOR_IDENTITY_KEY]);
 
         return back();
     }

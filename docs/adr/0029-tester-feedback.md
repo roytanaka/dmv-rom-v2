@@ -14,6 +14,8 @@ accepted: 2026-09-26
 
 > **Amendment (2026-12-13, [ADR-0041](0041-feedback-mcp-server.md), §3 and §7).** An MCP server at `/mcp/feedback` lets an assistant read and triage Feedback items with a **Feedback token**. It runs in `local` and `staging` only (and in `testing`, for the test suite), with its own environment list, and stays off in production after Beta turns feedback on. The Support-operator may change status through it as well as on the website.
 
+> **Amendment (2026-12-13, #1022).** The feedback database also keeps staging sign-ins across a deploy. Staging stores its sessions there: the staging `.env` sets `SESSION_CONNECTION=feedback`. The `saved_remember_tokens` table holds each Member's "Remember me" token by email while staging reseeds. `scripts/deploy.sh` runs `remember-tokens:save` before `migrate:fresh --seed` and `remember-tokens:restore` after it. Both commands refuse to run outside local and staging. Each session saves the email of who signed in, and a request is signed out when its Member no longer has that email. Beta and production keep their sessions on the default connection.
+
 From a grilling session on 2026-09-26. Testers on staging find many defects while the app is still being built. They need one place in the app to send them and to see what others already sent. Staging runs `migrate:fresh --seed` on every push ([architecture](../architecture.md), `scripts/deploy.sh`), so anything stored in the main database is lost on the next deploy. This ADR decides where **Feedback items** live and what the first, staging-only version does. See `GLOSSARY.md` for **Tester** and **Feedback item**.
 
 ## Decision
@@ -81,5 +83,6 @@ From a grilling session on 2026-09-26. Testers on staging find many defects whil
 
 - The Stormweb account needs one more database, created once by hand in the panel. Its credentials go in the staging `.env`.
 - Tests and local development need the second connection too.
+- The staging `.env` needs `SESSION_CONNECTION=feedback` (#1022). Add it after a deploy has run the feedback migrations, so the `sessions` table exists. Without it, every staging deploy signs everyone out.
 - The feedback database grows without limit. Acceptable on staging; revisit if it matters.
 - A production version of this tool needs its own decisions: real identities instead of typed names, who can read what, and privacy of screenshots with real data.
