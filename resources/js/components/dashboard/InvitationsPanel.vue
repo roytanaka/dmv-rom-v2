@@ -70,6 +70,8 @@ const reply = (invitation: DashboardInvitation, answer: Answer) => {
                 <InputError v-if="replyingTo === invitation.id" :message="form.errors.reply" class="mt-2" />
             </li>
         </ul>
-        <TextLink :href="route('invitations')" class="text-sm">{{ trans('dashboard.invitations.all') }}</TextLink>
+        <template #footer>
+            <TextLink :href="route('invitations')" class="self-start text-sm">{{ trans('dashboard.invitations.all') }}</TextLink>
+        </template>
     </DashboardPanel>
 </template>

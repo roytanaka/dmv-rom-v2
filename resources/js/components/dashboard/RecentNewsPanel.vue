@@ -31,6 +31,8 @@ defineProps<{
                 <PostByline class="text-muted-foreground text-sm" :group="post.group" :created-at="post.created_at" :edited-at="null" />
             </li>
         </ul>
-        <TextLink :href="route('news')" class="self-start text-sm">{{ trans('dashboard.news.see_all') }}</TextLink>
+        <template #footer>
+            <TextLink :href="route('news')" class="self-start text-sm">{{ trans('dashboard.news.see_all') }}</TextLink>
+        </template>
     </DashboardPanel>
 </template>

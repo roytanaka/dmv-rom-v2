@@ -1,15 +1,39 @@
 # What the Dashboard is for
 
-The Dashboard is your home page. It opens when you sign in.
+The Dashboard is your home page. It opens when you sign in and shows what needs you now.
+
+It has four panels, always in the same order. Every Member sees the same four. A panel with nothing in it shows one short line instead.
+
+![The Dashboard: Invitations and My next Shifts at the top, then Recent News and My Groups](01.png)
+
+## Invitations waiting for your reply
+
+This panel sits at the top of the Dashboard, so look here first. It lists the Invitations you have not answered, soonest first. Each one shows its name, date, times, and Host.
+
+Select **Accept** or **Decline** to reply. The Invitation then leaves the panel, and you stay on the Dashboard. Select the name to open the Invitation's own page.
+
+If an Invitation has Options, **Accept** opens its page so you can tick the ones you want. If the Invitation is full, the panel says so under it.
+
+**All invitations** opens the Invitations page. It lists your Invitations, including the ones you already answered.
+
+## My next Shifts
+
+This panel lists your next three Shifts across all your Groups, soonest first. Each one shows its date, times, and Group. Select one to open its Schedule.
+
+With no Shifts coming up, the panel links to the Schedule of each of your Groups that uses one.
+
+## Recent News
+
+This panel lists the three newest Posts you can read, newest first. Posts for All Members and Posts to your Groups appear together. A pinned Post gets no special place here. Select a title to read the Post. **See all News** opens the News page.
 
 ## My Groups
 
-The Dashboard shows a tile for each Group you belong to. Each tile carries the Group's name and mark. Select a tile to open that Group.
-
-If you belong to no Group, this area stays empty.
-
-![The Dashboard: your Groups as tiles in the middle, with the Left Side Bar listing your Groups](01.png)
+Each Group you belong to has a tile here. Select a tile to open that Group. To find other Groups, use Browse Groups in the Left Side Bar.
 
 ## The rest of the app
 
-The top bar holds My Hours, My Calendar, News, and Directory. The Left Side Bar lists your Groups too. Your initials sit on the right. Help, marked with a "?", sits beside them.
+The top bar holds My Hours, My Calendar, News, Invitations, and Directory. The Left Side Bar lists your Groups too. Your initials sit on the right. Help, marked with a "?", sits beside them.
+
+## What next
+
+To learn more about replying, read [Reply to an Invitation](reply-to-an-invitation).
