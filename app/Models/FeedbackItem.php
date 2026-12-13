@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\TriageFeedbackItem;
 use App\Enums\FeedbackStatus;
 use App\Enums\FeedbackType;
 use App\Support\LocalizedUrl;
@@ -70,7 +71,19 @@ class FeedbackItem extends Model
             'status' => FeedbackStatus::class,
             'viewport_width' => 'integer',
             'viewport_height' => 'integer',
+            'last_activity_at' => 'datetime',
         ];
+    }
+
+    /**
+     * A new item's last activity is its creation (#1033). Comments and status changes move
+     * it on, in {@see TriageFeedbackItem}.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (FeedbackItem $item) {
+            $item->last_activity_at ??= $item->freshTimestamp();
+        });
     }
 
     /**

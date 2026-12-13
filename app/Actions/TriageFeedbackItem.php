@@ -38,6 +38,7 @@ class TriageFeedbackItem
     {
         [$comment, $follower] = DB::connection('feedback')->transaction(function () use ($item, $attributes, $images, $followerEmail, $token) {
             $comment = $item->comments()->create($attributes);
+            $item->forceFill(['last_activity_at' => $comment->created_at])->save();
 
             $this->images->store($comment->images(), $images);
 
@@ -58,10 +59,11 @@ class TriageFeedbackItem
     }
 
     /**
-     * Set the item's status. A status change alone sends no email (§15).
+     * Set the item's status. A status change alone sends no email (§15). It counts as
+     * activity, as a comment does (#1033).
      */
     public function setStatus(FeedbackItem $item, FeedbackStatus $status): void
     {
-        $item->update(['status' => $status]);
+        $item->forceFill(['status' => $status, 'last_activity_at' => $item->freshTimestamp()])->save();
     }
 }
