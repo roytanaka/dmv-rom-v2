@@ -60,6 +60,8 @@ interface Parent {
 interface ChildGroup {
     name: string;
     slug: string;
+    // A Container has no page (#293), so it renders as plain text, not a link (#968).
+    is_container: boolean;
 }
 
 interface LeadershipEntry {
@@ -477,7 +479,10 @@ const pickBanner = (key: string | null) => {
                             <CardContent>
                                 <ul class="flex flex-col gap-2 text-base">
                                     <li v-for="child in overview.children" :key="child.slug">
-                                        <TextLink :href="route('groups.show', { group: child.slug })" class="font-medium">{{ child.name }}</TextLink>
+                                        <span v-if="child.is_container" class="font-medium">{{ child.name }}</span>
+                                        <TextLink v-else :href="route('groups.show', { group: child.slug })" class="font-medium">{{
+                                            child.name
+                                        }}</TextLink>
                                     </li>
                                 </ul>
                             </CardContent>

@@ -458,6 +458,8 @@ class GroupController extends Controller
                     ->map(fn (Group $child) => [
                         'name' => $child->name,
                         'slug' => $child->slug,
+                        // A Container has no page (#293), so the card shows it as plain text (#968).
+                        'is_container' => $child->kind === Kind::Container,
                     ])
                     ->all(),
                 'leadership' => $this->leadership($group),
