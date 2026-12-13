@@ -54,9 +54,10 @@ class TriageFeedbackItem
     /**
      * Set the item's status, and save the comment that explains it when `$commentAttributes`
      * are given: both in one transaction on the feedback connection, so both save or neither
-     * does (§15). A status change alone sends no email; after the commit, the comment emails
-     * every Follower except `$authorEmail`, as {@see comment()} does. With a Feedback `$token`
-     * (the MCP tools), one audit row records the old and new status, plus one for the comment.
+     * does (§15). Both count as activity (#1033). A status change alone sends no email; after
+     * the commit, the comment emails every Follower except `$authorEmail`, as {@see comment()}
+     * does. With a Feedback `$token` (the MCP tools), one audit row records the old and new
+     * status, plus one for the comment.
      *
      * @param  array{tester_name: string, body: ?string}|null  $commentAttributes
      */
@@ -65,7 +66,7 @@ class TriageFeedbackItem
         $comment = DB::connection('feedback')->transaction(function () use ($item, $status, $commentAttributes, $token) {
             $oldStatus = $item->status;
 
-            $item->update(['status' => $status]);
+            $item->forceFill(['status' => $status, 'last_activity_at' => $item->freshTimestamp()])->save();
 
             if ($token !== null) {
                 FeedbackAuditEntry::record($token, $item, ['old_status' => $oldStatus, 'new_status' => $status]);
@@ -91,6 +92,7 @@ class TriageFeedbackItem
     private function saveComment(FeedbackItem $item, array $attributes, array $images, ?PersonalAccessToken $token): FeedbackComment
     {
         $comment = $item->comments()->create($attributes);
+        $item->forceFill(['last_activity_at' => $comment->created_at])->save();
 
         $this->images->store($comment->images(), $images);
 
