@@ -474,6 +474,16 @@ class Member extends Authenticatable implements HasLocalePreference
     }
 
     /**
+     * The Support-operators: {@see self::isSupportOperator()} as a query.
+     *
+     * @param  Builder<Member>  $query
+     */
+    public function scopeSupportOperators(Builder $query): void
+    {
+        $query->where('support_operator', true);
+    }
+
+    /**
      * Every membership this Member holds, one per Group they belong to.
      *
      * @return HasMany<GroupMember, $this>

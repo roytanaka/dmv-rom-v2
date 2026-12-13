@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Http\Requests\Concerns\FollowsFeedbackItem;
 use App\Support\LocalizedUrl;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,9 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * new comment on one Feedback item. It lives on the `feedback` connection beside its item.
  * It is an address, not a Member (§2), and it appears on no page.
  *
- * The address is stored as the request normalized it, trimmed and lowercased
- * ({@see FollowsFeedbackItem::authorEmail()}), so the same address typed with capitals or
- * spaces is one Follower. The locale is the one the Tester used when they followed; every
+ * The address is stored normalized, trimmed and lowercased ({@see self::normalizeEmail()}),
+ * so the same address typed with capitals or spaces is one Follower. The locale is the one the Tester used when they followed; every
  * email to this Follower renders in it.
  */
 class FeedbackFollower extends Model
@@ -30,6 +28,15 @@ class FeedbackFollower extends Model
         'email',
         'locale',
     ];
+
+    /**
+     * The one way an address is normalized for following and for "no email about your own
+     * comment": trimmed and lowercased.
+     */
+    public static function normalizeEmail(string $email): string
+    {
+        return mb_strtolower(trim($email));
+    }
 
     /**
      * @return BelongsTo<FeedbackItem, $this>

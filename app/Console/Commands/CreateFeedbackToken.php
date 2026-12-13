@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Http\Middleware\AuthenticateFeedbackToken;
+use App\Mcp\Servers\FeedbackServer;
 use App\Models\Member;
 use Illuminate\Console\Command;
 
@@ -40,7 +40,7 @@ class CreateFeedbackToken extends Command
         }
 
         $name = trim((string) $this->option('name')) ?: $member->fullName();
-        $token = $member->createToken($name, [AuthenticateFeedbackToken::ABILITY]);
+        $token = $member->createToken($name, [FeedbackServer::ABILITY]);
 
         $this->info("Feedback token {$token->accessToken->id} for {$email}, signed \"{$name}\". It is shown only once:");
         $this->line($token->plainTextToken);

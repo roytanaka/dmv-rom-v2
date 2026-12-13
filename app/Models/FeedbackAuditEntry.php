@@ -48,11 +48,12 @@ class FeedbackAuditEntry extends Model
 
     /**
      * Record one action on `$item` made through `$token`. Pass `feedback_comment_id` for a
-     * comment, or `old_status` and `new_status` for a status change.
+     * comment, or `old_status` and `new_status` for a status change. The owner's name is read
+     * from the token's own owner, a Member (Feedback tokens are only issued to Members).
      *
-     * @param  array{feedback_comment_id?: int, old_status?: FeedbackStatus, new_status?: FeedbackStatus}  $what
+     * @param  array{feedback_comment_id?: int, old_status?: FeedbackStatus, new_status?: FeedbackStatus}  $change
      */
-    public static function record(PersonalAccessToken $token, FeedbackItem $item, array $what): self
+    public static function record(PersonalAccessToken $token, FeedbackItem $item, array $change): self
     {
         /** @var Member $owner */
         $owner = $token->tokenable;
@@ -62,7 +63,7 @@ class FeedbackAuditEntry extends Model
             'token_name' => $token->name,
             'owner_name' => $owner->fullName(),
             'feedback_item_number' => $item->id,
-            ...$what,
+            ...$change,
         ]);
     }
 }

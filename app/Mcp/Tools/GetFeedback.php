@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Http\Controllers\FeedbackController;
+use App\Mcp\Tools\Concerns\ReadsFeedbackItems;
 use App\Models\FeedbackComment;
 use App\Models\FeedbackCommentImage;
 use App\Models\FeedbackItem;
@@ -29,14 +30,16 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly]
 class GetFeedback extends Tool
 {
+    use ReadsFeedbackItems;
+
     public function handle(Request $request): Response|ResponseFactory
     {
         $number = (int) $request->validate(['number' => ['required', 'integer', 'min:1']])['number'];
 
-        $item = FeedbackItem::withFlag()->find($number);
+        $item = $this->viewableItem($request, $number, FeedbackItem::withFlag());
 
-        if ($item === null || ! $request->user()->can('view', $item)) {
-            return Response::error("No Feedback item #{$number}.");
+        if ($item === null) {
+            return $this->itemNotFound($number);
         }
 
         $screenshots = $item->screenshots()->orderBy('id')->get();
@@ -85,7 +88,7 @@ class GetFeedback extends Tool
         ];
 
         return Response::make([
-            Response::text(json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)),
+            $this->jsonText($data),
             ...$images
                 ->filter(fn ($image) => Storage::disk('local')->exists($image->storage_path))
                 ->map(fn ($image) => Response::image(Storage::disk('local')->get($image->storage_path), $image->mime_type))

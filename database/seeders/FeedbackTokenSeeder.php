@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Http\Middleware\AuthenticateFeedbackToken;
+use App\Mcp\Servers\FeedbackServer;
 use App\Models\Member;
 use Illuminate\Database\Seeder;
 
@@ -25,7 +25,7 @@ class FeedbackTokenSeeder extends Seeder
             return;
         }
 
-        $operator = Member::where('support_operator', true)->orderBy('id')->first();
+        $operator = Member::supportOperators()->orderBy('id')->first();
 
         if ($operator === null) {
             return;
@@ -36,7 +36,7 @@ class FeedbackTokenSeeder extends Seeder
         // Keyed on the hash so a reseed on a database that kept its tokens heals, never duplicates.
         $operator->tokens()->updateOrCreate(
             ['token' => hash('sha256', $secret)],
-            ['name' => $name, 'abilities' => [AuthenticateFeedbackToken::ABILITY]],
+            ['name' => $name, 'abilities' => [FeedbackServer::ABILITY]],
         );
     }
 }

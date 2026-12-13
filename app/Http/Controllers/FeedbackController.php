@@ -9,7 +9,6 @@ use App\Http\Requests\StoreFeedbackCommentRequest;
 use App\Http\Requests\StoreFeedbackItemRequest;
 use App\Models\FeedbackComment;
 use App\Models\FeedbackCommentImage;
-use App\Models\FeedbackFollower;
 use App\Models\FeedbackItem;
 use App\Models\FeedbackScreenshot;
 use App\Models\Member;
@@ -210,26 +209,13 @@ class FeedbackController extends Controller implements HasMiddleware
             return [$item, $request->followItem($item)];
         });
 
-        $response = $this->confirmFollow($follower);
+        if ($follower !== null) {
+            FeedbackFollowerMail::receipt($follower);
+        }
 
         FeedbackFollowerMail::itemPosted($item);
 
-        return $response;
-    }
-
-    /**
-     * After a store commits (§15): with a follow, the receipt if the Follower is new, and the
-     * page flashes the address. Without one, just back.
-     */
-    private function confirmFollow(?FeedbackFollower $follower): RedirectResponse
-    {
-        if ($follower === null) {
-            return back();
-        }
-
-        FeedbackFollowerMail::receipt($follower);
-
-        return back()->with('feedbackFollowing', $follower->email);
+        return $follower === null ? back() : back()->with('feedbackFollowing', $follower->email);
     }
 
     /**

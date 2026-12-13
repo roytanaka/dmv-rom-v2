@@ -60,14 +60,15 @@ class TriageFeedbackItem
      * records its time, which clears the item's flag (#1036). A status change alone sends no
      * email; after the commit, the comment emails every Follower except `$authorEmail`, as
      * {@see comment()} does. With a Feedback `$token` (the MCP tools), one audit row records the old and new
-     * status, plus one for the comment.
+     * status, plus one for the comment. The old status is read under a row lock, so a
+     * concurrent change can't make the audit row's old status stale.
      *
      * @param  array{tester_name: string, body: ?string}|null  $commentAttributes
      */
     public function setStatus(FeedbackItem $item, FeedbackStatus $status, ?array $commentAttributes = null, ?string $authorEmail = null, ?PersonalAccessToken $token = null): ?FeedbackComment
     {
         $comment = DB::connection('feedback')->transaction(function () use ($item, $status, $commentAttributes, $token) {
-            $oldStatus = $item->status;
+            $oldStatus = $item->newQuery()->lockForUpdate()->findOrFail($item->getKey())->status;
 
             $now = $item->freshTimestamp();
             $item->forceFill(['status' => $status, 'last_activity_at' => $now, 'status_changed_at' => $now])->save();

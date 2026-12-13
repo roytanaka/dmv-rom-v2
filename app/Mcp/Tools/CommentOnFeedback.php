@@ -3,9 +3,8 @@
 namespace App\Mcp\Tools;
 
 use App\Actions\TriageFeedbackItem;
-use App\Models\FeedbackItem;
+use App\Mcp\Tools\Concerns\ReadsFeedbackItems;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -23,6 +22,8 @@ use Laravel\Mcp\Server\Tool;
 #[Description('Post a text comment on one Feedback item by number, signed with this token’s name. The item’s Followers get the usual email. Testers see it as an ordinary comment.')]
 class CommentOnFeedback extends Tool
 {
+    use ReadsFeedbackItems;
+
     public function handle(Request $request, TriageFeedbackItem $triage): Response|ResponseFactory
     {
         $validated = $request->validate([
@@ -31,30 +32,25 @@ class CommentOnFeedback extends Tool
         ]);
 
         $number = (int) $validated['number'];
-        $item = FeedbackItem::find($number);
-        $member = $request->user();
+        $item = $this->viewableItem($request, $number);
 
-        if ($item === null || ! $member->can('view', $item)) {
-            return Response::error("No Feedback item #{$number}.");
+        if ($item === null) {
+            return $this->itemNotFound($number);
         }
 
+        $member = $request->user();
         $token = $member->currentAccessToken();
 
         [$comment] = $triage->comment(
             $item,
             ['tester_name' => $token->name, 'body' => $validated['body']],
-            authorEmail: Str::lower(trim($member->email)),
+            authorEmail: $this->authorEmail($member),
             token: $token,
         );
 
         $data = [
             'item' => ['number' => $item->id, 'status' => $item->status->value],
-            'comment' => [
-                'id' => $comment->id,
-                'tester_name' => $comment->tester_name,
-                'body' => $comment->body,
-                'created_at' => $comment->created_at->toIso8601String(),
-            ],
+            'comment' => $this->commentPayload($comment),
         ];
 
         return Response::make([

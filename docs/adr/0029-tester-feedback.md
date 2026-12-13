@@ -8,11 +8,11 @@ accepted: 2026-09-26
 
 > **Amendment (2026-10-25, [ADR-0035](0035-beta-and-cutover.md) §8).** Feedback also runs on **Beta**, the production install before Cutover. Beta writes to the same feedback database as staging. A Beta item records the Tester's real name, and only a **Support-operator** reads Beta items, because their screenshots show real Member data. On staging, §4 is unchanged: every Tester reads every item.
 
+> **Amendment (2026-10-27, §15).** Testers can follow a Feedback item by email and get each new comment. This also changes the Beta read rule in [ADR-0035](0035-beta-and-cutover.md) §8.
+
 > **Amendment (2026-10-28, §16).** Each new Feedback item is emailed to one notify address.
 
-> **Amendment (2026-12-13, [ADR-0041](0041-feedback-mcp-server.md), §3 and §7).** An MCP server at `/mcp/feedback` lets an assistant read and triage Feedback items with a **Feedback token**. It runs in `local` and `staging` only, with its own environment list, and stays off in production after Beta turns feedback on. The Support-operator may change status through it as well as on the website.
-
-> **Amendment (2026-10-27, §15).** Testers can follow a Feedback item by email and get each new comment. This also changes the Beta read rule in [ADR-0035](0035-beta-and-cutover.md) §8.
+> **Amendment (2026-12-13, [ADR-0041](0041-feedback-mcp-server.md), §3 and §7).** An MCP server at `/mcp/feedback` lets an assistant read and triage Feedback items with a **Feedback token**. It runs in `local` and `staging` only (and in `testing`, for the test suite), with its own environment list, and stays off in production after Beta turns feedback on. The Support-operator may change status through it as well as on the website.
 
 From a grilling session on 2026-09-26. Testers on staging find many defects while the app is still being built. They need one place in the app to send them and to see what others already sent. Staging runs `migrate:fresh --seed` on every push ([architecture](../architecture.md), `scripts/deploy.sh`), so anything stored in the main database is lost on the next deploy. This ADR decides where **Feedback items** live and what the first, staging-only version does. See `GLOSSARY.md` for **Tester** and **Feedback item**.
 

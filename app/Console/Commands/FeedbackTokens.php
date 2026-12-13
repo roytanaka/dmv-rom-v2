@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Http\Middleware\AuthenticateFeedbackToken;
+use App\Mcp\Servers\FeedbackServer;
 use Illuminate\Console\Command;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -22,7 +22,7 @@ class FeedbackTokens extends Command
         $tokens = PersonalAccessToken::with('tokenable')
             ->orderBy('id')
             ->get()
-            ->filter(fn (PersonalAccessToken $token) => in_array(AuthenticateFeedbackToken::ABILITY, $token->abilities ?? [], true));
+            ->filter(fn (PersonalAccessToken $token) => in_array(FeedbackServer::ABILITY, $token->abilities ?? [], true));
 
         if ($this->option('revoke') !== null) {
             $token = $tokens->firstWhere('id', (int) $this->option('revoke'));

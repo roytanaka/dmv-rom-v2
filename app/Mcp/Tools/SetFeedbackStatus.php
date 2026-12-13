@@ -4,9 +4,8 @@ namespace App\Mcp\Tools;
 
 use App\Actions\TriageFeedbackItem;
 use App\Enums\FeedbackStatus;
-use App\Models\FeedbackItem;
+use App\Mcp\Tools\Concerns\ReadsFeedbackItems;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -26,6 +25,8 @@ use Laravel\Mcp\Server\Tool;
 #[Description('Set one Feedback item’s status by number: new, confirmed, fixed, wont-fix or duplicate. Optionally post a comment explaining it, saved together with the status (both or neither). A status change alone sends no email; the comment emails the item’s Followers as usual.')]
 class SetFeedbackStatus extends Tool
 {
+    use ReadsFeedbackItems;
+
     public function handle(Request $request, TriageFeedbackItem $triage): Response|ResponseFactory
     {
         $validated = $request->validate([
@@ -35,13 +36,13 @@ class SetFeedbackStatus extends Tool
         ]);
 
         $number = (int) $validated['number'];
-        $item = FeedbackItem::find($number);
-        $member = $request->user();
+        $item = $this->viewableItem($request, $number);
 
-        if ($item === null || ! $member->can('view', $item)) {
-            return Response::error("No Feedback item #{$number}.");
+        if ($item === null) {
+            return $this->itemNotFound($number);
         }
 
+        $member = $request->user();
         $token = $member->currentAccessToken();
         $status = FeedbackStatus::from($validated['status']);
         $body = $validated['comment'] ?? null;
@@ -50,18 +51,13 @@ class SetFeedbackStatus extends Tool
             $item,
             $status,
             $body === null ? null : ['tester_name' => $token->name, 'body' => $body],
-            authorEmail: Str::lower(trim($member->email)),
+            authorEmail: $this->authorEmail($member),
             token: $token,
         );
 
         $data = [
             'item' => ['number' => $item->id, 'status' => $item->status->value],
-            'comment' => $comment === null ? null : [
-                'id' => $comment->id,
-                'tester_name' => $comment->tester_name,
-                'body' => $comment->body,
-                'created_at' => $comment->created_at->toIso8601String(),
-            ],
+            'comment' => $comment === null ? null : $this->commentPayload($comment),
         ];
 
         $text = "Feedback item #{$item->id} is now {$status->value}.";
