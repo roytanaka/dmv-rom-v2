@@ -7,6 +7,8 @@ return [
     'invitations' => [
         'heading' => 'Invitations waiting for your reply',
         'empty' => 'No invitations right now.',
+        'host' => 'Hosted by :name',
+        'all' => 'All invitations',
     ],
 
     'shifts' => [
@@ -19,6 +21,7 @@ return [
     'news' => [
         'heading' => 'Recent News',
         'empty' => 'No news yet.',
+        'see_all' => 'See all News',
     ],
 
     'groups' => [

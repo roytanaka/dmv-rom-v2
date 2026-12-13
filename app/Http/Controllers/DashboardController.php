@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Reply;
 use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\Invitation;
 use App\Models\Member;
+use App\Models\Post;
 use App\Models\Shift;
 use App\Models\SignUp;
+use App\Support\Posts\PostAudienceOption;
+use App\Support\Posts\PostFeed;
 use App\Support\RouteSegments;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,6 +28,8 @@ use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
  */
 class DashboardController extends Controller
 {
+    private const RECENT_POSTS = 3;
+
     public function __invoke(Request $request): Response
     {
         $member = $request->user();
@@ -36,13 +43,35 @@ class DashboardController extends Controller
     }
 
     /**
-     * Invitations waiting for the Member's reply (filled by #1025).
+     * Invitations waiting for the Member's reply (#1027): they are a Guest with No reply and
+     * the Invitation is taking replies, so Drafts and Closed ones stay out. Soonest first.
+     * `has_options` tells the panel whether accepting needs a choice of Options.
      *
      * @return list<array<string, mixed>>
      */
     private function invitations(Member $member): array
     {
-        return [];
+        return Invitation::query()
+            ->takingReplies()
+            ->whereHas('guests', fn ($query) => $query
+                ->where('member_id', $member->id)
+                ->where('reply', Reply::NoReply))
+            ->with('host')
+            ->withExists('options')
+            ->orderBy('date')
+            ->orderBy('start_time')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Invitation $invitation): array => [
+                'id' => $invitation->id,
+                'name' => $invitation->name,
+                'date' => $invitation->date->toDateString(),
+                'start_time' => $invitation->start_time,
+                'end_time' => $invitation->end_time,
+                'host' => $invitation->host->fullName(),
+                'has_options' => (bool) $invitation->options_exists,
+            ])
+            ->all();
     }
 
     /**
@@ -106,13 +135,24 @@ class DashboardController extends Controller
     }
 
     /**
-     * The newest Posts the Member can read (filled by #1027).
+     * The newest Posts the Member can read (#1025): All Members Posts and their Groups' Posts
+     * mixed by date, under the News feed's read rule ({@see PostFeed::query()}). Pinned Posts
+     * get no special place. The Group is its program-qualified label, as on the feed.
      *
-     * @return list<array<string, mixed>>
+     * @return list<array{id: int, title: string, group: string|null, created_at: mixed}>
      */
     private function recentPosts(Member $member): array
     {
-        return [];
+        return PostFeed::query($member)
+            ->limit(self::RECENT_POSTS)
+            ->get()
+            ->map(fn (Post $post) => [
+                'id' => $post->id,
+                'title' => $post->title,
+                'group' => $post->group === null ? null : PostAudienceOption::groupLabel($post->group),
+                'created_at' => $post->created_at,
+            ])
+            ->all();
     }
 
     /**

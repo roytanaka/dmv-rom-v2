@@ -8,6 +8,8 @@ return [
     'invitations' => [
         'heading' => 'Invitations en attente de votre réponse',
         'empty' => 'Aucune invitation pour le moment.',
+        'host' => 'Organisée par :name',
+        'all' => 'Toutes les invitations',
     ],
 
     'shifts' => [
@@ -20,6 +22,7 @@ return [
     'news' => [
         'heading' => 'Nouvelles récentes',
         'empty' => 'Aucune nouvelle pour le moment.',
+        'see_all' => 'Voir toutes les nouvelles',
     ],
 
     'groups' => [
