@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Enums\FeedbackStatus;
+use App\Models\FeedbackAuditEntry;
 use App\Models\FeedbackComment;
 use App\Models\FeedbackFollower;
 use App\Models\FeedbackItem;
@@ -10,6 +11,7 @@ use App\Support\FeedbackFollowerMail;
 use App\Support\FeedbackScreenshotStorage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * The one code path for what happens to an existing Feedback item (spec #1023, ADR-0029):
@@ -25,18 +27,23 @@ class TriageFeedbackItem
      * Save a comment and its images in one transaction on the feedback connection, and follow
      * the item with `$followerEmail` when one is given (§15). After the commit: the receipt if
      * the follow is new, then an email to every Follower except `$authorEmail` (normalized,
-     * or null to skip nobody). Mail failures are reported, never thrown.
+     * or null to skip nobody). Mail failures are reported, never thrown. With a Feedback
+     * `$token` (the MCP tools), one audit row is written in the same transaction (ADR-0041 §11).
      *
      * @param  array{tester_name: string, body: ?string}  $attributes
      * @param  list<UploadedFile>  $images
      * @return array{0: FeedbackComment, 1: ?FeedbackFollower}
      */
-    public function comment(FeedbackItem $item, array $attributes, array $images = [], ?string $authorEmail = null, ?string $followerEmail = null): array
+    public function comment(FeedbackItem $item, array $attributes, array $images = [], ?string $authorEmail = null, ?string $followerEmail = null, ?PersonalAccessToken $token = null): array
     {
-        [$comment, $follower] = DB::connection('feedback')->transaction(function () use ($item, $attributes, $images, $followerEmail) {
+        [$comment, $follower] = DB::connection('feedback')->transaction(function () use ($item, $attributes, $images, $followerEmail, $token) {
             $comment = $item->comments()->create($attributes);
 
             $this->images->store($comment->images(), $images);
+
+            if ($token !== null) {
+                FeedbackAuditEntry::record($token, $item, ['feedback_comment_id' => $comment->id]);
+            }
 
             return [$comment, $followerEmail === null ? null : $item->follow($followerEmail, app()->getLocale())];
         });
