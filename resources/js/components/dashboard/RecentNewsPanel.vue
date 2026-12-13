@@ -1,10 +1,20 @@
 <script setup lang="ts">
-// Dashboard panel 3 (PRD #814): the newest Posts the Member can read. The list and its body
-// arrive with #1027; until then the panel shows its empty line.
+// Dashboard panel 3 (PRD #814, #1025): the 3 newest Posts the Member can read, newest first,
+// All Members and their Groups mixed by date (DashboardController::recentPosts). Each entry
+// opens its Post page; titles and Group names are content, never translated (ADR-0004).
 import DashboardPanel from '@/components/dashboard/DashboardPanel.vue';
+import TextLink from '@/components/TextLink.vue';
+import PostByline from '@/news/PostByline.vue';
+import { Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 
-export type DashboardPost = Record<string, unknown>;
+export interface DashboardPost {
+    id: number;
+    title: string;
+    // The Group's program-qualified label for a Group Post; null for an All Members Post.
+    group: string | null;
+    created_at: string;
+}
 
 defineProps<{
     posts: DashboardPost[];
@@ -12,5 +22,15 @@ defineProps<{
 </script>
 
 <template>
-    <DashboardPanel :heading="trans('dashboard.news.heading')" :empty="trans('dashboard.news.empty')" :is-empty="posts.length === 0" />
+    <DashboardPanel :heading="trans('dashboard.news.heading')" :empty="trans('dashboard.news.empty')" :is-empty="posts.length === 0">
+        <ul class="flex flex-col gap-3">
+            <li v-for="post in posts" :key="post.id" class="flex flex-col gap-0.5">
+                <Link :href="route('news.show', { post: post.id })" class="text-rom-ink font-medium break-words hover:underline">{{
+                    post.title
+                }}</Link>
+                <PostByline class="text-muted-foreground text-sm" :group="post.group" :created-at="post.created_at" :edited-at="null" />
+            </li>
+        </ul>
+        <TextLink :href="route('news')" class="self-start text-sm">{{ trans('dashboard.news.see_all') }}</TextLink>
+    </DashboardPanel>
 </template>

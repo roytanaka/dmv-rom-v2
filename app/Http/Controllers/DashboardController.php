@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Member;
+use App\Models\Post;
+use App\Support\Posts\PostAudienceOption;
+use App\Support\Posts\PostFeed;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,6 +18,8 @@ use Inertia\Response;
  */
 class DashboardController extends Controller
 {
+    private const RECENT_POSTS = 3;
+
     public function __invoke(Request $request): Response
     {
         $member = $request->user();
@@ -47,12 +52,23 @@ class DashboardController extends Controller
     }
 
     /**
-     * The newest Posts the Member can read (filled by #1027).
+     * The newest Posts the Member can read (#1025): All Members Posts and their Groups' Posts
+     * mixed by date, under the News feed's read rule ({@see PostFeed::query()}). Pinned Posts
+     * get no special place. The Group is its program-qualified label, as on the feed.
      *
-     * @return list<array<string, mixed>>
+     * @return list<array{id: int, title: string, group: string|null, created_at: mixed}>
      */
     private function recentPosts(Member $member): array
     {
-        return [];
+        return PostFeed::query($member)
+            ->limit(self::RECENT_POSTS)
+            ->get()
+            ->map(fn (Post $post) => [
+                'id' => $post->id,
+                'title' => $post->title,
+                'group' => $post->group === null ? null : PostAudienceOption::groupLabel($post->group),
+                'created_at' => $post->created_at,
+            ])
+            ->all();
     }
 }

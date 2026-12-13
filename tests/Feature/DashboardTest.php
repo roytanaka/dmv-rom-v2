@@ -6,6 +6,7 @@ use App\Enums\MembershipStatus;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Member;
+use App\Models\Post;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -92,6 +93,58 @@ class DashboardTest extends TestCase
                     ->has('nextShifts', 0)
                     ->has('recentPosts', 0));
         });
+    }
+
+    public function test_recent_news_lists_the_three_newest_readable_posts_newest_first()
+    {
+        // Recent News (#1025, PRD #814): All Members and the Member's Groups mixed by date,
+        // capped at 3. A Pinned Post gets no special place.
+        $member = Member::factory()->create();
+        $docents = Group::factory()->create(['name' => 'Docents']);
+        GroupMember::factory()->status(MembershipStatus::Full)->create(['member_id' => $member->id, 'group_id' => $docents->id]);
+
+        Post::factory()->create(['title' => 'Oldest', 'pinned' => true, 'created_at' => now()->subDays(4)]);
+        Post::factory()->create(['title' => 'Third', 'created_at' => now()->subDays(3)]);
+        $docentsPost = Post::factory()->forGroup($docents)->create(['title' => 'Second', 'created_at' => now()->subDays(2)]);
+        Post::factory()->create(['title' => 'Newest', 'created_at' => now()->subDay()]);
+
+        $this->actingAs($member)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('recentPosts', 3)
+                ->where('recentPosts.0.title', 'Newest')
+                ->where('recentPosts.0.group', null)
+                ->where('recentPosts.1.title', 'Second')
+                ->where('recentPosts.1.id', $docentsPost->id)
+                ->where('recentPosts.1.group', 'Docents')
+                ->has('recentPosts.1.created_at')
+                ->where('recentPosts.2.title', 'Third'));
+    }
+
+    public function test_recent_news_never_shows_a_group_post_to_a_non_member()
+    {
+        $member = Member::factory()->create();
+        $hidden = Group::factory()->create(['name' => 'Hidden']);
+        Post::factory()->forGroup($hidden)->create(['title' => 'Not for the Member']);
+        Post::factory()->create(['title' => 'For everyone', 'created_at' => now()->subDay()]);
+
+        $this->actingAs($member)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('recentPosts', 1)
+                ->where('recentPosts.0.title', 'For everyone'));
+    }
+
+    public function test_recent_news_is_empty_when_there_is_nothing_to_read()
+    {
+        Post::factory()->forGroup(Group::factory()->create())->create();
+
+        $this->actingAs(Member::factory()->create())
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('recentPosts', 0));
     }
 
     public function test_the_dashboard_exposes_no_top_bar_tab_set_of_its_own()

@@ -18,6 +18,7 @@ return [
     'news' => [
         'heading' => 'Nouvelles récentes',
         'empty' => 'Aucune nouvelle pour le moment.',
+        'see_all' => 'Voir toutes les nouvelles',
     ],
 
     'groups' => [
