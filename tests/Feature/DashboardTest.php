@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\MembershipStatus;
+use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\Member;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -38,6 +41,57 @@ class DashboardTest extends TestCase
                 // No page-level section-tab driver — the Group page owns a `section`
                 // tab set in its body; the Dashboard has none.
                 ->missing('section'));
+    }
+
+    public function test_the_dashboard_passes_every_panel_list_for_a_member_with_groups()
+    {
+        // The four fixed panels (#1024, PRD #814): Invitations, My next Shifts and Recent
+        // News each get their own list prop, always present; My Groups reads the shared
+        // rail prop, so the Member's own Groups still come through it.
+        $member = Member::factory()->create();
+        $group = Group::factory()->create(['slug' => 'docents', 'name' => 'Docents']);
+        GroupMember::factory()->status(MembershipStatus::Full)->create(['member_id' => $member->id, 'group_id' => $group->id]);
+
+        $this->actingAs($member)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard')
+                ->has('invitations', 0)
+                ->has('nextShifts', 0)
+                ->has('recentPosts', 0)
+                ->where('rail.myGroups.items.0.groupId', 'docents')
+                ->count('rail.myGroups.items', 1));
+    }
+
+    public function test_the_dashboard_passes_every_panel_list_for_a_member_in_no_group()
+    {
+        // A Member in no Group still gets every panel list; My Groups shows its empty
+        // line client-side because the rail omits myGroups.
+        $this->actingAs(Member::factory()->create())
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard')
+                ->has('invitations', 0)
+                ->has('nextShifts', 0)
+                ->has('recentPosts', 0)
+                ->missing('rail.myGroups'));
+    }
+
+    public function test_the_french_dashboard_passes_every_panel_list()
+    {
+        $this->actingAs(Member::factory()->create());
+
+        $this->withLocaleRoutes('fr', function () {
+            $this->get('/fr/tableau-de-bord')
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('Dashboard')
+                    ->has('invitations', 0)
+                    ->has('nextShifts', 0)
+                    ->has('recentPosts', 0));
+        });
     }
 
     public function test_the_dashboard_exposes_no_top_bar_tab_set_of_its_own()
