@@ -36,7 +36,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import EmailMenu from '@/emailing/EmailMenu.vue';
 import { telHref } from '@/directory/contact';
-import { dmvStandingMarker } from '@/directory/rosterStanding';
+import { dmvStandingMarker, rosterMembershipActions } from '@/directory/rosterStanding';
 import { type EmailReason, type Recipient } from '@/emailing/composer';
 import { type RosterMember, type RosterMeta } from '@/types';
 import { router, useForm } from '@inertiajs/vue3';
@@ -227,6 +227,14 @@ const resign = (member: RosterMember) => {
     }
 };
 
+// Reinstate — a Resigned row returns to Full. Its roles were removed when it resigned (#1011)
+// and none come back; an officer assigns any afresh through Manage.
+const reinstate = (member: RosterMember) => {
+    if (window.confirm(trans('group.roster.confirm_reinstate'))) {
+        router.patch(route('group-members.update', { membership: member.membership_id }), { status: 'full' }, { preserveScroll: true });
+    }
+};
+
 // Hard-remove — the true row delete, offered only for an added-in-error membership
 // with no dependent records (`can_hard_remove`).
 const hardRemove = (member: RosterMember) => {
@@ -369,8 +377,19 @@ const hardRemove = (member: RosterMember) => {
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
                                         <template v-if="canManage">
-                                            <DropdownMenuItem @select="openManage(member)">{{ trans('group.roster.manage') }}</DropdownMenuItem>
-                                            <DropdownMenuItem @select="resign(member)">{{ trans('group.roster.resign') }}</DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                v-if="rosterMembershipActions(member.group_standing).manage"
+                                                @select="openManage(member)"
+                                                >{{ trans('group.roster.manage') }}</DropdownMenuItem
+                                            >
+                                            <DropdownMenuItem v-if="rosterMembershipActions(member.group_standing).resign" @select="resign(member)">{{
+                                                trans('group.roster.resign')
+                                            }}</DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                v-if="rosterMembershipActions(member.group_standing).reinstate"
+                                                @select="reinstate(member)"
+                                                >{{ trans('group.roster.reinstate') }}</DropdownMenuItem
+                                            >
                                         </template>
                                         <DropdownMenuItem
                                             v-if="canManageTours"

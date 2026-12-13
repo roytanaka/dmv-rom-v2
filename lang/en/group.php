@@ -99,6 +99,9 @@ return [
         ],
         'resign' => 'Resign member',
         'confirm_resign' => 'Resign this member? Their history is kept and they can be reinstated.',
+        // A Resigned row's menu (#1011 follow-up): back to Full, with no roles.
+        'reinstate' => 'Reinstate member',
+        'confirm_reinstate' => 'Reinstate this member? They return as Full, with no roles. You can add roles under Manage.',
         'remove' => 'Remove (added in error)',
         'confirm_remove' => 'Permanently remove this member? This cannot be undone.',
         'save' => 'Save',

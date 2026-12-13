@@ -12,3 +12,15 @@
 export function dmvStandingMarker(standing: string, canManage: boolean): string | null {
     return canManage && standing !== 'active' ? standing : null;
 }
+
+/**
+ * Which membership actions a roster manager's row menu offers for a within-Group standing
+ * (#1011 follow-up). A departed membership (Resigned, Deceased) has no standing or roles left
+ * to manage and cannot be resigned again: a Resigned row offers Reinstate instead, which
+ * returns it to Full with no roles. Deceased is never reinstated from the roster.
+ */
+export function rosterMembershipActions(groupStanding: string): { manage: boolean; resign: boolean; reinstate: boolean } {
+    const departed = groupStanding === 'resigned' || groupStanding === 'deceased';
+
+    return { manage: !departed, resign: !departed, reinstate: groupStanding === 'resigned' };
+}
