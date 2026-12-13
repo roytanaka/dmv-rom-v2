@@ -227,6 +227,22 @@ it('lists a Private child Group only to a viewer who can open it', function () {
         ->and($slugsFor(Member::factory()->superTier()->create()))->toContain($private->slug);
 });
 
+// A Container child has no page (#293), so the Groups card shows it as plain text (#968).
+it('marks a Container child Group so the Groups card does not link to it', function () {
+    $parent = Group::factory()->create();
+    $container = Group::factory()->container()->create(['parent_id' => $parent->id]);
+    $real = Group::factory()->create(['parent_id' => $parent->id]);
+
+    $this->actingAs(Member::factory()->create())
+        ->get(route('groups.show', $parent))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('overview.children', function (Collection $children) use ($container, $real) {
+                $flags = $children->pluck('is_container', 'slug');
+
+                return $flags[$container->slug] === true && $flags[$real->slug] === false;
+            }));
+});
+
 it('surfaces the Group leadership by role, names and profile ids', function () {
     $group = Group::factory()->create();
     $chair = Member::factory()->create(['first_name' => 'Ada', 'last_name' => 'Lovelace']);
