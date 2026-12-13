@@ -17,7 +17,7 @@ export interface PostCard {
     // Sanitised HTML (HtmlSanitizer allowlist), safe to render with v-html.
     body: string;
     audience: 'all_members' | 'group';
-    group: { id: number; name: string; slug: string } | null;
+    group: { id: number; name: string; label: string; slug: string } | null;
     author: { id: number; name: string; photo: string | null };
     created_at: string;
     edited_at: string | null;

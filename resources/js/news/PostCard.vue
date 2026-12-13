@@ -111,7 +111,7 @@ function confirmDelete(): void {
                 </p>
                 <div class="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                     <Badge v-if="post.group" variant="secondary" class="max-w-full min-w-0">
-                        <span class="truncate">{{ post.group.name }}</span>
+                        <span class="truncate">{{ post.group.label }}</span>
                     </Badge>
                     <PostByline :created-at="post.created_at" :edited-at="post.edited_at" date-style="medium" />
                 </div>

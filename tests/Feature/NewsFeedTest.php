@@ -98,6 +98,25 @@ it('names a sub-team’s filter chip after its program', function () {
         ->assertInertia(fn (Assert $page) => $page->where('filter.label', 'Docents › Sections'));
 });
 
+it('labels a sub-team’s Post card and Post page with its program (#980 follow-up)', function () {
+    $docents = Group::factory()->program()->create(['name' => 'Docents']);
+    $sections = Group::factory()->workingGroup()->create(['name' => 'Sections', 'parent_id' => $docents->id]);
+    $viewer = feedMemberOf([$docents, $sections]);
+    $subTeamPost = Post::factory()->forGroup($sections)->create();
+    Post::factory()->forGroup($docents)->create(['created_at' => now()->subDay()]);
+
+    $this->actingAs($viewer)
+        ->get(route('news'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('posts.0.group.label', 'Docents › Sections')
+            ->where('posts.0.group.name', 'Sections')
+            ->where('posts.1.group.label', 'Docents'));
+
+    $this->actingAs($viewer)
+        ->get(route('news.show', $subTeamPost))
+        ->assertInertia(fn (Assert $page) => $page->where('post.group.label', 'Docents › Sections'));
+});
+
 it('returns 404 for a Group filter that names no Group', function () {
     $this->actingAs(Member::factory()->create())
         ->get(route('news', ['group' => 'no-such-group']))
