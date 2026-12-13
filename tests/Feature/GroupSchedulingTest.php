@@ -635,6 +635,34 @@ it('ships the Group’s shift kinds to a schedule admin on an opened Schedule', 
             ->where('scheduling.shift_kinds.0.name', 'Highlights tour'));
 });
 
+it('leaves the Group’s group-tour kind out of the pickers on an ordinary Schedule (#1003)', function () {
+    $group = schedulingGroup();
+    $desk = ShiftKind::factory()->create(['group_id' => $group->id, 'name' => 'Desk', 'sort_order' => 0]);
+    $groupTour = ShiftKind::factory()->create(['group_id' => $group->id, 'name' => 'Group tour', 'sort_order' => 1]);
+    $group->update(['group_tour_shift_kind_id' => $groupTour->id]);
+    $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
+
+    $this->actingAs(schedulingMemberOf($group, Role::Scheduler))
+        ->get(route('groups.scheduling.show', ['group' => $group, 'schedule' => $schedule->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('scheduling.shift_kinds', [['id' => $desk->id, 'name' => 'Desk']]));
+});
+
+it('keeps the group-tour kind in the pickers on a group-tour Schedule (#1003)', function () {
+    $group = schedulingGroup();
+    $groupTour = ShiftKind::factory()->create(['group_id' => $group->id, 'name' => 'Group tour']);
+    $group->update(['group_tour_shift_kind_id' => $groupTour->id]);
+    $schedule = Schedule::factory()->published()->create([
+        'group_id' => $group->id,
+        'group_tour_month' => now()->startOfMonth()->toDateString(),
+    ]);
+
+    $this->actingAs(schedulingMemberOf($group, Role::Scheduler))
+        ->get(route('groups.scheduling.show', ['group' => $group, 'schedule' => $schedule->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('scheduling.shift_kinds', [['id' => $groupTour->id, 'name' => 'Group tour']]));
+});
+
 it('withholds the shift kinds from an ordinary reader and on the list view', function () {
     $group = schedulingGroup();
     $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);

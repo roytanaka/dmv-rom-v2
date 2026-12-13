@@ -27,9 +27,9 @@ L'horaire commence comme brouillon. Seuls les Responsables horaire et les Prési
 
 2. Sélectionnez **Nouveau créneau**.
 
-    ![La fenêtre Nouveau créneau : Début, Fin, Capacité, Type et Audience](04.png)
+    ![La fenêtre Nouveau créneau : Date, Heure de début, Heure de fin, Capacité, Type et Audience](04.png)
 
-3. Réglez les heures de **Début** et de **Fin**.
+3. Réglez la **Date**, puis l'**Heure de début** et l'**Heure de fin**. L'heure de fin doit être après l'heure de début.
 4. Réglez la **Capacité**, le nombre de membres que le quart accueille.
 5. Choisissez un **Type** si votre groupe en utilise. Laissez **Aucun type** sinon.
 6. Choisissez l'**Audience** : **Membres du groupe** ou **Ouvert à tous**.

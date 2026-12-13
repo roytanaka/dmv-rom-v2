@@ -73,6 +73,7 @@ import { type EmailReason, type Recipient } from '@/emailing/composer';
 import { buildAgenda, splitAtDay } from '@/scheduling/agenda';
 import { type RecordCallbacks, type RecordPayload } from '@/scheduling/recordDraft';
 import { deriveEndsAt } from '@/scheduling/selfServeShift';
+import { defaultShiftDate, endsAfterStart, splitShiftInstants, toShiftInstants, type ShiftDayTimes } from '@/scheduling/shiftTimes';
 import {
     type ScheduleDetail,
     type ScheduleListItem,
@@ -657,13 +658,26 @@ const toDateTimeLocal = (iso: string) => {
 // The open Shift editor: 'create', the id of the Shift being edited, or null when closed.
 const shiftMode = ref<'create' | number | null>(null);
 
-const shiftForm = useForm<{ starts_at: string; ends_at: string; capacity: number; shift_kind_id: number | null; audience: string }>({
-    starts_at: '',
-    ends_at: '',
+// A Shift starts and ends on one day (#1003), so the dialog asks for a date and two grid times
+// and sends them as the `starts_at` / `ends_at` pair the Shift endpoints take.
+const shiftForm = useForm<ShiftDayTimes & { capacity: number; shift_kind_id: number | null; audience: string }>({
+    date: '',
+    starts_time: '',
+    ends_time: '',
     capacity: 1,
     shift_kind_id: null,
     audience: 'group',
-});
+}).transform(({ date, starts_time, ends_time, ...rest }) => ({ ...rest, ...toShiftInstants({ date, starts_time, ends_time }) }));
+
+// The server names its errors by the fields it receives (`starts_at`, `ends_at`), not the
+// dialog's: a `starts_at` error shows under Date; an `ends_at` one (end before start, or outside
+// the Schedule's range) under End time.
+const shiftServerError = (field: 'starts_at' | 'ends_at'): string | undefined => (shiftForm.errors as Record<string, string | undefined>)[field];
+
+// The end-before-start error, shown on End time before submit; the server refuses the same.
+const shiftEndError = computed(() =>
+    endsAfterStart(shiftForm.starts_time, shiftForm.ends_time) ? undefined : trans('group.scheduling_panel.shift_ends_before_start'),
+);
 
 const shiftDialogOpen = computed({
     get: () => shiftMode.value !== null,
@@ -679,6 +693,8 @@ const shiftDialogTitle = computed(() =>
 const openShiftCreate = () => {
     shiftForm.reset();
     shiftForm.clearErrors();
+    const open = props.scheduling.open;
+    if (open) shiftForm.date = defaultShiftDate(open.today, open.starts_on, open.ends_on);
     shiftMode.value = 'create';
 };
 
@@ -688,8 +704,7 @@ const openShiftEdit = (shift: ShiftAgendaItem) => {
         openBookingEdit(shift);
         return;
     }
-    shiftForm.starts_at = toDateTimeLocal(shift.starts_at);
-    shiftForm.ends_at = toDateTimeLocal(shift.ends_at);
+    Object.assign(shiftForm, splitShiftInstants(toDateTimeLocal(shift.starts_at), toDateTimeLocal(shift.ends_at)));
     shiftForm.capacity = shift.capacity;
     shiftForm.shift_kind_id = shift.shift_kind_id;
     shiftForm.audience = shift.audience;
@@ -703,6 +718,7 @@ const closeShift = () => {
 };
 
 const submitShift = () => {
+    if (shiftEndError.value) return;
     const onSuccess = () => closeShift();
     if (shiftMode.value === 'create') {
         if (props.scheduling.open === null) return;
@@ -1587,9 +1603,9 @@ const runBulkAssign = (action: 'place' | 'remove') => {
         </Dialog>
 
         <!-- Shift authoring create/edit dialog (#356 front end) — one form, reused; opened by
-             the "New shift" control or a per-Shift edit. Start / required end are org-wall-clock
-             instants; capacity defaults to 1; kind is optional (from the Group's shift_kinds) and
-             audience defaults to `group`. Server rejections — a Shift outside the Schedule's
+             the "New shift" control or a per-Shift edit. One date inside the Schedule plus start
+             and end grid times (#1003), sent as org-wall-clock instants; capacity defaults to 1;
+             kind is optional (from the Group's shift_kinds) and audience defaults to `group`. Server rejections — a Shift outside the Schedule's
              range, a capacity below the current Sign-up count — surface per field. -->
         <Dialog v-model:open="shiftDialogOpen">
             <DialogContent>
@@ -1598,14 +1614,27 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                 </DialogHeader>
                 <form class="flex flex-col gap-4" @submit.prevent="submitShift">
                     <div class="grid gap-2">
-                        <Label for="shift-starts-at">{{ trans('group.scheduling_panel.shift_field.starts_at') }}</Label>
-                        <DateTimeField id="shift-starts-at" v-model="shiftForm.starts_at" required />
-                        <InputError :message="shiftForm.errors.starts_at" />
+                        <Label for="shift-date">{{ trans('group.scheduling_panel.shift_field.date') }}</Label>
+                        <Input
+                            id="shift-date"
+                            v-model="shiftForm.date"
+                            type="date"
+                            :min="scheduling.open?.starts_on"
+                            :max="scheduling.open?.ends_on"
+                            required
+                        />
+                        <InputError :message="shiftServerError('starts_at')" />
                     </div>
-                    <div class="grid gap-2">
-                        <Label for="shift-ends-at">{{ trans('group.scheduling_panel.shift_field.ends_at') }}</Label>
-                        <DateTimeField id="shift-ends-at" v-model="shiftForm.ends_at" required />
-                        <InputError :message="shiftForm.errors.ends_at" />
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="grid gap-2">
+                            <Label for="shift-starts-time">{{ trans('group.scheduling_panel.shift_field.starts_time') }}</Label>
+                            <TimeField id="shift-starts-time" v-model="shiftForm.starts_time" required />
+                        </div>
+                        <div class="grid gap-2">
+                            <Label for="shift-ends-time">{{ trans('group.scheduling_panel.shift_field.ends_time') }}</Label>
+                            <TimeField id="shift-ends-time" v-model="shiftForm.ends_time" required />
+                            <InputError :message="shiftEndError ?? shiftServerError('ends_at')" />
+                        </div>
                     </div>
                     <div class="grid gap-2">
                         <Label for="shift-capacity">{{ trans('group.scheduling_panel.shift_field.capacity') }}</Label>

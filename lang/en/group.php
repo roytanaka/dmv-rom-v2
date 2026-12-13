@@ -533,8 +533,9 @@ return [
         'edit_shift_title' => 'Edit shift',
         'confirm_delete_shift' => 'Delete this shift? This cannot be undone.',
         'shift_field' => [
-            'starts_at' => 'Start',
-            'ends_at' => 'End',
+            'date' => 'Date',
+            'starts_time' => 'Start time',
+            'ends_time' => 'End time',
             'capacity' => 'Capacity',
             'kind' => 'Kind',
             'kind_none' => 'No kind',
@@ -548,6 +549,8 @@ return [
         // when the date range is enforced both ways: a Shift may not sit outside its
         // Schedule, and a Schedule may not shrink away from the Shifts already on it.
         'shift_outside_range' => 'This shift falls outside the schedule’s date range.',
+        // A Shift ends after it starts, on the same day (#1003).
+        'shift_ends_before_start' => 'The end time must be after the start time.',
         'schedule_range_conflict' => 'The schedule’s dates cannot leave out a shift already on it. Move or delete those shifts first.',
         // Bulk-create / bulk-delete (#362, ADR-0021 §2) — a bulk run is N single writes
         // plus a report. These name the rows a run skipped: they are useful output, not

@@ -27,9 +27,9 @@ The Schedule starts as a draft. Only your Group's Schedulers and Chairs can see 
 
 2. Select **New shift**.
 
-    ![The New shift dialog: Start, End, Capacity, Kind, and Audience](04.png)
+    ![The New shift dialog: Date, Start time, End time, Capacity, Kind, and Audience](04.png)
 
-3. Set the **Start** and **End** times.
+3. Set the **Date**, then the **Start time** and **End time**. The end time must be after the start time.
 4. Set the **Capacity**, the number of Members the Shift holds.
 5. Choose a **Kind** if your Group uses them. Leave it on **No kind** otherwise.
 6. Choose the **Audience**: **Group members** or **Open to all**.

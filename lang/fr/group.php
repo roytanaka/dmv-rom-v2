@@ -507,8 +507,9 @@ return [
         'edit_shift_title' => 'Modifier le créneau',
         'confirm_delete_shift' => 'Supprimer ce créneau ? Cette action est irréversible.',
         'shift_field' => [
-            'starts_at' => 'Début',
-            'ends_at' => 'Fin',
+            'date' => 'Date',
+            'starts_time' => 'Heure de début',
+            'ends_time' => 'Heure de fin',
             'capacity' => 'Capacité',
             'kind' => 'Type',
             'kind_none' => 'Aucun type',
@@ -523,6 +524,8 @@ return [
         // un créneau ne peut sortir de son horaire, et un horaire ne peut se resserrer en
         // excluant les créneaux qui s’y trouvent déjà.
         'shift_outside_range' => 'Ce créneau se situe en dehors de la plage de dates de l’horaire.',
+        // Un créneau se termine après son début, le même jour (#1003).
+        'shift_ends_before_start' => 'L’heure de fin doit être après l’heure de début.',
         'schedule_range_conflict' => 'Les dates de l’horaire ne peuvent exclure un créneau qui s’y trouve déjà. Déplacez ou supprimez ces créneaux d’abord.',
         // Création / suppression en lot (#362, ADR-0021 §2) — un lot est N écritures
         // simples plus un rapport. Ces messages nomment les lignes ignorées par une

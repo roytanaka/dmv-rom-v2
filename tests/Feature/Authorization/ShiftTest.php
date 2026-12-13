@@ -200,6 +200,31 @@ it('rejects an end time before the start time', function () {
     expect(Shift::count())->toBe(0);
 });
 
+it('rejects an end time equal to the start time (#1003)', function () {
+    $schedule = augustSchedule();
+
+    $this->actingAs(shiftOfficerOf($schedule->group, Role::Scheduler))
+        ->post(route('shifts.store', $schedule), shiftPayload(['ends_at' => '2026-08-10 10:00:00']))
+        ->assertSessionHasErrors('ends_at');
+
+    expect(Shift::count())->toBe(0);
+});
+
+it('rejects an edit that moves the end time before the start time (#1003)', function () {
+    $schedule = augustSchedule();
+    $shift = Shift::factory()->create([
+        'schedule_id' => $schedule->id,
+        'starts_at' => shiftInstant('2026-08-10', '10:00'),
+        'ends_at' => shiftInstant('2026-08-10', '13:00'),
+    ]);
+
+    $this->actingAs(shiftOfficerOf($schedule->group, Role::Scheduler))
+        ->patch(route('shifts.update', $shift), ['starts_at' => '2026-08-10 14:00', 'ends_at' => '2026-08-10 11:00'])
+        ->assertSessionHasErrors('ends_at');
+
+    expect($shift->fresh()->ends_at->toDateTimeString())->toBe(shiftInstant('2026-08-10', '13:00'));
+});
+
 it('rejects a Shift whose start falls before the Schedule range', function () {
     $schedule = augustSchedule();
 
