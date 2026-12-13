@@ -12,6 +12,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A comment on a Feedback item (#677, ADR-0029 §8). It lives on the `feedback`
  * connection beside its item. The Tester is a typed, plain-text name (§5). It carries
  * text, images (#778), or both, so the body may be null.
+ *
+ * `by_support_operator` marks a comment that came through a Feedback token or from a
+ * signed-in Support-operator on the website (#1036). It clears the item's flag, and no page
+ * shows it, so a Tester sees nothing that sets such a reply apart.
  */
 class FeedbackComment extends Model
 {
@@ -28,7 +32,20 @@ class FeedbackComment extends Model
     protected $fillable = [
         'tester_name',
         'body',
+        'by_support_operator',
     ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'by_support_operator' => 'boolean',
+        ];
+    }
 
     /**
      * @return BelongsTo<FeedbackItem, $this>

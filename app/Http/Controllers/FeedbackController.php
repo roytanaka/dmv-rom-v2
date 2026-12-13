@@ -161,7 +161,8 @@ class FeedbackController extends Controller implements HasMiddleware
      * transaction. After the commit: the receipt if the follow is new, then an email to every
      * Follower except the author, and the page flashes the address. Mail failures are
      * reported, never thrown, so the comment is saved either way. The saving and the
-     * email run through {@see TriageFeedbackItem::comment()}, shared with the MCP tools.
+     * email run through {@see TriageFeedbackItem::comment()}, shared with the MCP tools. A
+     * comment by the signed-in Support-operator carries the mark that clears the flag (#1036).
      */
     public function storeComment(StoreFeedbackCommentRequest $request, FeedbackItem $feedbackItem, TriageFeedbackItem $triage): RedirectResponse
     {
@@ -171,6 +172,7 @@ class FeedbackController extends Controller implements HasMiddleware
             $request->file('images', []),
             $request->authorEmail(),
             $request->followerEmail(),
+            bySupportOperator: $request->user()->isSupportOperator(),
         );
 
         return $follower === null ? back() : back()->with('feedbackFollowing', $follower->email);

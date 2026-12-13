@@ -20,12 +20,12 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 /**
  * Open one Feedback item (ADR-0041): its message, the context captured with it (ADR-0029
- * §10), its status, every comment oldest first (§8), and every image from its screenshots
+ * §10), its status and flag (#1036), every comment oldest first (§8), and every image from its screenshots
  * and its comments (§9) as MCP image content, as stored. The same reads as the item page
  * ({@see FeedbackController::show()}).
  */
 #[Name('get_feedback')]
-#[Description('Open one Feedback item by number: its message, captured context (page, page name, language, browser, screen size, logged-in Member, impersonator, app version), status, every comment oldest first, and every image from its screenshots and comments.')]
+#[Description('Open one Feedback item by number: its message, captured context (page, page name, language, browser, screen size, logged-in Member, impersonator, app version), status, flagged (a Tester commented after it was closed), every comment oldest first, and every image from its screenshots and comments.')]
 #[IsReadOnly]
 class GetFeedback extends Tool
 {
@@ -33,7 +33,7 @@ class GetFeedback extends Tool
     {
         $number = (int) $request->validate(['number' => ['required', 'integer', 'min:1']])['number'];
 
-        $item = FeedbackItem::find($number);
+        $item = FeedbackItem::withFlag()->find($number);
 
         if ($item === null || ! $request->user()->can('view', $item)) {
             return Response::error("No Feedback item #{$number}.");
@@ -55,6 +55,7 @@ class GetFeedback extends Tool
                 'tester_name' => $item->tester_name,
                 'type' => $item->type->value,
                 'status' => $item->status->value,
+                'flagged' => $item->flagged,
                 'message' => $item->message,
                 'page_url' => $item->page_url,
                 'page_name' => $item->route_name,

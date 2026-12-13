@@ -7,6 +7,7 @@ use App\Enums\FeedbackStatus;
 use App\Enums\FeedbackType;
 use App\Support\LocalizedUrl;
 use Database\Factories\FeedbackItemFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -72,6 +73,7 @@ class FeedbackItem extends Model
             'viewport_width' => 'integer',
             'viewport_height' => 'integer',
             'last_activity_at' => 'datetime',
+            'status_changed_at' => 'datetime',
         ];
     }
 
@@ -84,6 +86,31 @@ class FeedbackItem extends Model
         static::creating(function (FeedbackItem $item) {
             $item->last_activity_at ??= $item->freshTimestamp();
         });
+    }
+
+    /**
+     * Add a boolean `flagged` (#1036, ADR-0041): the item is Fixed, Won't fix or Duplicate,
+     * and it has a comment with no Support-operator mark that is newer than its last status
+     * change and has no Support-operator comment after it. So a Tester's follow-up on a closed
+     * item shows without reopening it, and a status change or a Support-operator reply clears
+     * it. Open items are never flagged.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeWithFlag(Builder $query): void
+    {
+        $query->withExists(['comments as flagged' => fn (Builder $comments) => $comments
+            ->whereIn('feedback_items.status', array_column(FeedbackStatus::grouped(false), 'value'))
+            ->where('feedback_comments.by_support_operator', false)
+            ->where(fn (Builder $newer) => $newer
+                ->whereNull('feedback_items.status_changed_at')
+                ->orWhereColumn('feedback_comments.created_at', '>', 'feedback_items.status_changed_at'))
+            ->whereNotExists(fn ($reply) => $reply
+                ->from('feedback_comments as replies')
+                ->whereColumn('replies.feedback_item_id', 'feedback_comments.feedback_item_id')
+                ->whereColumn('replies.id', '>', 'feedback_comments.id')
+                ->where('replies.by_support_operator', true)),
+        ]);
     }
 
     /**
