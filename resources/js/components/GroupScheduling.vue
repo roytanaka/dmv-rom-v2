@@ -80,6 +80,7 @@ import {
     type Scheduling,
     type SharedData,
     type ShiftAgendaItem,
+    type ShiftKind,
     type ShiftSignUp,
     type VisitorProvenance,
 } from '@/types';
@@ -672,7 +673,15 @@ const shiftForm = useForm<ShiftDayTimes & { capacity: number; shift_kind_id: num
 // The server names its errors by the fields it receives (`starts_at`, `ends_at`), not the
 // dialog's: a `starts_at` error shows under Date; an `ends_at` one (end before start, or outside
 // the Schedule's range) under End time.
-const shiftServerError = (field: 'starts_at' | 'ends_at'): string | undefined => (shiftForm.errors as Record<string, string | undefined>)[field];
+const shiftErrorFor = (field: 'starts_at' | 'ends_at'): string | undefined => (shiftForm.errors as Record<string, string | undefined>)[field];
+
+// The edited Shift's own kind when the picker does not offer it — the Group's group-tour kind
+// on an ordinary Schedule (#1003), or a retired kind — so the picker shows it rather than a
+// blank. The server lets a Shift keep its own kind on edit.
+const shiftKindKept = ref<ShiftKind | null>(null);
+const shiftKindOptions = computed(() =>
+    shiftKindKept.value ? [...props.scheduling.shift_kinds, shiftKindKept.value] : props.scheduling.shift_kinds,
+);
 
 // The end-before-start error, shown on End time before submit; the server refuses the same.
 const shiftEndError = computed(() =>
@@ -693,6 +702,7 @@ const shiftDialogTitle = computed(() =>
 const openShiftCreate = () => {
     shiftForm.reset();
     shiftForm.clearErrors();
+    shiftKindKept.value = null;
     const open = props.scheduling.open;
     if (open) shiftForm.date = defaultShiftDate(open.today, open.starts_on, open.ends_on);
     shiftMode.value = 'create';
@@ -707,6 +717,10 @@ const openShiftEdit = (shift: ShiftAgendaItem) => {
     Object.assign(shiftForm, splitShiftInstants(toDateTimeLocal(shift.starts_at), toDateTimeLocal(shift.ends_at)));
     shiftForm.capacity = shift.capacity;
     shiftForm.shift_kind_id = shift.shift_kind_id;
+    shiftKindKept.value =
+        shift.shift_kind_id !== null && shift.kind !== null && !props.scheduling.shift_kinds.some((kind) => kind.id === shift.shift_kind_id)
+            ? { id: shift.shift_kind_id, name: shift.kind }
+            : null;
     shiftForm.audience = shift.audience;
     shiftForm.clearErrors();
     shiftMode.value = shift.id;
@@ -1623,7 +1637,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                             :max="scheduling.open?.ends_on"
                             required
                         />
-                        <InputError :message="shiftServerError('starts_at')" />
+                        <InputError :message="shiftErrorFor('starts_at')" />
                     </div>
                     <div class="grid items-start gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
@@ -1633,7 +1647,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         <div class="grid gap-2">
                             <Label for="shift-ends-time">{{ trans('group.scheduling_panel.shift_field.ends_time') }}</Label>
                             <TimeField id="shift-ends-time" v-model="shiftForm.ends_time" required />
-                            <InputError :message="shiftEndError ?? shiftServerError('ends_at')" />
+                            <InputError :message="shiftEndError ?? shiftErrorFor('ends_at')" />
                         </div>
                     </div>
                     <div class="grid gap-2">
@@ -1645,7 +1659,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         <Label for="shift-kind">{{ trans('group.scheduling_panel.shift_field.kind') }}</Label>
                         <NativeSelect id="shift-kind" v-model="shiftForm.shift_kind_id">
                             <option :value="null">{{ trans('group.scheduling_panel.shift_field.kind_none') }}</option>
-                            <option v-for="kind in scheduling.shift_kinds" :key="kind.id" :value="kind.id">{{ kind.name }}</option>
+                            <option v-for="kind in shiftKindOptions" :key="kind.id" :value="kind.id">{{ kind.name }}</option>
                         </NativeSelect>
                         <InputError :message="shiftForm.errors.shift_kind_id" />
                     </div>
