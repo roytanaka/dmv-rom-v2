@@ -72,7 +72,7 @@ class NewsController extends Controller
     {
         Gate::authorize('view', $post);
 
-        $post->load(['author', 'group']);
+        $post->load(['author', 'group.parent']);
 
         return Inertia::render('news/Show', [
             'post' => PostPayload::card($post, $request->user()),

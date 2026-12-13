@@ -33,7 +33,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
             <PostByline
                 class="text-muted-foreground text-sm"
                 :author="post.author.name"
-                :group="post.group?.name"
+                :group="post.group?.label"
                 :created-at="post.created_at"
                 :edited-at="post.edited_at"
             />

@@ -34,7 +34,7 @@ final class PostFeed
                 ->where('group_id', $filter->id))
             ->when($filter instanceof PostAudience, fn (Builder $query) => $query
                 ->where('audience', $filter))
-            ->with(['author', 'group'])
+            ->with(['author', 'group.parent'])
             ->latest()
             ->latest('id');
     }
