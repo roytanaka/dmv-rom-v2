@@ -11,9 +11,9 @@ Create Shifts at set times on chosen weekdays across a date range. You can also 
 
 3. Select **Bulk shifts**.
 
-    ![The Bulk-create shifts dialog: weekdays, times with Add time, dates, capacity, and kind, then Create shifts and Delete matching](02.png)
+    ![The Bulk-create shifts dialog: weekdays with All days, times with Add time, dates, capacity, and kind, then Create shifts and Delete matching](02.png)
 
-4. Under **Days of the week**, check each weekday to schedule.
+4. Under **Days of the week**, check each weekday to schedule. To schedule every day, check **All days**.
 5. Set the **Start time** and **End time**.
 
     > **Tip:** To make the Shift at more than one time a day, select **Add time**. Set the times on each new row.
