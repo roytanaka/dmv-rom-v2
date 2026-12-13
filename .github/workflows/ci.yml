@@ -97,6 +97,12 @@ jobs:
       - name: Build assets (Vite)
         run: pnpm run build
 
+      - name: JS unit tests (node:test)
+        run: pnpm run test:unit
+
+      - name: JS component tests (Vitest)
+        run: pnpm run test:components
+
       - name: Grant test DB privileges (parallel tests create per-token databases)
         run: mysql -h127.0.0.1 -uroot -proot -e "GRANT ALL PRIVILEGES ON *.* TO 'sail'@'%'; FLUSH PRIVILEGES;"
 

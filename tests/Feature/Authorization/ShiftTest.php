@@ -284,6 +284,85 @@ it('rejects a retired kind on a bulk-created Shift (#567)', function () {
     expect(Shift::count())->toBe(0);
 });
 
+/** The Group's group-tour kind (#795): a kind set as the Group's `group_tour_shift_kind_id`. */
+function groupTourKindOf(Group $group): ShiftKind
+{
+    $kind = ShiftKind::factory()->create(['group_id' => $group->id]);
+    $group->update(['group_tour_shift_kind_id' => $kind->id]);
+
+    return $kind;
+}
+
+it('rejects the group-tour kind on a new Shift on an ordinary Schedule (#1003)', function () {
+    $schedule = augustSchedule();
+    $tourKind = groupTourKindOf($schedule->group);
+
+    $this->actingAs(shiftOfficerOf($schedule->group, Role::Scheduler))
+        ->post(route('shifts.store', $schedule), shiftPayload(['shift_kind_id' => $tourKind->id]))
+        ->assertSessionHasErrors(['shift_kind_id' => trans('group.scheduling_panel.group_tour_kind_refused')]);
+
+    expect(Shift::count())->toBe(0);
+});
+
+it('rejects the group-tour kind on bulk-created Shifts on an ordinary Schedule (#1003)', function () {
+    $schedule = augustSchedule();
+    $tourKind = groupTourKindOf($schedule->group);
+
+    $this->actingAs(shiftOfficerOf($schedule->group, Role::Scheduler))
+        ->post(route('shifts.bulk-store', $schedule), bulkShiftPayload(['shift_kind_id' => $tourKind->id]))
+        ->assertSessionHasErrors('shift_kind_id');
+
+    expect(Shift::count())->toBe(0);
+});
+
+it('rejects the group-tour kind for a super-tier member too (#1003)', function () {
+    $schedule = augustSchedule();
+    $tourKind = groupTourKindOf($schedule->group);
+
+    $this->actingAs(Member::factory()->superTier()->create())
+        ->post(route('shifts.store', $schedule), shiftPayload(['shift_kind_id' => $tourKind->id]))
+        ->assertSessionHasErrors('shift_kind_id');
+
+    expect(Shift::count())->toBe(0);
+});
+
+it('still accepts the Group\'s other kinds once a group-tour kind is set (#1003)', function () {
+    $schedule = augustSchedule();
+    groupTourKindOf($schedule->group);
+    $kind = ShiftKind::factory()->create(['group_id' => $schedule->group_id]);
+
+    $this->actingAs(shiftOfficerOf($schedule->group, Role::Scheduler))
+        ->post(route('shifts.store', $schedule), shiftPayload(['shift_kind_id' => $kind->id]))
+        ->assertSessionHasNoErrors();
+
+    expect(Shift::sole()->shift_kind_id)->toBe($kind->id);
+});
+
+it('rejects moving a Shift onto the group-tour kind on an ordinary Schedule (#1003)', function () {
+    $schedule = augustSchedule();
+    $tourKind = groupTourKindOf($schedule->group);
+    $kind = ShiftKind::factory()->create(['group_id' => $schedule->group_id]);
+    $shift = Shift::factory()->create(['schedule_id' => $schedule->id, 'shift_kind_id' => $kind->id]);
+
+    $this->actingAs(shiftOfficerOf($schedule->group, Role::Scheduler))
+        ->patch(route('shifts.update', $shift), ['shift_kind_id' => $tourKind->id])
+        ->assertSessionHasErrors('shift_kind_id');
+
+    expect($shift->fresh()->shift_kind_id)->toBe($kind->id);
+});
+
+it('still lets a Shift that already carries the group-tour kind be edited (#1003)', function () {
+    $schedule = augustSchedule();
+    $tourKind = groupTourKindOf($schedule->group);
+    $shift = Shift::factory()->create(['schedule_id' => $schedule->id, 'shift_kind_id' => $tourKind->id, 'capacity' => 1]);
+
+    $this->actingAs(shiftOfficerOf($schedule->group, Role::Scheduler))
+        ->patch(route('shifts.update', $shift), ['capacity' => 3, 'shift_kind_id' => $tourKind->id])
+        ->assertSessionHasNoErrors();
+
+    expect($shift->fresh()->capacity)->toBe(3);
+});
+
 // --- Adding (store) — deny rows ---------------------------------------------
 
 it('forbids an ordinary member from adding a Shift', function () {
