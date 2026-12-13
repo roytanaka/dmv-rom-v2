@@ -1,5 +1,6 @@
 import '../css/app.css';
 
+import { mountOnce } from '@/lib/mountOnce';
 import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { i18nVue } from 'laravel-vue-i18n';
@@ -25,17 +26,21 @@ createInertiaApp({
         // (shared as an Inertia prop), so chrome renders correctly on first paint.
         const locale = (props.initialPage.props.locale as string) ?? 'en';
 
-        createApp({ render: () => h(App, props) })
+        const app = createApp({ render: () => h(App, props) })
             .use(plugin)
-            .use(ZiggyVue)
-            .use(i18nVue, {
-                lang: locale,
-                resolve: async (lang: string) => {
-                    const langs = import.meta.glob<LanguageJsonFileInterface>('../../lang/*.json');
-                    return await langs[`../../lang/php_${lang}.json`]();
-                },
-            })
-            .mount(el);
+            .use(ZiggyVue);
+
+        // Mount only after the locale's translations load, so a hard load never shows raw
+        // keys (#996). Costs first paint one small JSON fetch. A failed fetch still fires
+        // onLoad (the library swallows it), so the app mounts with raw keys, never blank.
+        app.use(i18nVue, {
+            lang: locale,
+            resolve: async (lang: string) => {
+                const langs = import.meta.glob<LanguageJsonFileInterface>('../../lang/*.json');
+                return await langs[`../../lang/php_${lang}.json`]();
+            },
+            onLoad: mountOnce(() => app.mount(el)),
+        });
     },
     progress: {
         color: '#4B5563',
