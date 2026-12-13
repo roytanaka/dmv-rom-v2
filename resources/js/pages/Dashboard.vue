@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import InvitationsPanel, { type DashboardInvitation } from '@/components/dashboard/InvitationsPanel.vue';
 import MyGroupsPanel from '@/components/dashboard/MyGroupsPanel.vue';
-import NextShiftsPanel, { type DashboardShift } from '@/components/dashboard/NextShiftsPanel.vue';
+import NextShiftsPanel, { type DashboardScheduleLink, type DashboardShift } from '@/components/dashboard/NextShiftsPanel.vue';
 import RecentNewsPanel, { type DashboardPost } from '@/components/dashboard/RecentNewsPanel.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
@@ -15,6 +15,7 @@ import { computed } from 'vue';
 defineProps<{
     invitations: DashboardInvitation[];
     nextShifts: DashboardShift[];
+    shiftScheduleLinks: DashboardScheduleLink[];
     recentPosts: DashboardPost[];
 }>();
 
@@ -36,7 +37,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
              DOM order is the panel order, so the reading order never changes. -->
         <div class="grid flex-1 grid-cols-1 content-start gap-8 p-4 sm:p-6 lg:grid-cols-2">
             <InvitationsPanel :invitations="invitations" />
-            <NextShiftsPanel :shifts="nextShifts" />
+            <NextShiftsPanel :shifts="nextShifts" :schedule-links="shiftScheduleLinks" />
             <RecentNewsPanel :posts="recentPosts" class="lg:col-span-2" />
             <MyGroupsPanel class="lg:col-span-2" />
         </div>
