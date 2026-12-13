@@ -884,3 +884,19 @@ it('refuses a self-serve store once the time-boxed Group has expired', function 
 
     expect(Shift::count())->toBe(0);
 });
+
+// --- the group-tour kind (#1003) ---------------------------------------------
+
+it('refuses the Group\'s group-tour kind as a self-serve station', function () {
+    $group = selfServeGroup();
+    $schedule = juneSchedule($group);
+    $tourKind = stationOf($group);
+    $group->update(['group_tour_shift_kind_id' => $tourKind->id]);
+    $member = giMemberOf($group);
+
+    $this->actingAs($member)
+        ->post(route('self-serve-shifts.store', ['schedule' => $schedule->id]), selfServeBody($tourKind))
+        ->assertSessionHasErrors(['shift_kind_id' => trans('group.scheduling_panel.group_tour_kind_refused')]);
+
+    expect(Shift::count())->toBe(0);
+});
