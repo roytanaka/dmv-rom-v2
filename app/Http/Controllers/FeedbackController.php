@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\TriageFeedbackItem;
 use App\Enums\FeedbackStatus;
 use App\Enums\FeedbackType;
 use App\Http\Requests\StoreFeedbackCommentRequest;
@@ -159,23 +160,20 @@ class FeedbackController extends Controller implements HasMiddleware
      * With "Email me updates" ticked (#860, §15) the commenter follows the item in the same
      * transaction. After the commit: the receipt if the follow is new, then an email to every
      * Follower except the author, and the page flashes the address. Mail failures are
-     * reported, never thrown, so the comment is saved either way.
+     * reported, never thrown, so the comment is saved either way. The saving and the
+     * email run through {@see TriageFeedbackItem::comment()}, shared with the MCP tools.
      */
-    public function storeComment(StoreFeedbackCommentRequest $request, FeedbackItem $feedbackItem, FeedbackScreenshotStorage $images): RedirectResponse
+    public function storeComment(StoreFeedbackCommentRequest $request, FeedbackItem $feedbackItem, TriageFeedbackItem $triage): RedirectResponse
     {
-        [$comment, $follower] = DB::connection('feedback')->transaction(function () use ($request, $feedbackItem, $images) {
-            $comment = $feedbackItem->comments()->create($request->safe()->except(['images', ...StoreFeedbackCommentRequest::FOLLOW_FIELDS]));
+        [, $follower] = $triage->comment(
+            $feedbackItem,
+            $request->safe()->except(['images', ...StoreFeedbackCommentRequest::FOLLOW_FIELDS]),
+            $request->file('images', []),
+            $request->authorEmail(),
+            $request->followerEmail(),
+        );
 
-            $images->store($comment->images(), $request->file('images', []));
-
-            return [$comment, $request->followItem($feedbackItem)];
-        });
-
-        $response = $this->confirmFollow($follower);
-
-        FeedbackFollowerMail::commentPosted($comment, $request->authorEmail());
-
-        return $response;
+        return $follower === null ? back() : back()->with('feedbackFollowing', $follower->email);
     }
 
     /**

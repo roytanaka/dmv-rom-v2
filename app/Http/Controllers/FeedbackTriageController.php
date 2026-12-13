@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\TriageFeedbackItem;
+use App\Enums\FeedbackStatus;
 use App\Http\Requests\DeleteFeedbackCommentRequest;
 use App\Http\Requests\DeleteFeedbackItemRequest;
 use App\Http\Requests\UpdateFeedbackStatusRequest;
@@ -42,9 +44,12 @@ class FeedbackTriageController extends Controller implements HasMiddleware
         ];
     }
 
-    public function updateStatus(UpdateFeedbackStatusRequest $request, FeedbackItem $feedbackItem): RedirectResponse
+    /**
+     * Set an item's status through {@see TriageFeedbackItem::setStatus()}, shared with the MCP tools.
+     */
+    public function updateStatus(UpdateFeedbackStatusRequest $request, FeedbackItem $feedbackItem, TriageFeedbackItem $triage): RedirectResponse
     {
-        $feedbackItem->update(['status' => $request->validated('status')]);
+        $triage->setStatus($feedbackItem, FeedbackStatus::from($request->validated('status')));
 
         return back();
     }
