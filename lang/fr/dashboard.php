@@ -15,6 +15,8 @@ return [
     'shifts' => [
         'heading' => 'Mes prochains quarts',
         'empty' => 'Aucun quart à venir.',
+        'find' => 'Trouvez un quart dans un horaire :',
+        'time_range' => 'De :start à :end',
     ],
 
     'news' => [
