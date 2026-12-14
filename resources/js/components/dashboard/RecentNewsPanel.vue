@@ -24,16 +24,16 @@ defineProps<{
 
 <template>
     <DashboardPanel :heading="trans('dashboard.news.heading')" :empty="trans('dashboard.news.empty')" :is-empty="posts.length === 0">
-        <ul class="flex flex-col gap-3">
-            <li v-for="post in posts" :key="post.id" class="flex flex-col gap-0.5">
-                <Link :href="route('news.show', { post: post.id })" class="text-rom-ink font-medium break-words hover:underline">{{
+        <ul class="divide-y">
+            <li v-for="post in posts" :key="post.id" class="flex flex-col gap-0.5 px-4 py-4 sm:px-6">
+                <Link :href="route('news.show', { post: post.id })" class="text-rom-ink text-lg font-semibold break-words hover:underline">{{
                     post.title
                 }}</Link>
                 <PostByline class="text-muted-foreground text-sm" :group="post.group" :created-at="post.created_at" :edited-at="null" />
             </li>
         </ul>
         <template #footer>
-            <TextLink :href="route('news')" class="self-start text-sm">{{ trans('dashboard.news.see_all') }}</TextLink>
+            <TextLink :href="route('news')" class="text-sm font-semibold">{{ trans('dashboard.news.see_all') }}</TextLink>
         </template>
     </DashboardPanel>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Dashboard panel 1 (PRD #814, #1027): Invitations waiting for the Member's reply, soonest
+// Dashboard panel 2 (PRD #814, #1027): Invitations waiting for the Member's reply, soonest
 // first. Each entry names the occasion, its date and times, and its Host (an Invitation
 // belongs to a Host, not a Group: ADR-0034), and links to the Invitation's page.
 // Accept and Decline reply in place (#1028) through the Invitation Reply endpoint with
@@ -50,20 +50,23 @@ const reply = (invitation: DashboardInvitation, answer: Answer) => {
         :heading="trans('dashboard.invitations.heading')"
         :empty="trans('dashboard.invitations.empty')"
         :is-empty="invitations.length === 0"
+        :count="invitations.length"
     >
-        <ul class="flex flex-col gap-3">
-            <li v-for="invitation in invitations" :key="invitation.id" class="text-sm">
-                <TextLink :href="route('invitations.show', { invitation: invitation.id })">{{ invitation.name }}</TextLink>
-                <p class="text-muted-foreground">{{ formatDate(invitation.date) }} · {{ invitation.start_time }}–{{ invitation.end_time }}</p>
-                <p class="text-muted-foreground">{{ trans('dashboard.invitations.host', { name: invitation.host }) }}</p>
-                <div class="mt-2 flex gap-2">
-                    <Button v-if="invitation.has_options" size="sm" as-child>
+        <ul class="divide-y">
+            <li v-for="invitation in invitations" :key="invitation.id" class="flex flex-col gap-1 px-4 py-5 sm:px-6">
+                <TextLink :href="route('invitations.show', { invitation: invitation.id })" class="text-lg font-semibold">{{
+                    invitation.name
+                }}</TextLink>
+                <p>{{ formatDate(invitation.date) }} · {{ invitation.start_time }}–{{ invitation.end_time }}</p>
+                <p class="text-muted-foreground text-sm">{{ trans('dashboard.invitations.host', { name: invitation.host }) }}</p>
+                <div class="mt-3 flex flex-wrap gap-3">
+                    <Button v-if="invitation.has_options" as-child>
                         <Link :href="route('invitations.show', { invitation: invitation.id })">{{ trans('invitations.reply.accept') }}</Link>
                     </Button>
-                    <Button v-else size="sm" :disabled="form.processing" @click="reply(invitation, 'accepted')">
+                    <Button v-else :disabled="form.processing" @click="reply(invitation, 'accepted')">
                         {{ trans('invitations.reply.accept') }}
                     </Button>
-                    <Button size="sm" variant="outline" :disabled="form.processing" @click="reply(invitation, 'declined')">
+                    <Button variant="outline" :disabled="form.processing" @click="reply(invitation, 'declined')">
                         {{ trans('invitations.reply.decline') }}
                     </Button>
                 </div>
@@ -71,7 +74,7 @@ const reply = (invitation: DashboardInvitation, answer: Answer) => {
             </li>
         </ul>
         <template #footer>
-            <TextLink :href="route('invitations')" class="self-start text-sm">{{ trans('dashboard.invitations.all') }}</TextLink>
+            <TextLink :href="route('invitations')" class="text-sm font-semibold">{{ trans('dashboard.invitations.all') }}</TextLink>
         </template>
     </DashboardPanel>
 </template>

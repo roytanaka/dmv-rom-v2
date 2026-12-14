@@ -4,18 +4,18 @@
 // Invitation names, Group names and Post titles are content and never come through here.
 // One block per panel, in the Dashboard's fixed order. Mirrors lang/fr/dashboard.php.
 return [
-    'invitations' => [
-        'heading' => 'Invitations waiting for your reply',
-        'empty' => 'No invitations right now.',
-        'host' => 'Hosted by :name',
-        'all' => 'All invitations',
-    ],
-
     'shifts' => [
         'heading' => 'My next Shifts',
         'empty' => 'No shifts coming up.',
         'find' => 'Find a shift on a Schedule:',
         'time_range' => ':start – :end',
+    ],
+
+    'invitations' => [
+        'heading' => 'Invitations waiting for your reply',
+        'empty' => 'No invitations right now.',
+        'host' => 'Hosted by :name',
+        'all' => 'All invitations',
     ],
 
     'news' => [

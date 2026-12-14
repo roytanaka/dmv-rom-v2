@@ -2,25 +2,25 @@
 
 The Dashboard is your home page. It opens when you sign in and shows what needs you now.
 
-It has four panels, always in the same order. Every Member sees the same four. A panel with nothing in it shows one short line instead.
+It has four panels, always in the same order. Every Member sees the same four. Each panel sits in its own box. A panel with nothing in it shows one short line instead.
 
-![The Dashboard: Invitations and My next Shifts at the top, then Recent News and My Groups](01.png)
+![The Dashboard: My next Shifts across the top, then Invitations and Recent News, then My Groups](01.png)
+
+## My next Shifts
+
+This panel sits at the top of the Dashboard, so look here first. It lists your next three Shifts across all your Groups, soonest first. Each one shows its date, times, and Group, and its kind when it has one. Select one to open its Schedule.
+
+With no Shifts coming up, the panel links to the Schedule of each of your Groups that uses one.
 
 ## Invitations waiting for your reply
 
-This panel sits at the top of the Dashboard, so look here first. It lists the Invitations you have not answered, soonest first. Each one shows its name, date, times, and Host.
+This panel sits under My next Shifts. A number beside its heading shows how many Invitations wait for you. It lists the Invitations you have not answered, soonest first. Each one shows its name, date, times, and Host.
 
 Select **Accept** or **Decline** to reply. The Invitation then leaves the panel, and you stay on the Dashboard. Select the name to open the Invitation's own page.
 
 If an Invitation has Options, **Accept** opens its page so you can tick the ones you want. If the Invitation is full, the panel says so under it.
 
 **All invitations** opens the Invitations page. It lists your Invitations, including the ones you already answered.
-
-## My next Shifts
-
-This panel lists your next three Shifts across all your Groups, soonest first. Each one shows its date, times, and Group, and its kind when it has one. Select one to open its Schedule.
-
-With no Shifts coming up, the panel links to the Schedule of each of your Groups that uses one.
 
 ## Recent News
 
