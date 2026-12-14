@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Member;
 use App\Personas\PersonaCatalogue;
+use App\Support\SessionIdentity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -78,6 +79,12 @@ class ImpersonationController extends Controller
         // login so it survives the regeneration — Stop reads it to find its way home.
         $request->session()->put(self::OPERATOR_KEY, $operatorId);
 
+        // Save who the operator is, so a staging reseed that puts someone else under their id
+        // signs this session out (#1022). A rebase keeps the original operator's.
+        if ($originalOperatorId === null) {
+            SessionIdentity::save($request->session(), SessionIdentity::OPERATOR, $operator);
+        }
+
         return back();
     }
 
@@ -94,7 +101,7 @@ class ImpersonationController extends Controller
         abort_unless($operatorId !== null, 403);
 
         Auth::login(Member::findOrFail($operatorId));
-        $request->session()->forget(self::OPERATOR_KEY);
+        $request->session()->forget([self::OPERATOR_KEY, SessionIdentity::OPERATOR]);
 
         return back();
     }

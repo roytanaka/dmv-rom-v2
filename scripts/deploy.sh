@@ -13,6 +13,10 @@
 #
 # This script is the single source of truth for the deploy procedure. The
 # six steps below match issue #6 / ADR-0007.
+#
+# Staging server .env: SESSION_CONNECTION=feedback keeps sessions in the feedback
+# database, which this script never resets, so a deploy does not sign testers
+# out (#1022, ADR-0029). Production leaves it unset.
 
 set -euo pipefail
 
@@ -69,7 +73,7 @@ if [[ "$ENVIRONMENT" == "staging" ]]; then
     # already exists". It drops everything and replays the current set cleanly;
     # --seed then repopulates the full demo org + roster (DatabaseSeeder →
     # DemoSeeder). No mysqldump — there is no staging data worth keeping.
-    echo "==> Step 3: php artisan migrate:fresh --seed --force (staging — disposable, always reseed)"
+    echo "==> Step 3: rebuild the database (staging — disposable, always reseed)"
 
     $ARTISAN down
 
@@ -77,21 +81,28 @@ if [[ "$ENVIRONMENT" == "staging" ]]; then
     trap '$ARTISAN up || true' EXIT
 
     # The config cache from the previous deploy can predate new settings (the feedback
-    # connection, the Feedback token below), so clear it before the seed reads config;
+    # connection, the Feedback token below), so clear it before anything reads config;
     # Step 5 rebuilds it.
     $ARTISAN config:clear
 
+    # Tester feedback (ADR-0029 §1) lives in a second database that deploys never
+    # reset: a plain migrate from its own folder, NEVER fresh. Production has no
+    # feedback database and skips this. It runs before the reseed: staging sessions
+    # (SESSION_CONNECTION=feedback) and the saved remember tokens below live in that
+    # database (#1022).
+    echo "==> Step 3a: php artisan migrate --database=feedback (staging — never fresh)"
+    $ARTISAN migrate --database=feedback --path=database/migrations/feedback --force
+
+    # Keep "Remember me" across the reseed (#1022): save each Member's token by email,
+    # reseed, then give each token back to the Member with the same email.
+    echo "==> Step 3b: save remember tokens, reseed, restore remember tokens"
     # The seed also recreates the staging Feedback token (ADR-0041 §6) from two lines in
     # the staging .env: FEEDBACK_MCP_TOKEN (the secret; empty seeds no token) and
     # FEEDBACK_MCP_NAME (the name its comments are signed with). Set both by hand on the
     # server; the repo is public, so neither is in the code.
+    $ARTISAN remember-tokens:save
     $ARTISAN migrate:fresh --seed --force
-
-    # Tester feedback (ADR-0029 §1) lives in a second database that deploys never
-    # reset: a plain migrate from its own folder, NEVER fresh. Production has no
-    # feedback database and skips this.
-    echo "==> Step 3a: php artisan migrate --database=feedback (staging — never fresh)"
-    $ARTISAN migrate --database=feedback --path=database/migrations/feedback --force
+    $ARTISAN remember-tokens:restore
 
     $ARTISAN up
     trap - EXIT

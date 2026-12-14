@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureCodeOfConductAccepted;
 use App\Http\Middleware\EnsureMemberIsCurrent;
+use App\Http\Middleware\EnsureSessionIdentity;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LocalizeFromReferer;
 use Illuminate\Foundation\Application;
@@ -25,6 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(append: [
+            // A session kept across a staging reseed must still be the same person (#1022).
+            EnsureSessionIdentity::class,
             // Before Inertia shares props, so a departed Member is never served a page.
             EnsureMemberIsCurrent::class,
             HandleInertiaRequests::class,

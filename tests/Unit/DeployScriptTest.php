@@ -53,4 +53,19 @@ class DeployScriptTest extends TestCase
         $this->assertStringNotContainsString('feedback', substr($script, strpos($script, 'Step 3: detect pending migrations')));
         $this->assertDoesNotMatchRegularExpression('/migrate:(fresh|refresh|reset)[^\n]*feedback/', $script);
     }
+
+    // Staging keeps "Remember me" across a reseed (#1022): the feedback migrate runs first so
+    // the saved-token table exists, then save, reseed, restore. Production never calls them.
+    public function test_staging_saves_remember_tokens_around_the_reseed(): void
+    {
+        $script = $this->deployScript();
+        $production = strpos($script, 'Step 3: detect pending migrations');
+        $at = fn (string $needle) => strpos($script, $needle);
+
+        $this->assertLessThan($at('$ARTISAN remember-tokens:save'), $at('$ARTISAN migrate --database=feedback'));
+        $this->assertLessThan($at('$ARTISAN migrate:fresh --seed --force'), $at('$ARTISAN remember-tokens:save'));
+        $this->assertLessThan($at('$ARTISAN remember-tokens:restore'), $at('$ARTISAN migrate:fresh --seed --force'));
+        $this->assertLessThan($production, $at('$ARTISAN remember-tokens:restore'));
+        $this->assertStringNotContainsString('remember-tokens', substr($script, $production));
+    }
 }
