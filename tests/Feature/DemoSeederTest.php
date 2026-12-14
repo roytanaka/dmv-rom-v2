@@ -6,6 +6,7 @@ use App\Enums\Category;
 use App\Enums\DocumentKind;
 use App\Enums\DocumentVisibility;
 use App\Enums\GroupLogo;
+use App\Enums\InvitationState;
 use App\Enums\Kind;
 use App\Enums\LifecycleState;
 use App\Enums\ListingVisibility;
@@ -13,6 +14,7 @@ use App\Enums\MeetingLinkKind;
 use App\Enums\MembershipStatus;
 use App\Enums\PostAudience;
 use App\Enums\RenewalEligibility;
+use App\Enums\Reply;
 use App\Enums\Role;
 use App\Enums\ScheduleState;
 use App\Enums\ShiftAudience;
@@ -30,8 +32,10 @@ use App\Models\GroupList;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
 use App\Models\GroupStewardship;
+use App\Models\Guest;
 use App\Models\HandlingObject;
 use App\Models\HoursRecord;
+use App\Models\Invitation;
 use App\Models\Meeting;
 use App\Models\MeetingLink;
 use App\Models\Member;
@@ -48,6 +52,7 @@ use App\Personas\PersonaCatalogue;
 use App\Support\Audiences\AudienceContext;
 use App\Support\Audiences\AudienceResolver;
 use App\Support\CommitteeHoursStatistics;
+use App\Support\Invitations\WaitingInvitations;
 use App\Support\OrgTime;
 use App\Support\Posts\PostAudiences;
 use App\Support\VisitorInteractionStatistics;
@@ -1585,6 +1590,30 @@ it('seeds an upcoming and a past meeting on the Executive committee, the past on
 
 it('is idempotent across the meeting rows — re-seeding heals rather than duplicates', function () {
     $counts = fn () => [Meeting::count(), MeetingLink::count()];
+    $before = $counts();
+
+    $this->seed(DemoSeeder::class);
+
+    expect($counts())->toBe($before);
+});
+
+/*
+ * Demo Invitations (ADR-0034): the Dashboard's Invitations panel has something to show.
+ */
+
+it('leaves the member Persona two Invitations waiting for her reply, one with Options', function () {
+    $member = Member::where('email', PersonaCatalogue::MEMBER_EMAIL)->firstOrFail();
+
+    $waiting = WaitingInvitations::for($member);
+
+    expect($waiting)->toHaveCount(2)
+        ->and($waiting->pluck('options_exists')->all())->toContain(true)
+        ->and(Invitation::where('state', InvitationState::Draft)->exists())->toBeTrue()
+        ->and(Guest::where('member_id', $member->id)->where('reply', Reply::Accepted)->exists())->toBeTrue();
+});
+
+it('is idempotent across the invitation rows — re-seeding heals rather than duplicates', function () {
+    $counts = fn () => [Invitation::withTrashed()->count(), Guest::count(), DB::table('options')->count(), DB::table('guest_option')->count()];
     $before = $counts();
 
     $this->seed(DemoSeeder::class);

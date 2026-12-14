@@ -9,12 +9,14 @@ use App\Enums\DepartureReason;
 use App\Enums\DocumentKind;
 use App\Enums\DocumentVisibility;
 use App\Enums\GroupLogo;
+use App\Enums\InvitationState;
 use App\Enums\Kind;
 use App\Enums\LifecycleState;
 use App\Enums\ListingVisibility;
 use App\Enums\MeetingLinkKind;
 use App\Enums\MembershipStatus;
 use App\Enums\PostAudience;
+use App\Enums\Reply;
 use App\Enums\Role;
 use App\Enums\ScheduleState;
 use App\Enums\ShiftAudience;
@@ -30,9 +32,11 @@ use App\Models\Group;
 use App\Models\GroupList;
 use App\Models\GroupMember;
 use App\Models\GroupStewardship;
+use App\Models\Guest;
 use App\Models\HandlingObject;
 use App\Models\HoursAdjustment;
 use App\Models\HoursRecord;
+use App\Models\Invitation;
 use App\Models\Meeting;
 use App\Models\MeetingLink;
 use App\Models\Member;
@@ -508,6 +512,7 @@ class DemoSeeder extends Seeder
         $this->hours();
         $this->posts();
         $this->meetings();
+        $this->invitations();
         $this->documentLibraries();
     }
 
@@ -3448,6 +3453,155 @@ class DemoSeeder extends Seeder
                 'held_at' => $today->subDays(21)->setTime(10, 0),
                 'description' => 'Planning for the fall term: orientation dates, program recruitment, and the Directory photo drive.',
                 'links' => [MeetingLinkKind::Agenda, MeetingLinkKind::Minutes],
+            ],
+        ];
+    }
+
+    /**
+     * A handful of Invitations (ADR-0034), so the Dashboard's Invitations panel and the
+     * Invitations page have something to show. The member Persona has two waiting for her
+     * reply (one with Options), one she has accepted, and one past; the Chair hosts a Draft
+     * and the Scheduler has one waiting too. Keyed on (Host, name) and (Invitation, Member),
+     * so a reseed heals the seeded Replies rather than duplicating rows.
+     */
+    private function invitations(): void
+    {
+        $member = Member::where('email', PersonaCatalogue::MEMBER_EMAIL)->firstOrFail();
+        $chair = Member::where('email', PersonaCatalogue::CHAIR_EMAIL)->firstOrFail();
+        $librarian = Member::where('email', PersonaCatalogue::LIBRARIAN_EMAIL)->firstOrFail();
+        $scheduler = Member::where('email', PersonaCatalogue::SCHEDULER_EMAIL)->firstOrFail();
+
+        $crowd = Member::query()->canBeGuest()
+            ->whereNotIn('email', PersonaCatalogue::emails())
+            ->orderBy('id')
+            ->limit(24)
+            ->get()
+            ->values();
+
+        $today = OrgTime::today();
+
+        foreach ($this->invitationSpecs($today, $member, $chair, $librarian, $scheduler) as $i => $spec) {
+            $invitation = Invitation::withTrashed()
+                ->where('host_id', $spec['host']->id)
+                ->where('name', $spec['name'])
+                ->first() ?? new Invitation(['name' => $spec['name']]);
+            $invitation->fill([
+                'date' => $spec['date']->toDateString(),
+                'start_time' => $spec['start'],
+                'end_time' => $spec['end'],
+                'description' => $spec['description'],
+                'guest_limit' => $spec['limit'],
+            ]);
+            $invitation->host_id = $spec['host']->id;
+            $invitation->state = $spec['state'];
+            $invitation->deleted_at = null;
+            $invitation->save();
+
+            $options = [];
+            foreach ($spec['options'] as $name) {
+                $options[] = $invitation->options()->firstOrCreate(['name' => $name])->id;
+            }
+            $invitation->options()->whereNotIn('id', $options)->delete();
+
+            $replies = $spec['personas'];
+            // A slice of the generated roster, different for each Invitation, with a spread
+            // of Replies so the Host's guest list shows counts.
+            foreach ($crowd->slice($i * 3, 12)->values() as $j => $guest) {
+                $replies[] = [$guest, [Reply::Accepted, Reply::NoReply, Reply::Declined, Reply::Accepted][$j % 4], []];
+            }
+
+            foreach ($replies as [$guestMember, $reply, $chosen]) {
+                $guest = Guest::firstOrNew(['invitation_id' => $invitation->id, 'member_id' => $guestMember->id]);
+                $guest->reply = $reply;
+                $guest->save();
+                $guest->options()->sync($reply === Reply::Accepted
+                    ? array_values(array_intersect_key($options, array_flip($chosen)))
+                    : []);
+            }
+        }
+    }
+
+    /**
+     * The seeded Invitations, soonest first. `personas` lists [Member, Reply, Option indexes].
+     *
+     * @return list<array{host: Member, name: string, date: CarbonImmutable, start: string, end: string, description: string, limit: int|null, state: InvitationState, options: list<string>, personas: list<array{0: Member, 1: Reply, 2: list<int>}>}>
+     */
+    private function invitationSpecs(CarbonImmutable $today, Member $member, Member $chair, Member $librarian, Member $scheduler): array
+    {
+        return [
+            [
+                'host' => $chair,
+                'name' => 'Volunteer holiday reception',
+                'date' => $today->addDays(8),
+                'start' => '16:00',
+                'end' => '18:00',
+                'description' => "Join the Executive for a glass of cider and a thank-you for the year's work. Rotunda, Level 1.",
+                'limit' => 150,
+                'state' => InvitationState::Open,
+                'options' => [],
+                'personas' => [
+                    [$member, Reply::NoReply, []],
+                    [$scheduler, Reply::NoReply, []],
+                    [$librarian, Reply::Accepted, []],
+                ],
+            ],
+            [
+                'host' => $librarian,
+                'name' => 'Behind the scenes: the textile study room',
+                'date' => $today->addDays(19),
+                'start' => '09:30',
+                'end' => '11:00',
+                'description' => 'A small-group visit to the textile study room with the collections team, before the galleries open. Meet at the staff entrance.',
+                'limit' => 20,
+                'state' => InvitationState::Open,
+                'options' => ['Coffee and pastries after', 'Step-free route'],
+                'personas' => [
+                    [$member, Reply::NoReply, []],
+                    [$chair, Reply::Accepted, [0]],
+                ],
+            ],
+            [
+                'host' => $chair,
+                'name' => 'Long-service awards luncheon',
+                'date' => $today->addDays(41),
+                'start' => '12:00',
+                'end' => '14:00',
+                'description' => 'Lunch in honour of this year’s five-, ten- and twenty-year volunteers. Signy Eaton Gallery.',
+                'limit' => 80,
+                'state' => InvitationState::Open,
+                'options' => ['Vegetarian lunch', 'Gluten-free lunch'],
+                'personas' => [
+                    [$member, Reply::Accepted, [0]],
+                    [$scheduler, Reply::Declined, []],
+                ],
+            ],
+            [
+                'host' => $chair,
+                'name' => 'Spring volunteer fair: helpers’ briefing',
+                'date' => $today->addDays(90),
+                'start' => '10:00',
+                'end' => '11:30',
+                'description' => 'A briefing for the volunteers staffing program tables at the spring fair. Not sent yet.',
+                'limit' => null,
+                'state' => InvitationState::Draft,
+                'options' => [],
+                'personas' => [
+                    [$member, Reply::NoReply, []],
+                ],
+            ],
+            [
+                'host' => $chair,
+                'name' => 'Fall welcome tea',
+                'date' => $today->subDays(25),
+                'start' => '14:00',
+                'end' => '15:30',
+                'description' => 'Tea and introductions for this fall’s new volunteers and their mentors.',
+                'limit' => null,
+                'state' => InvitationState::Open,
+                'options' => [],
+                'personas' => [
+                    [$member, Reply::Accepted, []],
+                ],
             ],
         ];
     }
