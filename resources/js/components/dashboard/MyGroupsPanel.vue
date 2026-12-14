@@ -21,7 +21,7 @@ const tileKey = (item: GroupNode) => item.href ?? item.name;
 
 <template>
     <DashboardPanel :heading="trans('dashboard.groups.heading')" :empty="trans('dashboard.groups.empty')" :is-empty="items.length === 0">
-        <div class="grid grid-cols-4 gap-3 sm:grid-cols-5 sm:gap-4 lg:grid-cols-6 xl:grid-cols-8">
+        <div class="grid grid-cols-4 gap-3 p-4 sm:grid-cols-5 sm:gap-4 sm:p-6 lg:grid-cols-6 xl:grid-cols-8">
             <GroupTile v-for="item in items" :key="tileKey(item)" :item="item" :localized="true" />
         </div>
     </DashboardPanel>

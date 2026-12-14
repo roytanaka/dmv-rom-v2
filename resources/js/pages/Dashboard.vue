@@ -10,7 +10,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 // The Dashboard (PRD #814): four fixed panels, the same for every Member, in this order —
-// Invitations, My next Shifts, Recent News, My Groups. Each panel is its own component and
+// My next Shifts, Invitations, Recent News, My Groups. Each panel is its own component and
 // takes one list prop from DashboardController; My Groups reads the shared `rail` prop.
 defineProps<{
     invitations: DashboardInvitation[];
@@ -33,13 +33,17 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     <Head :title="trans('nav.dashboard')" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <!-- One column on phones; on wide screens Invitations and Shifts sit side by side.
-             DOM order is the panel order, so the reading order never changes. -->
-        <div class="grid flex-1 grid-cols-1 content-start gap-8 p-4 sm:p-6 lg:grid-cols-2">
-            <InvitationsPanel :invitations="invitations" />
-            <NextShiftsPanel :shifts="nextShifts" :schedule-links="shiftScheduleLinks" />
-            <RecentNewsPanel :posts="recentPosts" class="lg:col-span-2" />
-            <MyGroupsPanel class="lg:col-span-2" />
+        <!-- Each panel is a framed card on a quiet ground. One column on phones; on wide screens
+             My next Shifts spans the top, Invitations and Recent News sit side by side under it,
+             and My Groups spans the bottom. DOM order is the panel order, so the reading order
+             never changes. -->
+        <div class="bg-muted flex-1">
+            <div class="mx-auto grid max-w-6xl grid-cols-1 content-start gap-6 p-4 sm:p-6 lg:grid-cols-2">
+                <NextShiftsPanel :shifts="nextShifts" :schedule-links="shiftScheduleLinks" class="lg:col-span-2" />
+                <InvitationsPanel :invitations="invitations" />
+                <RecentNewsPanel :posts="recentPosts" />
+                <MyGroupsPanel class="lg:col-span-2" />
+            </div>
         </div>
     </AppLayout>
 </template>
