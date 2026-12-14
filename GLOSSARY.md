@@ -160,6 +160,10 @@ _Avoid_: "report" (taken by Officer reports and the post-shift report), "issue" 
 An email address that gets an email when a **Feedback item** gets a new comment. A status change alone sends nothing. A **Tester** becomes a Follower by ticking a box when they send the item or comment on it, and stops with the link in any of those emails. On staging the Tester types the address; on **Beta** it is their account's email.
 _Avoid_: "subscriber", "watcher"; "notification" (retired); calling these emails **Notices** (a Notice goes to Members about Members, a Follower is only an address).
 
+**Feedback token**:
+A token a **Support-operator** creates so an assistant can read and triage **Feedback items** through the feedback MCP server. It reaches only the feedback board, carries the name its comments are signed with, lasts until revoked, and stops working as soon as its owner loses the Support-operator marker ([ADR-0041](docs/adr/0041-feedback-mcp-server.md)).
+_Avoid_: "API key", "access token" (too broad: it opens nothing else in the app).
+
 **Legacy app**:
 The old DMV-ROM app that this rebuild replaces. It is the system of record until **Cutover**, and afterwards a read-only archive ([ADR-0035](docs/adr/0035-beta-and-cutover.md)).
 _Avoid_: "v1" and "the old site" in docs; "legacy" alone when the Legacy database or Legacy code is meant.

@@ -54,5 +54,9 @@ class DatabaseSeeder extends Seeder
         $this->call(SkillCatalogSeeder::class);
 
         $this->call(DemoSeeder::class);
+
+        // The staging Feedback token (ADR-0041 §6), recreated from the `.env` secret after
+        // the reseed wiped it. Seeds nothing when FEEDBACK_MCP_TOKEN is empty.
+        $this->call(FeedbackTokenSeeder::class);
     }
 }

@@ -25,11 +25,12 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\HasApiTokens;
 
 class Member extends Authenticatable implements HasLocalePreference
 {
     /** @use HasFactory<MemberFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * The Records-only fields member administration edits through the record form (ADR-0038 §3).
@@ -470,6 +471,16 @@ class Member extends Authenticatable implements HasLocalePreference
     public function isSupportOperator(): bool
     {
         return $this->support_operator;
+    }
+
+    /**
+     * The Support-operators: {@see self::isSupportOperator()} as a query.
+     *
+     * @param  Builder<Member>  $query
+     */
+    public function scopeSupportOperators(Builder $query): void
+    {
+        $query->where('support_operator', true);
     }
 
     /**

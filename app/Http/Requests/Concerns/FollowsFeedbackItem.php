@@ -16,8 +16,8 @@ use Illuminate\Validation\Rule;
  * item or comment columns, so a store excludes {@see FOLLOW_FIELDS}.
  *
  * {@see authorEmail()} is the address of whoever makes this request, so a new comment skips
- * their own Follower row (#860). It is the one place that says who the author is, and the one
- * place that normalizes an address: trimmed and lowercased.
+ * their own Follower row (#860). It is the one place that says who the author is on the
+ * website; the address goes through {@see FeedbackFollower::normalizeEmail()}.
  *
  * On Beta ({@see FeedbackIdentity::usesAccountIdentity()}, #861) the app knows the Tester by
  * their account: any typed email is dropped unvalidated, and the address is the signed-in
@@ -67,6 +67,6 @@ trait FollowsFeedbackItem
     {
         $email = FeedbackIdentity::usesAccountIdentity() ? $this->user()->email : $this->validated('follower_email');
 
-        return $email === null ? null : mb_strtolower(trim($email));
+        return $email === null ? null : FeedbackFollower::normalizeEmail($email);
     }
 }

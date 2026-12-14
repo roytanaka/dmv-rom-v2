@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\TriageFeedbackItem;
 use App\Enums\FeedbackStatus;
 use App\Enums\FeedbackType;
 use App\Http\Requests\StoreFeedbackCommentRequest;
 use App\Http\Requests\StoreFeedbackItemRequest;
 use App\Models\FeedbackComment;
 use App\Models\FeedbackCommentImage;
-use App\Models\FeedbackFollower;
 use App\Models\FeedbackItem;
 use App\Models\FeedbackScreenshot;
 use App\Models\Member;
@@ -159,23 +159,22 @@ class FeedbackController extends Controller implements HasMiddleware
      * With "Email me updates" ticked (#860, §15) the commenter follows the item in the same
      * transaction. After the commit: the receipt if the follow is new, then an email to every
      * Follower except the author, and the page flashes the address. Mail failures are
-     * reported, never thrown, so the comment is saved either way.
+     * reported, never thrown, so the comment is saved either way. The saving and the
+     * email run through {@see TriageFeedbackItem::comment()}, shared with the MCP tools. A
+     * comment by the signed-in Support-operator carries the mark that clears the flag (#1036).
      */
-    public function storeComment(StoreFeedbackCommentRequest $request, FeedbackItem $feedbackItem, FeedbackScreenshotStorage $images): RedirectResponse
+    public function storeComment(StoreFeedbackCommentRequest $request, FeedbackItem $feedbackItem, TriageFeedbackItem $triage): RedirectResponse
     {
-        [$comment, $follower] = DB::connection('feedback')->transaction(function () use ($request, $feedbackItem, $images) {
-            $comment = $feedbackItem->comments()->create($request->safe()->except(['images', ...StoreFeedbackCommentRequest::FOLLOW_FIELDS]));
+        [, $follower] = $triage->comment(
+            $feedbackItem,
+            $request->safe()->except(['images', ...StoreFeedbackCommentRequest::FOLLOW_FIELDS]),
+            $request->file('images', []),
+            $request->authorEmail(),
+            $request->followerEmail(),
+            bySupportOperator: $request->user()->isSupportOperator(),
+        );
 
-            $images->store($comment->images(), $request->file('images', []));
-
-            return [$comment, $request->followItem($feedbackItem)];
-        });
-
-        $response = $this->confirmFollow($follower);
-
-        FeedbackFollowerMail::commentPosted($comment, $request->authorEmail());
-
-        return $response;
+        return $follower === null ? back() : back()->with('feedbackFollowing', $follower->email);
     }
 
     /**
@@ -210,26 +209,13 @@ class FeedbackController extends Controller implements HasMiddleware
             return [$item, $request->followItem($item)];
         });
 
-        $response = $this->confirmFollow($follower);
+        if ($follower !== null) {
+            FeedbackFollowerMail::receipt($follower);
+        }
 
         FeedbackFollowerMail::itemPosted($item);
 
-        return $response;
-    }
-
-    /**
-     * After a store commits (§15): with a follow, the receipt if the Follower is new, and the
-     * page flashes the address. Without one, just back.
-     */
-    private function confirmFollow(?FeedbackFollower $follower): RedirectResponse
-    {
-        if ($follower === null) {
-            return back();
-        }
-
-        FeedbackFollowerMail::receipt($follower);
-
-        return back()->with('feedbackFollowing', $follower->email);
+        return $follower === null ? back() : back()->with('feedbackFollowing', $follower->email);
     }
 
     /**
