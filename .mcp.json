@@ -1,0 +1,8 @@
+{
+    "mcpServers": {
+        "dmv-feedback": {
+            "type": "http",
+            "url": "https://staging.dmv-rom.ca/mcp/feedback"
+        }
+    }
+}
