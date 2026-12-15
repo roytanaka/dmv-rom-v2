@@ -216,6 +216,14 @@
         return openSchedule(scheduleLinks().find(isDraft));
     }
 
+    // Open Visitor Wayfinders' month Schedule for this month, named "Wayfinding - December 2026"
+    // as the demo seed names it. The Chosen groups walkthrough shoots its New shift dialog here.
+    function openWayfindingSchedule() {
+        const now = new Date();
+        const name = `Wayfinding - ${now.toLocaleString('en-CA', { month: 'long' })} ${now.getFullYear()}`;
+        return openSchedule(scheduleLinks().find((element) => element.textContent.trim() === name));
+    }
+
     // Open last month's Schedule — named for last month and year, as the demo seed names it.
     // Every tour on it was worked and signed out, so its seats carry filed visitor counts and
     // the correction walkthrough shoots here.
@@ -1366,6 +1374,7 @@
         showFirstOpenShift,
         showMyShift,
         openDraftSchedule,
+        openWayfindingSchedule,
         openLastMonthSchedule,
         showNewScheduleButton,
         openNewScheduleDialog,

@@ -590,15 +590,23 @@ class Group extends Model
 
     /**
      * The Groups a `chosen` Shift or a saved group list may name (#1012, ADR-0021 §4): every
-     * active Group but the root and Containers, which hold no roster to sign up from. By name.
+     * active Group with scheduling on that is a Program, a Cohort, or a Standing committee placed
+     * directly under a Container (the Friends groups, #1054). Committees inside a Program,
+     * working groups and projects are left out: v1 never offered Shifts to them. By name.
      *
      * @param  Builder<Group>  $query
      */
     public function scopeAudienceChoices(Builder $query): void
     {
-        $query->active()
+        $query->runsScheduling()
             ->where('slug', '!=', self::ROOT_SLUG)
-            ->where('kind', '!=', Kind::Container)
+            ->where(function (Builder $query) {
+                $query->whereIn('kind', [Kind::Program, Kind::Cohort])
+                    ->orWhere(function (Builder $query) {
+                        $query->where('kind', Kind::StandingCommittee)
+                            ->whereHas('parent', fn (Builder $parent) => $parent->where('kind', Kind::Container));
+                    });
+            })
             ->orderBy('name');
     }
 }

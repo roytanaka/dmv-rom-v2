@@ -88,7 +88,11 @@ it('sends the card its value and whether the Group is Private', function () {
 it('sends the shift forms the Groups and saved lists only while the setting is on', function () {
     $group = Group::factory()->program()->create(['chosen_audiences' => true]);
     $schedule = Schedule::factory()->create(['group_id' => $group->id]);
-    $friends = Group::factory()->create(['name' => 'Friends of Textiles']);
+    $friends = Group::factory()->create([
+        'name' => 'Friends of Textiles',
+        'parent_id' => Group::factory()->container()->create()->id,
+        'has_scheduling' => true,
+    ]);
     $list = GroupList::factory()->create(['name' => 'MIS']);
     $list->groups()->attach([$group->id, $friends->id]);
     $scheduler = audienceSettingsMemberOf($group, Role::Scheduler);

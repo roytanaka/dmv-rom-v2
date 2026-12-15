@@ -277,7 +277,7 @@ Who may take it: `group` (the default — Members of the owning Group, in a per-
 _Avoid_: reading audience as an eligibility gate. Two separate floors decide whether a person may work at all (`Category::canSignUp()` DMV-wide, `MembershipStatus::canSignUp()` per Group); audience only decides who is shown a Sign-up button.
 
 **Chosen groups**:
-The third **Audience** of a **Shift** ([#1012](https://github.com/roytanaka/dmv-rom-v2/issues/1012), [ADR-0021 §4](docs/adr/0021-scheduling-first-pass.md)): the Groups whose Members may take it, stored on the Shift itself. Offered only while the owning Group has **Choose who can sign up** on in its Settings tab. A Member qualifies with a membership in at least one chosen Group whose standing permits sign-up; the server checks it on every Sign-up, not just the button. Any active Group may be chosen, sub-groups and Friends groups included.
+The third **Audience** of a **Shift** ([#1012](https://github.com/roytanaka/dmv-rom-v2/issues/1012), [ADR-0021 §4](docs/adr/0021-scheduling-first-pass.md)): the Groups whose Members may take it, stored on the Shift itself. Offered only while the owning Group has **Choose who can sign up** on in its Settings tab. A Member qualifies with a membership in at least one chosen Group whose standing permits sign-up; the server checks it on every Sign-up, not just the button. Only active Groups with scheduling on may be chosen: Programs, Cohorts, and the Friends groups (Standing committees placed directly under a Container) ([#1054](https://github.com/roytanaka/dmv-rom-v2/issues/1054)).
 _Avoid_: reading it as linked to a **Group list**. A list only fills the pick; the Shift keeps the Groups.
 
 **Group list**:
