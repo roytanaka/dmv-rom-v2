@@ -24,7 +24,7 @@ function groupListsSuperTier(): Member
 
 it('shows the Group lists section to the super-tier, in both locales', function () {
     $list = GroupList::factory()->create(['name' => 'MIS']);
-    $docents = Group::factory()->create(['name' => 'Docents']);
+    $docents = Group::factory()->program()->create(['name' => 'Docents']);
     $list->groups()->attach($docents);
 
     $this->actingAs(groupListsSuperTier())
@@ -60,7 +60,7 @@ it('forbids anyone but the super-tier', function () {
 });
 
 it('creates, renames, edits and deletes a list', function () {
-    [$a, $b] = [Group::factory()->create(), Group::factory()->create()];
+    [$a, $b] = [Group::factory()->program()->create(), Group::factory()->program()->create()];
     $actor = groupListsSuperTier();
 
     $this->actingAs($actor)
@@ -84,8 +84,8 @@ it('creates, renames, edits and deletes a list', function () {
 
 it('rejects a list with no name, a taken name, no Groups or an archived Group', function () {
     GroupList::factory()->create(['name' => 'MIS']);
-    $group = Group::factory()->create();
-    $archived = Group::factory()->create(['lifecycle_state' => LifecycleState::Archived]);
+    $group = Group::factory()->program()->create();
+    $archived = Group::factory()->program()->create(['lifecycle_state' => LifecycleState::Archived]);
 
     $this->actingAs(groupListsSuperTier())
         ->post(route('dmv-settings.group-lists.store'), ['name' => '', 'group_ids' => []])
@@ -104,14 +104,14 @@ it('keeps its own name on a rename that changes only the Groups', function () {
     $list = GroupList::factory()->create(['name' => 'MIS']);
 
     $this->actingAs(groupListsSuperTier())
-        ->patch(route('dmv-settings.group-lists.update', ['groupList' => $list]), ['name' => 'MIS', 'group_ids' => [Group::factory()->create()->id]])
+        ->patch(route('dmv-settings.group-lists.update', ['groupList' => $list]), ['name' => 'MIS', 'group_ids' => [Group::factory()->program()->create()->id]])
         ->assertSessionHasNoErrors();
 });
 
 it('leaves a saved Chosen Shift alone when its list changes later', function () {
     $owner = Group::factory()->program()->create(['chosen_audiences' => true]);
     $schedule = Schedule::factory()->create(['group_id' => $owner->id]);
-    [$a, $b] = [Group::factory()->create(), Group::factory()->create()];
+    [$a, $b] = [Group::factory()->program()->create(), Group::factory()->program()->create()];
     $list = GroupList::factory()->create();
     $list->groups()->attach($a);
     $shift = Shift::factory()->create(['schedule_id' => $schedule->id, 'audience' => 'chosen']);

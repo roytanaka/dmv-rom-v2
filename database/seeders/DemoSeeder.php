@@ -2918,16 +2918,16 @@ class DemoSeeder extends Seeder
 
     /**
      * Seed the saved group list "MIS" (#1012, ADR-0021 §4) with legacy's six program Groups, and
-     * turn "Choose who can sign up" on for Visitor Wayfinders, which offered its shifts to MIS
-     * and to other Groups in v1, and for Docents, whose Scheduler shoots the help article. Keyed
-     * on the list name, so a reseed heals the members.
+     * turn "Choose who can sign up" on for Visitor Wayfinders, the only Group that offered its
+     * shifts to MIS and to other Groups in v1. Keyed on the list name, so a reseed heals the
+     * members.
      */
     private function groupLists(): void
     {
         $ids = Group::query()->whereIn('slug', self::MIS_GROUPS)->pluck('id')->all();
         GroupList::firstOrCreate(['name' => 'MIS'])->groups()->sync($ids);
 
-        Group::query()->whereIn('slug', [self::VISITOR_WAYFINDERS, self::PROGRAM])->update(['chosen_audiences' => true]);
+        Group::query()->where('slug', self::VISITOR_WAYFINDERS)->update(['chosen_audiences' => true]);
     }
 
     /**

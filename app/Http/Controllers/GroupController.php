@@ -1607,7 +1607,7 @@ class GroupController extends Controller
      * to the pick in the browser. Null unless the Group has the setting on and the viewer may
      * author Shifts here; the forms then offer only Group and Open.
      *
-     * @return array{owner_id: int, groups: list<array{id: int, name: string}>, lists: list<array{id: int, name: string, group_ids: list<int>}>}|null
+     * @return array{owner_id: int|null, groups: list<array{id: int, name: string}>, lists: list<array{id: int, name: string, group_ids: list<int>}>}|null
      */
     private function audienceChoices(Request $request, Group $group, Schedule $schedule): ?array
     {
@@ -1619,8 +1619,10 @@ class GroupController extends Controller
         $active = $groups->modelKeys();
 
         return [
-            // The owning Group, preselected when the form switches to Chosen groups.
-            'owner_id' => $group->id,
+            // The owning Group, preselected when the form switches to Chosen groups. Null when the
+            // owner is not itself pickable (a working group, say), so the form never seeds a Group
+            // it has no tick box for and the server would reject (#1054).
+            'owner_id' => in_array($group->id, $active, true) ? $group->id : null,
             'groups' => $groups->map(fn (Group $choice) => ['id' => $choice->id, 'name' => $choice->name])->all(),
             // A list keeps an archived Group; the form adds only the ones still pickable.
             'lists' => GroupList::query()->with('groups:id')->orderBy('name')->get()

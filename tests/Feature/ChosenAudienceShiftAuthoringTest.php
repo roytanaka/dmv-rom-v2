@@ -45,7 +45,7 @@ function chosenShiftPayload(Schedule $schedule, array $overrides = []): array
 it('stores a Chosen Shift with its Groups', function () {
     $group = chosenAuthoringGroup();
     $schedule = Schedule::factory()->create(['group_id' => $group->id]);
-    [$a, $b] = [Group::factory()->create(), Group::factory()->create()];
+    [$a, $b] = [Group::factory()->program()->create(), Group::factory()->program()->create()];
 
     $this->actingAs(chosenAuthoringScheduler($group))
         ->post(route('shifts.store', ['schedule' => $schedule->id]), chosenShiftPayload($schedule, [
@@ -75,7 +75,7 @@ it('rejects chosen while the setting is off', function () {
 
 dataset('bad chosen groups', [
     'none' => fn () => [],
-    'an archived Group' => fn () => [Group::factory()->create(['lifecycle_state' => LifecycleState::Archived])->id],
+    'an archived Group' => fn () => [Group::factory()->program()->create(['lifecycle_state' => LifecycleState::Archived])->id],
     'a Group that does not exist' => fn () => [999999],
 ]);
 
@@ -100,7 +100,7 @@ it('ignores Groups sent with the open audience', function () {
     $this->actingAs(chosenAuthoringScheduler($group))
         ->post(route('shifts.store', ['schedule' => $schedule->id]), chosenShiftPayload($schedule, [
             'audience' => 'open',
-            'audience_group_ids' => [Group::factory()->create()->id],
+            'audience_group_ids' => [Group::factory()->program()->create()->id],
         ]))
         ->assertSessionHasNoErrors();
 
@@ -113,7 +113,7 @@ it('edits a Shift to chosen and back to group, clearing its Groups', function ()
     $group = chosenAuthoringGroup();
     $schedule = Schedule::factory()->create(['group_id' => $group->id]);
     $shift = Shift::factory()->create(['schedule_id' => $schedule->id]);
-    $other = Group::factory()->create();
+    $other = Group::factory()->program()->create();
     $scheduler = chosenAuthoringScheduler($group);
 
     $this->actingAs($scheduler)
@@ -132,7 +132,7 @@ it('keeps a Chosen Shift’s Groups on a capacity-only edit', function () {
     $group = chosenAuthoringGroup();
     $schedule = Schedule::factory()->create(['group_id' => $group->id]);
     $shift = Shift::factory()->create(['schedule_id' => $schedule->id, 'audience' => 'chosen']);
-    $other = Group::factory()->create();
+    $other = Group::factory()->program()->create();
     $shift->audienceGroups()->attach($other);
 
     $this->actingAs(chosenAuthoringScheduler($group))
@@ -146,7 +146,7 @@ it('makes an edit pick group or open once the setting is off', function () {
     $group = chosenAuthoringGroup(chosenAudiences: false);
     $schedule = Schedule::factory()->create(['group_id' => $group->id]);
     $shift = Shift::factory()->create(['schedule_id' => $schedule->id, 'audience' => 'chosen']);
-    $other = Group::factory()->create();
+    $other = Group::factory()->program()->create();
     $shift->audienceGroups()->attach($other);
 
     $this->actingAs(chosenAuthoringScheduler($group))
@@ -159,7 +159,7 @@ it('makes an edit pick group or open once the setting is off', function () {
 it('bulk-creates Chosen Shifts that each carry the Groups', function () {
     $group = chosenAuthoringGroup();
     $schedule = Schedule::factory()->create(['group_id' => $group->id]);
-    $other = Group::factory()->create();
+    $other = Group::factory()->program()->create();
 
     $this->actingAs(chosenAuthoringScheduler($group))
         ->post(route('shifts.bulk-store', ['schedule' => $schedule->id]), [
