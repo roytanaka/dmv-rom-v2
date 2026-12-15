@@ -1,29 +1,31 @@
 <script setup lang="ts">
 // One My Calendar entry (spec #898, #1044): a read-only card that is one link to where the entry
-// can be changed (a Sign-up opens its Shift's Schedule). No take, drop or officer controls. The
-// Agenda lists these by day; the Calendar view's day sheet reuses them (#1047).
+// can be changed (a Sign-up opens its Shift's Schedule, an Invitation its own page). No take,
+// drop, Reply or Option controls. The Agenda lists these by day; the Calendar view's day sheet
+// reuses them (#1047).
 import { formatShiftDate } from '@/scheduling/agenda';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
-/**
- * One entry as MyCalendarController sends it. Times are UTC instants read on the org wall clock.
- * `title` is the headline (a Sign-up's Group name); the names are content, rendered as authored.
- */
-export type CalendarEntry = {
-    kind: 'sign_up';
+type EntryBase = {
     id: number;
     starts_at: string;
     ends_at: string;
     title: string;
     href: string;
     is_past: boolean;
-    group: string;
-    shift_kind: string | null;
-    tour: string | null;
 };
+
+/**
+ * One entry as MyCalendarController sends it. Times are UTC instants read on the org wall clock.
+ * `title` is the headline (a Sign-up's Group name, an Invitation's name); the names are content,
+ * rendered as authored. An Invitation shows its Host, not a Group (ADR-0034).
+ */
+export type CalendarEntry =
+    | (EntryBase & { kind: 'sign_up'; group: string; shift_kind: string | null; tour: string | null })
+    | (EntryBase & { kind: 'invitation'; host: string; options: string[] });
 
 const props = defineProps<{ entry: CalendarEntry }>();
 
@@ -33,7 +35,14 @@ const formatTime = (iso: string) => new Intl.DateTimeFormat(page.props.locale, {
 
 const date = computed(() => formatShiftDate(props.entry.starts_at, page.props.locale, timeZone));
 const timeRange = computed(() => trans('my_calendar.time_range', { start: formatTime(props.entry.starts_at), end: formatTime(props.entry.ends_at) }));
-const details = computed(() => [props.entry.shift_kind, props.entry.tour].filter((part): part is string => !!part));
+// The line under the times: a Sign-up's shift kind and Tour, or an Invitation's Host and the
+// Options the Guest chose.
+const details = computed(() =>
+    (props.entry.kind === 'sign_up'
+        ? [props.entry.shift_kind, props.entry.tour]
+        : [trans('my_calendar.host', { name: props.entry.host }), ...props.entry.options]
+    ).filter((part): part is string => !!part),
+);
 </script>
 
 <template>

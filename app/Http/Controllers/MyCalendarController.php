@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Invitation;
 use App\Models\Member;
 use App\Models\SignUp;
+use App\Support\Invitations\AcceptedInvitations;
+use App\Support\LocalizedUrl;
 use App\Support\OrgTime;
 use App\Support\Scheduling\MemberSignUps;
 use App\Support\Scheduling\ScheduleLinks;
@@ -14,8 +17,8 @@ use Inertia\Response;
 
 /**
  * My Calendar (spec #898): everything one Member has committed to, across every Group, a month
- * at a time. Read-only: each entry is a link to where it can be changed. Ticket #1044 shows the
- * org's current month and Sign-ups only.
+ * at a time. Read-only: each entry is a link to where it can be changed. Sign-ups (#1044) and
+ * accepted Invitations (#1046) mix on one start-ordered list.
  */
 class MyCalendarController extends Controller
 {
@@ -35,15 +38,19 @@ class MyCalendarController extends Controller
                 ? $today->toDateString()
                 : $monthStart->toDateString(),
             'entries' => $this->entries($member, $monthStart, $monthStart->addMonthNoOverflow()),
-            // The empty line's links: the Member's own scheduling Groups, only while nothing
-            // is ahead of them, as the Dashboard's My next Shifts empty line has them.
-            'scheduleLinks' => MemberSignUps::upcoming($member, 1)->isEmpty() ? ScheduleLinks::for($member) : [],
+            // The empty line's links: the Member's own scheduling Groups, only while nothing is
+            // ahead of them (no Sign-up and no accepted Invitation still to start), as the
+            // Dashboard's My next Shifts empty line has them.
+            'scheduleLinks' => MemberSignUps::upcoming($member, 1)->isEmpty() && ! AcceptedInvitations::hasUpcoming($member)
+                ? ScheduleLinks::for($member)
+                : [],
         ]);
     }
 
     /**
-     * The month's entries, sorted by start then id. Times are instants; the client reads them on
-     * the org wall clock. `title` is the entry's headline (a Sign-up's Group name).
+     * The month's entries, Sign-ups and accepted Invitations together, sorted by start then id.
+     * Times are instants; the client reads them on the org wall clock. `title` is the entry's
+     * headline (a Sign-up's Group name, an Invitation's name).
      *
      * @return list<array<string, mixed>>
      */
@@ -51,7 +58,7 @@ class MyCalendarController extends Controller
     {
         $now = CarbonImmutable::now();
 
-        return MemberSignUps::between($member, $from, $until)
+        $signUps = MemberSignUps::between($member, $from, $until)
             ->map(fn (SignUp $signUp) => [
                 'kind' => 'sign_up',
                 'id' => $signUp->id,
@@ -64,6 +71,26 @@ class MyCalendarController extends Controller
                 'group' => $signUp->shift->schedule->group->name,
                 'shift_kind' => $signUp->shift->kind?->name,
                 'tour' => $signUp->tour?->name,
+            ]);
+
+        // An Invitation's date and times are museum wall clock; as instants they sort with Shifts.
+        $invitations = AcceptedInvitations::between($member, $from, $until)
+            ->map(fn (Invitation $invitation) => [
+                'kind' => 'invitation',
+                'id' => $invitation->id,
+                'starts_at' => $invitation->startsAt()->toIso8601String(),
+                'ends_at' => $invitation->endsAt()->toIso8601String(),
+                'title' => $invitation->name,
+                'href' => LocalizedUrl::path('invitations.invitation', ['invitation' => $invitation->id]),
+                'is_past' => ! $now->isBefore($invitation->endsAt()),
+                'host' => $invitation->host->fullName(),
+                'options' => $invitation->guests->first()->options->pluck('name')->all(),
+            ]);
+
+        return $signUps->concat($invitations)
+            ->sortBy([
+                fn (array $a, array $b) => CarbonImmutable::parse($a['starts_at'])->getTimestamp() <=> CarbonImmutable::parse($b['starts_at'])->getTimestamp(),
+                fn (array $a, array $b) => $a['id'] <=> $b['id'],
             ])
             ->values()
             ->all();
