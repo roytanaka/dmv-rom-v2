@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
  * - `chosen` is accepted only while the owning Group has `chosen_audiences` on. Turning the
  *   setting off leaves existing Chosen Shifts as saved, but an edit that sends `chosen` must
  *   then pick `group` or `open`.
- * - `chosen` needs one or more active Groups ({@see Group::scopeAudienceChoices()}). For `group`
+ * - `chosen` needs one or more pickable Groups ({@see Group::scopeAudienceChoices()}). For `group`
  *   and `open` the Groups are excluded from `validated()`, so nothing stale is stored.
  */
 trait ValidatesShiftAudience

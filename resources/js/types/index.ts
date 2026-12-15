@@ -1002,7 +1002,7 @@ export interface ScheduleAbilities {
 
 // What the Shift forms offer for a `chosen` audience (#1012).
 export interface AudienceChoices {
-    owner_id: number;
+    owner_id: number | null;
     groups: { id: number; name: string }[];
     lists: { id: number; name: string; group_ids: number[] }[];
 }

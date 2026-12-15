@@ -8,8 +8,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
  * A list of Group ids that a Chosen Shift or a saved group list may name (#1012, ADR-0021 §4):
- * each id must be an active Group other than the root and Containers
- * ({@see Group::scopeAudienceChoices()}). One query for the whole list.
+ * each id must be in the pickable set ({@see Group::scopeAudienceChoices()}). One query for
+ * the whole list.
  */
 class AudienceChoiceGroups implements ValidationRule
 {
