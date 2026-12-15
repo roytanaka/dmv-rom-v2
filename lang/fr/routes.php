@@ -18,7 +18,6 @@ return [
     // par « benevoles » (et non « membres » comme pour officer.members) — voir la
     // note dans lang/en/routes.php sur la collision de segment.
     'members.show' => 'benevoles/{member}',
-    'documents' => 'documents',
     // Téléchargement d'un document (#712, ADR-0030 §13). Le {document} est l'identifiant.
     'documents.download' => 'documents/{document}/telecharger',
     'news' => 'nouvelles',
@@ -39,7 +38,6 @@ return [
     'invitations.guest' => 'invitations/{invitation}/invites/{guest}',
     // La page des réponses de l'hôte et la réponse saisie pour un invité (#905).
     'invitations.replies' => 'invitations/{invitation}/reponses',
-    'profile' => 'profil',
     'renew' => 'renouveler',
     // Les étapes 2 à 4 du renouvellement (#939, ADR-0038 §9).
     'renew.form' => 'renouveler/formulaire',

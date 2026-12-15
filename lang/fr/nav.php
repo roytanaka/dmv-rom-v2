@@ -28,10 +28,8 @@ return [
         'calendar' => 'Mon calendrier',
         'hours' => 'Mes heures',
         'directory' => 'Répertoire',
-        'documents' => 'Documents',
         'news' => 'Nouvelles',
         'invitations' => 'Invitations',
-        'profile' => 'Mon profil',
     ],
 
     // Filtre à saisie du rail (ADR-0020 §H) — filtre le rail livré côté client.

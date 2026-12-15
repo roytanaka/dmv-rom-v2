@@ -23,7 +23,6 @@ return [
     // That table only localises relative chrome-nav hrefs; profile links are
     // server-generated via route(), so they get /benevoles from this entry directly.
     'members.show' => 'members/{member}',
-    'documents' => 'documents',
     // One Document's gated download (#712, ADR-0030 §13). A stable URL the legacy redirect
     // map can point at; {document} is the id in both locales.
     'documents.download' => 'documents/{document}/download',
@@ -45,7 +44,6 @@ return [
     'invitations.guest' => 'invitations/{invitation}/guests/{guest}',
     // The Host's Replies page and a Reply set for a Guest (#905).
     'invitations.replies' => 'invitations/{invitation}/replies',
-    'profile' => 'profile',
     'renew' => 'renew',
     // The Renewal's steps 2 to 4 (#939, ADR-0038 §9).
     'renew.form' => 'renew/form',

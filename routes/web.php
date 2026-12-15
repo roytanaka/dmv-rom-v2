@@ -99,7 +99,7 @@ Route::group([
     // exist. They all render one shared "coming soon" placeholder.
     $stubRoutes = [
         // Zone A — personal
-        'calendar', 'documents', 'profile',
+        'calendar',
         // Zone C — officer/admin
         'officer.communications', 'officer.reports',
         'officer.flash-messages',
