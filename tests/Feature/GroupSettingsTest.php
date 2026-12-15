@@ -222,18 +222,20 @@ it('carries the full shift-kind list, retired kinds too, on the Settings section
             ]));
 });
 
-it('carries the full Object list, retired Objects too, on the Settings section', function () {
+it('carries the full Object list A to Z, every status, on the Settings section', function () {
     $group = settingsGroup();
-    $active = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Ammonite', 'sort_order' => 0]);
-    $retired = HandlingObject::factory()->inactive()->create(['group_id' => $group->id, 'name' => 'Old fossil', 'sort_order' => 1]);
+    $archived = HandlingObject::factory()->archived()->create(['group_id' => $group->id, 'name' => 'Old fossil']);
+    $active = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Ammonite', 'comment' => 'Heavy']);
+    $broken = HandlingObject::factory()->unavailable()->create(['group_id' => $group->id, 'name' => 'Broken drum']);
 
     $this->actingAs(settingsMemberOf($group, role: Role::Chair))
         ->get(route('groups.show', ['group' => $group, 'section' => 'settings']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('can.manageObjects', true)
             ->where('settings.objects', [
-                ['id' => $active->id, 'name' => 'Ammonite', 'active' => true, 'sortOrder' => 0],
-                ['id' => $retired->id, 'name' => 'Old fossil', 'active' => false, 'sortOrder' => 1],
+                ['id' => $active->id, 'name' => 'Ammonite', 'status' => 'available', 'comment' => 'Heavy'],
+                ['id' => $broken->id, 'name' => 'Broken drum', 'status' => 'unavailable', 'comment' => null],
+                ['id' => $archived->id, 'name' => 'Old fossil', 'status' => 'archived', 'comment' => null],
             ]));
 });
 
@@ -410,17 +412,17 @@ it('returns a shift-kind validation error to the Settings tab', function () {
 
 it('returns the Scheduler to the Settings tab after every Object write', function () {
     $group = settingsGroup();
-    $object = HandlingObject::factory()->create(['group_id' => $group->id, 'sort_order' => 0]);
-    $other = HandlingObject::factory()->create(['group_id' => $group->id, 'sort_order' => 1]);
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
     $scheduler = settingsMemberOf($group, role: Role::Scheduler);
     $settingsUrl = route('groups.show', ['group' => $group, 'section' => 'settings']);
 
     $writes = [
         ['post', route('groups.objects.store', ['group' => $group]), ['name' => 'Trilobite fossil']],
         ['patch', route('objects.update', ['object' => $object]), ['name' => 'Ammonite shell']],
-        ['patch', route('objects.update', ['object' => $object]), ['active' => false]],
-        ['patch', route('objects.update', ['object' => $object]), ['active' => true]],
-        ['patch', route('groups.objects.reorder', ['group' => $group]), ['ids' => [$other->id, $object->id]]],
+        ['patch', route('objects.update', ['object' => $object]), ['comment' => 'At conservation']],
+        ['patch', route('objects.update', ['object' => $object]), ['status' => 'unavailable']],
+        ['patch', route('objects.update', ['object' => $object]), ['status' => 'archived']],
+        ['patch', route('objects.update', ['object' => $object]), ['status' => 'available']],
     ];
 
     foreach ($writes as [$method, $url, $body]) {

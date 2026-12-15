@@ -210,11 +210,12 @@ const mineSubtitle = computed(() =>
 
 // --- Objects (#586, ADR-0026 §3) — the handling collection reserved on a seat ------
 
-// The Group's active Objects for the write / take / place pickers, and whether any exist. The
-// picker renders only where the list is non-empty; a Group with no Objects (Reception, Docents)
-// shows no field, and the server does not require one there.
-const activeObjects = computed(() => props.scheduling.objects);
-const hasObjects = computed(() => activeObjects.value.length > 0);
+// The Group's listed Objects (Available and Unavailable, A to Z, #1058) for the write / take /
+// place pickers, and whether any exist. The picker renders only where the list is non-empty; a
+// Group with no Objects (Reception, Docents) shows no field, and the server does not require one
+// there — nor when every Object is Unavailable.
+const listedObjects = computed(() => props.scheduling.objects);
+const hasObjects = computed(() => listedObjects.value.length > 0);
 
 // A seat's reserved Object ids, for pre-filling the owner's edit — the only seat on a self-serve
 // Shift is theirs, so its Objects are the ones the edit round-trips.
@@ -1733,12 +1734,12 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         <InputError :message="writeShiftForm.errors.units" />
                     </div>
                     <!-- The Objects the Member is taking onto the floor (#586, ADR-0026 §3) — shown
-                         only when the Group has active Objects; a Group with none never sees it. -->
+                         only when the Group has listed Objects; a Group with none never sees it. -->
                     <div v-if="hasObjects" class="grid gap-2">
                         <Label>{{ trans('group.scheduling_panel.objects.field_label') }}</Label>
                         <ObjectPicker
                             v-model="writeShiftForm.objects"
-                            :options="activeObjects"
+                            :options="listedObjects"
                             :search-placeholder="trans('group.scheduling_panel.objects.search')"
                             :no-matches="trans('group.scheduling_panel.objects.no_matches')"
                         />
@@ -2015,13 +2016,13 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                 </DialogHeader>
                 <div class="flex flex-col gap-3">
                     <!-- The Objects this placement reserves (#586, ADR-0026 §3) — picked before the
-                         Member, shown only when the Group has active Objects. The server refuses a
-                         double-booked or retired one, and the error binds here. -->
+                         Member, shown only when the Group has listed Objects. The server refuses a
+                         double-booked or unpickable one, and the error binds here. -->
                     <div v-if="hasObjects" class="grid gap-2">
                         <Label>{{ trans('group.scheduling_panel.objects.field_label') }}</Label>
                         <ObjectPicker
                             v-model="assignForm.objects"
-                            :options="activeObjects"
+                            :options="listedObjects"
                             :search-placeholder="trans('group.scheduling_panel.objects.search')"
                             :no-matches="trans('group.scheduling_panel.objects.no_matches')"
                         />
@@ -2119,7 +2120,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
             </DialogContent>
         </Dialog>
 
-        <!-- Take dialog (#586, ADR-0026 §3; #790, ADR-0033 §2) — on a Group with active Objects,
+        <!-- Take dialog (#586, ADR-0026 §3; #790, ADR-0033 §2) — on a Group with listed Objects,
              taking a Shift first asks which Objects the taker carries; on a kind mapping several
              Tours, which Tour they give. Otherwise `take` posts in one click instead. The server refuses a double-booked or missing
              Object, and the error binds here. -->
@@ -2143,7 +2144,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         <Label>{{ trans('group.scheduling_panel.objects.field_label') }}</Label>
                         <ObjectPicker
                             v-model="takeForm.objects"
-                            :options="activeObjects"
+                            :options="listedObjects"
                             :search-placeholder="trans('group.scheduling_panel.objects.search')"
                             :no-matches="trans('group.scheduling_panel.objects.no_matches')"
                         />

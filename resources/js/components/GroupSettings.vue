@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { ObjectStatus, SettingsObject } from '@/types';
 import { router, useForm } from '@inertiajs/vue3';
 import { PhArrowDown, PhArrowUp } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
@@ -41,9 +42,9 @@ const props = defineProps<{
     // Each kind also names its mapped Tours, read-only (#788).
     shiftKinds: { id: number; name: string; active: boolean; offSite: boolean; sortOrder: number; tours: string[] }[] | null;
     canManageShiftKinds: boolean;
-    // The Group's Objects (#584) — the full handling collection in picker order, retired Objects
-    // included. Resolved only with `canManageObjects`.
-    objects: { id: number; name: string; active: boolean; sortOrder: number }[] | null;
+    // The Group's Objects (#584, #1058) — the full handling collection A to Z, every status, with
+    // the comment. Resolved only with `canManageObjects`.
+    objects: SettingsObject[] | null;
     canManageObjects: boolean;
     // The Group's Tour list and the kinds to map onto (#788, ADR-0033 §1). Resolved only with
     // `canManageTours`, on a Group that runs vetting.
@@ -189,12 +190,12 @@ const moveKind = (index: number, delta: number) => {
     router.patch(route('groups.shift-kinds.reorder', { group: props.groupSlug }), { ids }, { preserveScroll: true });
 };
 
-// --- Objects maintenance (#584, ADR-0026 §3) — the schedule-admin adds, renames, retires,
-// reinstates and reorders the Group's handling collection, gated by `canManageObjects`. The same
-// shape as shift-kind maintenance: each action hits its own endpoint, the server re-checks the
-// gate, and the page reloads with the fresh list, so no local list state is kept.
+// --- Objects maintenance (#584, #1058, ADR-0026 §3, ADR-0039 §3a) — the schedule-admin adds and
+// edits the Group's handling collection and moves each Object between Available, Unavailable and
+// Archived, gated by `canManageObjects`. Each action hits its own endpoint, the server re-checks
+// the gate, and the page reloads with the fresh list, so no local list state is kept.
 
-// Add an Object: name only. A new Object lands at the end of the order and is active.
+// Add an Object: name only. A new Object is Available.
 const addObjectForm = useForm<{ name: string }>({ name: '' });
 const addObject = () =>
     addObjectForm.post(route('groups.objects.store', { group: props.groupSlug }), {
@@ -202,46 +203,32 @@ const addObject = () =>
         onSuccess: () => addObjectForm.reset('name'),
     });
 
-// The name being edited inline, keyed by Object id, with its own error slot for a rejected rename.
-const objectNameDrafts = ref<Record<number, string>>({});
-const objectRenameError = ref<string | undefined>(undefined);
+// The name and comment being edited inline, keyed by Object id, with one error slot per field.
+const objectDrafts = ref<Record<number, { name: string; comment: string }>>({});
+const objectEditErrors = ref<{ name?: string; comment?: string }>({});
 
-const startObjectRename = (id: number, name: string) => {
-    objectRenameError.value = undefined;
-    objectNameDrafts.value = { ...objectNameDrafts.value, [id]: name };
+const startObjectEdit = (object: SettingsObject) => {
+    objectEditErrors.value = {};
+    objectDrafts.value = { ...objectDrafts.value, [object.id]: { name: object.name, comment: object.comment ?? '' } };
 };
 
-const cancelObjectRename = (id: number) => {
-    const rest = { ...objectNameDrafts.value };
+const cancelObjectEdit = (id: number) => {
+    const rest = { ...objectDrafts.value };
     delete rest[id];
-    objectNameDrafts.value = rest;
+    objectDrafts.value = rest;
 };
 
-const saveObjectRename = (id: number) => {
-    router.patch(
-        route('objects.update', { object: id }),
-        { name: objectNameDrafts.value[id] },
-        {
-            preserveScroll: true,
-            onSuccess: () => cancelObjectRename(id),
-            onError: (errors) => (objectRenameError.value = errors.name),
-        },
-    );
+const saveObjectEdit = (id: number) => {
+    router.patch(route('objects.update', { object: id }), objectDrafts.value[id], {
+        preserveScroll: true,
+        onSuccess: () => cancelObjectEdit(id),
+        onError: (errors) => (objectEditErrors.value = { name: errors.name, comment: errors.comment }),
+    });
 };
 
-// Retire (active → false) or reinstate (false → true). One PATCH carrying the flag.
-const setObjectActive = (id: number, active: boolean) => router.patch(route('objects.update', { object: id }), { active }, { preserveScroll: true });
-
-// Reorder by swapping an Object with its neighbour, then sending the whole id list in the new order.
-const moveObject = (index: number, delta: number) => {
-    const ids = (props.objects ?? []).map((object) => object.id);
-    const target = index + delta;
-    if (target < 0 || target >= ids.length) {
-        return;
-    }
-    [ids[index], ids[target]] = [ids[target], ids[index]];
-    router.patch(route('groups.objects.reorder', { group: props.groupSlug }), { ids }, { preserveScroll: true });
-};
+// Mark Unavailable / Make Available, Archive / Restore. One PATCH carrying the new status.
+const setObjectStatus = (id: number, status: ObjectStatus) =>
+    router.patch(route('objects.update', { object: id }), { status }, { preserveScroll: true });
 </script>
 
 <template>
@@ -491,11 +478,11 @@ const moveObject = (index: number, delta: number) => {
                 </CardContent>
             </Card>
 
-            <!-- Objects maintenance (#584, ADR-0026 §3) — the schedule-admin adds, renames, retires,
-                 reinstates and reorders the Group's handling collection. Shown only to a Scheduler /
-                 Chair (`canManageObjects`) of a scheduling Group; the server re-checks on every write.
-                 There is no delete: an Object is retired, not removed, so its old Sign-ups keep their
-                 name. The `objects` test narrows the prop's type for the rows below. -->
+            <!-- Objects maintenance (#584, #1058, ADR-0026 §3, ADR-0039 §3a) — the schedule-admin adds,
+                 edits and sets the status of the Group's handling collection, A to Z. Shown only to a
+                 Scheduler / Chair (`canManageObjects`) of a scheduling Group; the server re-checks on
+                 every write. There is no delete: an Object is archived, not removed, so its old
+                 Sign-ups keep their name. The `objects` test narrows the prop's type for the rows. -->
             <Card v-if="showObjects && objects">
                 <CardHeader>
                     <CardTitle>{{ trans('group.scheduling_panel.objects.heading') }}</CardTitle>
@@ -507,58 +494,73 @@ const moveObject = (index: number, delta: number) => {
                         {{ trans('group.scheduling_panel.objects.empty') }}
                     </p>
                     <ul v-else class="flex flex-col gap-2">
-                        <li v-for="(object, index) in objects" :key="object.id" class="flex flex-wrap items-center gap-2">
-                            <div class="flex flex-col">
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    class="size-6"
-                                    :disabled="index === 0"
-                                    :aria-label="trans('group.scheduling_panel.objects.move_up')"
-                                    @click="moveObject(index, -1)"
-                                >
-                                    <PhArrowUp class="size-4" />
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    class="size-6"
-                                    :disabled="index === objects.length - 1"
-                                    :aria-label="trans('group.scheduling_panel.objects.move_down')"
-                                    @click="moveObject(index, 1)"
-                                >
-                                    <PhArrowDown class="size-4" />
-                                </Button>
-                            </div>
-
-                            <!-- Inline rename: the name shows as text until the admin edits it. -->
-                            <template v-if="objectNameDrafts[object.id] !== undefined">
-                                <Input v-model="objectNameDrafts[object.id]" class="h-8 w-48" @keyup.enter="saveObjectRename(object.id)" />
-                                <Button type="button" size="sm" @click="saveObjectRename(object.id)">
+                        <li v-for="object in objects" :key="object.id" class="flex flex-wrap items-center gap-2">
+                            <!-- Inline edit: the name and comment show as text until the admin edits them. -->
+                            <template v-if="objectDrafts[object.id] !== undefined">
+                                <div class="flex flex-col gap-1.5">
+                                    <Label :for="`object-name-${object.id}`">{{ trans('group.scheduling_panel.objects.name_label') }}</Label>
+                                    <Input
+                                        :id="`object-name-${object.id}`"
+                                        v-model="objectDrafts[object.id].name"
+                                        class="h-8 w-48"
+                                        @keyup.enter="saveObjectEdit(object.id)"
+                                    />
+                                    <InputError :message="objectEditErrors.name" />
+                                </div>
+                                <div class="flex flex-col gap-1.5">
+                                    <Label :for="`object-comment-${object.id}`">{{ trans('group.scheduling_panel.objects.comment_label') }}</Label>
+                                    <Input
+                                        :id="`object-comment-${object.id}`"
+                                        v-model="objectDrafts[object.id].comment"
+                                        class="h-8 w-72"
+                                        maxlength="255"
+                                        @keyup.enter="saveObjectEdit(object.id)"
+                                    />
+                                    <InputError :message="objectEditErrors.comment" />
+                                </div>
+                                <Button type="button" size="sm" @click="saveObjectEdit(object.id)">
                                     {{ trans('group.scheduling_panel.save') }}
                                 </Button>
-                                <Button type="button" size="sm" variant="ghost" @click="cancelObjectRename(object.id)">
+                                <Button type="button" size="sm" variant="ghost" @click="cancelObjectEdit(object.id)">
                                     {{ trans('group.scheduling_panel.cancel') }}
                                 </Button>
                             </template>
                             <template v-else>
-                                <span class="text-sm" :class="{ 'text-muted-foreground line-through': !object.active }">{{ object.name }}</span>
-                                <Badge v-if="!object.active" variant="secondary">{{ trans('group.scheduling_panel.objects.retired_badge') }}</Badge>
-                                <Button type="button" size="sm" variant="ghost" @click="startObjectRename(object.id, object.name)">
-                                    {{ trans('group.scheduling_panel.objects.rename') }}
+                                <div class="flex flex-col">
+                                    <span class="text-sm" :class="{ 'text-muted-foreground line-through': object.status === 'archived' }">{{
+                                        object.name
+                                    }}</span>
+                                    <span v-if="object.comment" class="text-muted-foreground text-xs">{{ object.comment }}</span>
+                                </div>
+                                <Badge v-if="object.status !== 'available'" variant="secondary">
+                                    {{ trans(`group.scheduling_panel.objects.status.${object.status}`) }}
+                                </Badge>
+                                <Button type="button" size="sm" variant="ghost" @click="startObjectEdit(object)">
+                                    {{ trans('group.scheduling_panel.objects.edit') }}
                                 </Button>
-                                <Button v-if="object.active" type="button" size="sm" variant="ghost" @click="setObjectActive(object.id, false)">
-                                    {{ trans('group.scheduling_panel.objects.retire') }}
-                                </Button>
-                                <Button v-else type="button" size="sm" variant="ghost" @click="setObjectActive(object.id, true)">
-                                    {{ trans('group.scheduling_panel.objects.reinstate') }}
+                                <template v-if="object.status !== 'archived'">
+                                    <Button
+                                        v-if="object.status === 'available'"
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        @click="setObjectStatus(object.id, 'unavailable')"
+                                    >
+                                        {{ trans('group.scheduling_panel.objects.mark_unavailable') }}
+                                    </Button>
+                                    <Button v-else type="button" size="sm" variant="ghost" @click="setObjectStatus(object.id, 'available')">
+                                        {{ trans('group.scheduling_panel.objects.make_available') }}
+                                    </Button>
+                                    <Button type="button" size="sm" variant="ghost" @click="setObjectStatus(object.id, 'archived')">
+                                        {{ trans('group.scheduling_panel.objects.archive') }}
+                                    </Button>
+                                </template>
+                                <Button v-else type="button" size="sm" variant="ghost" @click="setObjectStatus(object.id, 'available')">
+                                    {{ trans('group.scheduling_panel.objects.restore') }}
                                 </Button>
                             </template>
                         </li>
                     </ul>
-                    <InputError :message="objectRenameError" />
 
                     <!-- Add an Object: name only. -->
                     <div class="flex flex-col gap-1.5">

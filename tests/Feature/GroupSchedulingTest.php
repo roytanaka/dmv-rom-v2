@@ -103,15 +103,15 @@ it('gives an opened Schedule only the active shift kinds and Objects (ADR-0027 Â
     $group = schedulingGroup();
     $kind = ShiftKind::factory()->create(['group_id' => $group->id, 'name' => 'Desk', 'sort_order' => 0]);
     ShiftKind::factory()->inactive()->create(['group_id' => $group->id, 'sort_order' => 1]);
-    $object = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Ammonite', 'sort_order' => 0]);
-    HandlingObject::factory()->inactive()->create(['group_id' => $group->id, 'sort_order' => 1]);
+    $object = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Ammonite']);
+    HandlingObject::factory()->archived()->create(['group_id' => $group->id]);
     $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
 
     $this->actingAs(schedulingMemberOf($group, role: Role::Scheduler))
         ->get(route('groups.scheduling.show', ['group' => $group, 'schedule' => $schedule]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('scheduling.shift_kinds', [['id' => $kind->id, 'name' => 'Desk']])
-            ->where('scheduling.objects', [['id' => $object->id, 'name' => 'Ammonite']]));
+            ->where('scheduling.objects', [['id' => $object->id, 'name' => 'Ammonite', 'status' => 'available']]));
 });
 
 it('404s the Scheduling section on a Group that does not run scheduling', function () {

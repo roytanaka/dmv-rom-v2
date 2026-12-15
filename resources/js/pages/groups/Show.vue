@@ -44,6 +44,7 @@ import {
     type RosterMember,
     type RosterMeta,
     type Scheduling,
+    type SettingsObject,
     type SharedData,
 } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
@@ -168,7 +169,7 @@ const props = defineProps<{
         selfServe: { enabled: boolean; unitMinutes: number } | null;
         audiences: { enabled: boolean; private: boolean } | null;
         shiftKinds: { id: number; name: string; active: boolean; offSite: boolean; sortOrder: number; tours: string[] }[] | null;
-        objects: { id: number; name: string; active: boolean; sortOrder: number }[] | null;
+        objects: SettingsObject[] | null;
         // The Tours card (#788): the Tour list and the kinds to map onto.
         tours: { tours: SettingsTour[]; shiftKinds: { id: number; name: string; active: boolean }[] } | null;
         // The Tour rules card (#793): the trainee Tour, the starter Tours and the LOA rule.

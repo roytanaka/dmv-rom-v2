@@ -15,6 +15,7 @@ use App\Enums\LifecycleState;
 use App\Enums\ListingVisibility;
 use App\Enums\MeetingLinkKind;
 use App\Enums\MembershipStatus;
+use App\Enums\ObjectStatus;
 use App\Enums\PostAudience;
 use App\Enums\Reply;
 use App\Enums\Role;
@@ -2220,7 +2221,7 @@ class DemoSeeder extends Seeder
      */
     private function reserveGalleryInterpreterObjects(Group $group, Schedule $schedule): void
     {
-        $objects = $group->objects()->orderBy('sort_order')->get();
+        $objects = $group->objects()->ordered()->get();
 
         if ($objects->isEmpty()) {
             return;
@@ -2932,7 +2933,7 @@ class DemoSeeder extends Seeder
 
     /**
      * Seed the Gallery Interpreters' handling collection (#584, ADR-0026 §3): the ~40 named Objects
-     * a GI takes onto the floor, all active, ordered as listed. Keyed on (Group, name) so a reseed
+     * a GI takes onto the floor, all Available (listed A to Z everywhere). Keyed on (Group, name) so a reseed
      * heals rather than duplicates. Only Gallery Interpreters gets Objects; skipped silently if the
      * Group is absent.
      */
@@ -2944,10 +2945,10 @@ class DemoSeeder extends Seeder
             return;
         }
 
-        foreach (self::GALLERY_INTERPRETER_OBJECTS as $order => $name) {
+        foreach (self::GALLERY_INTERPRETER_OBJECTS as $name) {
             HandlingObject::firstOrCreate(
                 ['group_id' => $group->id, 'name' => $name],
-                ['active' => true, 'sort_order' => $order],
+                ['status' => ObjectStatus::Available],
             );
         }
     }

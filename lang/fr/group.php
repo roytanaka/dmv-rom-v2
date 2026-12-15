@@ -469,18 +469,26 @@ return [
         // interprète de galerie apporte sur le plancher. Même forme que les types de quart.
         'objects' => [
             'heading' => 'Objets',
-            'description' => 'Nommez les objets que ce groupe remet. Retirez un objet pour l’exclure des nouvelles inscriptions. Ses inscriptions passées gardent le nom.',
+            'description' => 'Nommez les objets que ce groupe remet. Marquez un objet indisponible pendant son absence, ou archivez-le quand il n’est plus là. Ses inscriptions passées gardent le nom.',
             'empty' => 'Ce groupe n’a pas encore d’objets.',
             'add_label' => 'Ajouter un objet',
             'add' => 'Ajouter',
-            'rename' => 'Renommer',
-            'retire' => 'Retirer',
-            'reinstate' => 'Réactiver',
-            'retired_badge' => 'Retiré',
-            'move_up' => 'Monter',
-            'move_down' => 'Descendre',
+            'edit' => 'Modifier',
+            'name_label' => 'Nom',
+            'comment_label' => 'Commentaire',
+            'mark_unavailable' => 'Marquer indisponible',
+            'make_available' => 'Rendre disponible',
+            'archive' => 'Archiver',
+            'restore' => 'Restaurer',
+            'status' => [
+                'available' => 'Disponible',
+                'unavailable' => 'Indisponible',
+                'archived' => 'Archivé',
+            ],
+            // À côté d’un objet indisponible dans le sélecteur, qui l’affiche désactivé (ADR-0039 §7).
+            'unavailable' => 'Indisponible',
             // Le sélecteur d’objets sur les flux créer / prendre / placer (#586, ADR-0026 §3) —
-            // un multi-sélecteur avec recherche, affiché seulement si le groupe a des objets actifs.
+            // un multi-sélecteur avec recherche, affiché seulement si le groupe a des objets listés.
             'field_label' => 'Objets',
             'search' => 'Rechercher un objet',
             'no_matches' => 'Aucun objet ne correspond.',

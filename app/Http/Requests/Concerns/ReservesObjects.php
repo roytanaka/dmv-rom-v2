@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Concerns;
 
+use App\Enums\ObjectStatus;
 use App\Models\Group;
 use App\Models\Shift;
 use App\Support\Scheduling\ObjectClash;
@@ -15,30 +16,36 @@ use Illuminate\Validation\Rule;
  * `objects` array and runs the one double-booking block; this trait is the single home of both,
  * so the rule reads the same everywhere and the clash check is not copied four times.
  *
- * When the Group has at least one active Object the field is **required** — legacy's desk refuses
- * to submit without one; a Group with no Objects never sends it and the field is optional and
- * absent (ADR-0026 §3). Every id must be an active Object of the Group, so a retired or foreign
- * Object is refused on write.
+ * When the Group has at least one Available Object the field is **required** — legacy's desk
+ * refuses to submit without one; a Group with none (no Objects, or all Unavailable or Archived)
+ * leaves the field optional (ADR-0026 §3, ADR-0039 §3a). Every id must be an Available Object of
+ * the Group, so an Unavailable, Archived or foreign Object is refused on a new reservation. A
+ * Sign-up that already carries one keeps it: an update may re-send the ids it already holds.
  */
 trait ReservesObjects
 {
     /**
      * The `objects` field rules for the given Group. Required with at least one when the Group
-     * has any active Object; optional otherwise. Each id must be an active Object of the Group.
+     * has any Available Object; optional otherwise. Each id must be an Available Object of the
+     * Group, or one of `$kept` — the ids the Sign-up being updated already carries, whatever their
+     * status now.
      *
+     * @param  list<int>  $kept
      * @return array<string, array<int, mixed>>
      */
-    protected function objectRules(Group $group): array
+    protected function objectRules(Group $group, array $kept = []): array
     {
-        $hasActiveObjects = $group->objects()->active()->exists();
+        $hasPickableObjects = $group->objects()->pickable()->exists();
 
         return [
-            'objects' => $hasActiveObjects ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
+            'objects' => $hasPickableObjects ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
             'objects.*' => [
                 'integer',
                 Rule::exists('objects', 'id')
                     ->where('group_id', $group->getKey())
-                    ->where('active', true),
+                    ->where(fn ($query) => $query
+                        ->where('status', ObjectStatus::Available->value)
+                        ->orWhereIn('id', $kept)),
             ],
         ];
     }
@@ -47,7 +54,7 @@ trait ReservesObjects
      * Add a clash error on `objects` for each candidate Object another Sign-up holds at an
      * overlapping time ({@see ObjectClash}). The message names the Object and the other Shift's
      * date and time so the Member can pick something else without guessing. Skipped when the field
-     * rules already failed — a retired or absent Object is that error's to report, not this one's.
+     * rules already failed — an unpickable or absent Object is that error's to report, not this one's.
      */
     protected function addObjectClashErrors(Validator $validator, Shift $candidate, ?int $excludeSignUpId = null): void
     {

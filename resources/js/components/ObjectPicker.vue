@@ -1,19 +1,22 @@
 <script setup lang="ts">
 // The Object picker (#586, ADR-0026 §3) — a searchable multi-select for the handling collection a
 // Gallery Interpreter takes onto the floor. Shown on the three write flows (write my shift, take,
-// place) only when the Group has active Objects; a Group with no Objects never renders it. Built
+// place) only when the Group has listed Objects; a Group with no Objects never renders it. The
+// list is A to Z; an Unavailable Object shows disabled with "Unavailable" (ADR-0039 §7), and
+// Archived ones never reach it. Built
 // on radix-vue's Combobox primitive (the repo's installed combobox lib), held open inline inside
 // its dialog: a search box narrows the list, each row toggles, and the chosen Objects show as
-// removable chips above. The server re-checks required, active, and the double-booking block on
+// removable chips above. The server re-checks required, Available, and the double-booking block on
 // every write regardless of what this offers.
 import { Badge } from '@/components/ui/badge';
-import type { ObjectOption } from '@/types';
+import type { ObjectPickerOption } from '@/types';
 import { PhCheck, PhX } from '@phosphor-icons/vue';
 import { ComboboxContent, ComboboxInput, ComboboxItem, ComboboxItemIndicator, ComboboxRoot, ComboboxViewport } from 'radix-vue';
+import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
-    options: ObjectOption[];
+    options: ObjectPickerOption[];
     // The picker's field labels, passed in so the same component reads correctly on every flow.
     searchPlaceholder: string;
     noMatches: string;
@@ -36,7 +39,7 @@ const filtered = computed(() => {
     return props.options.filter((option) => option.name.toLowerCase().includes(needle));
 });
 
-// The chosen Objects, in the Group's picker order, so the chips read stably as the search narrows.
+// The chosen Objects, A to Z, so the chips read stably as the search narrows.
 const selected = computed(() => props.options.filter((option) => model.value.includes(option.id)));
 
 const removeObject = (id: number) => {
@@ -80,9 +83,13 @@ const removeObject = (id: number) => {
                     v-for="option in filtered"
                     :key="option.id"
                     :value="option.id"
-                    class="data-[highlighted]:bg-muted flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm"
+                    :disabled="option.status === 'unavailable'"
+                    class="data-[highlighted]:bg-muted flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60"
                 >
                     <span>{{ option.name }}</span>
+                    <span v-if="option.status === 'unavailable'" class="text-muted-foreground text-xs">
+                        {{ trans('group.scheduling_panel.objects.unavailable') }}
+                    </span>
                     <ComboboxItemIndicator>
                         <PhCheck class="text-rom-slate size-4" />
                     </ComboboxItemIndicator>

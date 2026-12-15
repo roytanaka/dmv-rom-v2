@@ -8,15 +8,16 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Adding an Object to a Group's handling collection (#584, ADR-0026 §3) — name only. The
+ * Adding an Object to a Group's handling collection (#584, #1058, ADR-0026 §3) — a name and an
+ * optional comment. The
  * mutation is authorized structurally here: `authorize()` resolves the route-bound Group and
  * delegates to the SchedulePolicy's `manageObjects` gate (a Scheduler or Chair of the Group, plus
  * the super-tier, only while scheduling is on), never returning `true` blindly. The controller
- * appends the new Object to the end of the Group's sort order and marks it active.
+ * makes the new Object Available.
  *
- * The name is officer-authored content, stored single-column and as-authored — never translated
- * (ADR-0004). It must be unique within the Group; the same name is free in a different Group, so
- * the uniqueness is scoped to `group_id`.
+ * The name and comment are officer-authored content, stored as-authored — never translated
+ * (ADR-0004). The name must be unique within the Group, Archived Objects included (ADR-0039 §3a);
+ * the same name is free in a different Group, so the uniqueness is scoped to `group_id`.
  */
 class StoreObjectRequest extends FormRequest
 {
@@ -30,9 +31,9 @@ class StoreObjectRequest extends FormRequest
     }
 
     /**
-     * The whitelist is the Object's one authored field. The name is required and unique among
-     * *this* Group's Objects — a duplicate within the Group is rejected, the same name in a
-     * different Group is allowed.
+     * The whitelist is the Object's authored fields. The name is required and unique among *this*
+     * Group's Objects in every status — a duplicate within the Group is rejected, the same name in
+     * a different Group is allowed. The comment is optional, up to 255 characters.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -45,6 +46,7 @@ class StoreObjectRequest extends FormRequest
                 'max:255',
                 Rule::unique('objects', 'name')->where('group_id', $this->route('group')->getKey()),
             ],
+            'comment' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

@@ -2,20 +2,22 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ObjectStatus;
 use App\Models\Schedule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Renaming, retiring or reinstating an Object (#584, ADR-0026 §3). The mutation is authorized
+ * Renaming an Object, editing its comment, or changing its status (#584, #1058, ADR-0026 §3,
+ * ADR-0039 §3a). The mutation is authorized
  * structurally here: `authorize()` resolves the route-bound Object's Group and delegates to the
  * SchedulePolicy's `manageObjects` gate — so an admin of a different Group is refused, authority
  * never leaking across Groups.
  *
- * Every field is `sometimes`, so a partial payload is valid: a rename sends `name`, a retire
- * sends `active` false, a reinstate `active` true. The name stays unique within the Group,
- * ignoring this Object's own row so a no-op rename is not a self-collision.
+ * Every field is `sometimes`, so a partial payload is valid: a rename sends `name`, a comment edit
+ * `comment` (empty clears it), a status change `status`. The name stays unique within the Group,
+ * Archived included, ignoring this Object's own row so a no-op rename is not a self-collision.
  */
 class UpdateObjectRequest extends FormRequest
 {
@@ -30,7 +32,8 @@ class UpdateObjectRequest extends FormRequest
 
     /**
      * The whitelist of editable fields. `name`, when sent, is required and unique among the
-     * Group's other Objects; `active` is the retire / reinstate flag.
+     * Group's other Objects; `comment` is optional, up to 255 characters; `status` is one of the
+     * three {@see ObjectStatus} values.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -48,7 +51,8 @@ class UpdateObjectRequest extends FormRequest
                     ->where('group_id', $object->group_id)
                     ->ignore($object->getKey()),
             ],
-            'active' => ['sometimes', 'boolean'],
+            'comment' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'status' => ['sometimes', 'required', Rule::enum(ObjectStatus::class)],
         ];
     }
 }

@@ -20,16 +20,17 @@ Members can now write their own shifts on your published Schedules.
 
 The **Objects** card holds the handling collection Members take onto the floor.
 
-![The Objects card: each Object with Rename and Retire, and the arrows that set the order](02.png)
+![The Objects card: each Object, A to Z, with Edit, Mark Unavailable and Archive](02.png)
 
 1. Type a name under **Add an object**.
 2. Select **Add**.
-3. Select **Rename** to change a name.
-4. Select **Retire** to keep an Object off new sign-ups. Its past sign-ups keep the name.
-5. Select **Reinstate** to bring a retired Object back.
-6. Use **Move up** and **Move down** to set the order Members see.
+3. Select **Edit** to change a name or write a comment.
+4. Select **Mark Unavailable** while an Object is away, for example at conservation. Members see it greyed out and can't pick it. Select **Make Available** when it comes back.
+5. Select **Archive** when an Object is gone for good. Its past sign-ups keep the name. Select **Restore** to bring it back.
 
-> **Note:** When your Group has an active Object, a self-serve shift must carry at least one. A Member cannot pick an Object another shift already holds at an overlapping time.
+Objects are always listed A to Z.
+
+> **Note:** When your Group has an Available Object, a self-serve shift must carry at least one. A Member cannot pick an Object another shift already holds at an overlapping time.
 
 ## Mark a station off-site
 

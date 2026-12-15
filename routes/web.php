@@ -902,18 +902,15 @@ Route::delete('qualifications/{qualification}', [QualificationController::class,
     ->middleware(['auth'])
     ->name('qualifications.destroy');
 
-// Objects maintenance (#584, ADR-0026 §3). The Scheduling section's Objects block — add, rename,
-// retire, reinstate and reorder a Group's handling collection — edited by a Scheduler or Chair,
-// mirroring the shift-kind endpoints one for one. There is no delete: an Object is retired and
-// reinstated, never removed. Add and reorder nest under the Group (bound by slug); rename / retire
-// / reinstate bind the Object by id. Each is structurally authorized in its Form Request, which
-// delegates to the SchedulePolicy's `manageObjects` gate.
+// Objects maintenance (#584, #1058, ADR-0026 §3, ADR-0039 §3a). Add, rename, comment and change
+// the status (Available / Unavailable / Archived) of a Group's handling collection — edited by a
+// Scheduler or Chair. There is no delete and no reorder: an Object is archived and restored, never
+// removed, and always listed A to Z. Add nests under the Group (bound by slug); the edit binds the
+// Object by id. Each is structurally authorized in its Form Request, which delegates to the
+// SchedulePolicy's `manageObjects` gate.
 Route::post('groups/{group}/objects', [ObjectController::class, 'store'])
     ->middleware(['auth'])
     ->name('groups.objects.store');
-Route::patch('groups/{group}/objects/order', [ObjectController::class, 'reorder'])
-    ->middleware(['auth'])
-    ->name('groups.objects.reorder');
 Route::patch('objects/{object}', [ObjectController::class, 'update'])
     ->middleware(['auth'])
     ->name('objects.update');

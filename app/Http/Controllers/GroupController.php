@@ -581,12 +581,12 @@ class GroupController extends Controller
                     ])->all()
                 : null,
             'objects' => $group->has_scheduling && $canManageObjects
-                ? $group->objects()->orderBy('sort_order')->get()
+                ? $group->objects()->ordered()->get()
                     ->map(fn (HandlingObject $object): array => [
                         'id' => $object->id,
                         'name' => $object->name,
-                        'active' => $object->active,
-                        'sortOrder' => $object->sort_order,
+                        'status' => $object->status->value,
+                        'comment' => $object->comment,
                     ])->all()
                 : null,
             'tours' => $group->has_vetting && $canManageTours ? [
@@ -1087,7 +1087,7 @@ class GroupController extends Controller
                 // §3) — id and name, in picker order. Present on the opened Schedule for every
                 // reader; the picker itself renders only when the list is non-empty and only on the
                 // flows that reserve Objects.
-                'objects' => $this->activeObjects($group),
+                'objects' => $this->pickerObjects($group),
                 'booking_options' => BookingPayloads::options($request->user(), $group, 'create'),
                 'booking_change_options' => BookingPayloads::options($request->user(), $group, 'change'),
                 // The outstanding-shifts panel rides on the tab regardless of which Schedule is
@@ -1456,9 +1456,9 @@ class GroupController extends Controller
                     $seat = (new MemberResource($signUp->member))->resolve($request);
 
                     // The Objects this seat reserves (#586, ADR-0026 §3) — named under the Member
-                    // on the card, visible to every reader like the seat itself. A retired Object
-                    // still names its old seat, so the list carries the name as-authored regardless
-                    // of the active flag.
+                    // on the card, visible to every reader like the seat itself. An Archived or
+                    // Unavailable Object still names its old seat, so the list carries the name
+                    // as-authored regardless of status.
                     $seat['objects'] = $signUp->objects
                         ->map(fn (HandlingObject $object) => ['id' => $object->id, 'name' => $object->name])
                         ->all();
@@ -1670,22 +1670,22 @@ class GroupController extends Controller
     }
 
     /**
-     * The Group's active Objects for the write / take / place pickers (#586, ADR-0026 §3) — id and
-     * name, in the Group's authored picker order. Only *active* Objects are offered; a retired
-     * Object still names the seats already holding it but is no longer put on new ones
-     * ({@see HandlingObject::scopeActive}). Returned to every reader of the opened Schedule — the
-     * picker itself renders only when the list is non-empty. Empty on a Group with no Objects,
-     * where no flow shows the field.
+     * The Group's listed Objects for the write / take / place pickers (#586, #1058, ADR-0039 §7)
+     * — id, name and status, A to Z. Available and Unavailable Objects are listed; the picker
+     * shows an Unavailable one disabled. Archived Objects are left out
+     * ({@see HandlingObject::scopeListed}), though they still name the seats already holding them.
+     * Returned to every reader of the opened Schedule — the picker itself renders only when the
+     * list is non-empty. Empty on a Group with no Objects, where no flow shows the field.
      *
      * @return list<array<string, mixed>>
      */
-    private function activeObjects(Group $group): array
+    private function pickerObjects(Group $group): array
     {
         return $group->objects()
-            ->active()
-            ->orderBy('sort_order')
+            ->listed()
+            ->ordered()
             ->get()
-            ->map(fn (HandlingObject $object) => ['id' => $object->id, 'name' => $object->name])
+            ->map(fn (HandlingObject $object) => ['id' => $object->id, 'name' => $object->name, 'status' => $object->status->value])
             ->all();
     }
 

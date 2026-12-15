@@ -2,6 +2,7 @@
 
 use App\Enums\Category;
 use App\Enums\MembershipStatus;
+use App\Enums\ObjectStatus;
 use App\Enums\Role;
 use App\Enums\ShiftAudience;
 use App\Models\Group;
@@ -71,10 +72,10 @@ function objectsStation(Group $group): ShiftKind
     return ShiftKind::factory()->create(['group_id' => $group->id]);
 }
 
-/** An Object of the Group's handling collection. */
-function handlingObject(Group $group, string $name = 'Owl Skull', bool $active = true): HandlingObject
+/** An Object of the Group's handling collection, Available unless a status is given. */
+function handlingObject(Group $group, string $name = 'Owl Skull', ObjectStatus $status = ObjectStatus::Available): HandlingObject
 {
-    return HandlingObject::factory()->create(['group_id' => $group->id, 'name' => $name, 'active' => $active]);
+    return HandlingObject::factory()->create(['group_id' => $group->id, 'name' => $name, 'status' => $status]);
 }
 
 /**
@@ -135,7 +136,7 @@ it('stores the Objects a self-serve Shift reserves and shows them on the Agenda 
             ->where('scheduling.open.shifts.0.signups.0.objects.0.name', 'Owl Skull'));
 });
 
-it('refuses a self-serve store with no Object when the Group has active Objects', function () {
+it('refuses a self-serve store with no Object when the Group has an Available Object', function () {
     $group = objectsGroup();
     $schedule = objectsSchedule($group);
     $station = objectsStation($group);
@@ -149,12 +150,13 @@ it('refuses a self-serve store with no Object when the Group has active Objects'
     expect(Shift::count())->toBe(0);
 });
 
-it('does not require an Object on a Group with no active Objects', function () {
+it('does not require an Object on a Group whose Objects are all Unavailable or Archived', function () {
     $group = objectsGroup();
     $schedule = objectsSchedule($group);
     $station = objectsStation($group);
-    // A retired Object is present but none active — the field is not required.
-    handlingObject($group, 'Retired Thing', active: false);
+    // Objects are present but none Available — the field is not required (ADR-0039 §3a).
+    handlingObject($group, 'Broken Thing', ObjectStatus::Unavailable);
+    handlingObject($group, 'Archived Thing', ObjectStatus::Archived);
     $member = objectsMember($group);
 
     $this->actingAs($member)
@@ -165,16 +167,17 @@ it('does not require an Object on a Group with no active Objects', function () {
     expect(Shift::count())->toBe(1);
 });
 
-it('refuses a retired or foreign Object on a self-serve store', function () {
+it('refuses an Unavailable, Archived or foreign Object on a self-serve store', function () {
     $group = objectsGroup();
     $schedule = objectsSchedule($group);
     $station = objectsStation($group);
-    handlingObject($group, 'Active One');
-    $retired = handlingObject($group, 'Retired One', active: false);
+    handlingObject($group, 'Available One');
+    $unavailable = handlingObject($group, 'Broken One', ObjectStatus::Unavailable);
+    $archived = handlingObject($group, 'Archived One', ObjectStatus::Archived);
     $foreign = handlingObject(objectsGroup(), 'Other Group Object');
     $member = objectsMember($group);
 
-    foreach ([$retired->id, $foreign->id] as $bad) {
+    foreach ([$unavailable->id, $archived->id, $foreign->id] as $bad) {
         $this->actingAs($member)
             ->post(route('self-serve-shifts.store', ['schedule' => $schedule->id]), objectsBody($station, [$bad]))
             ->assertSessionHasErrors('objects.0');
@@ -438,6 +441,31 @@ it('accepts an owner keeping their own Object on an update', function () {
         ->assertSessionHasNoErrors();
 });
 
+it('lets an owner keep an Object that became Unavailable, but not add another', function () {
+    $group = objectsGroup();
+    $schedule = objectsSchedule($group);
+    $station = objectsStation($group);
+    $owl = handlingObject($group, 'Owl Skull');
+    $drum = handlingObject($group, 'Drum', ObjectStatus::Unavailable);
+    $owner = objectsMember($group);
+    $shift = seatedShift($schedule, $station, $owner, [$owl]);
+
+    // The Scheduler marks the Owl Unavailable after the seat was written.
+    $owl->update(['status' => ObjectStatus::Unavailable]);
+    $body = ['shift_kind_id' => $station->id, 'starts_at' => '2026-06-16T10:00', 'units' => 2];
+
+    $this->actingAs($owner)
+        ->patch(route('self-serve-shifts.update', ['shift' => $shift->id]), [...$body, 'objects' => [$owl->id]])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($owner)
+        ->patch(route('self-serve-shifts.update', ['shift' => $shift->id]), [...$body, 'objects' => [$owl->id, $drum->id]])
+        ->assertSessionHasErrors('objects.1');
+
+    $signUp = SignUp::where('shift_id', $shift->id)->firstOrFail();
+    expect($signUp->objects()->pluck('objects.id')->all())->toBe([$owl->id]);
+});
+
 it('refuses an owner taking an Object another Sign-up holds at an overlapping time on update', function () {
     $group = objectsGroup();
     $schedule = objectsSchedule($group);
@@ -494,7 +522,7 @@ it('stores the Objects a take reserves', function () {
     expect($signUp->objects()->pluck('objects.id')->all())->toBe([$owl->id]);
 });
 
-it('refuses a take with no Object when the Group has active Objects', function () {
+it('refuses a take with no Object when the Group has an Available Object', function () {
     $group = objectsGroup();
     $schedule = objectsSchedule($group);
     $station = objectsStation($group);
@@ -574,9 +602,32 @@ it('refuses placing a Member on an Object a seat on the same Shift already holds
         ->assertSessionHasErrors('objects');
 });
 
-// --- retired Objects keep their name; the picker ships active ones ---
+// --- Unavailable and Archived Objects keep their name; the picker lists A to Z ---
 
-it('still names a retired Object on an old seat', function () {
+it('refuses a take or a placement of an Unavailable or Archived Object', function () {
+    $group = objectsGroup();
+    $schedule = objectsSchedule($group);
+    $station = objectsStation($group);
+    handlingObject($group, 'Owl Skull');
+    $unavailable = handlingObject($group, 'Broken Drum', ObjectStatus::Unavailable);
+    $archived = handlingObject($group, 'Old Axe', ObjectStatus::Archived);
+    $member = objectsMember($group);
+    $scheduler = objectsMember($group, Role::Scheduler);
+    $shift = authoredShift($schedule, $station, capacity: 2);
+
+    foreach ([$unavailable->id, $archived->id] as $bad) {
+        $this->actingAs($member)
+            ->post(route('sign-ups.store', ['shift' => $shift->id]), ['objects' => [$bad]])
+            ->assertSessionHasErrors('objects.0');
+        $this->actingAs($scheduler)
+            ->post(route('assignments.store', ['shift' => $shift->id]), ['member_id' => $member->id, 'objects' => [$bad]])
+            ->assertSessionHasErrors('objects.0');
+    }
+
+    expect(SignUp::count())->toBe(0);
+});
+
+it('still names an Archived Object on an old seat', function () {
     $group = objectsGroup();
     $schedule = objectsSchedule($group);
     $station = objectsStation($group);
@@ -584,8 +635,8 @@ it('still names a retired Object on an old seat', function () {
     $owner = objectsMember($group);
     seatedShift($schedule, $station, $owner, [$owl]);
 
-    // The Scheduler retires the Object after the seat was written.
-    $owl->update(['active' => false]);
+    // The Scheduler archives the Object after the seat was written.
+    $owl->update(['status' => ObjectStatus::Archived]);
 
     $this->actingAs($owner)
         ->get(route('groups.scheduling.show', ['group' => $group->slug, 'schedule' => $schedule->id]))
@@ -593,21 +644,21 @@ it('still names a retired Object on an old seat', function () {
             ->where('scheduling.open.shifts.0.signups.0.objects.0.name', 'Owl Skull'));
 });
 
-it('ships only active Objects to the picker, in sort order', function () {
+it('ships Available and Unavailable Objects to the picker A to Z, with their status, and leaves out Archived ones', function () {
     $group = objectsGroup();
     $schedule = objectsSchedule($group);
-    handlingObject($group, 'Zebra Hoof');
-    handlingObject($group, 'Owl Skull');
-    handlingObject($group, 'Retired Thing', active: false);
-    // Put Owl Skull first in the Group's picker order.
-    $group->objects()->where('name', 'Owl Skull')->update(['sort_order' => 0]);
-    $group->objects()->where('name', 'Zebra Hoof')->update(['sort_order' => 1]);
+    $zebra = handlingObject($group, 'Zebra Hoof');
+    $drum = handlingObject($group, 'Broken Drum', ObjectStatus::Unavailable);
+    handlingObject($group, 'Archived Axe', ObjectStatus::Archived);
+    $owl = handlingObject($group, 'Owl Skull');
     $member = objectsMember($group);
 
     $this->actingAs($member)
         ->get(route('groups.scheduling.show', ['group' => $group->slug, 'schedule' => $schedule->id]))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('scheduling.objects', 2)
-            ->where('scheduling.objects.0.name', 'Owl Skull')
-            ->where('scheduling.objects.1.name', 'Zebra Hoof'));
+            ->where('scheduling.objects', [
+                ['id' => $drum->id, 'name' => 'Broken Drum', 'status' => 'unavailable'],
+                ['id' => $owl->id, 'name' => 'Owl Skull', 'status' => 'available'],
+                ['id' => $zebra->id, 'name' => 'Zebra Hoof', 'status' => 'available'],
+            ]));
 });

@@ -1358,9 +1358,9 @@ it('feeds the Detailed Committee Statistics fourth row with visitor numbers', fu
 it('gives Gallery Interpreters a handling collection and no other Group any Objects (#584)', function () {
     $gi = Group::where('slug', DemoSeeder::GALLERY_INTERPRETERS)->firstOrFail();
 
-    // Gallery Interpreters carries about 40 named, active Objects in authored order.
+    // Gallery Interpreters carries about 40 named, Available Objects.
     expect($gi->objects()->count())->toBeGreaterThanOrEqual(35)
-        ->and($gi->objects()->where('active', true)->count())->toBe($gi->objects()->count());
+        ->and($gi->objects()->pickable()->count())->toBe($gi->objects()->count());
 
     // No other Group has any Object.
     expect(HandlingObject::where('group_id', '!=', $gi->id)->count())->toBe(0);

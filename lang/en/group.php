@@ -494,22 +494,30 @@ return [
             'submit' => 'Replace me',
             'not_eligible' => 'This member cannot take this tour.',
         ],
-        // Objects maintenance (#584, ADR-0026 §3) — the handling collection a Gallery
-        // Interpreter takes onto the floor. The same block shape as shift kinds.
+        // Objects maintenance (#584, #1058, ADR-0026 §3, ADR-0039 §3a) — the handling collection a
+        // Gallery Interpreter takes onto the floor, A to Z, each Available, Unavailable or Archived.
         'objects' => [
             'heading' => 'Objects',
-            'description' => 'Name the objects this group hands out. Retire an object to keep it off new sign-ups. Its past sign-ups keep the name.',
+            'description' => 'Name the objects this group hands out. Mark an object unavailable while it is away, or archive it when it is gone. Its past sign-ups keep the name.',
             'empty' => 'This group has no objects yet.',
             'add_label' => 'Add an object',
             'add' => 'Add',
-            'rename' => 'Rename',
-            'retire' => 'Retire',
-            'reinstate' => 'Reinstate',
-            'retired_badge' => 'Retired',
-            'move_up' => 'Move up',
-            'move_down' => 'Move down',
+            'edit' => 'Edit',
+            'name_label' => 'Name',
+            'comment_label' => 'Comment',
+            'mark_unavailable' => 'Mark Unavailable',
+            'make_available' => 'Make Available',
+            'archive' => 'Archive',
+            'restore' => 'Restore',
+            'status' => [
+                'available' => 'Available',
+                'unavailable' => 'Unavailable',
+                'archived' => 'Archived',
+            ],
+            // Beside an Unavailable Object in the picker, which shows it disabled (ADR-0039 §7).
+            'unavailable' => 'Unavailable',
             // The Object picker on the write / take / place flows (#586, ADR-0026 §3) — a
-            // searchable multi-select shown only when the group has active objects.
+            // searchable multi-select shown only when the group has listed objects.
             'field_label' => 'Objects',
             'search' => 'Search objects',
             'no_matches' => 'No objects match.',

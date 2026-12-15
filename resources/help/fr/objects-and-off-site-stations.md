@@ -20,16 +20,17 @@ Les membres peuvent maintenant créer leurs propres quarts sur vos horaires publ
 
 La carte **Objets** contient la collection à manipuler que les membres apportent sur le plancher.
 
-![La carte Objets : chaque objet avec Renommer et Retirer, et les flèches qui règlent l'ordre](02.png)
+![La carte Objets : chaque objet, de A à Z, avec Modifier, Marquer indisponible et Archiver](02.png)
 
 1. Saisissez un nom sous **Ajouter un objet**.
 2. Sélectionnez **Ajouter**.
-3. Sélectionnez **Renommer** pour changer un nom.
-4. Sélectionnez **Retirer** pour exclure un objet des nouvelles inscriptions. Ses inscriptions passées gardent le nom.
-5. Sélectionnez **Réactiver** pour ramener un objet retiré.
-6. Utilisez **Monter** et **Descendre** pour régler l'ordre que voient les membres.
+3. Sélectionnez **Modifier** pour changer un nom ou écrire un commentaire.
+4. Sélectionnez **Marquer indisponible** pendant qu'un objet est absent, par exemple en restauration. Les membres le voient grisé et ne peuvent pas le choisir. Sélectionnez **Rendre disponible** à son retour.
+5. Sélectionnez **Archiver** quand un objet n'est plus là pour de bon. Ses inscriptions passées gardent le nom. Sélectionnez **Restaurer** pour le ramener.
 
-> **Note :** Quand votre groupe a un objet actif, un quart en libre-service doit en porter au moins un. Un·e membre ne peut pas choisir un objet qu'un autre quart retient déjà à une heure qui chevauche.
+Les objets sont toujours listés de A à Z.
+
+> **Note :** Quand votre groupe a un objet disponible, un quart en libre-service doit en porter au moins un. Un·e membre ne peut pas choisir un objet qu'un autre quart retient déjà à une heure qui chevauche.
 
 ## Marquer un poste hors site
 

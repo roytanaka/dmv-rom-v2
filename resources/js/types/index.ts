@@ -748,12 +748,28 @@ export interface ScheduleListItem {
     can: ScheduleAbilities;
 }
 
-// One Object in a Group's handling collection (#586, ADR-0026 §3) — id and name, the shape the
-// write / take / place pickers offer and the shape a seat lists. A retired Object keeps its name
-// on old seats, so the seat list carries the name regardless of the active flag.
+// One Object in a Group's handling collection (#586, ADR-0026 §3) — id and name, the shape a
+// seat lists. An Unavailable or Archived Object keeps its name on old seats, so the seat list
+// carries the name regardless of status.
 export interface ObjectOption {
     id: number;
     name: string;
+}
+
+// An Object's status (#1058, ADR-0039 §3a): Available can be picked; Unavailable is listed but
+// not pickable; Archived is off the list, restorable by an officer.
+export type ObjectStatus = 'available' | 'unavailable' | 'archived';
+
+// One Object the write / take / place pickers list (#1058, ADR-0039 §7): Available and
+// Unavailable ones, A to Z. An Unavailable one shows disabled.
+export interface ObjectPickerOption extends ObjectOption {
+    status: ObjectStatus;
+}
+
+// One Object on the Settings tab's Objects card (#584, #1058): every status, A to Z, with the
+// officer's optional comment (as authored, ADR-0004).
+export interface SettingsObject extends ObjectPickerOption {
+    comment: string | null;
 }
 
 // One seated Member on a Shift (#357, ADR-0017 §6) — name only, routed through
@@ -1026,11 +1042,11 @@ export interface Scheduling {
     // saved group lists. Null unless the Group has "Choose who can sign up" on and the viewer
     // authors Shifts; the forms then offer only Group and Open.
     audience_choices: AudienceChoices | null;
-    // The Group's active Objects for the write / take / place pickers (#586, ADR-0026 §3) — id
-    // and name in picker order. Present on the opened Schedule for every reader; the picker itself
-    // renders only when the list is non-empty and only on the flows that reserve Objects. Empty on
-    // a Group with no Objects and on the list view.
-    objects: ObjectOption[];
+    // The Group's listed Objects for the write / take / place pickers (#586, #1058, ADR-0039 §7) —
+    // Available and Unavailable, A to Z, with their status. Present on the opened Schedule for
+    // every reader; the picker itself renders only when the list is non-empty and only on the
+    // flows that reserve Objects. Empty on a Group with no Objects and on the list view.
+    objects: ObjectPickerOption[];
     // The Booking form's pickers (#795), for a viewer who may add a group tour; null for everyone
     // else, and the "Add group tour" control does not render.
     booking_options: BookingOptions | null;

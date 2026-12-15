@@ -470,7 +470,7 @@
     }
 
     // The Objects maintenance card on the Group Settings tab (#590, ADR-0026 §3): the group's handling
-    // collection, with its add / rename / retire / reorder controls.
+    // collection, A to Z, with its add / edit / status controls.
     function showObjects() {
         return showCardTitled(/^objects/i);
     }

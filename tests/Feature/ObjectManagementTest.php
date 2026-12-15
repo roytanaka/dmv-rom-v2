@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ObjectStatus;
 use App\Enums\Role;
 use App\Models\Group;
 use App\Models\GroupMember;
@@ -7,14 +8,17 @@ use App\Models\GroupMemberRole;
 use App\Models\HandlingObject;
 use App\Models\Member;
 use App\Models\SignUp;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 /*
- * Maintaining a Group's Objects (#584, ADR-0026 §3). A schedule admin — a Scheduler or Chair of a
- * scheduling Group — adds, renames, retires, reinstates and reorders the Objects on their own
- * Group, through the same schedule-admin gate every scheduling write uses (SchedulePolicy
- * `manageObjects`). The endpoints mirror the shift-kind ones of #567 one for one. There is no
- * delete: an Object is retired and reinstated, never removed, so the Sign-ups already reserving it
- * keep their name. Prior art: ShiftKindManagementTest.
+ * Maintaining a Group's Objects (#584, #1058, ADR-0026 §3, ADR-0039 §3a). A schedule admin — a
+ * Scheduler or Chair of a scheduling Group — adds and renames the Objects on their own Group, edits
+ * their comment, and moves them between Available, Unavailable and Archived, through the same
+ * schedule-admin gate every scheduling write uses (SchedulePolicy `manageObjects`). There is no
+ * delete and no reorder: an Object is archived and restored, never removed, and always listed A
+ * to Z. Prior art: ShiftKindManagementTest.
  */
 
 /** A Member of $group carrying an optional role. */
@@ -30,9 +34,8 @@ function objectMemberOf(Group $group, ?Role $role = null): Member
     return $member;
 }
 
-it('lets a Scheduler add an Object at the end of the sort order', function () {
+it('lets a Scheduler add an Object, Available and with no comment', function () {
     $group = Group::factory()->program()->create();
-    HandlingObject::factory()->create(['group_id' => $group->id, 'sort_order' => 0]);
     $scheduler = objectMemberOf($group, role: Role::Scheduler);
 
     $this->actingAs($scheduler)
@@ -40,8 +43,20 @@ it('lets a Scheduler add an Object at the end of the sort order', function () {
         ->assertRedirect();
 
     $added = $group->objects()->where('name', 'Trilobite fossil')->sole();
-    expect($added->active)->toBeTrue();
-    expect($added->sort_order)->toBe(1);
+    expect($added->status)->toBe(ObjectStatus::Available);
+    expect($added->comment)->toBeNull();
+});
+
+it('lets a Scheduler add an Object with a comment, stored as authored', function () {
+    $group = Group::factory()->program()->create();
+    $scheduler = objectMemberOf($group, role: Role::Scheduler);
+
+    $this->actingAs($scheduler)
+        ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Owl Skull', 'comment' => 'Handle with <b>care</b>'])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($group->objects()->sole()->comment)->toBe('Handle with <b>care</b>');
 });
 
 it('lets a Chair rename an Object', function () {
@@ -56,48 +71,96 @@ it('lets a Chair rename an Object', function () {
     expect($object->refresh()->name)->toBe('Ammonite shell');
 });
 
-it('lets a Scheduler retire and reinstate an Object', function () {
+it('lets a Scheduler mark an Object Unavailable, make it Available, archive and restore it', function () {
     $group = Group::factory()->program()->create();
-    $object = HandlingObject::factory()->create(['group_id' => $group->id, 'active' => true]);
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
     $scheduler = objectMemberOf($group, role: Role::Scheduler);
 
-    $this->actingAs($scheduler)
-        ->patch(route('objects.update', ['object' => $object]), ['active' => false])
-        ->assertRedirect();
-    expect($object->refresh()->active)->toBeFalse();
-
-    $this->actingAs($scheduler)
-        ->patch(route('objects.update', ['object' => $object]), ['active' => true])
-        ->assertRedirect();
-    expect($object->refresh()->active)->toBeTrue();
+    foreach (['unavailable', 'available', 'archived', 'available'] as $status) {
+        $this->actingAs($scheduler)
+            ->patch(route('objects.update', ['object' => $object]), ['status' => $status])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+        expect($object->refresh()->status)->toBe(ObjectStatus::from($status));
+    }
 });
 
-it('drops a retired Object from the active list but keeps it on the full list', function () {
+it('refuses an unknown status', function () {
     $group = Group::factory()->program()->create();
-    $active = HandlingObject::factory()->create(['group_id' => $group->id, 'sort_order' => 0]);
-    $retired = HandlingObject::factory()->inactive()->create(['group_id' => $group->id, 'sort_order' => 1]);
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
 
-    expect($group->objects()->active()->orderBy('sort_order')->pluck('id')->all())->toBe([$active->id]);
-    expect($group->objects()->orderBy('sort_order')->pluck('id')->all())->toBe([$active->id, $retired->id]);
+    $this->actingAs(objectMemberOf($group, role: Role::Scheduler))
+        ->patch(route('objects.update', ['object' => $object]), ['status' => 'retired'])
+        ->assertSessionHasErrors('status');
+
+    expect($object->refresh()->status)->toBe(ObjectStatus::Available);
 });
 
-it('lets a Scheduler reorder Objects, setting the picker order', function () {
+it('accepts a status change while a Sign-up carries the Object, and the Sign-up keeps it', function () {
     $group = Group::factory()->program()->create();
-    $first = HandlingObject::factory()->create(['group_id' => $group->id, 'sort_order' => 0]);
-    $second = HandlingObject::factory()->create(['group_id' => $group->id, 'sort_order' => 1]);
-    $scheduler = objectMemberOf($group, role: Role::Scheduler);
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
+    $signUp = SignUp::factory()->create();
+    $object->signUps()->attach($signUp);
 
-    $this->actingAs($scheduler)
-        ->patch(route('groups.objects.reorder', ['group' => $group]), ['ids' => [$second->id, $first->id]])
-        ->assertRedirect();
+    $this->actingAs(objectMemberOf($group, role: Role::Chair))
+        ->patch(route('objects.update', ['object' => $object]), ['status' => 'archived'])
+        ->assertSessionHasNoErrors();
 
-    expect($second->refresh()->sort_order)->toBe(0);
-    expect($first->refresh()->sort_order)->toBe(1);
+    expect($signUp->objects()->pluck('objects.id')->all())->toBe([$object->id]);
 });
 
-it('rejects a duplicate name in the same Group but allows it in a different Group', function () {
+it('lets a Chair set and clear an Object comment, stored as authored', function () {
     $group = Group::factory()->program()->create();
-    HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Meteorite']);
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
+    $chair = objectMemberOf($group, role: Role::Chair);
+
+    $this->actingAs($chair)
+        ->patch(route('objects.update', ['object' => $object]), ['comment' => 'Cracked <i>jaw</i> — at conservation'])
+        ->assertSessionHasNoErrors();
+    expect($object->refresh()->comment)->toBe('Cracked <i>jaw</i> — at conservation');
+
+    $this->actingAs($chair)
+        ->patch(route('objects.update', ['object' => $object]), ['comment' => ''])
+        ->assertSessionHasNoErrors();
+    expect($object->refresh()->comment)->toBeNull();
+});
+
+it('refuses a comment over 255 characters', function () {
+    $group = Group::factory()->program()->create();
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
+    $chair = objectMemberOf($group, role: Role::Chair);
+
+    $this->actingAs($chair)
+        ->patch(route('objects.update', ['object' => $object]), ['comment' => str_repeat('a', 256)])
+        ->assertSessionHasErrors('comment');
+    $this->actingAs($chair)
+        ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Owl', 'comment' => str_repeat('a', 256)])
+        ->assertSessionHasErrors('comment');
+
+    $this->actingAs($chair)
+        ->patch(route('objects.update', ['object' => $object]), ['comment' => str_repeat('a', 255)])
+        ->assertSessionHasNoErrors();
+});
+
+it('lists Objects through the pickable, listed and ordered scopes', function () {
+    $group = Group::factory()->program()->create();
+    $zebra = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Zebra Hoof']);
+    $broken = HandlingObject::factory()->unavailable()->create(['group_id' => $group->id, 'name' => 'Broken Drum']);
+    $archived = HandlingObject::factory()->archived()->create(['group_id' => $group->id, 'name' => 'Archived Axe']);
+    $owl = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Owl Skull']);
+
+    expect($group->objects()->pickable()->ordered()->pluck('id')->all())->toBe([$owl->id, $zebra->id]);
+    expect($group->objects()->listed()->ordered()->pluck('id')->all())->toBe([$broken->id, $owl->id, $zebra->id]);
+    expect($group->objects()->ordered()->pluck('id')->all())->toBe([$archived->id, $broken->id, $owl->id, $zebra->id]);
+});
+
+it('has no reorder route any more', function () {
+    expect(Route::has('groups.objects.reorder'))->toBeFalse();
+});
+
+it('rejects a duplicate name in the same Group, Archived included, but allows it in a different Group', function () {
+    $group = Group::factory()->program()->create();
+    HandlingObject::factory()->archived()->create(['group_id' => $group->id, 'name' => 'Meteorite']);
     $other = Group::factory()->program()->create();
     HandlingObject::factory()->create(['group_id' => $other->id, 'name' => 'Meteorite']);
     $scheduler = objectMemberOf($group, role: Role::Scheduler);
@@ -136,7 +199,7 @@ it('forbids a plain member from every write', function () {
         ->patch(route('objects.update', ['object' => $object]), ['name' => 'Nope'])
         ->assertForbidden();
     $this->actingAs($plain)
-        ->patch(route('groups.objects.reorder', ['group' => $group]), ['ids' => [$object->id]])
+        ->patch(route('objects.update', ['object' => $object]), ['status' => 'archived'])
         ->assertForbidden();
 });
 
@@ -168,4 +231,21 @@ it('forbids maintaining Objects on a Group that runs no scheduling', function ()
     $this->actingAs($chair)
         ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Nope'])
         ->assertForbidden();
+});
+
+it('maps the old active flag to a status, active to Available and inactive to Archived', function () {
+    $migration = require database_path('migrations/2026_12_15_000000_replace_active_with_status_on_objects_table.php');
+    $group = Group::factory()->program()->create();
+
+    // Step back to the pre-status schema, write one active and one retired row, then run it.
+    $migration->down();
+    DB::table('objects')->insert([
+        ['group_id' => $group->id, 'name' => 'Owl Skull', 'active' => true, 'sort_order' => 1],
+        ['group_id' => $group->id, 'name' => 'Old Drum', 'active' => false, 'sort_order' => 0],
+    ]);
+    $migration->up();
+
+    expect(Schema::hasColumns('objects', ['active', 'sort_order']))->toBeFalse();
+    expect(DB::table('objects')->orderBy('name')->pluck('status', 'name')->all())
+        ->toBe(['Old Drum' => 'archived', 'Owl Skull' => 'available']);
 });
