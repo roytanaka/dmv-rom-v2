@@ -33,7 +33,7 @@ HELPERS_FILE="$SCRIPT_DIR/page-helpers.js"
 BASE_URL="${BASE_URL:-http://localhost}"
 DEV_PASSWORD="${DEV_PASSWORD:-password}"
 VIEWPORT_WIDTH=1280
-VIEWPORT_HEIGHT=800
+VIEWPORT_HEIGHT="${VIEWPORT_HEIGHT:-800}"
 
 # ── agent-browser wrappers ──────────────────────────────────────────────────
 
