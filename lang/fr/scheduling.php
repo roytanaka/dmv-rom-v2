@@ -39,4 +39,14 @@ return [
         'hour' => 'Heure',
         'minute' => 'Minute',
     ],
+    // La bascule Agenda / Calendrier (#360, ADR-0021 §7), sur l’horaire d’un groupe et dans
+    // Mon calendrier (#1047). Le choix vit dans localStorage ; l’Agenda est la vue par défaut.
+    'view' => [
+        'aria_label' => 'Choisir une vue',
+        'agenda' => 'Agenda',
+        'calendar' => 'Calendrier',
+    ],
+    // Les liens sous une ligne « mes quarts » vide (#1026, #1044), dans Mes prochains quarts du
+    // tableau de bord et dans Mon calendrier : les horaires des groupes du membre.
+    'find' => 'Trouvez un quart dans un horaire :',
 ];

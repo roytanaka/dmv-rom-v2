@@ -9,7 +9,7 @@ import ForeignShiftBand from '@/components/ForeignShiftBand.vue';
 import ShiftCard from '@/components/ShiftCard.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { bandsByGroup, buildMonthGrid, monthIndexOf, monthsInRange, type DayGroup, type MonthCell } from '@/scheduling/agenda';
+import { bandsByGroup, buildMonthGrid, monthIndexOf, monthsInRange, weekdayLabels, type DayGroup, type MonthCell } from '@/scheduling/agenda';
 import { type ForeignShiftItem, type SharedData, type ShiftAgendaItem, type ShiftSignUp } from '@/types';
 import { usePage } from '@inertiajs/vue3';
 import { PhCaretLeft, PhCaretRight } from '@phosphor-icons/vue';
@@ -75,12 +75,8 @@ const monthTitle = computed(() =>
     new Intl.DateTimeFormat(page.props.locale, { month: 'long', year: 'numeric' }).format(new Date(current.value.year, current.value.month - 1, 1)),
 );
 
-// Weekday column headings, in the active locale, read off a known Sunday (2026-08-02) so
-// they match the Sunday-first grid the pure module builds.
-const weekdayLabels = computed(() => {
-    const format = new Intl.DateTimeFormat(page.props.locale, { weekday: 'short' });
-    return Array.from({ length: 7 }, (_, i) => format.format(new Date(2026, 7, 2 + i)));
-});
+// Weekday column headings, in the active locale, matching the Sunday-first grid.
+const weekdays = computed(() => weekdayLabels(page.props.locale));
 
 // The opened day's cell — its Shifts are shown in the day sheet. A blank or Shift-free cell
 // never opens; there is nothing to show.
@@ -142,11 +138,7 @@ const formatDay = (date: string) =>
         <!-- The month grid: seven weekday columns, one row per calendar week. A day with
              Shifts is a button into its sheet; blanks and empty days are inert. -->
         <div class="grid grid-cols-7 gap-1">
-            <div
-                v-for="label in weekdayLabels"
-                :key="label"
-                class="text-muted-foreground pb-1 text-center text-xs font-medium tracking-wide uppercase"
-            >
+            <div v-for="label in weekdays" :key="label" class="text-muted-foreground pb-1 text-center text-xs font-medium tracking-wide uppercase">
                 {{ label }}
             </div>
 

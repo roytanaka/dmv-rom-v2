@@ -1289,6 +1289,46 @@
         return settle();
     }
 
+    // My Calendar (#1049): switch to the Calendar view. The toggle is two plain buttons, so a
+    // DOM click works; the page remembers the choice in localStorage, which login clears.
+    function showMyCalendarGrid() {
+        return clickAndWaitFor(
+            buttonLabelled(/^calendar$/i, (button) => button.hasAttribute('aria-pressed')),
+            () => document.querySelector('section[aria-label$="by month"]'),
+        );
+    }
+
+    // My Calendar: back to the Agenda, so the steps after a Calendar shot list cards again.
+    function showMyCalendarAgenda() {
+        return clickAndWaitFor(
+            buttonLabelled(/^agenda$/i, (button) => button.hasAttribute('aria-pressed')),
+            () => document.querySelector('section[aria-label$="by day"]'),
+        );
+    }
+
+    // My Calendar's Calendar view: open the day sheet of the busiest day in the grid (the
+    // first one on a tie). A day with entries is a button whose label ends in the count.
+    function openMyCalendarDay() {
+        const days = Array.from(document.querySelectorAll('section[aria-label$="by month"] button[aria-label]'));
+        const count = (button) => Number((button.getAttribute('aria-label').match(/(\d+) entr/) ?? [0, 0])[1]);
+        const busiest = days.reduce((best, button) => (best === null || count(button) > count(best) ? button : best), null);
+        return clickAndWaitFor(busiest, () => document.querySelector('[role="dialog"]'));
+    }
+
+    // My Calendar's Show filter, a reka-ui Select: it opens on the keyboard contract.
+    function openMyCalendarFilter() {
+        if (!pressEnterOn(document.getElementById('my-calendar-filter'))) return false;
+        return waitFor(() => document.querySelector('[role="option"]'));
+    }
+
+    // Step My Calendar one month forward. The path stays /calendar and only the query moves,
+    // so wait on the search string, not the pathname.
+    function stepMyCalendarForward() {
+        const from = location.search;
+        const link = document.querySelector('a[aria-label="Next month"]');
+        return clickAndWaitFor(link, () => location.search !== from);
+    }
+
     window.__help = {
         openFirstMemberRecord,
         openEmailResults,
@@ -1411,5 +1451,10 @@
         acceptCodeOfConduct,
         saveRenewalForm,
         showRomMembership,
+        showMyCalendarGrid,
+        showMyCalendarAgenda,
+        openMyCalendarDay,
+        openMyCalendarFilter,
+        stepMyCalendarForward,
     };
 })();

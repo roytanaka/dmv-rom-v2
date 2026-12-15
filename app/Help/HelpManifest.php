@@ -212,7 +212,7 @@ final class HelpManifest
     {
         return [
             // Coming Soon stubs (routes/web.php) — pages that do not exist yet.
-            'calendar', 'renew',
+            'renew',
             'officer.communications', 'officer.reports',
             'officer.flash-messages',
             // CSV export twins — each rides behind a report page an article covers.
@@ -257,6 +257,9 @@ final class HelpManifest
             new HelpArticle('my-hours', HelpSection::MyHours, isOverview: true, status: ArticleStatus::Published, route: 'hours'),
             new HelpArticle('record-extra-hours', HelpSection::MyHours, status: ArticleStatus::Published, route: 'groups.show'),
             new HelpArticle('read-your-hours', HelpSection::MyHours, status: ArticleStatus::Published, route: 'hours'),
+
+            // My Calendar (#1049, spec #898): one Member's Sign-ups and accepted Invitations across every Group.
+            new HelpArticle('my-calendar', HelpSection::MyCalendar, isOverview: true, status: ArticleStatus::Published, route: 'calendar'),
 
             new HelpArticle('directory', HelpSection::Directory, isOverview: true, status: ArticleStatus::Published, route: 'directory'),
             new HelpArticle('find-a-member', HelpSection::Directory, status: ArticleStatus::Published, route: 'directory'),

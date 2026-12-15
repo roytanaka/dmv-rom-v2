@@ -81,7 +81,7 @@ it('lists an unmapped page route as a gap and omits excluded and stub routes', f
                 // A CSV export twin from the exclusion list — a report page's sibling.
                 && ! $gaps->contains('groups.hours.report.csv')
                 // A Coming Soon stub from the exclusion list.
-                && ! $gaps->contains('calendar')
+                && ! $gaps->contains('documents')
                 // The help centre's own pages, now excluded (#562).
                 && ! $gaps->contains('help')
                 && ! $gaps->contains('help.show')));

@@ -150,6 +150,9 @@ The adjustment log fixes a defect rather than porting one. Legacy's extra-intera
 - **A per-Group breakdown table or a JSON column** for GDR's provenance. Rejected at §3.
 - **A Schedule close-out table** for officers. Officer-only so it can never ship alone, scrolls sideways on a phone, and is Schedule-shaped, so it answers "what is missing this month" and never "what is missing". Revisit if a Statistician asks for bulk entry; legacy's grids say they might.
 - **A personal top-bar destination** for outstanding shifts. Its _content_ is what the panel holds, but `nav.personal.calendar` stays a stub: deciding what My Calendar is — one Member's whole schedule across every Group — is a bigger question than this map, and legacy's own personal list is per-Group.
+
+    > **Amendment (2026-12-15, [#898](https://github.com/roytanaka/dmv-rom-v2/issues/898)).** The open question is answered. My Calendar is one Member's whole schedule across every Group: every Sign-up they hold, in any Group, and every Invitation they accepted. It is one page, the same for every Group, read-only, a month at a time, with the Group Schedule's Agenda / Calendar toggle and a Group filter. Outstanding visitor counts stay where §5 put them, on the Group's My sign-ups panel; My Calendar does not repeat them.
+
 - **The Hours tab as the entry surface.** It puts scheduling data on a tab every Group has, including the ones that run no scheduling, reached once a month for a different reason. A volunteer at 17:00 is on the Schedule.
 - **Skipping non-members in recalculation.** It would make every report agree, at the price of the hours vanishing entirely — the owning Group refuses them and the home Group does not own the Shift. That is the lost-credit bug legacy already has with shadow sign-ups.
 - **Reproducing legacy's two month windows** on one screen. Porting a defect.

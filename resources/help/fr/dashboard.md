@@ -8,7 +8,7 @@ Il compte quatre panneaux, toujours dans le même ordre. Tous les membres voient
 
 ## Mes prochains quarts
 
-Ce panneau se trouve en haut du tableau de bord : regardez-le en premier. Il liste vos trois prochains quarts dans tous vos groupes, les plus proches en premier. Chacun affiche sa date, ses heures et son groupe, et son type quand il en a un. Sélectionnez-en un pour ouvrir son horaire.
+Ce panneau se trouve en haut du tableau de bord : regardez-le en premier. Il liste vos trois prochains quarts dans tous vos groupes, les plus proches en premier. Chacun affiche sa date, ses heures et son groupe, et son type quand il en a un. Sélectionnez-en un pour ouvrir son horaire. **Tout voir dans Mon calendrier** ouvre Mon calendrier, avec tous vos quarts et les invitations que vous avez acceptées.
 
 Sans quart à venir, le panneau donne un lien vers l'horaire de chacun de vos groupes qui en utilise un.
 
@@ -32,7 +32,7 @@ Chaque groupe auquel vous appartenez a une tuile ici. Sélectionnez une tuile po
 
 ## Le reste de l'application
 
-La barre supérieure contient Mes heures, Mon calendrier, Nouvelles, Invitations et Répertoire. La barre latérale gauche liste aussi vos groupes. Vos initiales se trouvent à droite. L'aide, marquée d'un « ? », se trouve à côté.
+La barre supérieure contient Mes heures, Mon calendrier, Nouvelles, Invitations et Répertoire. La barre latérale gauche liste aussi vos groupes. Vos initiales se trouvent à droite. L'aide, marquée d'un « ? », se trouve à côté. Lisez [À quoi sert Mon calendrier](my-calendar) pour voir tous vos quarts au même endroit.
 
 ## Et ensuite
 

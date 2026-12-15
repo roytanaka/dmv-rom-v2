@@ -578,6 +578,17 @@ class Group extends Model
     }
 
     /**
+     * Limit the query to active Groups that run scheduling: the Groups whose Schedule pages
+     * open, so a Member's Shift there can link to them (My next Shifts, My Calendar).
+     *
+     * @param  Builder<Group>  $query
+     */
+    public function scopeRunsScheduling(Builder $query): void
+    {
+        $query->where('has_scheduling', true)->active();
+    }
+
+    /**
      * The Groups a `chosen` Shift or a saved group list may name (#1012, ADR-0021 §4): every
      * active Group but the root and Containers, which hold no roster to sign up from. By name.
      *

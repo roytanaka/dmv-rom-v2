@@ -8,7 +8,7 @@ This page shows you around. Each other article covers one task.
 
 ## The top bar
 
-The black bar stays at the top of every page. It holds your main links: My Hours, My Calendar, News, and Directory. Your initials sit on the right. Help, marked with a "?", sits beside them.
+The black bar stays at the top of every page. It holds your main links: My Hours, My Calendar, News, Invitations, and Directory. My Calendar lists your Shifts and accepted Invitations from every Group. Your initials sit on the right. Help, marked with a "?", sits beside them.
 
 ## The Left Side Bar
 

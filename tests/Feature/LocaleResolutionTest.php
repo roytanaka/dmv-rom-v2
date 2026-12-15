@@ -30,7 +30,7 @@ class LocaleResolutionTest extends TestCase
             'dashboard' => ['en' => '/dashboard', 'fr' => '/fr/tableau-de-bord', 'component' => 'Dashboard'],
 
             // Zone A — personal
-            'calendar' => ['en' => '/calendar', 'fr' => '/fr/calendrier', 'component' => 'ComingSoon'],
+            'calendar' => ['en' => '/calendar', 'fr' => '/fr/calendrier', 'component' => 'MyCalendar'],
             'hours' => ['en' => '/hours', 'fr' => '/fr/heures', 'component' => 'MyHours'],
             'directory' => ['en' => '/directory', 'fr' => '/fr/annuaire', 'component' => 'members/Index'],
             'news' => ['en' => '/news', 'fr' => '/fr/nouvelles', 'component' => 'news/Index'],
