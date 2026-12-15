@@ -142,10 +142,20 @@ class Invitation extends Model
      */
     public function startsAt(): CarbonImmutable
     {
-        return CarbonImmutable::parse(
-            $this->date->toDateString().' '.$this->start_time,
-            config('app.org_timezone'),
-        )->utc();
+        return $this->instantAt($this->start_time);
+    }
+
+    /**
+     * The instant the occasion ends, in UTC, read like {@see startsAt()}.
+     */
+    public function endsAt(): CarbonImmutable
+    {
+        return $this->instantAt($this->end_time);
+    }
+
+    private function instantAt(string $time): CarbonImmutable
+    {
+        return CarbonImmutable::parse($this->date->toDateString().' '.$time, config('app.org_timezone'))->utc();
     }
 
     /**

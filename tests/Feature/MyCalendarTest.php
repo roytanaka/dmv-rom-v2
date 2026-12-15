@@ -1,10 +1,14 @@
 <?php
 
+use App\Enums\InvitationState;
 use App\Enums\LifecycleState;
 use App\Enums\MembershipStatus;
+use App\Enums\Reply;
 use App\Enums\ShiftAudience;
 use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\Guest;
+use App\Models\Invitation;
 use App\Models\Member;
 use App\Models\Schedule;
 use App\Models\Shift;
@@ -349,4 +353,194 @@ it('renders in French with French links', function () {
                 ->where('locale', 'fr')
                 ->where('entries.0.href', '/fr/groupes/docents/horaire/'.$shift->schedule_id));
     });
+});
+
+/*
+ * Invitations (ticket #1046): an Open Invitation the Member accepted, on its wall-clock date and
+ * times at the museum, beside their Sign-ups.
+ */
+
+/**
+ * An Open Invitation on the given museum date, 10:00 to 12:00 unless overridden, with the Member
+ * on its guest list giving the Reply.
+ *
+ * @param  array<string, mixed>  $attributes  Invitation attributes to override
+ */
+function myCalendarInvitation(Member $member, string $date, Reply $reply = Reply::Accepted, array $attributes = []): Invitation
+{
+    $invitation = Invitation::factory()->create(['date' => $date, 'state' => InvitationState::Open, ...$attributes]);
+    Guest::factory()->create(['invitation_id' => $invitation->id, 'member_id' => $member->id, 'reply' => $reply]);
+
+    return $invitation;
+}
+
+it('shows an accepted Invitation with its Host and the Options the Guest chose', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $host = Member::factory()->create(['first_name' => 'Ada', 'last_name' => 'Host']);
+    $invitation = myCalendarInvitation($member, '2026-09-18', attributes: [
+        'host_id' => $host->id,
+        'name' => 'Curators\' lunch',
+        'start_time' => '11:30',
+        'end_time' => '13:00',
+    ]);
+    $lunch = $invitation->options()->create(['name' => 'Lunch']);
+    $tour = $invitation->options()->create(['name' => 'Gallery tour']);
+    $invitation->options()->create(['name' => 'Parking']);
+    $invitation->guestFor($member)->options()->attach([$tour->id, $lunch->id]);
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 1)
+            ->where('entries.0', [
+                'kind' => 'invitation',
+                'id' => $invitation->id,
+                // 11:30 and 13:00 at the museum, four hours behind UTC in September.
+                'starts_at' => '2026-09-18T15:30:00+00:00',
+                'ends_at' => '2026-09-18T17:00:00+00:00',
+                'title' => 'Curators\' lunch',
+                'href' => '/invitations/'.$invitation->id,
+                'is_past' => false,
+                'host' => 'Ada Host',
+                'options' => ['Lunch', 'Gallery tour'],
+            ]));
+});
+
+it('shows an Invitation only to a Guest who accepted it', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    myCalendarInvitation($member, '2026-09-14', Reply::NoReply);
+    myCalendarInvitation($member, '2026-09-15', Reply::Declined);
+    $accepted = myCalendarInvitation($member, '2026-09-16');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 1)
+            ->where('entries.0.id', $accepted->id));
+});
+
+it('never shows a Draft Invitation, and keeps a Closed one as past', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    myCalendarInvitation($member, '2026-09-16', attributes: ['state' => InvitationState::Draft]);
+    // Open with a date that has passed: Closed.
+    $closed = myCalendarInvitation($member, '2026-09-03');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 1)
+            ->where('entries.0.id', $closed->id)
+            ->where('entries.0.is_past', true)
+            ->where('entries.0.options', []));
+});
+
+it('sorts Sign-ups and Invitations on the same day by start', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    myCalendarJoin($member, $docents);
+    // 09:00 and 14:00 at the museum.
+    myCalendarSignUp($member, $docents, '2026-09-18 13:00');
+    myCalendarSignUp($member, $docents, '2026-09-18 18:00');
+    myCalendarInvitation($member, '2026-09-18', attributes: ['start_time' => '11:30', 'end_time' => '13:00']);
+    // Midnight at the museum on the month's first day, 04:00 UTC.
+    myCalendarInvitation($member, '2026-09-01', attributes: ['start_time' => '00:00', 'end_time' => '01:00']);
+    // The month's last day at the museum, already October in UTC.
+    myCalendarInvitation($member, '2026-09-30', attributes: ['start_time' => '22:00', 'end_time' => '23:00']);
+    // Next month.
+    myCalendarInvitation($member, '2026-10-01');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 5)
+            ->where('entries.0.starts_at', '2026-09-01T04:00:00+00:00')
+            ->where('entries.1.kind', 'sign_up')
+            ->where('entries.2.kind', 'invitation')
+            ->where('entries.2.starts_at', '2026-09-18T15:30:00+00:00')
+            ->where('entries.3.kind', 'sign_up')
+            ->where('entries.4.starts_at', '2026-10-01T02:00:00+00:00'));
+});
+
+it('shows no one else\'s Invitations', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $other = Member::factory()->create();
+    myCalendarInvitation($other, '2026-09-16');
+    // The Member hosts it but is not a Guest.
+    myCalendarInvitation($other, '2026-09-17', attributes: ['host_id' => $member->id]);
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page->has('entries', 0));
+});
+
+it('gives no Schedule links while an accepted Invitation is ahead', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    myCalendarJoin($member, myCalendarGroup('Docents', 'docents'));
+    myCalendarInvitation($member, '2026-11-05');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page->where('scheduleLinks', []));
+});
+
+it('still links the Schedules when the only accepted Invitation has started', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    myCalendarJoin($member, myCalendarGroup('Docents', 'docents'));
+    // Today, 11:00 at the museum; now is noon.
+    myCalendarInvitation($member, '2026-09-10', attributes: ['start_time' => '11:00', 'end_time' => '13:00']);
+    myCalendarInvitation($member, '2026-11-05', Reply::Declined);
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('entries.0.is_past', false)
+            ->where('scheduleLinks', [['name' => 'Docents', 'href' => '/groups/docents/scheduling']]));
+});
+
+it('links an Invitation to its French page', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $invitation = myCalendarInvitation($member, '2026-09-16');
+    $this->actingAs($member);
+
+    $this->withLocaleRoutes('fr', function () use ($invitation) {
+        $this->get('/fr/calendrier')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('entries.0.href', '/fr/invitations/'.$invitation->id));
+    });
+});
+
+it('shows a Closed accepted Invitation in its past month', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    // Open with a date gone by: Closed.
+    $closed = myCalendarInvitation($member, '2025-11-20', attributes: ['name' => 'Autumn reception']);
+    myCalendarInvitation($member, '2025-11-21', Reply::Declined);
+
+    $this->actingAs($member)
+        ->get('/calendar?month=202511')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('month', ['year' => 2025, 'month' => 11])
+            ->where('opensOn', '2025-11-01')
+            ->has('entries', 1)
+            ->where('entries.0.kind', 'invitation')
+            ->where('entries.0.id', $closed->id)
+            ->where('entries.0.title', 'Autumn reception')
+            ->where('entries.0.is_past', true));
 });

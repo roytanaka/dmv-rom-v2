@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// My Calendar (spec #898): one Member's Sign-ups across every Group, a month at a time, as an
-// Agenda (a list by day). Read-only: each entry is a link to its Shift's Schedule. Entries arrive
-// start-ordered from MyCalendarController; days are grouped on the org wall clock by the same
-// pure module the Group Schedule's Agenda uses, and split at `opensOn` the same way (#697).
+// My Calendar (spec #898): one Member's Sign-ups across every Group and the Invitations they
+// accepted, a month at a time, as an Agenda (a list by day). Read-only: each entry is a link to
+// its Shift's Schedule or its Invitation's page. Entries arrive start-ordered from
+// MyCalendarController; days are grouped on the org wall clock by the same pure module the Group
+// Schedule's Agenda uses, and split at `opensOn` the same way (#697).
 // The month shown is `?month=YYYYMM` (#1045): previous, next and Today are Inertia links, with no
 // earliest or latest month.
 import CalendarEntryCard, { type CalendarEntry } from '@/components/my-calendar/CalendarEntryCard.vue';
