@@ -48,7 +48,12 @@ const isCurrentPage = (dest: ChromeDestination) => dest.href === page.url;
 // collapsed menu keeps the page's name. With none active the trigger reads "Menu".
 const activeDest = computed(() => activeDestination(nav.value.destinations, page.url));
 const isDestActive = (dest: ChromeDestination) => activeDest.value?.key === dest.key;
-const menuLabel = computed(() => trans(activeDest.value?.labelKey ?? 'nav.menu'));
+// Below sm the wordmark (the only Home link) is hidden, so the collapsed menu
+// leads with Dashboard to give phones a way back Home. On the Dashboard the trigger
+// names it, like any other destination.
+const dashboardHref = computed(() => localizeHref('/dashboard'));
+const onDashboard = computed(() => page.url.split(/[?#]/)[0] === dashboardHref.value);
+const menuLabel = computed(() => trans(activeDest.value?.labelKey ?? (onDashboard.value ? 'nav.dashboard' : 'nav.menu')));
 
 // Help menu item icons are fixed client config keyed by item `key`, like the rail's
 // officer items; the server ships only key, label, and href.
@@ -105,6 +110,16 @@ const destClass = (dest: ChromeDestination): string => {
                     <PhCaretDown class="size-4 shrink-0 opacity-80" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent class="w-56" align="start" :side-offset="8">
+                    <DropdownMenuItem :as-child="true" class="py-3 text-base">
+                        <Link
+                            :href="dashboardHref"
+                            :aria-current="onDashboard ? 'page' : undefined"
+                            :class="['flex w-full items-center gap-3', { 'text-rom-ink font-semibold': onDashboard }]"
+                        >
+                            {{ trans('nav.dashboard') }}
+                            <PhCheck v-if="onDashboard" class="ml-auto size-4" />
+                        </Link>
+                    </DropdownMenuItem>
                     <DropdownMenuItem v-for="dest in nav.destinations" :key="dest.key" :as-child="true" class="py-3 text-base">
                         <Link
                             :href="dest.href"
