@@ -26,14 +26,7 @@ import {
 //
 // The Zone A keys are a representative specimen, listed inline — the live top-bar set
 // is server-driven (chromeNav, #194), not a client fixture (ADR-0018).
-const ZONE_A_KEYS = [
-    'nav.personal.calendar',
-    'nav.personal.hours',
-    'nav.personal.directory',
-    'nav.personal.documents',
-    'nav.personal.news',
-    'nav.personal.profile',
-];
+const ZONE_A_KEYS = ['nav.personal.calendar', 'nav.personal.hours', 'nav.personal.directory', 'nav.personal.news'];
 const shellZoneATabs = ZONE_A_KEYS.map((key, i) => ({ label: trans(key), active: i === 0 }));
 const shellGroupTabs = (groupMenus.docents ?? []).map((node) => ({
     label: trans(node.labelKey),

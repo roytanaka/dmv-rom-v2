@@ -99,8 +99,6 @@ Route::group([
     // exercising the translated-segment pipeline end-to-end before the real pages
     // exist. They all render one shared "coming soon" placeholder.
     $stubRoutes = [
-        // Zone A — personal
-        'documents', 'profile',
         // Zone C — officer/admin
         'officer.communications', 'officer.reports',
         'officer.flash-messages',
