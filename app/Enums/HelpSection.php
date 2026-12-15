@@ -16,6 +16,7 @@ enum HelpSection: string
     case GettingStarted = 'getting-started';
     case Dashboard = 'dashboard';
     case MyHours = 'my-hours';
+    case MyCalendar = 'my-calendar';
     case Directory = 'directory';
     case News = 'news';
     case Invitations = 'invitations';

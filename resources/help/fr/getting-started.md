@@ -8,7 +8,7 @@ Cette page vous fait faire le tour. Chaque autre article couvre une seule tâche
 
 ## La barre supérieure
 
-La barre noire reste en haut de chaque page. Elle contient vos liens principaux : Mes heures, Mon calendrier, Nouvelles et Répertoire. Vos initiales se trouvent à droite. L'aide, marquée d'un « ? », se trouve à côté.
+La barre noire reste en haut de chaque page. Elle contient vos liens principaux : Mes heures, Mon calendrier, Nouvelles, Invitations et Répertoire. Mon calendrier liste vos quarts et vos invitations acceptées de tous vos groupes. Vos initiales se trouvent à droite. L'aide, marquée d'un « ? », se trouve à côté.
 
 ## La barre latérale gauche
 

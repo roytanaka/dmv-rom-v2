@@ -27,6 +27,7 @@ return [
         'getting-started' => 'Pour commencer',
         'dashboard' => 'Tableau de bord',
         'my-hours' => 'Mes heures',
+        'my-calendar' => 'Mon calendrier',
         'directory' => 'Répertoire',
         'news' => 'Nouvelles',
         'invitations' => 'Invitations',

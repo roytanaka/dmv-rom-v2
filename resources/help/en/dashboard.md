@@ -8,7 +8,7 @@ It has four panels, always in the same order. Every Member sees the same four. E
 
 ## My next Shifts
 
-This panel sits at the top of the Dashboard, so look here first. It lists your next three Shifts across all your Groups, soonest first. Each one shows its date, times, and Group, and its kind when it has one. Select one to open its Schedule.
+This panel sits at the top of the Dashboard, so look here first. It lists your next three Shifts across all your Groups, soonest first. Each one shows its date, times, and Group, and its kind when it has one. Select one to open its Schedule. **See all in My Calendar** opens My Calendar, with all your Shifts and the Invitations you accepted.
 
 With no Shifts coming up, the panel links to the Schedule of each of your Groups that uses one.
 
@@ -32,7 +32,7 @@ Each Group you belong to has a tile here. Select a tile to open that Group. To f
 
 ## The rest of the app
 
-The top bar holds My Hours, My Calendar, News, Invitations, and Directory. The Left Side Bar lists your Groups too. Your initials sit on the right. Help, marked with a "?", sits beside them.
+The top bar holds My Hours, My Calendar, News, Invitations, and Directory. The Left Side Bar lists your Groups too. Your initials sit on the right. Help, marked with a "?", sits beside them. Read [What My Calendar is for](my-calendar) to see all your Shifts in one place.
 
 ## What next
 

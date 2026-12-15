@@ -38,7 +38,7 @@ From the grilling session for [#698](https://github.com/roytanaka/dmv-rom-v2/iss
 
 13. **The page has two tabs.** Every Member sees "Invitations" in the top bar, and it opens on **My invitations**. **Hosting** shows only to Members who may host.
 
-14. **Not carried over.** The Applicants guest option, which no row uses. The "Executive Hosts" page and the committee's Assistants and Secretary menus. My Calendar entries wait for [#898](https://github.com/roytanaka/dmv-rom-v2/issues/898).
+14. **Not carried over.** The Applicants guest option, which no row uses. The "Executive Hosts" page and the committee's Assistants and Secretary menus. My Calendar entries wait for [#898](https://github.com/roytanaka/dmv-rom-v2/issues/898). _Amended (2026-12-15, #898):_ My Calendar now lists each Open Invitation the Member accepted, past ones included, with its Host and the Options they chose. An Invitation with no Reply or a Declined one stays off; the Dashboard and the Invitations page cover those. The entry links to the Invitation's page, where the Guest changes a Reply.
 
 15. **Invitations need no Beta-specific work.** Beta does not exist yet. When it does, its mail setting ([ADR-0035](0035-beta-and-cutover.md) §6) must also stop Invitation mail and Reminders. Sending still moves an Invitation to Open. No screen adds Beta-only wording. The site-wide alert bar ([#899](https://github.com/roytanaka/dmv-rom-v2/issues/899)) and tester instructions cover this.
 

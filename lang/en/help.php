@@ -27,6 +27,7 @@ return [
         'getting-started' => 'Getting started',
         'dashboard' => 'Dashboard',
         'my-hours' => 'My Hours',
+        'my-calendar' => 'My Calendar',
         'directory' => 'Directory',
         'news' => 'News',
         'invitations' => 'Invitations',

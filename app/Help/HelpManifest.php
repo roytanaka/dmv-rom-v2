@@ -258,6 +258,9 @@ final class HelpManifest
             new HelpArticle('record-extra-hours', HelpSection::MyHours, status: ArticleStatus::Published, route: 'groups.show'),
             new HelpArticle('read-your-hours', HelpSection::MyHours, status: ArticleStatus::Published, route: 'hours'),
 
+            // My Calendar (#1049, spec #898): one Member's Sign-ups and accepted Invitations across every Group.
+            new HelpArticle('my-calendar', HelpSection::MyCalendar, isOverview: true, status: ArticleStatus::Published, route: 'calendar'),
+
             new HelpArticle('directory', HelpSection::Directory, isOverview: true, status: ArticleStatus::Published, route: 'directory'),
             new HelpArticle('find-a-member', HelpSection::Directory, status: ArticleStatus::Published, route: 'directory'),
             new HelpArticle('what-you-can-see-about-a-member', HelpSection::Directory, status: ArticleStatus::Published, route: 'members.show'),
