@@ -95,8 +95,9 @@ menu's keyboard contract: focus the trigger, then press Enter. Add a helper when
 an article needs a new overlay open, and keep each one small — the runner
 injects the whole file into the page.
 
-A dialog taller than the 800 px viewport comes out clipped. Hand-shoot that one
-PNG at a taller viewport and say so in the step script's header.
+A dialog or page taller than the 800 px viewport comes out clipped. Set a taller
+viewport for the run (`VIEWPORT_HEIGHT=1180 run.sh <slug>`) and give the height
+in the step script's header.
 
 ## Shots that send mail
 
