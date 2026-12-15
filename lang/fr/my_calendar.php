@@ -5,6 +5,8 @@
 // d'invitations et d'options sont du contenu et ne passent jamais par ici. Reflète lang/en/my_calendar.php. Français canadien.
 return [
     'agenda_label' => 'Vos inscriptions et invitations par jour',
+    'calendar_label' => 'Vos inscriptions et invitations par mois',
+    'entry_count' => '{1} :count activité|[2,*] :count activités',
     'show_earlier' => 'Afficher plus tôt ce mois-ci',
     'empty' => 'Rien à votre calendrier ce mois-ci.',
     'nothing_more' => 'Rien d’autre ce mois-ci.',

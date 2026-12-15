@@ -235,6 +235,18 @@ export function buildMonthGrid<T>(groups: DayGroup<T>[], year: number, month: nu
 }
 
 /**
+ * The month grid's weekday column headings in `locale`, short form, Sunday first to match
+ * {@link buildMonthGrid}'s default week start. Read off a known Sunday (2026-08-02) as local
+ * dates, so no zone shift moves a heading. Shared by the Group Schedule's Calendar and My
+ * Calendar's month grid (#1047).
+ */
+export function weekdayLabels(locale: string): string[] {
+    const format = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+
+    return Array.from({ length: 7 }, (_, i) => format.format(new Date(2026, 7, 2 + i)));
+}
+
+/**
  * The months a Schedule's date range spans, inclusive and in order — the set the Calendar
  * pages through. A single month yields one entry; a range crossing a boundary yields each
  * month it touches, so a reader can step from the range's first month to its last and no

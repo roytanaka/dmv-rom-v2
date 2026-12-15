@@ -49,6 +49,7 @@ import ScheduleCalendar from '@/components/ScheduleCalendar.vue';
 import ShiftCard from '@/components/ShiftCard.vue';
 import TextLink from '@/components/TextLink.vue';
 import TimeField from '@/components/TimeField.vue';
+import ViewToggle from '@/components/ViewToggle.vue';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -73,6 +74,7 @@ import EmailMenu from '@/emailing/EmailMenu.vue';
 import { type EmailReason, type Recipient } from '@/emailing/composer';
 import { buildAgenda, splitAtDay } from '@/scheduling/agenda';
 import { ALL_DAYS, allDaysState, toggleAllDays } from '@/scheduling/allDays';
+import { SCHEDULE_VIEW_KEY, useRememberedView } from '@/scheduling/viewPreference';
 import { type RecordCallbacks, type RecordPayload } from '@/scheduling/recordDraft';
 import { deriveEndsAt } from '@/scheduling/selfServeShift';
 import { seededChosenGroups, shiftAudienceOptions } from '@/scheduling/shiftAudience';
@@ -91,12 +93,10 @@ import { router, useForm, usePage } from '@inertiajs/vue3';
 import {
     PhArrowLeft,
     PhBinoculars,
-    PhCalendarBlank,
     PhCaretRight,
     PhClockCounterClockwise,
     PhEye,
     PhEyeSlash,
-    PhListBullets,
     PhPencilSimple,
     PhPlus,
     PhStack,
@@ -105,7 +105,7 @@ import {
     PhX,
 } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps<{
     scheduling: Scheduling;
@@ -189,20 +189,9 @@ const formatDay = (date: string) =>
 
 // --- View preference (#360, ADR-0021 §7) — the reader chooses, not the Scheduler ------
 
-// Agenda or Calendar. The viewer picks and the choice is remembered client-side only —
-// no member column, no Schedule column, no route, no server state (ADR-0021 §7). Agenda is
-// what a reader gets before choosing: the ref starts there and is hydrated from
-// localStorage on mount, so SSR and the first paint are always the Agenda. `localStorage`
-// is touched only inside `onMounted`/`watch`, which never run during SSR.
-const VIEW_KEY = 'dmv.scheduling.view';
-const view = ref<'agenda' | 'calendar'>('agenda');
-
-onMounted(() => {
-    const saved = localStorage.getItem(VIEW_KEY);
-    if (saved === 'agenda' || saved === 'calendar') view.value = saved;
-});
-
-watch(view, (value) => localStorage.setItem(VIEW_KEY, value));
+// Agenda or Calendar. The viewer picks; the choice is remembered client-side only, and the
+// first paint is always the Agenda (see `useRememberedView`).
+const view = useRememberedView(SCHEDULE_VIEW_KEY);
 
 // --- My sign-ups (#449, #865, ADR-0023 §5) — the viewer's own seats -----------
 
@@ -1410,30 +1399,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                 </Button>
                 <span v-else></span>
 
-                <div class="bg-muted inline-flex rounded-md p-0.5" role="group" :aria-label="trans('group.scheduling_panel.view.aria_label')">
-                    <Button
-                        type="button"
-                        size="sm"
-                        :variant="view === 'agenda' ? 'default' : 'ghost'"
-                        class="gap-1.5"
-                        :aria-pressed="view === 'agenda'"
-                        @click="view = 'agenda'"
-                    >
-                        <PhListBullets class="size-4" />
-                        {{ trans('group.scheduling_panel.view.agenda') }}
-                    </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        :variant="view === 'calendar' ? 'default' : 'ghost'"
-                        class="gap-1.5"
-                        :aria-pressed="view === 'calendar'"
-                        @click="view = 'calendar'"
-                    >
-                        <PhCalendarBlank class="size-4" />
-                        {{ trans('group.scheduling_panel.view.calendar') }}
-                    </Button>
-                </div>
+                <ViewToggle v-model="view" />
             </div>
 
             <!-- Agenda (#355) — the Schedule's Shifts, grouped by day on the org wall clock.
