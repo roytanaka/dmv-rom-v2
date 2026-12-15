@@ -8,6 +8,7 @@ use App\Models\Member;
 use App\Models\SignUp;
 use App\Support\LocalizedUrl;
 use App\Support\RouteSegments;
+use Illuminate\Support\Collection;
 
 /**
  * The links on an empty "my Shifts" line (#1026, #1044): the Schedule section of each of the
@@ -24,6 +25,23 @@ final class ScheduleLinks
     {
         $section = RouteSegments::localized('scheduling', app()->getLocale());
 
+        return self::groups($member)
+            ->map(fn (Group $group) => [
+                'name' => $group->name,
+                'href' => LocalizedUrl::path('groups.show', ['group' => $group->slug, 'section' => $section]),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The Member's own Groups that run scheduling, by name: a belonging standing in an active
+     * Group. My Calendar's Group filter (#1048) offers these too.
+     *
+     * @return Collection<int, Group>
+     */
+    public static function groups(Member $member): Collection
+    {
         return $member->memberships()
             ->with('group')
             ->get()
@@ -32,12 +50,8 @@ final class ScheduleLinks
             ->filter(fn (Group $group) => $group->has_scheduling && $group->isActive())
             ->unique('id')
             ->sortBy('name')
-            ->map(fn (Group $group) => [
-                'name' => $group->name,
-                'href' => LocalizedUrl::path('groups.show', ['group' => $group->slug, 'section' => $section]),
-            ])
             ->values()
-            ->all();
+            ->toBase();
     }
 
     /** The Schedule a Sign-up's Shift sits on, the link each of the Member's Shifts opens. */

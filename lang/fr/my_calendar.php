@@ -18,4 +18,9 @@ return [
     'today' => 'Aujourd’hui',
     'host' => 'Organisée par :name',
     'past' => 'Passé',
+    'filter_label' => 'Afficher',
+    'filter_all' => 'Tout',
+    'filter_invitations' => 'Invitations',
+    'filtered' => 'Affichage de :name seulement.',
+    'clear_filter' => 'Tout afficher',
 ];
