@@ -14,8 +14,8 @@ use Inertia\Response;
 
 /**
  * My Calendar (spec #898): everything one Member has committed to, across every Group, a month
- * at a time. Read-only: each entry is a link to where it can be changed. Ticket #1044 shows the
- * org's current month and Sign-ups only.
+ * at a time. Read-only: each entry is a link to where it can be changed. The month is a query
+ * parameter (#1045).
  */
 class MyCalendarController extends Controller
 {
@@ -24,7 +24,7 @@ class MyCalendarController extends Controller
         $member = $request->user();
         $today = OrgTime::today();
         // The month's first instant on the org clock; the window runs to the next month's first.
-        $monthStart = OrgTime::now()->startOfMonth();
+        $monthStart = $this->monthStart($request->query('month'));
 
         return Inertia::render('MyCalendar', [
             'month' => ['year' => $monthStart->year, 'month' => $monthStart->month],
@@ -39,6 +39,20 @@ class MyCalendarController extends Controller
             // is ahead of them, as the Dashboard's My next Shifts empty line has them.
             'scheduleLinks' => MemberSignUps::upcoming($member, 1)->isEmpty() ? ScheduleLinks::for($member) : [],
         ]);
+    }
+
+    /**
+     * The first instant of the month shown, on the org clock: `?month=YYYYMM` (#1045, the same
+     * shape the Hours and Tour reports page by), with no earliest or latest month. Without one,
+     * or with one that is not a month (an array included), the org's current month.
+     */
+    private function monthStart(mixed $month): CarbonImmutable
+    {
+        if (! is_string($month) || preg_match('/^\d{4}(0[1-9]|1[0-2])$/', $month) !== 1) {
+            return OrgTime::now()->startOfMonth();
+        }
+
+        return CarbonImmutable::create((int) substr($month, 0, 4), (int) substr($month, 4, 2), 1, 0, 0, 0, config('app.org_timezone'));
     }
 
     /**

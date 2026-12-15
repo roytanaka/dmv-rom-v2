@@ -10,5 +10,9 @@ return [
     'nothing_more' => 'Nothing more this month.',
     'find' => 'Find a shift on a Schedule:',
     'time_range' => ':start – :end',
+    'months_label' => 'Months',
+    'previous' => 'Previous month',
+    'next' => 'Next month',
+    'today' => 'Today',
     'past' => 'Past',
 ];

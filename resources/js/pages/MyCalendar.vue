@@ -3,12 +3,15 @@
 // Agenda (a list by day). Read-only: each entry is a link to its Shift's Schedule. Entries arrive
 // start-ordered from MyCalendarController; days are grouped on the org wall clock by the same
 // pure module the Group Schedule's Agenda uses, and split at `opensOn` the same way (#697).
+// The month shown is `?month=YYYYMM` (#1045): previous, next and Today are Inertia links, with no
+// earliest or latest month.
 import CalendarEntryCard, { type CalendarEntry } from '@/components/my-calendar/CalendarEntryCard.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { groupShiftsByDay, splitAtDay } from '@/scheduling/agenda';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import { PhCaretLeft, PhCaretRight } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
@@ -30,6 +33,15 @@ const monthLabel = computed(() =>
     new Intl.DateTimeFormat(page.props.locale, { month: 'long', year: 'numeric' }).format(new Date(props.month.year, props.month.month - 1, 1)),
 );
 
+// A month `offset` months from the one shown, as its `?month=YYYYMM` URL. Date rolls the year over.
+const monthHref = (offset: number) => {
+    const month = new Date(props.month.year, props.month.month - 1 + offset, 1);
+    return route('calendar', { month: `${month.getFullYear()}${String(month.getMonth() + 1).padStart(2, '0')}` });
+};
+const previousHref = computed(() => monthHref(-1));
+const nextHref = computed(() => monthHref(1));
+const isCurrentMonth = computed(() => props.today.startsWith(`${props.month.year}-${String(props.month.month).padStart(2, '0')}`));
+
 // A day heading, as the Group Schedule's Agenda spells it. Parsed as local midnight so a UTC
 // shift never lands it on the day before.
 const formatDay = (date: string) =>
@@ -46,9 +58,29 @@ const shownDays = computed(() => (showEarlier.value ? days.value : split.value.l
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-6">
-            <header class="flex flex-col gap-1">
+            <header class="flex flex-col gap-2">
                 <h1 class="text-rom-ink text-lg font-semibold">{{ title }}</h1>
-                <p class="text-muted-foreground text-sm">{{ monthLabel }}</p>
+                <!-- Month stepper: each step is a visit that keeps the scroll position. -->
+                <nav class="flex items-center gap-1" :aria-label="trans('my_calendar.months_label')">
+                    <Button variant="ghost" size="icon" as-child>
+                        <Link :href="previousHref" preserve-scroll :aria-label="trans('my_calendar.previous')">
+                            <PhCaretLeft />
+                        </Link>
+                    </Button>
+                    <p class="text-rom-ink min-w-0 flex-1 text-center text-base font-medium capitalize sm:flex-none sm:px-2">
+                        {{ monthLabel }}
+                    </p>
+                    <Button variant="ghost" size="icon" as-child>
+                        <Link :href="nextHref" preserve-scroll :aria-label="trans('my_calendar.next')">
+                            <PhCaretRight />
+                        </Link>
+                    </Button>
+                    <Button variant="outline" class="ml-1" as-child>
+                        <Link :href="route('calendar')" preserve-scroll :aria-current="isCurrentMonth ? 'date' : undefined">
+                            {{ trans('my_calendar.today') }}
+                        </Link>
+                    </Button>
+                </nav>
             </header>
 
             <section class="flex flex-col gap-4" :aria-label="trans('my_calendar.agenda_label')">

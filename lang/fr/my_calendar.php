@@ -10,5 +10,9 @@ return [
     'nothing_more' => 'Rien d’autre ce mois-ci.',
     'find' => 'Trouvez un quart dans un horaire :',
     'time_range' => 'De :start à :end',
+    'months_label' => 'Mois',
+    'previous' => 'Mois précédent',
+    'next' => 'Mois suivant',
+    'today' => 'Aujourd’hui',
     'past' => 'Passé',
 ];

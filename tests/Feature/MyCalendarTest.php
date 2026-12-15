@@ -149,6 +149,72 @@ it('opens on the museum\'s month near a month boundary', function () {
             ->where('opensOn', '2026-09-30'));
 });
 
+it('steps to a month far in the future, read on the museum\'s clock', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    myCalendarJoin($member, $docents);
+    $later = Schedule::factory()->published()->create(['group_id' => $docents->id, 'starts_on' => '2031-03-01', 'ends_on' => '2031-04-30']);
+    // 23:00 on March 31 at the museum, already April in UTC.
+    myCalendarSignUp($member, $docents, '2031-04-01 03:00', ['schedule_id' => $later->id]);
+    myCalendarSignUp($member, $docents, '2031-03-15 14:00', ['schedule_id' => $later->id]);
+    myCalendarSignUp($member, $docents, '2031-04-02 14:00', ['schedule_id' => $later->id]);
+
+    $this->actingAs($member)
+        ->get('/calendar?month=203103')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('month', ['year' => 2031, 'month' => 3])
+            ->where('today', '2026-09-10')
+            ->where('opensOn', '2031-03-01')
+            ->has('entries', 2)
+            ->where('entries.0.starts_at', '2031-03-15T14:00:00+00:00')
+            ->where('entries.1.starts_at', '2031-04-01T03:00:00+00:00'));
+});
+
+it('steps back to a month years in the past and shows it in full', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    myCalendarJoin($member, $docents);
+    $earlier = Schedule::factory()->published()->create(['group_id' => $docents->id, 'starts_on' => '2022-02-01', 'ends_on' => '2022-02-28']);
+    myCalendarSignUp($member, $docents, '2022-02-03 15:00', ['schedule_id' => $earlier->id]);
+    myCalendarSignUp($member, $docents, '2022-02-24 15:00', ['schedule_id' => $earlier->id]);
+
+    $this->actingAs($member)
+        ->get('/calendar?month=202202')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('month', ['year' => 2022, 'month' => 2])
+            // Opens on the month's first day: no "show earlier" split outside the current month.
+            ->where('opensOn', '2022-02-01')
+            ->has('entries', 2)
+            ->where('entries.0.is_past', true)
+            ->where('entries.1.starts_at', '2022-02-24T15:00:00+00:00'));
+});
+
+it('keeps the "show earlier" split when the current month is named', function () {
+    $this->travelTo(myCalendarNow());
+
+    $this->actingAs(Member::factory()->create())
+        ->get('/calendar?month=202609')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('month', ['year' => 2026, 'month' => 9])
+            ->where('opensOn', '2026-09-10'));
+});
+
+it('falls back to the current month for a month value that is not a month', function (string $month) {
+    // 22:00 on September 30 at the museum, already October 1 in UTC.
+    $this->travelTo(CarbonImmutable::parse('2026-10-01 02:00'));
+
+    $this->actingAs(Member::factory()->create())
+        ->get('/calendar?month'.(str_starts_with($month, '[]') ? $month : '='.$month))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('month', ['year' => 2026, 'month' => 9])
+            ->where('opensOn', '2026-09-30'));
+})->with(['202613', '202600', '2026-09', '26009', 'soon', '', '[]=202603']);
+
 it('marks a Shift past once it has ended', function () {
     $this->travelTo(myCalendarNow());
 
