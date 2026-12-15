@@ -544,3 +544,125 @@ it('shows a Closed accepted Invitation in its past month', function () {
             ->where('entries.0.title', 'Autumn reception')
             ->where('entries.0.is_past', true));
 });
+
+/*
+ * The Group filter (#1048): `?filter=` is "invitations" or a Group's slug; anything else is All.
+ */
+it('offers the Member\'s own scheduling Groups and the Groups of their Sign-ups as filters, by name', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    // Own active scheduling Groups, one with no Sign-up.
+    $docents = myCalendarGroup('Docents', 'docents');
+    myCalendarJoin($member, $docents);
+    myCalendarJoin($member, myCalendarGroup('Reception', 'reception'));
+    // Own, but not scheduling or not active.
+    myCalendarJoin($member, myCalendarGroup('Library', 'library', ['has_scheduling' => false]));
+    myCalendarJoin($member, myCalendarGroup('Archive', 'archive', ['lifecycle_state' => LifecycleState::Archived]));
+    // Not the Member's: an open Shift they took, in a month not shown.
+    myCalendarSignUp($member, myCalendarGroup('Gallery Guides', 'gallery-guides'), '2026-08-12 14:00', ['audience' => ShiftAudience::Open]);
+    // Not the Member's, no Sign-up of theirs: someone else's.
+    $other = Member::factory()->create();
+    myCalendarSignUp($other, myCalendarGroup('Crafts', 'crafts'), '2026-09-12 14:00');
+    myCalendarSignUp($member, $docents, '2026-09-13 14:00');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filter', 'all')
+            ->where('filterGroups', [
+                ['slug' => 'docents', 'name' => 'Docents'],
+                ['slug' => 'gallery-guides', 'name' => 'Gallery Guides'],
+                ['slug' => 'reception', 'name' => 'Reception'],
+            ]));
+});
+
+it('leaves a Group out of the filters when its only Sign-up sits in a Group not running scheduling', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $library = myCalendarGroup('Library', 'library');
+    myCalendarSignUp($member, $library, '2026-09-13 14:00', ['audience' => ShiftAudience::Open]);
+    $library->update(['has_scheduling' => false]);
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page->where('filterGroups', []));
+});
+
+/** Sign-ups in Docents and Reception and an accepted Invitation, all in September 2026. */
+function myCalendarFilterFixture(): Member
+{
+    $member = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    $reception = myCalendarGroup('Reception', 'reception');
+    myCalendarJoin($member, $docents);
+    myCalendarJoin($member, $reception);
+    myCalendarSignUp($member, $docents, '2026-09-11 14:00');
+    myCalendarSignUp($member, $reception, '2026-09-12 14:00');
+    myCalendarInvitation($member, '2026-09-13', attributes: ['name' => 'Gala']);
+
+    return $member;
+}
+
+it('shows only one Group\'s Sign-ups when filtered to that Group', function () {
+    $this->travelTo(myCalendarNow());
+    $member = myCalendarFilterFixture();
+
+    $this->actingAs($member)
+        ->get('/calendar?filter=reception')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filter', 'reception')
+            ->has('filterGroups', 2)
+            ->has('entries', 1)
+            ->where('entries.0.kind', 'sign_up')
+            ->where('entries.0.group', 'Reception'));
+});
+
+it('shows only Invitations when filtered to Invitations', function () {
+    $this->travelTo(myCalendarNow());
+    $member = myCalendarFilterFixture();
+
+    $this->actingAs($member)
+        ->get('/calendar?filter=invitations')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filter', 'invitations')
+            ->has('entries', 1)
+            ->where('entries.0.kind', 'invitation')
+            ->where('entries.0.title', 'Gala'));
+});
+
+it('keeps the filter on another month', function () {
+    $this->travelTo(myCalendarNow());
+    $member = myCalendarFilterFixture();
+    $docents = Group::query()->where('slug', 'docents')->firstOrFail();
+    myCalendarSignUp($member, $docents, '2026-10-05 14:00');
+    myCalendarSignUp($member, Group::query()->where('slug', 'reception')->firstOrFail(), '2026-10-06 14:00');
+
+    $this->actingAs($member)
+        ->get('/calendar?month=202610&filter=docents')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('month', ['year' => 2026, 'month' => 10])
+            ->where('filter', 'docents')
+            ->has('entries', 1)
+            ->where('entries.0.starts_at', '2026-10-05T14:00:00+00:00'));
+});
+
+it('falls back to All for a filter that is not one of the Member\'s choices', function (mixed $filter) {
+    $this->travelTo(myCalendarNow());
+    $member = myCalendarFilterFixture();
+    // A real scheduling Group, but not one of this Member's.
+    myCalendarGroup('Gallery Guides', 'gallery-guides');
+
+    $this->actingAs($member)
+        ->get('/calendar?'.http_build_query(['filter' => $filter]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filter', 'all')
+            ->has('entries', 3));
+})->with([
+    'unknown' => ['nope'],
+    'another Group' => ['gallery-guides'],
+    'empty' => [''],
+    'all' => ['all'],
+    'array' => [['docents']],
+]);

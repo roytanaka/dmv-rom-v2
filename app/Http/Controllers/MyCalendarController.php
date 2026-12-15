@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Group;
 use App\Models\Invitation;
 use App\Models\Member;
 use App\Models\SignUp;
@@ -12,6 +13,7 @@ use App\Support\Scheduling\MemberSignUps;
 use App\Support\Scheduling\ScheduleLinks;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,7 +21,7 @@ use Inertia\Response;
  * My Calendar (spec #898): everything one Member has committed to, across every Group, a month
  * at a time. Read-only: each entry is a link to where it can be changed. Sign-ups (#1044) and
  * accepted Invitations (#1046) mix on one start-ordered list. The month is a query parameter
- * (#1045).
+ * (#1045), and so is the Group filter (#1048).
  */
 class MyCalendarController extends Controller
 {
@@ -29,6 +31,8 @@ class MyCalendarController extends Controller
         $today = OrgTime::today();
         // The month's first instant on the org clock; the window runs to the next month's first.
         $monthStart = $this->monthStart($request->query('month'));
+        $filterGroups = $this->filterGroups($member);
+        $filter = $this->filter($request->query('filter'), $filterGroups);
 
         return Inertia::render('MyCalendar', [
             'month' => ['year' => $monthStart->year, 'month' => $monthStart->month],
@@ -38,7 +42,10 @@ class MyCalendarController extends Controller
             'opensOn' => $monthStart->format('Y-m') === $today->format('Y-m')
                 ? $today->toDateString()
                 : $monthStart->toDateString(),
-            'entries' => $this->entries($member, $monthStart, $monthStart->addMonthNoOverflow()),
+            'entries' => $this->entries($member, $monthStart, $monthStart->addMonthNoOverflow(), $filter),
+            // The Group filter (#1048): "all", "invitations" or one of `filterGroups`' slugs.
+            'filter' => $filter,
+            'filterGroups' => $filterGroups->map(fn (Group $group) => ['slug' => $group->slug, 'name' => $group->name])->all(),
             // The empty line's links: the Member's own scheduling Groups, only while nothing is
             // ahead of them (no Sign-up and no accepted Invitation still to start), as the
             // Dashboard's My next Shifts empty line has them.
@@ -63,17 +70,49 @@ class MyCalendarController extends Controller
     }
 
     /**
+     * The Groups the filter offers, by name: the Member's own Groups that run scheduling, and
+     * the Group of any Sign-up they hold (another Group's open Shift included).
+     *
+     * @return Collection<int, Group>
+     */
+    private function filterGroups(Member $member): Collection
+    {
+        return ScheduleLinks::groups($member)
+            ->concat(MemberSignUps::groups($member))
+            ->unique('id')
+            ->sortBy('name')
+            ->values();
+    }
+
+    /**
+     * The filter chosen by `?filter=`: "invitations" or the slug of a Group on offer. Anything
+     * else, an array included, is "all".
+     *
+     * @param  Collection<int, Group>  $groups
+     */
+    private function filter(mixed $filter, Collection $groups): string
+    {
+        if (! is_string($filter)) {
+            return 'all';
+        }
+
+        return $filter === 'invitations' || $groups->contains('slug', $filter) ? $filter : 'all';
+    }
+
+    /**
      * The month's entries, Sign-ups and accepted Invitations together, sorted by start then id.
      * Times are instants; the client reads them on the org wall clock. `title` is the entry's
      * headline (a Sign-up's Group name, an Invitation's name).
      *
      * @return list<array<string, mixed>>
      */
-    private function entries(Member $member, CarbonImmutable $from, CarbonImmutable $until): array
+    private function entries(Member $member, CarbonImmutable $from, CarbonImmutable $until, string $filter): array
     {
         $now = CarbonImmutable::now();
 
-        $signUps = MemberSignUps::between($member, $from, $until)
+        // A Group filter hides Invitations and other Groups' Sign-ups; "invitations" hides Sign-ups.
+        $signUps = ($filter === 'invitations' ? collect() : MemberSignUps::between($member, $from, $until))
+            ->filter(fn (SignUp $signUp) => $filter === 'all' || $signUp->shift->schedule->group->slug === $filter)
             ->map(fn (SignUp $signUp) => [
                 'kind' => 'sign_up',
                 'id' => $signUp->id,
@@ -89,7 +128,7 @@ class MyCalendarController extends Controller
             ]);
 
         // An Invitation's date and times are museum wall clock; as instants they sort with Shifts.
-        $invitations = AcceptedInvitations::between($member, $from, $until)
+        $invitations = (in_array($filter, ['all', 'invitations'], true) ? AcceptedInvitations::between($member, $from, $until) : collect())
             ->map(fn (Invitation $invitation) => [
                 'kind' => 'invitation',
                 'id' => $invitation->id,

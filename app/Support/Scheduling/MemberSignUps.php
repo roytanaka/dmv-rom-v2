@@ -2,6 +2,7 @@
 
 namespace App\Support\Scheduling;
 
+use App\Models\Group;
 use App\Models\Member;
 use App\Models\Shift;
 use App\Models\SignUp;
@@ -55,6 +56,23 @@ final class MemberSignUps
             ->get()
             ->filter(fn (SignUp $signUp) => self::canOpen($member, $signUp))
             ->values()
+            ->toBase();
+    }
+
+    /**
+     * The Groups the Member holds any Sign-up in, past or ahead, under the same Group rule (runs
+     * scheduling, active). My Calendar's Group filter (#1048) offers these.
+     *
+     * @return Collection<int, Group>
+     */
+    public static function groups(Member $member): Collection
+    {
+        return Group::query()
+            ->where('has_scheduling', true)
+            ->active()
+            ->whereHas('shifts.signUps', fn (Builder $signUps) => $signUps->where('member_id', $member->getKey()))
+            ->orderBy('name')
+            ->get()
             ->toBase();
     }
 
