@@ -41,14 +41,38 @@ Tours have the same shape one step ahead. A Tour has its own tab ([ADR-0033](003
 | ------- | ---------------- | ------ | ------------------------------ |
 | Objects | join prompt (§2) | yes    | Scheduler/Chair manage Objects |
 
-**What a Member sees:**
+_(Rewritten 2026-12-15, before anything was built, from the design pass on the tab: "list and detail", option C of the Objects tab design canvas. The first version listed the Objects in sort order with an **Out** badge and the Favourites below.)_
 
-- The active Objects in sort order. There is no detail page per Object.
-- Each Object's linked Folder (§5), if it has one.
-- An **Out** badge when the Object is held at any time from now to the end of the seventh day ahead. The badge gives the first hold, "Out Tue 11:00". This is the [ADR-0026 §3](0026-gallery-interpreters-self-serve-shifts.md) clash query read the other way, and the hold follows the off-site rule of §4. The badge is hidden while `has_scheduling` is off.
-- The Group's **Favourites** (§8).
+**The tab is a list and a detail, with two views: Objects and Favourites.** A switch at the top picks the view. The view and the selected Object live in the tab's own address, `?view=favourites` and `?object=12`, so Back, refresh and a shared link all work. There is still no separate page per Object. On a phone the list and the detail are two screens, with a Back link.
 
-**What an officer adds:** add, rename, reorder, deactivate and reactivate Objects, and pick each Object's Folder. These come from the Objects card on Settings, which is removed (§4).
+**The Objects view:**
+
+- **The list.** Every Available and Unavailable Object, **A to Z**, with a search box. An Unavailable Object carries an **Unavailable** badge. Officers also see a closed **Archived (n)** line under the list; opening an Archived Object lets them restore it. Members do not see Archived Objects.
+- **The detail** of the selected Object: its name, its comment, its status, its information package (the linked Folder, §5), two figures and its coming reservations.
+  - **Past 12 months:** the number of Sign-ups that carried the Object in the last twelve months, up to today. A rolling year, so the figure does not drop to nothing every April. The usage report (§9) keeps the fiscal year and units; this is the quick glance.
+  - **Last used:** the date of the most recent past Sign-up that carried it.
+  - **Coming up:** each future Sign-up that carries it, with the date, time, Member and shift kind. Hidden while `has_scheduling` is off.
+- **Officer actions** in the detail: Rename, edit the comment, Change folder, Mark Unavailable / Make Available, Archive / Restore. **Add Object** opens a dialog for the name and an optional Folder, then selects the new Object.
+
+**There is no Out badge.** A badge that names the next reservation reads as "you cannot have it", when the Object may well be free at the time a Member wants. The picker answers the real question at the right moment (§7). Coming up shows the reservations as dates, which read as "booked at these times".
+
+**The Favourites view** is the Group's Favourites (§8) in one table, sorted by Object: the Object, the note, the poster and the like count, with Like, and Change and Remove on the viewer's own rows. **Add Your Favourite** picks from Available and Unavailable Objects. The Objects view shows no Favourites.
+
+### 3a. Object status, comment and order
+
+**An Object has a status: Available, Unavailable or Archived.** It replaces the active flag.
+
+- **Available:** listed, and a Member can reserve it.
+- **Unavailable:** out of rotation for a while, such as a broken Object at conservation. It stays on the list with a badge, and the picker shows it greyed out with "Unavailable". The comment says why.
+- **Archived:** off the list. Only officers see it, under Archived (n), and they can restore it. The picker leaves it out.
+- **An Object is never deleted.** Past Sign-ups and the usage report keep its name. A mistyped new Object is renamed or archived.
+- **Changing an Object with future Sign-ups to Unavailable or Archived is allowed, with a warning** that gives the count ("3 upcoming sign-ups have this object"). Those Sign-ups keep the Object; Coming up lists them so the officer can follow up. Blocking would keep a broken Object Available until every Sign-up is sorted out.
+- **A name stays unique in the Group, Archived Objects included.** When an officer adds a name that an Archived Object already has, the dialog offers to restore that Object instead.
+- **The sign-up rule** of [ADR-0026 §3](0026-gallery-interpreters-self-serve-shifts.md) ("a self-serve Sign-up must carry at least one Object") counts Available Objects only, so a Group whose Objects are all Unavailable is not blocked.
+
+**An Object has an optional comment**, up to 255 characters, written by an officer and shown to Members in the detail. It is ported from legacy's `giArtefact.Comment`.
+
+**Objects are always A to Z**, on the tab, in the picker and in the usage report. The authored sort order and its reorder action are removed. Legacy always sorted by name; the up-and-down reorder was a v2 addition, and the picker is a searchable list anyway.
 
 ### 4. A list that has its own tab is edited on that tab
 
@@ -74,19 +98,19 @@ This is the same reason ADR-0027 gave for keeping the About text on the Overview
 
 ### 7. Reserving Objects
 
-**[ADR-0026 §3](0026-gallery-interpreters-self-serve-shifts.md)'s sign-up rule becomes:** when `has_objects` is on and the Group has an active Object, a self-serve Sign-up must carry at least one. The clash rule and the off-site hold do not change.
+**[ADR-0026 §3](0026-gallery-interpreters-self-serve-shifts.md)'s sign-up rule becomes:** when `has_objects` is on and the Group has an Available Object (§3a), a self-serve Sign-up must carry at least one. The clash rule and the off-site hold do not change.
 
-**The picker marks taken Objects before save.** When the dialog has a start and a length, it asks the server which Objects are held then. Each held Object shows as disabled, with "Out at :when". The server check on save stays, and it is still the rule. The picker only shows the answer early.
+**The picker marks taken Objects before save.** When the dialog has a start and a length, it asks the server which Objects are held then. Each held Object shows as disabled, with "Taken at :when". An Unavailable Object shows as disabled, with "Unavailable"; an Archived Object is not listed (§3a). The list is A to Z. The server check on save stays, and it is still the rule. The picker only shows the answer early.
 
 ### 8. Favourites
 
 **A Favourite is one Member's note on one Object: the Object and a "why I like it" text of up to 255 characters.** It is ported from legacy GI's `giFavourite` and `giFavouriteLikes`.
 
 - **Any Member of the Group adds a Favourite**, one per Member per Object.
-- **Every Member of the Group sees every Favourite** on the Objects tab: the Object, the note, the poster's name and the like count.
+- **Every Member of the Group sees every Favourite** on the Favourites view of the Objects tab (§3): the Object, the note, the poster's name and the like count.
 - **A Member likes a Favourite once.** There is no unlike. The poster's own like is added when they post, so the poster cannot like it again. This is the legacy design.
 - **The poster edits or removes their own Favourite.** An Object manager (§6) may remove any Favourite. The server checks both.
-- **A Favourite on an inactive Object is hidden.** The row stays and shows again if the Object comes back.
+- **A Favourite on an Archived Object is hidden.** The row stays and shows again if the Object is restored. A Favourite on an Unavailable Object still shows.
 
 ### 9. The Object usage report
 
@@ -105,6 +129,7 @@ Legacy GI keeps a list of Trainers, which is a flag on a GI Member that the Chai
 1. **A Favourite has no gallery.** Legacy pairs each favourite with a gallery from `giGalleryTheme`, and keeps one per Object and gallery. v2 has no gallery record: galleries became Folders and shift kinds. A gallery picker would tie Favourites to the shape of the library. A Favourite is the Object and the note, one per Member per Object. The import adds the legacy gallery name to the front of the note, so the text is not lost.
 2. **The server checks who may edit or remove a Favourite.** Legacy hides the buttons and checks nothing on the server.
 3. **An Object manager may remove any Favourite.** Legacy gives no one this right. A shared, Member-written list needs a moderator.
+4. **Unavailable and Archived are two states.** Legacy has one switch, `hasObject` Yes/No, on the catalog row, and a row set to No drops out of the picker and every Object list. v2 keeps an Unavailable Object visible with a badge, because it is coming back, and adds Archived for one that is not.
 
 ### 12. Not decided here
 
@@ -114,7 +139,8 @@ Legacy GI keeps a list of Trainers, which is a flag on a GI Member that the Chai
 
 ## Interaction with the import
 
-- `giArtefact` rows with `hasObject = 1` → Objects. This does not change ([ADR-0026 §10](0026-gallery-interpreters-self-serve-shifts.md)).
+- `giArtefact` rows with `hasObject = 1` → Objects, status Available, with `Comment` as the Object's comment ([ADR-0026 §10](0026-gallery-interpreters-self-serve-shifts.md), amended). Rows with `hasObject = 0` are documents, not Objects.
+- v2 Objects retired before §3a ships become Archived.
 - `giFavourite` → Favourites. The legacy gallery name goes at the front of the note (§11). If a Member has more than one favourite on the same Object, the import keeps the earliest and appends the other notes to it.
 - `giFavouriteLikes` → likes. The import skips the poster's own like when it would duplicate the like added on post.
 - **v2-only** (add to the [ADR-0036](0036-group-administration.md) list): `has_objects`, `objects.folder_id`, `tours.folder_id`.
@@ -127,13 +153,18 @@ Legacy GI keeps a list of Trainers, which is a flag on a GI Member that the Chai
 - **Leave the Tours and Objects cards on Settings.** Rejected. An officer would edit a list on one tab and read it on another. The ADR-0027 rule was written before any list had its own tab.
 - **A Favourite with a Folder as its gallery.** Rejected (§11).
 - **An unlike toggle.** Rejected. It costs almost nothing, but legacy has no unlike, and no Member has asked for one.
+- **An Out badge on the list** (this ADR's first §3). Dropped before it was built: a badge naming the next reservation reads as "unavailable" when the Object may be free at the Member's time.
+- **A manual sort order.** Dropped (§3a). Legacy sorts by name, and nobody needs to maintain an order for a searchable list.
+- **A Delete action for an Object never reserved.** Rejected (§3a). Archive covers it, and one way out is easier to explain.
+- **Blocking Unavailable or Archived while future Sign-ups carry the Object.** Rejected (§3a). A broken Object would stay Available until every Sign-up was dealt with.
+- **A page per Object.** Rejected. The detail lives in the tab's address (`?object=`), which gives Back and shareable links without a route of its own.
 - **A usage report that counts visitors.** Rejected. Legacy counts units, and the report answers how much each Object is out.
 
 ## Consequences
 
 - **A seventh capability flag**, `has_objects`, on the structure form in DMV Settings. GI's seed turns it on.
 - **A new Objects tab**, after Tours, and a new row in the ADR-0037 matrix.
-- **New tables:** `favourites` and `favourite_likes`. **New columns:** `groups.has_objects`, `objects.folder_id`, `tours.folder_id`.
+- **New tables:** `favourites` and `favourite_likes`. **New columns:** `groups.has_objects`, `objects.folder_id`, `tours.folder_id`, `objects.status` (replaces `objects.active`) and `objects.comment`. **Dropped:** `objects.sort_order` and the reorder route.
 - **`ObjectPolicy`** replaces `SchedulePolicy::manageObjects`.
 - **Settings loses three cards:** Objects, Tours and Tour rules. Each goes to its tab.
 - **The self-serve and sign-up dialogs** ask the server which Objects are held before save.
