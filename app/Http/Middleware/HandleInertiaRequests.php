@@ -149,8 +149,7 @@ class HandleInertiaRequests extends Middleware
     private function chromeNav(Request $request): array
     {
         // Primary destinations, in render order (My Hours · My Calendar · News · Invitations ·
-        // Directory). My Hours / My Calendar are ComingSoon stubs until their slices
-        // land; News and Directory point at the live routes.
+        // Directory), each pointing at its live route.
         $primary = [
             ['key' => 'hours', 'route' => 'hours', 'labelKey' => 'nav.personal.hours'],
             ['key' => 'calendar', 'route' => 'calendar', 'labelKey' => 'nav.personal.calendar'],

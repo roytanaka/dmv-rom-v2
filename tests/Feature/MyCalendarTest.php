@@ -1,0 +1,286 @@
+<?php
+
+use App\Enums\LifecycleState;
+use App\Enums\MembershipStatus;
+use App\Enums\ShiftAudience;
+use App\Models\Group;
+use App\Models\GroupMember;
+use App\Models\Member;
+use App\Models\Schedule;
+use App\Models\Shift;
+use App\Models\ShiftKind;
+use App\Models\SignUp;
+use App\Models\Tour;
+use Carbon\CarbonImmutable;
+use Inertia\Testing\AssertableInertia as Assert;
+
+/*
+ * My Calendar (spec #898, ticket #1044): one Member's Sign-ups across every Group, a month at a
+ * time, as an Agenda. Times are stored UTC and the org clock is America/Toronto, so a fixed clock
+ * set in UTC reads four hours earlier at the museum in the autumn.
+ */
+function myCalendarNow(): CarbonImmutable
+{
+    return CarbonImmutable::parse('2026-09-10 16:00');
+}
+
+/** A scheduling Group with the given name and slug, listed org-wide. */
+function myCalendarGroup(string $name, string $slug, array $attributes = []): Group
+{
+    return Group::factory()->program()->publicListing()->create(['name' => $name, 'slug' => $slug, ...$attributes]);
+}
+
+/** Make the Member a Full member of the Group. */
+function myCalendarJoin(Member $member, Group $group): void
+{
+    GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $member->id, 'status' => MembershipStatus::Full]);
+}
+
+/** The Group's published Schedule covering August to October 2026, made once. */
+function myCalendarSchedule(Group $group): Schedule
+{
+    return Schedule::query()->where('group_id', $group->id)->first()
+        ?? Schedule::factory()->published()->create(['group_id' => $group->id, 'starts_on' => '2026-08-01', 'ends_on' => '2026-10-31']);
+}
+
+/**
+ * Seat the Member on a three-hour Shift starting at the given UTC time.
+ *
+ * @param  array<string, mixed>  $shift  Shift attributes to override
+ * @param  array<string, mixed>  $signUp  Sign-up attributes to override
+ */
+function myCalendarSignUp(Member $member, Group $group, string $startsAt, array $shift = [], array $signUp = []): Shift
+{
+    $starts = CarbonImmutable::parse($startsAt);
+    $made = Shift::factory()->create([
+        'schedule_id' => myCalendarSchedule($group)->id,
+        'starts_at' => $starts,
+        'ends_at' => $starts->addHours(3),
+        ...$shift,
+    ]);
+    SignUp::factory()->create(['shift_id' => $made->id, 'member_id' => $member->id, ...$signUp]);
+
+    return $made;
+}
+
+it('renders My Calendar for the org\'s current month', function () {
+    $this->travelTo(myCalendarNow());
+
+    $this->actingAs(Member::factory()->create())
+        ->get('/calendar')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('MyCalendar')
+            ->where('month', ['year' => 2026, 'month' => 9])
+            ->where('today', '2026-09-10')
+            ->where('opensOn', '2026-09-10')
+            ->has('entries', 0));
+});
+
+it('lists the month\'s Sign-ups from two Groups by start, each with its Group, kind and Tour', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    $reception = myCalendarGroup('Reception', 'reception');
+    myCalendarJoin($member, $docents);
+    myCalendarJoin($member, $reception);
+    $desk = ShiftKind::factory()->create(['group_id' => $reception->id, 'name' => 'Front desk']);
+    $tour = Tour::factory()->create(['group_id' => $docents->id, 'name' => 'Dinosaurs']);
+
+    myCalendarSignUp($member, $docents, '2026-09-20 14:00');
+    $first = myCalendarSignUp($member, $reception, '2026-09-12 14:00', ['shift_kind_id' => $desk->id]);
+    $second = myCalendarSignUp($member, $docents, '2026-09-15 14:00', signUp: ['tour_id' => $tour->id]);
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 3)
+            ->where('entries.0', [
+                'kind' => 'sign_up',
+                'id' => $first->signUps()->first()->id,
+                'starts_at' => '2026-09-12T14:00:00+00:00',
+                'ends_at' => '2026-09-12T17:00:00+00:00',
+                'title' => 'Reception',
+                'href' => '/groups/reception/scheduling/'.$first->schedule_id,
+                'is_past' => false,
+                'group' => 'Reception',
+                'shift_kind' => 'Front desk',
+                'tour' => null,
+            ])
+            ->where('entries.1.group', 'Docents')
+            ->where('entries.1.href', '/groups/docents/scheduling/'.$second->schedule_id)
+            ->where('entries.1.shift_kind', null)
+            ->where('entries.1.tour', 'Dinosaurs')
+            ->where('entries.2.starts_at', '2026-09-20T14:00:00+00:00'));
+});
+
+it('keeps to the org\'s month, read on the museum\'s clock', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    myCalendarJoin($member, $docents);
+    // 23:00 on August 31 at the museum, already September in UTC.
+    myCalendarSignUp($member, $docents, '2026-09-01 03:00');
+    // 22:00 on September 30 at the museum, already October in UTC.
+    myCalendarSignUp($member, $docents, '2026-10-01 02:00');
+    // Midnight on September 1 at the museum.
+    myCalendarSignUp($member, $docents, '2026-09-01 04:00');
+    myCalendarSignUp($member, $docents, '2026-10-02 14:00');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 2)
+            ->where('entries.0.starts_at', '2026-09-01T04:00:00+00:00')
+            ->where('entries.1.starts_at', '2026-10-01T02:00:00+00:00'));
+});
+
+it('opens on the museum\'s month near a month boundary', function () {
+    // 22:00 on September 30 at the museum, already October 1 in UTC.
+    $this->travelTo(CarbonImmutable::parse('2026-10-01 02:00'));
+
+    $this->actingAs(Member::factory()->create())
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('month', ['year' => 2026, 'month' => 9])
+            ->where('today', '2026-09-30')
+            ->where('opensOn', '2026-09-30'));
+});
+
+it('marks a Shift past once it has ended', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    myCalendarJoin($member, $docents);
+    myCalendarSignUp($member, $docents, '2026-09-03 14:00');
+    // 09:00 to 12:00 at the museum, ended at noon, now.
+    myCalendarSignUp($member, $docents, '2026-09-10 13:00');
+    // In progress.
+    myCalendarSignUp($member, $docents, '2026-09-10 14:00');
+    myCalendarSignUp($member, $docents, '2026-09-12 14:00');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('entries.0.is_past', true)
+            ->where('entries.1.is_past', true)
+            ->where('entries.2.is_past', false)
+            ->where('entries.3.is_past', false));
+});
+
+it('leaves out a seat on a draft Schedule, or in a Group with scheduling off or not active', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    $library = myCalendarGroup('Library', 'library');
+    $archive = myCalendarGroup('Archive', 'archive');
+    foreach ([$docents, $library, $archive] as $group) {
+        myCalendarJoin($member, $group);
+    }
+    myCalendarSignUp($member, $library, '2026-09-11 14:00');
+    myCalendarSignUp($member, $archive, '2026-09-12 14:00');
+    myCalendarSignUp($member, $docents, '2026-09-13 14:00');
+    $draft = Schedule::factory()->draft()->create(['group_id' => $docents->id, 'starts_on' => '2026-09-01', 'ends_on' => '2026-09-30']);
+    myCalendarSignUp($member, $docents, '2026-09-14 14:00', ['schedule_id' => $draft->id]);
+    $library->update(['has_scheduling' => false]);
+    $archive->update(['lifecycle_state' => LifecycleState::Archived]);
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 1)
+            ->where('entries.0.starts_at', '2026-09-13T14:00:00+00:00'));
+});
+
+it('shows a Sign-up on another Group\'s open Shift and a self-serve Shift', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $interpreters = myCalendarGroup('Gallery Interpreters', 'gallery-interpreters', ['self_serve_shifts' => true]);
+    $guides = myCalendarGroup('Gallery Guides', 'gallery-guides');
+    myCalendarJoin($member, $interpreters);
+    myCalendarSignUp($member, $interpreters, '2026-09-11 14:00');
+    // Guides' open Shift; the Member is not in Guides.
+    myCalendarSignUp($member, $guides, '2026-09-12 14:00', ['audience' => ShiftAudience::Open]);
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 2)
+            ->where('entries.0.group', 'Gallery Interpreters')
+            ->where('entries.1.group', 'Gallery Guides'));
+});
+
+it('shows no one else\'s Sign-ups', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $other = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    myCalendarJoin($member, $docents);
+    myCalendarJoin($other, $docents);
+    myCalendarSignUp($other, $docents, '2026-09-12 14:00');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page->has('entries', 0));
+});
+
+it('links an empty month to the Member\'s own active scheduling Groups when nothing is ahead', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    myCalendarJoin($member, myCalendarGroup('Reception', 'reception'));
+    myCalendarJoin($member, myCalendarGroup('Docents', 'docents'));
+    myCalendarJoin($member, myCalendarGroup('Library', 'library', ['has_scheduling' => false]));
+    myCalendarJoin($member, myCalendarGroup('Archive', 'archive', ['lifecycle_state' => LifecycleState::Archived]));
+    // A scheduling Group the Member is not in.
+    myCalendarGroup('Gallery Guides', 'gallery-guides');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 0)
+            ->where('scheduleLinks', [
+                ['name' => 'Docents', 'href' => '/groups/docents/scheduling'],
+                ['name' => 'Reception', 'href' => '/groups/reception/scheduling'],
+            ]));
+});
+
+it('gives no links when a Shift is ahead in a later month', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    myCalendarJoin($member, $docents);
+    myCalendarSignUp($member, $docents, '2026-10-02 14:00');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 0)
+            ->where('scheduleLinks', []));
+});
+
+it('renders in French with French links', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    myCalendarJoin($member, $docents);
+    $shift = myCalendarSignUp($member, $docents, '2026-09-12 14:00');
+    $this->actingAs($member);
+
+    $this->withLocaleRoutes('fr', function () use ($shift) {
+        $this->get('/fr/calendrier')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('MyCalendar')
+                ->where('locale', 'fr')
+                ->where('entries.0.href', '/fr/groupes/docents/horaire/'.$shift->schedule_id));
+    });
+});

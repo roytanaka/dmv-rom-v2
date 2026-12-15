@@ -2,8 +2,9 @@
 // Dashboard panel 1 (PRD #814, #1026): the Member's next 3 Sign-ups across every Group, soonest
 // first, each linking to its Schedule. With none, DashboardPanel shows the empty line; under it the
 // footer links to the Schedule section of each of the Member's Groups that runs scheduling
-// (`scheduleLinks`), if there are any.
+// (`scheduleLinks`), if there are any. The footer always links to My Calendar (#1044).
 import DashboardPanel from '@/components/dashboard/DashboardPanel.vue';
+import TextLink from '@/components/TextLink.vue';
 import { formatShiftDate } from '@/scheduling/agenda';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
@@ -61,16 +62,19 @@ const timeRange = (shift: DashboardShift) =>
                 </Link>
             </li>
         </ul>
-        <template v-if="shifts.length === 0 && scheduleLinks.length > 0" #footer>
-            <p class="text-sm">
-                {{ trans('dashboard.shifts.find') }}
-                <template v-for="(link, index) in scheduleLinks" :key="link.href">
-                    <template v-if="index > 0">, </template>
-                    <Link :href="link.href" class="text-rom-slate hover:text-rom-slate-700 font-semibold underline underline-offset-2">{{
-                        link.name
-                    }}</Link>
-                </template>
-            </p>
+        <template #footer>
+            <div class="flex flex-col gap-2">
+                <p v-if="shifts.length === 0 && scheduleLinks.length > 0" class="text-sm">
+                    {{ trans('dashboard.shifts.find') }}
+                    <template v-for="(link, index) in scheduleLinks" :key="link.href">
+                        <template v-if="index > 0">, </template>
+                        <Link :href="link.href" class="text-rom-slate hover:text-rom-slate-700 font-semibold underline underline-offset-2">{{
+                            link.name
+                        }}</Link>
+                    </template>
+                </p>
+                <TextLink :href="route('calendar')" class="self-start text-sm font-semibold">{{ trans('dashboard.shifts.see_all') }}</TextLink>
+            </div>
         </template>
     </DashboardPanel>
 </template>

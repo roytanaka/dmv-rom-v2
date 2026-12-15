@@ -51,6 +51,7 @@ use App\Http\Controllers\MemberListController;
 use App\Http\Controllers\MemberPhotoController;
 use App\Http\Controllers\MemberRecordController;
 use App\Http\Controllers\MoveDocumentController;
+use App\Http\Controllers\MyCalendarController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NoEmailFlagController;
 use App\Http\Controllers\ObjectController;
@@ -99,7 +100,7 @@ Route::group([
     // exist. They all render one shared "coming soon" placeholder.
     $stubRoutes = [
         // Zone A — personal
-        'calendar', 'documents', 'profile',
+        'documents', 'profile',
         // Zone C — officer/admin
         'officer.communications', 'officer.reports',
         'officer.flash-messages',
@@ -110,6 +111,11 @@ Route::group([
             ->middleware('auth')
             ->name($name);
     }
+
+    // My Calendar (spec #898, #1044): the Member's Sign-ups across every Group, a month at a
+    // time (/calendar ↔ /fr/calendrier).
+    Route::get(LaravelLocalization::transRoute('routes.calendar'), MyCalendarController::class)
+        ->middleware('auth')->name('calendar');
 
     // The Renewal (#939, ADR-0038 §9): the four steps, /renew ↔ /fr/renouveler, then form, skills
     // and payment under it. RenewalRequest on each refuses a Member who need not renew; steps 2 to

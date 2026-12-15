@@ -2,18 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Group;
-use App\Models\GroupMember;
 use App\Models\Invitation;
 use App\Models\Member;
 use App\Models\Post;
 use App\Models\SignUp;
 use App\Support\Invitations\WaitingInvitations;
-use App\Support\LocalizedUrl;
 use App\Support\Posts\PostAudienceOption;
 use App\Support\Posts\PostFeed;
-use App\Support\RouteSegments;
-use App\Support\Scheduling\NextShifts;
+use App\Support\Scheduling\MemberSignUps;
+use App\Support\Scheduling\ScheduleLinks;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,7 +34,7 @@ class DashboardController extends Controller
         return Inertia::render('Dashboard', [
             'invitations' => $this->invitations($member),
             'nextShifts' => $this->nextShifts($member),
-            'shiftScheduleLinks' => $this->shiftScheduleLinks($member),
+            'shiftScheduleLinks' => ScheduleLinks::for($member),
             'recentPosts' => $this->recentPosts($member),
         ]);
     }
@@ -66,52 +63,22 @@ class DashboardController extends Controller
 
     /**
      * The Member's next Sign-ups on Shifts that haven't started, across every Group, soonest
-     * first (#1026, {@see NextShifts}). A seat the Member can't open (scheduling turned off, an
-     * inactive Group, a draft Schedule) is left out, so every entry's Schedule link works. Times
-     * are instants; the client reads them on the org wall clock.
+     * first (#1026, {@see MemberSignUps::upcoming()}). A seat the Member can't open (scheduling
+     * turned off, an inactive Group, a draft Schedule) is left out, so every entry's Schedule link
+     * works. Times are instants; the client reads them on the org wall clock.
      *
      * @return list<array{starts_at: string, ends_at: string, group: string, kind: string|null, href: string}>
      */
     private function nextShifts(Member $member): array
     {
-        return NextShifts::for($member, self::NEXT_SHIFTS)
+        return MemberSignUps::upcoming($member, self::NEXT_SHIFTS)
             ->map(fn (SignUp $signUp) => [
                 'starts_at' => $signUp->shift->starts_at->toIso8601String(),
                 'ends_at' => $signUp->shift->ends_at->toIso8601String(),
                 'group' => $signUp->shift->schedule->group->name,
                 'kind' => $signUp->shift->kind?->name,
-                'href' => LocalizedUrl::path('groups.scheduling.show', [
-                    'group' => $signUp->shift->schedule->group->slug,
-                    'schedule' => $signUp->shift->schedule->id,
-                ]),
+                'href' => ScheduleLinks::toSchedule($signUp),
             ])
-            ->all();
-    }
-
-    /**
-     * The links on the Shifts panel's empty line (#1026): the Schedule section of each of the
-     * Member's own Groups that runs scheduling, by name. Own means a belonging standing in an
-     * active Group, as the rail's My Groups reads it. Empty for a Member with no such Group.
-     *
-     * @return list<array{name: string, href: string}>
-     */
-    private function shiftScheduleLinks(Member $member): array
-    {
-        $section = RouteSegments::localized('scheduling', app()->getLocale());
-
-        return $member->memberships()
-            ->with('group')
-            ->get()
-            ->filter(fn (GroupMember $membership) => $membership->status->countsAsBelonging())
-            ->map(fn (GroupMember $membership) => $membership->group)
-            ->filter(fn (Group $group) => $group->has_scheduling && $group->isActive())
-            ->unique('id')
-            ->sortBy('name')
-            ->map(fn (Group $group) => [
-                'name' => $group->name,
-                'href' => LocalizedUrl::path('groups.show', ['group' => $group->slug, 'section' => $section]),
-            ])
-            ->values()
             ->all();
     }
 
