@@ -31,10 +31,8 @@ return [
         'calendar' => 'My Calendar',
         'hours' => 'My Hours',
         'directory' => 'Directory',
-        'documents' => 'Documents',
         'news' => 'News',
         'invitations' => 'Invitations',
-        'profile' => 'My Profile',
     ],
 
     // Rail type-ahead filter (ADR-0020 §H) — filters the delivered rail client-side.

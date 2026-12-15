@@ -212,7 +212,7 @@ final class HelpManifest
     {
         return [
             // Coming Soon stubs (routes/web.php) — pages that do not exist yet.
-            'calendar', 'documents', 'profile', 'renew',
+            'calendar', 'renew',
             'officer.communications', 'officer.reports',
             'officer.flash-messages',
             // CSV export twins — each rides behind a report page an article covers.

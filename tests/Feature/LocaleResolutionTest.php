@@ -33,7 +33,6 @@ class LocaleResolutionTest extends TestCase
             'calendar' => ['en' => '/calendar', 'fr' => '/fr/calendrier', 'component' => 'ComingSoon'],
             'hours' => ['en' => '/hours', 'fr' => '/fr/heures', 'component' => 'MyHours'],
             'directory' => ['en' => '/directory', 'fr' => '/fr/annuaire', 'component' => 'members/Index'],
-            'documents' => ['en' => '/documents', 'fr' => '/fr/documents', 'component' => 'ComingSoon'],
             'news' => ['en' => '/news', 'fr' => '/fr/nouvelles', 'component' => 'news/Index'],
 
             // Help centre (#517, ADR-0025) — the index and one article. The article
@@ -41,7 +40,6 @@ class LocaleResolutionTest extends TestCase
             // translated (help ↔ aide).
             'help' => ['en' => '/help', 'fr' => '/fr/aide', 'component' => 'help/Index'],
             'help article' => ['en' => '/help/getting-started', 'fr' => '/fr/aide/getting-started', 'component' => 'help/Article'],
-            'profile' => ['en' => '/profile', 'fr' => '/fr/profil', 'component' => 'ComingSoon'],
             // A factory Member (Active, no paid-through year) is Provisional to Active while the Renewal is off (#939).
             'renew' => ['en' => '/renew', 'fr' => '/fr/renouveler', 'component' => 'renew/CodeOfConduct'],
 
@@ -78,6 +76,32 @@ class LocaleResolutionTest extends TestCase
             $this->get($fr)->assertInertia(
                 fn (Assert $page) => $page->component($component)->where('locale', 'fr')
             );
+        });
+    }
+
+    /**
+     * The orphan /documents and /profile Coming Soon stubs are gone (#1050): no menu led
+     * to them. Each address 404s in both locales, like any unknown page.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function removedStubs(): array
+    {
+        return [
+            'documents' => ['/documents', '/fr/documents'],
+            'profile' => ['/profile', '/fr/profil'],
+        ];
+    }
+
+    #[DataProvider('removedStubs')]
+    public function test_removed_stub_returns_404_in_both_locales(string $en, string $fr): void
+    {
+        $this->actingAs(Member::factory()->create());
+
+        $this->get($en)->assertNotFound();
+
+        $this->withLocaleRoutes('fr', function () use ($fr) {
+            $this->get($fr)->assertNotFound();
         });
     }
 
