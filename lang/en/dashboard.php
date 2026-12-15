@@ -7,7 +7,6 @@ return [
     'shifts' => [
         'heading' => 'My next Shifts',
         'empty' => 'No shifts coming up.',
-        'find' => 'Find a shift on a Schedule:',
         'time_range' => ':start – :end',
         'see_all' => 'See all in My Calendar',
     ],

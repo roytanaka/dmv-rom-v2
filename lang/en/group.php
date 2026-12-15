@@ -774,13 +774,6 @@ return [
             // A Group that collects no count lists upcoming Shifts only (#865).
             'subtitle_upcoming' => 'Your upcoming shifts.',
         ],
-        // View toggle (#360, ADR-0021 §7) — the reader chooses Agenda or Calendar; the
-        // choice lives in localStorage, never in the authoring form. Agenda is the default.
-        'view' => [
-            'aria_label' => 'Choose a view',
-            'agenda' => 'Agenda',
-            'calendar' => 'Calendar',
-        ],
         // Calendar (#360) — the month-grid view and its day sheet.
         'calendar' => [
             'aria_label' => 'Calendar',

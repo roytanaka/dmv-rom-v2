@@ -336,6 +336,20 @@ it('gives no links when a Shift is ahead in a later month', function () {
             ->where('scheduleLinks', []));
 });
 
+it('gives no Schedule links when filtered to Invitations', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    myCalendarJoin($member, myCalendarGroup('Docents', 'docents'));
+
+    $this->actingAs($member)
+        ->get('/calendar?filter=invitations')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filter', 'invitations')
+            ->has('entries', 0)
+            ->where('scheduleLinks', []));
+});
+
 it('renders in French with French links', function () {
     $this->travelTo(myCalendarNow());
 
@@ -469,6 +483,30 @@ it('sorts Sign-ups and Invitations on the same day by start', function () {
             ->where('entries.4.starts_at', '2026-10-01T02:00:00+00:00'));
 });
 
+it('puts Sign-ups before Invitations at the same start, then each kind by id', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $docents = myCalendarGroup('Docents', 'docents');
+    myCalendarJoin($member, $docents);
+    // 10:00 at the museum, the Invitations' default start. Ids set so the Invitations' are lower.
+    myCalendarSignUp($member, $docents, '2026-09-18 14:00', signUp: ['id' => 50]);
+    myCalendarSignUp($member, $docents, '2026-09-18 14:00', signUp: ['id' => 40]);
+    $second = myCalendarInvitation($member, '2026-09-18', attributes: ['id' => 9]);
+    $first = myCalendarInvitation($member, '2026-09-18', attributes: ['id' => 8]);
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 4)
+            ->where('entries.0.kind', 'sign_up')
+            ->where('entries.0.id', 40)
+            ->where('entries.1.id', 50)
+            ->where('entries.2.kind', 'invitation')
+            ->where('entries.2.id', $first->id)
+            ->where('entries.3.id', $second->id));
+});
+
 it('shows no one else\'s Invitations', function () {
     $this->travelTo(myCalendarNow());
 
@@ -523,6 +561,26 @@ it('links an Invitation to its French page', function () {
             ->assertInertia(fn (Assert $page) => $page
                 ->where('entries.0.href', '/fr/invitations/'.$invitation->id));
     });
+});
+
+it('shows an accepted Invitation in a month far in the future', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $gala = myCalendarInvitation($member, '2031-03-20', attributes: ['name' => 'Spring gala']);
+    myCalendarInvitation($member, '2031-04-01');
+
+    $this->actingAs($member)
+        ->get('/calendar?month=203103')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('month', ['year' => 2031, 'month' => 3])
+            ->has('entries', 1)
+            ->where('entries.0.kind', 'invitation')
+            ->where('entries.0.id', $gala->id)
+            ->where('entries.0.title', 'Spring gala')
+            // 10:00 at the museum, four hours behind UTC once daylight time starts in March.
+            ->where('entries.0.starts_at', '2031-03-20T14:00:00+00:00')
+            ->where('entries.0.is_past', false));
 });
 
 it('shows a Closed accepted Invitation in its past month', function () {
@@ -584,6 +642,19 @@ it('leaves a Group out of the filters when its only Sign-up sits in a Group not 
     $library = myCalendarGroup('Library', 'library');
     myCalendarSignUp($member, $library, '2026-09-13 14:00', ['audience' => ShiftAudience::Open]);
     $library->update(['has_scheduling' => false]);
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page->where('filterGroups', []));
+});
+
+it('leaves a Group out of the filters when its only Sign-up sits on a draft Schedule the Member can\'t see', function () {
+    $this->travelTo(myCalendarNow());
+
+    $member = Member::factory()->create();
+    $guides = myCalendarGroup('Gallery Guides', 'gallery-guides');
+    $draft = Schedule::factory()->draft()->create(['group_id' => $guides->id, 'starts_on' => '2026-09-01', 'ends_on' => '2026-09-30']);
+    myCalendarSignUp($member, $guides, '2026-09-13 14:00', ['schedule_id' => $draft->id, 'audience' => ShiftAudience::Open]);
 
     $this->actingAs($member)
         ->get('/calendar')

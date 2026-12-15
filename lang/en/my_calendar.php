@@ -10,7 +10,6 @@ return [
     'show_earlier' => 'Show earlier this month',
     'empty' => 'Nothing on your calendar this month.',
     'nothing_more' => 'Nothing more this month.',
-    'find' => 'Find a shift on a Schedule:',
     'time_range' => ':start – :end',
     'months_label' => 'Months',
     'previous' => 'Previous month',

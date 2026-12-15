@@ -4,6 +4,7 @@
 // drop, Reply or Option controls. The Agenda lists these by day; the Calendar view's day sheet
 // reuses them (#1047).
 import { formatShiftDate } from '@/scheduling/agenda';
+import { signUpDetails } from '@/scheduling/myCalendar';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -38,10 +39,9 @@ const timeRange = computed(() => trans('my_calendar.time_range', { start: format
 // The line under the times: a Sign-up's shift kind and Tour, or an Invitation's Host and the
 // Options the Guest chose.
 const details = computed(() =>
-    (props.entry.kind === 'sign_up'
-        ? [props.entry.shift_kind, props.entry.tour]
-        : [trans('my_calendar.host', { name: props.entry.host }), ...props.entry.options]
-    ).filter((part): part is string => !!part),
+    props.entry.kind === 'sign_up'
+        ? signUpDetails(props.entry.shift_kind, props.entry.tour)
+        : [trans('my_calendar.host', { name: props.entry.host }), ...props.entry.options],
 );
 </script>
 

@@ -118,11 +118,10 @@ renewal form. A second run finds step 1 skipped, so reseed before you shoot it
 again. Shoot it after the other `amara.abara` scripts: after it, My Profile shows
 "renewed, payment pending".
 
-The demo data has no Invitations, so the Invitations scripts build one between
-them. Reseed, then run them in this order: `create-an-invitation`,
-`pick-your-guests`, `send-an-invitation`, `reply-to-an-invitation`,
-`track-the-replies`, `set-a-reply-for-a-guest`, `email-accepted-guests`,
-`invitations`.
+The Invitations scripts build their own Invitation between them. Reseed, then
+run them in this order: `create-an-invitation`, `pick-your-guests`,
+`send-an-invitation`, `reply-to-an-invitation`, `track-the-replies`,
+`set-a-reply-for-a-guest`, `email-accepted-guests`, `invitations`.
 
 ## When a shot comes out wrong
 

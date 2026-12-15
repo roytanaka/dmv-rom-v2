@@ -12,7 +12,7 @@ const view = defineModel<CalendarView>({ required: true });
 </script>
 
 <template>
-    <div class="bg-muted inline-flex rounded-md p-0.5" role="group" :aria-label="trans('group.scheduling_panel.view.aria_label')">
+    <div class="bg-muted inline-flex rounded-md p-0.5" role="group" :aria-label="trans('scheduling.view.aria_label')">
         <Button
             type="button"
             size="sm"
@@ -22,7 +22,7 @@ const view = defineModel<CalendarView>({ required: true });
             @click="view = 'agenda'"
         >
             <PhListBullets class="size-4" />
-            {{ trans('group.scheduling_panel.view.agenda') }}
+            {{ trans('scheduling.view.agenda') }}
         </Button>
         <Button
             type="button"
@@ -33,7 +33,7 @@ const view = defineModel<CalendarView>({ required: true });
             @click="view = 'calendar'"
         >
             <PhCalendarBlank class="size-4" />
-            {{ trans('group.scheduling_panel.view.calendar') }}
+            {{ trans('scheduling.view.calendar') }}
         </Button>
     </div>
 </template>

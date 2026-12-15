@@ -48,8 +48,9 @@ class MyCalendarController extends Controller
             'filterGroups' => $filterGroups->map(fn (Group $group) => ['slug' => $group->slug, 'name' => $group->name])->all(),
             // The empty line's links: the Member's own scheduling Groups, only while nothing is
             // ahead of them (no Sign-up and no accepted Invitation still to start), as the
-            // Dashboard's My next Shifts empty line has them.
-            'scheduleLinks' => MemberSignUps::upcoming($member, 1)->isEmpty() && ! AcceptedInvitations::hasUpcoming($member)
+            // Dashboard's My next Shifts empty line has them. None on the Invitations filter,
+            // where a Schedule is beside the point.
+            'scheduleLinks' => $filter !== 'invitations' && MemberSignUps::upcoming($member, 1)->isEmpty() && ! AcceptedInvitations::hasUpcoming($member)
                 ? ScheduleLinks::for($member)
                 : [],
         ]);
@@ -100,7 +101,8 @@ class MyCalendarController extends Controller
     }
 
     /**
-     * The month's entries, Sign-ups and accepted Invitations together, sorted by start then id.
+     * The month's entries, Sign-ups and accepted Invitations together, sorted by start, then
+     * Sign-ups before Invitations, then id.
      * Times are instants; the client reads them on the org wall clock. `title` is the entry's
      * headline (a Sign-up's Group name, an Invitation's name).
      *
@@ -144,6 +146,8 @@ class MyCalendarController extends Controller
         return $signUps->concat($invitations)
             ->sortBy([
                 fn (array $a, array $b) => CarbonImmutable::parse($a['starts_at'])->getTimestamp() <=> CarbonImmutable::parse($b['starts_at'])->getTimestamp(),
+                // At the same start, Sign-ups before Invitations.
+                fn (array $a, array $b) => ($a['kind'] === 'invitation') <=> ($b['kind'] === 'invitation'),
                 fn (array $a, array $b) => $a['id'] <=> $b['id'],
             ])
             ->values()

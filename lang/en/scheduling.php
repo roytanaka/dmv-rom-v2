@@ -38,4 +38,14 @@ return [
         'hour' => 'Hour',
         'minute' => 'Minute',
     ],
+    // The Agenda / Calendar toggle (#360, ADR-0021 §7), on a Group's Schedule and My Calendar
+    // (#1047). The choice lives in localStorage; Agenda is the default.
+    'view' => [
+        'aria_label' => 'Choose a view',
+        'agenda' => 'Agenda',
+        'calendar' => 'Calendar',
+    ],
+    // The links under an empty "my Shifts" line (#1026, #1044), on the Dashboard's My next
+    // Shifts and My Calendar: the Member's own Groups' Schedules.
+    'find' => 'Find a shift on a Schedule:',
 ];

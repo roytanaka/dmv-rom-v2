@@ -2,12 +2,13 @@
 
 namespace App\Support\Scheduling;
 
+use App\Enums\MembershipStatus;
 use App\Models\Group;
-use App\Models\GroupMember;
 use App\Models\Member;
 use App\Models\SignUp;
 use App\Support\LocalizedUrl;
 use App\Support\RouteSegments;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -42,15 +43,13 @@ final class ScheduleLinks
      */
     public static function groups(Member $member): Collection
     {
-        return $member->memberships()
-            ->with('group')
+        return Group::query()
+            ->runsScheduling()
+            ->whereHas('memberships', fn (Builder $memberships) => $memberships
+                ->where('member_id', $member->getKey())
+                ->whereIn('status', MembershipStatus::belongingValues()))
+            ->orderBy('name')
             ->get()
-            ->filter(fn (GroupMember $membership) => $membership->status->countsAsBelonging())
-            ->map(fn (GroupMember $membership) => $membership->group)
-            ->filter(fn (Group $group) => $group->has_scheduling && $group->isActive())
-            ->unique('id')
-            ->sortBy('name')
-            ->values()
             ->toBase();
     }
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import InvitationsPanel, { type DashboardInvitation } from '@/components/dashboard/InvitationsPanel.vue';
 import MyGroupsPanel from '@/components/dashboard/MyGroupsPanel.vue';
-import NextShiftsPanel, { type DashboardScheduleLink, type DashboardShift } from '@/components/dashboard/NextShiftsPanel.vue';
+import NextShiftsPanel, { type DashboardShift } from '@/components/dashboard/NextShiftsPanel.vue';
+import { type ScheduleLink } from '@/components/ScheduleLinksLine.vue';
 import RecentNewsPanel, { type DashboardPost } from '@/components/dashboard/RecentNewsPanel.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
@@ -15,7 +16,7 @@ import { computed } from 'vue';
 defineProps<{
     invitations: DashboardInvitation[];
     nextShifts: DashboardShift[];
-    shiftScheduleLinks: DashboardScheduleLink[];
+    shiftScheduleLinks: ScheduleLink[];
     recentPosts: DashboardPost[];
 }>();
 

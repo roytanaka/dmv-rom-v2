@@ -4,6 +4,7 @@
 // footer links to the Schedule section of each of the Member's Groups that runs scheduling
 // (`scheduleLinks`), if there are any. The footer always links to My Calendar (#1044).
 import DashboardPanel from '@/components/dashboard/DashboardPanel.vue';
+import ScheduleLinksLine, { type ScheduleLink } from '@/components/ScheduleLinksLine.vue';
 import TextLink from '@/components/TextLink.vue';
 import { formatShiftDate } from '@/scheduling/agenda';
 import { type SharedData } from '@/types';
@@ -19,15 +20,9 @@ export type DashboardShift = {
     href: string;
 };
 
-/** One of the Member's scheduling Groups, linked from the empty line. */
-export type DashboardScheduleLink = {
-    name: string;
-    href: string;
-};
-
 defineProps<{
     shifts: DashboardShift[];
-    scheduleLinks: DashboardScheduleLink[];
+    scheduleLinks: ScheduleLink[];
 }>();
 
 const page = usePage<SharedData>();
@@ -64,15 +59,7 @@ const timeRange = (shift: DashboardShift) =>
         </ul>
         <template #footer>
             <div class="flex flex-col gap-2">
-                <p v-if="shifts.length === 0 && scheduleLinks.length > 0" class="text-sm">
-                    {{ trans('dashboard.shifts.find') }}
-                    <template v-for="(link, index) in scheduleLinks" :key="link.href">
-                        <template v-if="index > 0">, </template>
-                        <Link :href="link.href" class="text-rom-slate hover:text-rom-slate-700 font-semibold underline underline-offset-2">{{
-                            link.name
-                        }}</Link>
-                    </template>
-                </p>
+                <ScheduleLinksLine v-if="shifts.length === 0" :links="scheduleLinks" />
                 <TextLink :href="route('calendar')" class="self-start text-sm font-semibold">{{ trans('dashboard.shifts.see_all') }}</TextLink>
             </div>
         </template>

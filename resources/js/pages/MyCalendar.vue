@@ -12,12 +12,14 @@
 // Agenda. Switching views is no visit, so the filter stays set.
 import CalendarEntryCard, { type CalendarEntry } from '@/components/my-calendar/CalendarEntryCard.vue';
 import MyCalendarMonth from '@/components/my-calendar/MyCalendarMonth.vue';
+import ScheduleLinksLine, { type ScheduleLink } from '@/components/ScheduleLinksLine.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
 import ViewToggle from '@/components/ViewToggle.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { groupShiftsByDay, splitAtDay } from '@/scheduling/agenda';
+import { formatDayHeading, monthParam } from '@/scheduling/myCalendar';
 import { MY_CALENDAR_VIEW_KEY, useRememberedView } from '@/scheduling/viewPreference';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -30,7 +32,7 @@ const props = defineProps<{
     today: string;
     opensOn: string;
     entries: CalendarEntry[];
-    scheduleLinks: { name: string; href: string }[];
+    scheduleLinks: ScheduleLink[];
     filter: string;
     filterGroups: { slug: string; name: string }[];
 }>();
@@ -50,12 +52,12 @@ const monthLabel = computed(() =>
 const calendarHref = ({ month, filter = props.filter }: { month?: string; filter?: string }) =>
     route('calendar', { ...(month ? { month } : {}), ...(filter !== 'all' ? { filter } : {}) });
 
-const shownMonth = computed(() => `${props.month.year}${String(props.month.month).padStart(2, '0')}`);
+const shownMonth = computed(() => monthParam(props.month.year, props.month.month));
 
 // A month `offset` months from the one shown, as its URL. Date rolls the year over.
 const monthHref = (offset: number) => {
     const month = new Date(props.month.year, props.month.month - 1 + offset, 1);
-    return calendarHref({ month: `${month.getFullYear()}${String(month.getMonth() + 1).padStart(2, '0')}` });
+    return calendarHref({ month: monthParam(month.getFullYear(), month.getMonth() + 1) });
 };
 const todayHref = computed(() => calendarHref({}));
 const previousHref = computed(() => monthHref(-1));
@@ -71,12 +73,9 @@ const filterName = computed(() =>
 );
 const clearFilterHref = computed(() => calendarHref({ month: shownMonth.value, filter: 'all' }));
 
-const isCurrentMonth = computed(() => props.today.startsWith(`${props.month.year}-${String(props.month.month).padStart(2, '0')}`));
+const isCurrentMonth = computed(() => props.today.slice(0, 7).replace('-', '') === shownMonth.value);
 
-// A day heading, as the Group Schedule's Agenda spells it. Parsed as local midnight so a UTC
-// shift never lands it on the day before.
-const formatDay = (date: string) =>
-    new Intl.DateTimeFormat(page.props.locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${date}T00:00:00`));
+const formatDay = (date: string) => formatDayHeading(date, page.props.locale);
 
 const days = computed(() => groupShiftsByDay(props.entries, page.props.timezone));
 const split = computed(() => splitAtDay(days.value, props.opensOn));
@@ -100,14 +99,16 @@ const showEmpty = computed(() => (view.value === 'agenda' ? shownDays.value.leng
                     <h1 class="text-rom-ink text-lg font-semibold">{{ title }}</h1>
                     <ViewToggle v-model="view" />
                 </div>
-                <!-- Month stepper: each step is a visit that keeps the scroll position. -->
+                <!-- Month stepper: each step is a visit that keeps the scroll position. On wide screens
+                     the label has a fixed least width, so the next arrow and Today stay put as the
+                     month name changes length. -->
                 <nav class="flex items-center gap-1" :aria-label="trans('my_calendar.months_label')">
                     <Button variant="ghost" size="icon" as-child>
                         <Link :href="previousHref" preserve-scroll :aria-label="trans('my_calendar.previous')">
                             <PhCaretLeft />
                         </Link>
                     </Button>
-                    <p class="text-rom-ink min-w-0 flex-1 text-center text-base font-medium capitalize sm:flex-none sm:px-2">
+                    <p class="text-rom-ink min-w-0 flex-1 text-center text-base font-medium capitalize sm:min-w-44 sm:flex-none sm:px-2">
                         {{ monthLabel }}
                     </p>
                     <Button variant="ghost" size="icon" as-child>
@@ -166,15 +167,7 @@ const showEmpty = computed(() => (view.value === 'agenda' ? shownDays.value.leng
                  at all, it points at the Member's own Groups' Schedules. -->
             <div v-if="showEmpty" class="flex flex-col gap-2">
                 <p class="text-muted-foreground">{{ trans(entries.length === 0 ? 'my_calendar.empty' : 'my_calendar.nothing_more') }}</p>
-                <p v-if="scheduleLinks.length > 0" class="text-sm">
-                    {{ trans('my_calendar.find') }}
-                    <template v-for="(link, index) in scheduleLinks" :key="link.href">
-                        <template v-if="index > 0">, </template>
-                        <Link :href="link.href" class="text-rom-slate hover:text-rom-slate-700 font-semibold underline underline-offset-2">{{
-                            link.name
-                        }}</Link>
-                    </template>
-                </p>
+                <ScheduleLinksLine :links="scheduleLinks" />
             </div>
         </div>
     </AppLayout>

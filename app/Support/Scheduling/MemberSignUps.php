@@ -4,6 +4,7 @@ namespace App\Support\Scheduling;
 
 use App\Models\Group;
 use App\Models\Member;
+use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\SignUp;
 use App\Policies\SchedulePolicy;
@@ -60,19 +61,24 @@ final class MemberSignUps
     }
 
     /**
-     * The Groups the Member holds any Sign-up in, past or ahead, under the same Group rule (runs
-     * scheduling, active). My Calendar's Group filter (#1048) offers these.
+     * The Groups the Member holds any Sign-up in, past or ahead, under the same rules as the
+     * entries (the Group runs scheduling and is active; the Schedule is one the Member may
+     * open). My Calendar's Group filter (#1048) offers these. By name.
      *
      * @return Collection<int, Group>
      */
     public static function groups(Member $member): Collection
     {
-        return Group::query()
-            ->where('has_scheduling', true)
-            ->active()
-            ->whereHas('shifts.signUps', fn (Builder $signUps) => $signUps->where('member_id', $member->getKey()))
-            ->orderBy('name')
+        return Schedule::query()
+            ->whereHas('group', fn (Builder $group) => $group->runsScheduling())
+            ->whereHas('signUps', fn (Builder $signUps) => $signUps->where('sign_ups.member_id', $member->getKey()))
+            ->with('group')
             ->get()
+            ->filter(fn (Schedule $schedule) => $member->can('view', $schedule))
+            ->map(fn (Schedule $schedule) => $schedule->group)
+            ->unique('id')
+            ->sortBy('name')
+            ->values()
             ->toBase();
     }
 
@@ -83,9 +89,7 @@ final class MemberSignUps
             ->select('sign_ups.*')
             ->join('shifts', 'shifts.id', '=', 'sign_ups.shift_id')
             ->where('sign_ups.member_id', $member->getKey())
-            ->whereHas('shift.schedule.group', fn (Builder $group) => $group
-                ->where('has_scheduling', true)
-                ->active())
+            ->whereHas('shift.schedule.group', fn (Builder $group) => $group->runsScheduling())
             ->with(['shift.kind', 'shift.schedule.group', 'tour'])
             ->orderBy('shifts.starts_at')
             ->orderBy('sign_ups.id');

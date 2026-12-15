@@ -1,31 +1,20 @@
 # À quoi sert Mon calendrier
 
-Mon calendrier montre tout ce à quoi vous avez dit oui, dans tous les groupes. Sélectionnez **Mon calendrier** dans la barre supérieure pour l'ouvrir.
+Mon calendrier montre tout ce à quoi vous avez dit oui, dans tous les groupes. Ouvrez-le depuis **Mon calendrier** dans la barre supérieure.
 
 ![Mon calendrier en Agenda : le mois avec ses flèches et Aujourd'hui, la liste Afficher et les jours à venir](01.png)
 
 ## Ce qu'il montre
 
-La page liste deux sortes d'activités, mêlées par jour et par heure de début :
+Vos inscriptions et les invitations que vous avez acceptées sont réunies, par jour et par heure de début. Une inscription peut être dans n'importe quel groupe, même un quart d'un autre groupe que vous avez pris. Elle affiche son groupe, ses heures, son type et sa visite. Une invitation affiche son hôte et les options que vous avez choisies. Les activités passées sont grisées et marquées **Passé**. Les invitations sans réponse restent dans le tableau de bord et la page Invitations.
 
-- Vos inscriptions, dans n'importe quel groupe. Cela comprend les quarts d'un autre groupe que vous avez pris. Chacune affiche son groupe, ses heures, et son type et sa visite quand elle en a.
-- Les invitations que vous avez acceptées. Chacune affiche son hôte et les options que vous avez choisies.
+## Les mois
 
-Les activités passées sont grisées et marquées **Passé**.
-
-Les invitations auxquelles vous n'avez pas répondu ne sont pas ici. Trouvez-les dans le tableau de bord et la page Invitations.
-
-## Ouvrir sur ce qui s'en vient
-
-La page s'ouvre sur le mois en cours, à partir d'aujourd'hui. Pour voir les jours passés de ce mois, sélectionnez **Afficher plus tôt ce mois-ci**.
-
-## Passer d'un mois à l'autre
-
-Utilisez les flèches à côté du nom du mois pour reculer ou avancer d'un mois. Il n'y a ni premier ni dernier mois. Sélectionnez **Aujourd'hui** pour revenir au mois en cours.
+La page s'ouvre sur le mois en cours, à partir d'aujourd'hui. **Afficher plus tôt ce mois-ci** ramène les jours déjà passés. Les flèches à côté du nom du mois reculent ou avancent d'un mois, sans premier ni dernier mois. **Aujourd'hui** vous ramène au mois en cours.
 
 ## Agenda et Calendrier
 
-La page s'ouvre en Agenda, une liste par jour. Sélectionnez **Calendrier** pour voir le mois en grille. Un jour avec des activités indique combien il en a. Sélectionnez ce jour pour lister ses activités. Mon calendrier retient la vue choisie dans ce navigateur.
+L'Agenda liste vos activités par jour. Le Calendrier présente le mois en grille, et chaque jour occupé indique son nombre d'activités. Sélectionnez un jour pour les lister. Mon calendrier retient votre vue dans ce navigateur.
 
 ![La vue Calendrier : une grille du mois où chaque jour occupé indique son nombre d'activités](02.png)
 
@@ -33,18 +22,12 @@ La page s'ouvre en Agenda, une liste par jour. Sélectionnez **Calendrier** pour
 
 ## Afficher un seul groupe
 
-La liste **Afficher** restreint la page. Choisissez un groupe pour ne voir que ses quarts, ou **Invitations** pour ne voir que vos invitations.
+La liste **Afficher** restreint la page aux quarts d'un groupe, ou à vos invitations. La page indique alors ce qu'elle montre, et **Tout afficher** annule le choix. Le choix reste en place quand vous changez de mois.
 
 ![La liste Afficher ouverte : Tout, Invitations, puis chacun de vos groupes](04.png)
-
-La page indique alors ce qu'elle montre. Sélectionnez **Tout afficher** pour tout revoir. Votre choix reste en place quand vous changez de mois.
 
 ![Le mois suivant avec seulement les invitations : une invitation avec son hôte et l'option choisie, et Tout afficher](05.png)
 
 ## Faire un changement
 
-Vous ne changez rien dans Mon calendrier lui-même. Sélectionnez une inscription pour ouvrir l'horaire de son quart. Annulez l'inscription là. Sélectionnez une invitation pour ouvrir sa page. Changez votre réponse ou vos options là.
-
-## Et ensuite
-
-Pour annuler un quart, lisez [Annuler une inscription](cancel-a-sign-up). Pour changer une réponse, lisez [Répondre à une invitation](reply-to-an-invitation).
+Mon calendrier ne fait que montrer ; vous n'y changez rien. Une inscription ouvre l'horaire de son quart, où vous pouvez l'annuler. Une invitation ouvre sa propre page, où vous pouvez changer votre réponse ou vos options. Lisez [Annuler une inscription](cancel-a-sign-up) ou [Répondre à une invitation](reply-to-an-invitation).

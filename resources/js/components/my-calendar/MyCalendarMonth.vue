@@ -8,6 +8,7 @@
 import CalendarEntryCard, { type CalendarEntry } from '@/components/my-calendar/CalendarEntryCard.vue';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { buildMonthGrid, weekdayLabels, type DayGroup, type MonthCell } from '@/scheduling/agenda';
+import { formatDayHeading } from '@/scheduling/myCalendar';
 import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
@@ -25,8 +26,7 @@ const grid = computed(() => buildMonthGrid(props.days, props.month.year, props.m
 const weekdays = computed(() => weekdayLabels(page.props.locale));
 
 const dayNumber = (date: string) => Number(date.slice(8, 10));
-const formatDay = (date: string) =>
-    new Intl.DateTimeFormat(page.props.locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${date}T00:00:00`));
+const formatDay = (date: string) => formatDayHeading(date, page.props.locale);
 
 // The opened day's cell; a blank or empty day never opens.
 const openDay = ref<MonthCell<CalendarEntry> | null>(null);
