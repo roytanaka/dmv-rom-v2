@@ -29,11 +29,10 @@ use App\Http\Controllers\FeedbackTriageController;
 use App\Http\Controllers\FeedbackUnfollowController;
 use App\Http\Controllers\GroupAudienceSettingsController;
 use App\Http\Controllers\GroupController;
-use App\Http\Controllers\GroupEmptyDeskSettingsController;
 use App\Http\Controllers\GroupListController;
 use App\Http\Controllers\GroupMemberController;
-use App\Http\Controllers\GroupReminderSettingsController;
 use App\Http\Controllers\GroupSelfServeSettingsController;
+use App\Http\Controllers\GroupSettingsController;
 use App\Http\Controllers\GroupTourRulesController;
 use App\Http\Controllers\GuestController;
 use App\Http\Controllers\GuestReplyController;
@@ -757,23 +756,14 @@ Route::delete('schedules/{schedule}', [ScheduleController::class, 'destroy'])
     ->middleware(['auth'])
     ->name('schedules.destroy');
 
-// Group Reminder settings (#486, PRD #479, ADR-0024 §7). The Scheduling section's Reminders
-// block — on/off and lead days — edited by a Scheduler or Chair. One dedicated endpoint, bound
-// to the Group by slug, structurally authorized in UpdateReminderSettingsRequest, which
-// delegates to the SchedulePolicy's `updateReminders` gate (scheduling on, actor a schedule
-// admin). A plain member is refused before the write.
-Route::patch('groups/{group}/reminder-settings', [GroupReminderSettingsController::class, 'update'])
+// Group Settings combined save (#1074, spec #1071, ADR-0027 §3). The Settings tab's one Save:
+// any subset of the switch sections (Emails to members today: Shift reminders and the Empty-desk
+// alert) in one PATCH, bound to the Group by slug. UpdateGroupSettingsRequest checks each submitted
+// section against its own SchedulePolicy gate and refuses the whole request if one fails; one
+// invalid field saves nothing.
+Route::patch('groups/{group}/settings', [GroupSettingsController::class, 'update'])
     ->middleware(['auth'])
-    ->name('groups.reminders.update');
-
-// Group empty-desk settings (#487, PRD #479, ADR-0024 §7). The Scheduling section's empty-desk
-// block — the alert on/off, the look-ahead days, and which shift kinds to watch — edited by a
-// Scheduler or Chair. One dedicated endpoint, bound to the Group by slug, structurally authorized
-// in UpdateEmptyDeskSettingsRequest, which delegates to the SchedulePolicy's `updateEmptyDeskAlert`
-// gate (scheduling on, actor a schedule admin). A plain member is refused before the write.
-Route::patch('groups/{group}/empty-desk-settings', [GroupEmptyDeskSettingsController::class, 'update'])
-    ->middleware(['auth'])
-    ->name('groups.empty-desk.update');
+    ->name('groups.settings.update');
 
 // Group self-serve settings (#582, PRD #576, ADR-0026 §1 and §2). The Scheduling section's
 // self-serve card — self-serve shifts on/off and the unit length in minutes — edited by a

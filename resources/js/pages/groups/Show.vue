@@ -185,6 +185,8 @@ const props = defineProps<{
         bookings: SettingsBookings | null;
         // The Sub-groups card (#888): DMV Settings at this Group's row, for its Chair or Secretary.
         subGroupsHref: string | null;
+        // The Save bar's last-changed line (#1074); only on the Settings section.
+        lastChanged: { name: string; date: string } | null;
     };
     overview: {
         description: string | null;
@@ -648,6 +650,7 @@ const pickBanner = (key: string | null) => {
                     :bookings="settings.bookings"
                     :can-manage-bookings="can.manageBookings"
                     :sub-groups-href="settings.subGroupsHref"
+                    :last-changed="settings.lastChanged"
                     :group-slug="group.slug"
                 />
 

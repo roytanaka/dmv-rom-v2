@@ -1,0 +1,25 @@
+// The Save bar's unsaved-change count (#1074): one per field that differs from its saved value.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { countUnsavedChanges } from './unsavedChanges.ts';
+
+const saved = { on: true, days: 3, kinds: [1, 2] };
+
+test('an untouched form has no unsaved changes', () => {
+    assert.equal(countUnsavedChanges(saved, { ...saved, kinds: [1, 2] }), 0);
+});
+
+test('each changed field counts once', () => {
+    assert.equal(countUnsavedChanges(saved, { on: false, days: 3, kinds: [1, 2] }), 1);
+    assert.equal(countUnsavedChanges(saved, { on: false, days: 5, kinds: [1, 2] }), 2);
+});
+
+test('a list counts as one change, whatever its order', () => {
+    assert.equal(countUnsavedChanges(saved, { ...saved, kinds: [2, 1] }), 0);
+    assert.equal(countUnsavedChanges(saved, { ...saved, kinds: [1] }), 1);
+    assert.equal(countUnsavedChanges(saved, { ...saved, kinds: [1, 2, 3] }), 1);
+});
+
+test('a field changed and changed back is not a change', () => {
+    assert.equal(countUnsavedChanges(saved, { ...saved, days: 3 }), 0);
+});
