@@ -195,6 +195,7 @@ return [
         'sections' => 'Settings sections',
         'has_problem' => 'Has a problem',
         'emails' => 'Emails to members',
+        'sign_ups' => 'Sign-ups',
         'on' => 'On',
         'off' => 'Off',
         'save_changes' => 'Save changes',

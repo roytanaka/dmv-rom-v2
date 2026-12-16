@@ -370,7 +370,7 @@ it('returns the Scheduler to the Settings tab after saving the Self-serve settin
 
     $this->actingAs(settingsMemberOf($group, role: Role::Scheduler))
         ->from($settingsUrl)
-        ->patch(route('groups.self-serve.update', ['group' => $group]), [
+        ->patch(route('groups.settings.update', ['group' => $group]), [
             'self_serve_shifts' => true,
             'self_serve_unit_minutes' => 45,
         ])
@@ -384,7 +384,7 @@ it('returns a Self-serve validation error to the Settings tab', function () {
 
     $this->actingAs(settingsMemberOf($group, role: Role::Scheduler))
         ->from($settingsUrl)
-        ->patch(route('groups.self-serve.update', ['group' => $group]), [
+        ->patch(route('groups.settings.update', ['group' => $group]), [
             'self_serve_shifts' => true,
             'self_serve_unit_minutes' => 5,
         ])

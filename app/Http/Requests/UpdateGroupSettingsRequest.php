@@ -40,6 +40,18 @@ class UpdateGroupSettingsRequest extends FormRequest
             'policy' => Schedule::class,
             'fields' => ['empty_desk_alert_enabled', 'empty_desk_days_ahead', 'watched_shift_kinds'],
         ],
+        // Sign-ups: Self-serve shifts (#582, ADR-0026 §1, §2) and Choose who can sign up
+        // (#1012, ADR-0021 §4), #1075.
+        'self_serve' => [
+            'ability' => 'updateSelfServe',
+            'policy' => Schedule::class,
+            'fields' => ['self_serve_shifts', 'self_serve_unit_minutes'],
+        ],
+        'audiences' => [
+            'ability' => 'updateAudiences',
+            'policy' => Schedule::class,
+            'fields' => ['chosen_audiences'],
+        ],
     ];
 
     /**
@@ -79,7 +91,9 @@ class UpdateGroupSettingsRequest extends FormRequest
     /**
      * Each section's rules. The day counts are whole numbers of at least one day, capped well
      * above the department's 3–4 so a fat-fingered value cannot queue weeks of premature mail.
-     * The watched-kinds list may be empty; each id must be a shift kind of *this* Group.
+     * The watched-kinds list may be empty; each id must be a shift kind of *this* Group. The
+     * self-serve unit is a whole number of minutes, floored at 15 (legacy's finest picker step)
+     * and capped at 240 so one unit cannot stretch past a shift.
      *
      * @return array<string, array<string, array<mixed>>>
      */
@@ -95,6 +109,13 @@ class UpdateGroupSettingsRequest extends FormRequest
                 'empty_desk_days_ahead' => ['required', 'integer', 'min:1', 'max:90'],
                 'watched_shift_kinds' => ['present', 'array'],
                 'watched_shift_kinds.*' => ['integer', Rule::exists('shift_kinds', 'id')->where('group_id', $group->getKey())],
+            ],
+            'self_serve' => [
+                'self_serve_shifts' => ['required', 'boolean'],
+                'self_serve_unit_minutes' => ['required', 'integer', 'min:15', 'max:240'],
+            ],
+            'audiences' => [
+                'chosen_audiences' => ['required', 'boolean'],
             ],
         ];
     }
