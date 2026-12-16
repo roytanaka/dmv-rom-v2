@@ -398,7 +398,7 @@ _Avoid_: confusing with the Google Chrome browser. Synonyms "shell" / "frame" ar
 
 **Rail** (reader-facing: **Left Side Bar**):
 The **Chrome**'s left-hand navigation: My Groups, Browse Groups, and **Officer Tools** at the bottom. Built on the server ([ADR-0018](docs/adr/0018-server-driven-grouping-rail.md)). "Rail" is the code and ADR name. **Help articles** and other text a **Member** reads say **Left Side Bar** (French: _barre latérale gauche_).
-_Avoid_: "the rail" in Help articles; bare "sidebar" there too, because the Account settings page has its own sidebar. And the Directory's **A–Z jump rail** (the letter bar) is a different thing.
+_Avoid_: "the rail" in Help articles; bare "sidebar" there too, since "Left Side Bar" is the reader-facing name. Account settings has no sidebar: its Profile, Password and Skills pages are tabs. And the Directory's **A–Z jump rail** (the letter bar) is a different thing.
 
 **Officer Tools**:
 The rail's bottom cluster of **org-wide** administration: Members, Communications, Reports, Flash Messages, DMV Settings, plus the super-tier status pages. Built and gated on the server per rail item ([ADR-0018 §4](docs/adr/0018-server-driven-grouping-rail.md), [ADR-0027 §4](docs/adr/0027-group-settings-tab.md)). Nothing **Group**-scoped lives here. **DMV Settings** is where the super-tier administers Groups and **Stewardships**, and where a Group's Secretary or Chair administers its **sub-groups** ([ADR-0036](docs/adr/0036-group-administration.md)).

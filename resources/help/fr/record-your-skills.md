@@ -6,7 +6,7 @@ Enregistrez les compétences que vous êtes prêt à mettre au service du DMV.
 
 1. Sélectionnez vos initiales ou votre photo dans la barre supérieure.
 2. Sélectionnez **Mon profil**.
-3. Sélectionnez **Compétences** dans la barre latérale.
+3. Sélectionnez l'onglet **Compétences**.
 
     ![La page Compétences : le catalogue des compétences par groupe, chacune avec une case à cocher](01.png)
 
