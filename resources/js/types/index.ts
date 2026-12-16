@@ -1137,7 +1137,7 @@ export interface ShiftKind {
 
 // A bulk run's report (#362 / #363 front end, PRD #352) — flashed by the controller and
 // carried to the page in `SharedData['flash']`. A run is N single writes plus this report:
-// the count written or removed (exactly one of `created` / `deleted` / `removed`, by
+// the count written or removed (exactly one of `created` / `deleted` / `changed` / `removed`, by
 // action) and every row it skipped. Each skip carries its own translated `reason` lang key
 // and the identifier the row was skipped on — a `date` and start `time` for a bulk-create
 // row outside the range, and a `shift_id` plus its `date` and `time` for a bulk-delete
@@ -1145,6 +1145,7 @@ export interface ShiftKind {
 export interface BulkReport {
     created?: number;
     deleted?: number;
+    changed?: number;
     removed?: number;
     skipped: BulkSkip[];
 }

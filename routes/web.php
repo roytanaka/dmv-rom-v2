@@ -933,6 +933,10 @@ Route::post('schedules/{schedule}/shifts/bulk', [ShiftController::class, 'bulkSt
 Route::delete('schedules/{schedule}/shifts/bulk', [ShiftController::class, 'bulkDestroy'])
     ->middleware(['auth'])
     ->name('shifts.bulk-destroy');
+// Bulk Change kind (#1097, ADR-0021 §5): Delete's filter plus a new kind, edited in place.
+Route::patch('schedules/{schedule}/shifts/bulk', [ShiftController::class, 'bulkUpdate'])
+    ->middleware(['auth'])
+    ->name('shifts.bulk-update');
 Route::patch('shifts/{shift}', [ShiftController::class, 'update'])
     ->middleware(['auth'])
     ->name('shifts.update');
