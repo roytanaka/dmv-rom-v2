@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // DMV Settings › one Group (#843, ADR-0036 §5; restyled in #848): the structure form. One form,
 // one PATCH, one Save; each field group is a FormSection card with an id, and from `lg` a
-// section index on the left links to them and marks the ones with a validation error. A save bar
+// FormSectionIndex on the left links to them, marks the one in view and the ones with a
+// validation error (none for an officer who sees fewer than three sections, #1073). A save bar
 // sticks to the bottom of the form with the last-changed line, the error count, Discard and Save
 // changes. The Group's public address (localized, from the server) sits under the h1 as muted
 // mono with a link to the page; its slug never changes. The root and Containers never reach this
@@ -18,6 +19,7 @@
 import DmvSettingsFlagRow from '@/components/DmvSettingsFlagRow.vue';
 import FormSaveBar from '@/components/FormSaveBar.vue';
 import FormSection from '@/components/FormSection.vue';
+import FormSectionIndex from '@/components/FormSectionIndex.vue';
 import DmvSettingsTabs from '@/components/DmvSettingsTabs.vue';
 import InputError from '@/components/InputError.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -40,6 +42,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { type ParentOption, useParentPicker } from '@/composables/useParentPicker';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateOnly } from '@/lib/dates';
+import { showsSectionIndex } from '@/lib/formSectionIndex';
 import { treeIndent } from '@/lib/treeIndent';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
@@ -185,6 +188,9 @@ const sectionFields = (section: Section): readonly Field[] =>
     section.id === 'identity' && !props.can.administerGroups ? [...section.fields, 'listing_visibility'] : section.fields;
 const sectionHasError = (section: Section): boolean =>
     section.id === 'archive' ? archiveError.value !== undefined : sectionFields(section).some((field) => errors.value[field] !== undefined);
+const indexedSections = computed(() =>
+    sections.value.map((section) => ({ id: section.id, title: sectionTitle(section), hasError: sectionHasError(section) })),
+);
 
 // Under a capability: the records behind it while it is on; once switched off in the draft,
 // how many become hidden. Only a capability saved as on carries a count. Both label keys end
@@ -224,29 +230,12 @@ const countLine = (flag: Capability): string | null => {
                 :can-administer-groups="can.administerGroups"
             />
 
-            <div class="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-                <!-- The section index (lg+): in-page anchors, a dot on each section with an error. -->
-                <nav
-                    :aria-label="trans('dmv_settings.group.sections')"
-                    class="hidden lg:sticky lg:top-[calc(var(--header-offset)+1.5rem)] lg:block lg:transition-[top] lg:duration-200 lg:ease-out lg:motion-reduce:transition-none"
-                >
-                    <ul class="flex flex-col gap-1">
-                        <li v-for="section in sections" :key="section.id">
-                            <a
-                                :href="`#${section.id}`"
-                                class="text-muted-foreground hover:text-rom-ink hover:bg-muted flex items-center gap-2 px-2 py-1.5 text-sm font-medium"
-                            >
-                                {{ sectionTitle(section) }}
-                                <span
-                                    v-if="sectionHasError(section)"
-                                    role="img"
-                                    :aria-label="trans('dmv_settings.group.has_problem')"
-                                    class="bg-destructive size-2 shrink-0 rounded-full"
-                                />
-                            </a>
-                        </li>
-                    </ul>
-                </nav>
+            <div :class="{ 'lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8': showsSectionIndex(indexedSections.length) }">
+                <FormSectionIndex
+                    :sections="indexedSections"
+                    :label="trans('dmv_settings.group.sections')"
+                    :error-label="trans('dmv_settings.group.has_problem')"
+                />
 
                 <form class="flex max-w-3xl min-w-0 flex-col gap-6" @submit.prevent="save">
                     <!-- Archived (#845): the banner names the state and carries the one action left. -->
