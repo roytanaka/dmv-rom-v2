@@ -5,6 +5,8 @@ date: 2026-06-13
 
 # Autonomous agent loop via local sandcastle
 
+> **Amendment (2026-12-16, [ADR-0042](0042-releases-versions-and-feature-flags.md)).** The loop opens pull requests into `main`, not `staging`, and sets exactly one type label (`feature`, `fix` or `chore`) on each. `main` is protected, so the maintainer's direct commits also go through pull requests. The reviewer checks that migrations behind a **Feature flag** only add.
+
 ## Context
 
 This is a single-engineer rebuild with no live users — only the maintainer sees the staging app ([ADR-0007](0007-dev-staging-deploy-strategy.md)). That makes it safe to let coding agents run unattended against the backlog and land their own work, as long as the existing CI gate stays in front of every merge.

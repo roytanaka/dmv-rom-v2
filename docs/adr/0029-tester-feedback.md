@@ -16,6 +16,8 @@ accepted: 2026-09-26
 
 > **Amendment (2026-12-13, #1022).** The feedback database also keeps staging sign-ins across a deploy. Staging stores its sessions there: the staging `.env` sets `SESSION_CONNECTION=feedback`. The `saved_remember_tokens` table holds each Member's "Remember me" token and password hash by email while staging reseeds. The hash is needed because the remember cookie also checks it, and the seeders hash the demo password again on every run. `scripts/deploy.sh` runs `remember-tokens:save` before `migrate:fresh --seed` and `remember-tokens:restore` after it. Both commands refuse to run outside local and staging. Each session saves the id and email of who signed in, and a request is signed out when the Member under that id no longer has that email. Beta and production keep their sessions on the default connection.
 
+> **Amendment (2026-12-16, [ADR-0042](0042-releases-versions-and-feature-flags.md) §15, §11 of this ADR).** On production a Feedback item stores the **Version** of the Release, such as `0.4.1`; on staging it stores the last Version plus the commit, such as `0.4.1+a2b699e`. It also stores which **Feature flags** were on for that Member.
+
 From a grilling session on 2026-09-26. Testers on staging find many defects while the app is still being built. They need one place in the app to send them and to see what others already sent. Staging runs `migrate:fresh --seed` on every push ([architecture](../architecture.md), `scripts/deploy.sh`), so anything stored in the main database is lost on the next deploy. This ADR decides where **Feedback items** live and what the first, staging-only version does. See `GLOSSARY.md` for **Tester** and **Feedback item**.
 
 ## Decision
