@@ -489,7 +489,8 @@ class GroupController extends Controller
                     ->all(),
                 'leadership' => $this->leadership($group),
                 // The Group's latest Posts the viewer may read (#987, spec #980), resolved only on
-                // the Overview: a non-member gets none of them, under the feed's own read rule.
+                // the Overview: a non-member gets none of them, under the feed's own read rule, except
+                // super-tier, who reads them to moderate (#1021).
                 'posts' => $section === 'overview'
                     ? PostFeed::query($request->user(), $group)
                         ->limit(self::OVERVIEW_POSTS)

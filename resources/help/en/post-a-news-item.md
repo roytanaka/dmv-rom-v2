@@ -52,6 +52,8 @@ Anyone who can post to an Audience can pin or unpin its Posts.
 
 You can edit or delete your own Posts while you can still post to their Audience. A Group's Chair can edit or delete any Post to that Group.
 
+The President and Vice-Presidents can edit, pin or delete the Posts of any Group. Open the Group's page. Select **See all news**.
+
 1. Select the three-dot menu at the top right of the Post.
 2. To change it, select **Edit**. Change the title or body, then select **Save**. The Post now shows "edited".
 3. To remove it, select **Delete**. Select **Delete** again to confirm.

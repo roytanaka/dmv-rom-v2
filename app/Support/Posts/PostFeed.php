@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * The News feed query (spec #980, ticket #984): the Posts a Member reads, optionally narrowed
  * by a filter, newest first, author and Group eager-loaded. The read rule itself is
- * {@see Post::scopeReadableBy()}, so a filter only ever narrows it.
+ * {@see Post::scopeReadableBy()}, so a filter only ever narrows it; the one exception is
+ * super-tier on a single Group, to moderate it ({@see self::query()}).
  *
  * A filter is null (everything the viewer reads), {@see PostAudience::AllMembers} (All Members
  * Posts only) or a Group (that Group's Posts only), as on the feed's chips
@@ -23,12 +24,19 @@ final class PostFeed
     /**
      * The viewer's readable Posts under the filter, newest first.
      *
+     * Super-tier filtered to one Group reads all of that Group's Posts, member or not, so they
+     * can moderate it from the Group's page (#1021, ADR-0040). `PostPolicy::view` agrees through
+     * the super-tier `Gate::before`. Unfiltered, or filtered to All Members, super-tier reads by
+     * membership like everyone else, so another Group's News never lands in their feed.
+     *
      * @return Builder<Post>
      */
     public static function query(Member $viewer, Group|PostAudience|null $filter = null): Builder
     {
+        $readsWholeGroup = $filter instanceof Group && $viewer->isAllDmv();
+
         return Post::query()
-            ->readableBy($viewer)
+            ->unless($readsWholeGroup, fn (Builder $query) => $query->readableBy($viewer))
             ->when($filter instanceof Group, fn (Builder $query) => $query
                 ->where('audience', PostAudience::Group)
                 ->where('group_id', $filter->id))

@@ -17,3 +17,4 @@ From a grilling session on 2026-12-12, prompted by Feedback item 112: the Presid
 
 - Posting to a Group is stricter than emailing it: any member may email Whole Group, but only an Officer may post to it, because a Post stays on everyone's feed.
 - On News, a Group Post is read by every member of that Group who has not departed, on leave or inactive included; the email copy follows the Whole Group Audience exactly.
+- Super-tier reads another Group's Posts only on that Group's page and its News link, to moderate them; their main feed and its filter chips show only the Groups they belong to (#1021).
