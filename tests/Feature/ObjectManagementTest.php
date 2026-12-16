@@ -2,11 +2,13 @@
 
 use App\Enums\ObjectStatus;
 use App\Enums\Role;
+use App\Models\DocumentFolder;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
 use App\Models\HandlingObject;
 use App\Models\Member;
+use App\Models\Shift;
 use App\Models\SignUp;
 use App\Policies\SchedulePolicy;
 use Illuminate\Support\Facades\DB;
@@ -275,4 +277,137 @@ it('maps the old active flag to a status, active to Available and inactive to Ar
     expect(Schema::hasColumns('objects', ['active', 'sort_order']))->toBeFalse();
     expect(DB::table('objects')->orderBy('name')->pluck('status', 'name')->all())
         ->toBe(['Old Drum' => 'archived', 'Owl Skull' => 'available']);
+});
+
+// --- #1061: managed on the Objects tab ---------------------------------------
+
+/** The Objects tab of $group. */
+function objectTabUrl(Group $group): string
+{
+    return route('groups.show', ['group' => $group, 'section' => 'objects']);
+}
+
+it('adds an Object with one of the Group\'s Folders and returns to the tab with it selected', function () {
+    $group = objectGroup(['has_documents' => true]);
+    $folder = DocumentFolder::factory()->create(['group_id' => $group->id, 'name' => 'Fossils']);
+
+    $response = $this->actingAs(objectMemberOf($group, role: Role::Scheduler))
+        ->from(objectTabUrl($group))
+        ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Trilobite fossil', 'folder_id' => $folder->id])
+        ->assertSessionHasNoErrors();
+
+    $added = $group->objects()->sole();
+    expect($added->folder_id)->toBe($folder->id);
+    $response->assertRedirect(objectTabUrl($group).'?object='.$added->id);
+});
+
+it('refuses a Folder of another Group on add and on edit', function () {
+    $group = objectGroup();
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
+    $foreign = DocumentFolder::factory()->create();
+    $scheduler = objectMemberOf($group, role: Role::Scheduler);
+
+    $this->actingAs($scheduler)
+        ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Owl', 'folder_id' => $foreign->id])
+        ->assertSessionHasErrors('folder_id');
+    $this->actingAs($scheduler)
+        ->patch(route('objects.update', ['object' => $object]), ['folder_id' => $foreign->id])
+        ->assertSessionHasErrors('folder_id');
+
+    expect($object->refresh()->folder_id)->toBeNull();
+});
+
+it('lets a Chair change an Object\'s Folder and clear it', function () {
+    $group = objectGroup();
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
+    $folder = DocumentFolder::factory()->create(['group_id' => $group->id]);
+    $chair = objectMemberOf($group, role: Role::Chair);
+
+    $this->actingAs($chair)
+        ->patch(route('objects.update', ['object' => $object]), ['folder_id' => $folder->id])
+        ->assertSessionHasNoErrors();
+    expect($object->refresh()->folder_id)->toBe($folder->id);
+
+    $this->actingAs($chair)
+        ->patch(route('objects.update', ['object' => $object]), ['folder_id' => null])
+        ->assertSessionHasNoErrors();
+    expect($object->refresh()->folder_id)->toBeNull();
+});
+
+it('refuses a name an Archived Object has, naming that Object so the dialog can offer Restore', function () {
+    $group = objectGroup();
+    $archived = HandlingObject::factory()->archived()->create(['group_id' => $group->id, 'name' => 'Meteorite']);
+
+    $this->actingAs(objectMemberOf($group, role: Role::Scheduler))
+        ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Meteorite'])
+        ->assertSessionHasErrors(['name', 'archived' => (string) $archived->id]);
+
+    expect($group->objects()->count())->toBe(1);
+});
+
+it('refuses a name a listed Object has without offering a Restore', function () {
+    $group = objectGroup();
+    HandlingObject::factory()->unavailable()->create(['group_id' => $group->id, 'name' => 'Meteorite']);
+
+    $this->actingAs(objectMemberOf($group, role: Role::Scheduler))
+        ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Meteorite'])
+        ->assertSessionHasErrors('name')
+        ->assertSessionDoesntHaveErrors('archived');
+});
+
+it('counts the future Sign-ups carrying an Object for the status warning', function () {
+    $group = objectGroup();
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
+    foreach (['+1 day', '+2 weeks', '-1 day'] as $when) {
+        $signUp = SignUp::factory()->create([
+            'shift_id' => Shift::factory()->create(['starts_at' => now()->modify($when), 'ends_at' => now()->modify($when)->addHour()])->id,
+        ]);
+        $object->signUps()->attach($signUp);
+    }
+
+    $this->actingAs(objectMemberOf($group, role: Role::Scheduler))
+        ->getJson(route('objects.upcoming', ['object' => $object]))
+        ->assertOk()
+        ->assertExactJson(['count' => 2]);
+});
+
+it('refuses the upcoming count to a plain Member, and 404s it while the Group keeps no Objects', function () {
+    $group = objectGroup();
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
+
+    $this->actingAs(objectMemberOf($group))
+        ->getJson(route('objects.upcoming', ['object' => $object]))
+        ->assertForbidden();
+
+    $group->update(['has_objects' => false]);
+    $this->actingAs(objectMemberOf($group, role: Role::Chair))
+        ->getJson(route('objects.upcoming', ['object' => $object]))
+        ->assertNotFound();
+});
+
+it('forbids a plain Member from changing the Folder', function () {
+    $group = objectGroup();
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
+    $folder = DocumentFolder::factory()->create(['group_id' => $group->id]);
+
+    $this->actingAs(objectMemberOf($group))
+        ->patch(route('objects.update', ['object' => $object]), ['folder_id' => $folder->id])
+        ->assertForbidden();
+});
+
+it('returns the officer to the selected Object on the tab after an edit or a refused add', function () {
+    $group = objectGroup();
+    $object = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Meteorite']);
+    $scheduler = objectMemberOf($group, role: Role::Scheduler);
+    $selectedUrl = objectTabUrl($group).'?object='.$object->id;
+
+    $this->actingAs($scheduler)
+        ->from($selectedUrl)
+        ->patch(route('objects.update', ['object' => $object]), ['status' => 'unavailable'])
+        ->assertRedirect($selectedUrl);
+    $this->actingAs($scheduler)
+        ->from($selectedUrl)
+        ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Meteorite'])
+        ->assertRedirect($selectedUrl)
+        ->assertSessionHasErrors('name');
 });

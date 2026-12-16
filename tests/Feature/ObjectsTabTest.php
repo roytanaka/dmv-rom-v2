@@ -2,6 +2,7 @@
 
 use App\Enums\MembershipStatus;
 use App\Enums\Role;
+use App\Models\DocumentFolder;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
@@ -53,7 +54,7 @@ it('shows a Member the Available and Unavailable Objects A to Z, with their stat
             ->where('section', 'objects')
             ->where('group.capabilities.objects', true)
             ->where('joinNotice', false)
-            ->where('can.manageObjects', false)
+            ->where('objects.can.manage', false)
             ->where('objects.list', [
                 ['id' => $amber->id, 'name' => 'Amber with insect', 'status' => 'available', 'comment' => null],
                 ['id' => $drum->id, 'name' => 'Drum', 'status' => 'unavailable', 'comment' => 'At conservation'],
@@ -107,7 +108,7 @@ it('lets the super-tier see the tab without a Membership, and manage', function 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('joinNotice', false)
-            ->where('can.manageObjects', true)
+            ->where('objects.can.manage', true)
             ->where('objects.list.0.name', 'Owl skull'));
 });
 
@@ -117,7 +118,7 @@ it('tells the Scheduler and the Chair they manage the Objects, and a plain Membe
     $this->actingAs(objectsTabMemberOf($group, $role))
         ->get(route('groups.show', ['group' => $group, 'section' => 'objects']))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('can.manageObjects', $manages));
+        ->assertInertia(fn (Assert $page) => $page->where('objects.can.manage', $manages));
 })->with([
     'Scheduler' => [Role::Scheduler, true],
     'Chair' => [Role::Chair, true],
@@ -131,7 +132,7 @@ it('lets the Chair manage the Objects of a Group that keeps Objects but runs no 
     $this->actingAs(objectsTabMemberOf($group, Role::Chair))
         ->get(route('groups.show', ['group' => $group, 'section' => 'objects']))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('can.manageObjects', true));
+        ->assertInertia(fn (Assert $page) => $page->where('objects.can.manage', true));
 });
 
 it('404s the tab when the Group keeps no Objects, super-tier included, and drops the capability flag', function () {
@@ -150,7 +151,7 @@ it('404s the tab when the Group keeps no Objects, super-tier included, and drops
         ->get(route('groups.show', ['group' => $group]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('group.capabilities.objects', false)
-            ->where('can.manageObjects', false));
+            ->where('objects.can.manage', false));
 });
 
 it('sends no Objects payload on other sections', function () {
@@ -160,4 +161,34 @@ it('sends no Objects payload on other sections', function () {
     $this->actingAs(objectsTabMemberOf($group))
         ->get(route('groups.show', ['group' => $group]))
         ->assertInertia(fn (Assert $page) => $page->where('objects.list', []));
+});
+
+it('gives a manager the Archived Objects A to Z and the Group\'s Folders by path, a Member neither', function () {
+    $group = objectsTabGroup(['has_documents' => true]);
+    $mammoth = HandlingObject::factory()->archived()->create(['group_id' => $group->id, 'name' => 'Mammoth tooth']);
+    $crab = HandlingObject::factory()->archived()->create(['group_id' => $group->id, 'name' => 'Horseshoe crab']);
+    HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Owl skull']);
+    $rocks = DocumentFolder::factory()->create(['group_id' => $group->id, 'name' => 'Rocks']);
+    $meteorites = DocumentFolder::factory()->create(['group_id' => $group->id, 'name' => 'Meteorites', 'parent_id' => $rocks->id]);
+    $animals = DocumentFolder::factory()->create(['group_id' => $group->id, 'name' => 'Animals']);
+    DocumentFolder::factory()->create(['name' => 'Elsewhere']);
+
+    $this->actingAs(objectsTabMemberOf($group, Role::Scheduler))
+        ->get(route('groups.show', ['group' => $group, 'section' => 'objects']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('objects.archived', [
+                ['id' => $crab->id, 'name' => 'Horseshoe crab'],
+                ['id' => $mammoth->id, 'name' => 'Mammoth tooth'],
+            ])
+            ->where('objects.folders', [
+                ['id' => $animals->id, 'path' => 'Animals'],
+                ['id' => $rocks->id, 'path' => 'Rocks'],
+                ['id' => $meteorites->id, 'path' => 'Rocks / Meteorites'],
+            ]));
+
+    $this->actingAs(objectsTabMemberOf($group))
+        ->get(route('groups.show', ['group' => $group, 'section' => 'objects']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('objects.archived', null)
+            ->where('objects.folders', null));
 });

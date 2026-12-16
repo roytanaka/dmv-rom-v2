@@ -45,6 +45,7 @@ import DateTimeField from '@/components/DateTimeField.vue';
 import ForeignShiftBand from '@/components/ForeignShiftBand.vue';
 import InputError from '@/components/InputError.vue';
 import ObjectPicker from '@/components/ObjectPicker.vue';
+import { useHeldObjects } from '@/objects/useHeldObjects';
 import ScheduleCalendar from '@/components/ScheduleCalendar.vue';
 import ShiftCard from '@/components/ShiftCard.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -402,6 +403,12 @@ const take = (shift: ShiftAgendaItem) => {
     takingShift.value = shift;
 };
 
+// The Objects held over the Shift being taken, shown "Taken at" in the picker (#1061, ADR-0039 §7).
+const takeHeld = useHeldObjects(
+    () => props.groupSlug,
+    () => (hasObjects.value && takingShift.value !== null ? { shift: takingShift.value.id } : null),
+);
+
 const submitTake = () => {
     if (takingShift.value === null) return;
 
@@ -493,6 +500,12 @@ const filteredRoster = computed(() => {
 
     return roster.filter((candidate) => `${candidate.first_name} ${candidate.last_name}`.toLowerCase().includes(needle));
 });
+
+// The Objects held over the Shift being placed on, shown "Taken at" in the picker (#1061).
+const assignHeld = useHeldObjects(
+    () => props.groupSlug,
+    () => (hasObjects.value && assigningShift.value !== null ? { shift: assigningShift.value.id } : null),
+);
 
 const openAssign = (shift: ShiftAgendaItem) => {
     assignFilter.value = '';
@@ -866,6 +879,22 @@ const openSelfServeEdit = (shift: ShiftAgendaItem) => {
     writeShiftForm.clearErrors();
     selfServeMode.value = shift.id;
 };
+
+// The Objects held at the written start and length, shown "Taken at" in the picker (#1061,
+// ADR-0039 §7). An edit names its Shift, so the owner's own seat is not held against them.
+const writeHeld = useHeldObjects(
+    () => props.groupSlug,
+    () => {
+        if (!hasObjects.value || selfServeMode.value === null || writeShiftForm.starts_at === '') return null;
+
+        return {
+            starts_at: writeShiftForm.starts_at,
+            units: writeShiftForm.units,
+            ...(writeShiftForm.shift_kind_id !== null ? { shift_kind_id: writeShiftForm.shift_kind_id } : {}),
+            ...(typeof selfServeMode.value === 'number' ? { editing: selfServeMode.value } : {}),
+        };
+    },
+);
 
 const closeSelfServe = () => {
     selfServeMode.value = null;
@@ -1740,6 +1769,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         <ObjectPicker
                             v-model="writeShiftForm.objects"
                             :options="listedObjects"
+                            :held="writeHeld"
                             :search-placeholder="trans('group.scheduling_panel.objects.search')"
                             :no-matches="trans('group.scheduling_panel.objects.no_matches')"
                         />
@@ -2023,6 +2053,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         <ObjectPicker
                             v-model="assignForm.objects"
                             :options="listedObjects"
+                            :held="assignHeld"
                             :search-placeholder="trans('group.scheduling_panel.objects.search')"
                             :no-matches="trans('group.scheduling_panel.objects.no_matches')"
                         />
@@ -2145,6 +2176,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         <ObjectPicker
                             v-model="takeForm.objects"
                             :options="listedObjects"
+                            :held="takeHeld"
                             :search-placeholder="trans('group.scheduling_panel.objects.search')"
                             :no-matches="trans('group.scheduling_panel.objects.no_matches')"
                         />

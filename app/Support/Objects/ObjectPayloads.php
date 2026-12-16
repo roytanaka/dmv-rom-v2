@@ -21,10 +21,16 @@ class ObjectPayloads
      * the detail of the Object the address selects (`?object=<id>`, #1060). The name and comment
      * are officer-authored content, shown as authored (ADR-0004).
      *
-     * @return array{list: list<array{id: int, name: string, status: string, comment: string|null}>, selected: array<string, mixed>|null}
+     * A manager (#1061) also gets the Archived Objects for the closed Archived (n) line, and the
+     * Group's Folders for the Add and Change folder pickers; a Member gets null for both.
+     * `can.manage` is a UI hint only; the Object Form Requests re-check the gate on write.
+     *
+     * @return array{list: list<array{id: int, name: string, status: string, comment: string|null}>, selected: array<string, mixed>|null, archived: list<array{id: int, name: string}>|null, folders: list<array{id: int, path: string}>|null, can: array{manage: bool}}
      */
     public static function tab(Group $group, Member $viewer, ?int $objectId = null): array
     {
+        $manages = $viewer->can('manage', [HandlingObject::class, $group]);
+
         return [
             'list' => $group->objects()->listed()->ordered()
                 ->get(['id', 'name', 'status', 'comment'])
@@ -35,18 +41,52 @@ class ObjectPayloads
                     'comment' => $object->comment,
                 ])
                 ->all(),
-            'selected' => self::selected($group, $viewer, $objectId),
+            'selected' => self::selected($group, $viewer, $objectId, $manages),
+            'archived' => $manages
+                ? $group->objects()->where('status', ObjectStatus::Archived)->ordered()->get(['id', 'name'])
+                    ->map(fn (HandlingObject $object): array => ['id' => $object->id, 'name' => $object->name])
+                    ->all()
+                : null,
+            'folders' => $manages ? self::folders($group) : null,
+            'can' => ['manage' => $manages],
         ];
+    }
+
+    /**
+     * The Group's own Folders as the Object's Folder choices (#1061, ADR-0039 §5): id and full
+     * path of names, in tree order, siblings A to Z. Folder names are content, as authored.
+     *
+     * @return list<array{id: int, path: string}>
+     */
+    private static function folders(Group $group): array
+    {
+        $children = $group->documentFolders()->get(['id', 'parent_id', 'name'])
+            ->groupBy(fn (DocumentFolder $folder) => $folder->parent_id ?? 0);
+        $rows = [];
+
+        $walk = function (int $parentId, array $path) use (&$walk, &$rows, $children): void {
+            $siblings = ($children[$parentId] ?? collect())
+                ->sortBy(fn (DocumentFolder $folder) => mb_strtolower($folder->name), SORT_NATURAL);
+
+            foreach ($siblings as $folder) {
+                $folderPath = [...$path, $folder->name];
+                $rows[] = ['id' => $folder->id, 'path' => implode(' / ', $folderPath)];
+                $walk($folder->id, $folderPath);
+            }
+        };
+        $walk(0, []);
+
+        return $rows;
     }
 
     /**
      * The payload on every other section, and behind the join notice.
      *
-     * @return array{list: list<never>, selected: null}
+     * @return array{list: list<never>, selected: null, archived: null, folders: null, can: array{manage: false}}
      */
     public static function empty(): array
     {
-        return ['list' => [], 'selected' => null];
+        return ['list' => [], 'selected' => null, 'archived' => null, 'folders' => null, 'can' => ['manage' => false]];
     }
 
     /**
@@ -61,7 +101,7 @@ class ObjectPayloads
      *
      * @return array{id: int, name: string, status: string, comment: string|null, folder: array{id: int, name: string, href: string|null}|null, pastYear: int, lastUsed: string|null, comingUp: list<array{id: int, startsAt: string, member: string, kind: string|null}>|null}|null
      */
-    private static function selected(Group $group, Member $viewer, ?int $objectId): ?array
+    private static function selected(Group $group, Member $viewer, ?int $objectId, bool $manages): ?array
     {
         if ($objectId === null) {
             return null;
@@ -70,7 +110,7 @@ class ObjectPayloads
         $object = $group->objects()->with('folder.group')->find($objectId);
 
         if ($object === null
-            || ($object->status === ObjectStatus::Archived && ! $viewer->can('manage', [HandlingObject::class, $group]))) {
+            || ($object->status === ObjectStatus::Archived && ! $manages)) {
             return null;
         }
 

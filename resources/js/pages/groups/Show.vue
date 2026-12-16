@@ -46,7 +46,6 @@ import {
     type RosterMember,
     type RosterMeta,
     type Scheduling,
-    type SettingsObject,
     type SharedData,
 } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
@@ -129,8 +128,6 @@ const props = defineProps<{
         manageSelfServe: boolean;
         manageAudiences: boolean;
         manageShiftKinds: boolean;
-        // `manageObjects` gates the Objects management (#1059) — the Group's Scheduler or Chair.
-        manageObjects: boolean;
         // `manageTours` gates the Settings tab's Tours card (#788).
         manageTours: boolean;
         // `manageTourRules` gates the Settings tab's Tour rules card (#793).
@@ -169,14 +166,13 @@ const props = defineProps<{
     // The Settings tab's payload (ADR-0027), resolved only on that tab. Each card's values ride
     // only with that card's right: the Reminders card (#486) reads `reminders`, the Empty-desk
     // alert card (#487) `emptyDesk`, the Self-serve shifts card (#582) `selfServe`, the Shift kinds
-    // card (#567) `shiftKinds`, and the Objects card (#584) `objects`.
+    // card (#567) `shiftKinds`. The Objects are managed on their own tab (#1061).
     settings: {
         reminders: { enabled: boolean; leadDays: number } | null;
         emptyDesk: { enabled: boolean; daysAhead: number; shiftKinds: { id: number; name: string; watched: boolean }[] } | null;
         selfServe: { enabled: boolean; unitMinutes: number } | null;
         audiences: { enabled: boolean; private: boolean } | null;
         shiftKinds: { id: number; name: string; active: boolean; offSite: boolean; sortOrder: number; tours: string[] }[] | null;
-        objects: SettingsObject[] | null;
         // The Tours card (#788): the Tour list and the kinds to map onto.
         tours: { tours: SettingsTour[]; shiftKinds: { id: number; name: string; active: boolean }[] } | null;
         // The Tour rules card (#793): the trainee Tour, the starter Tours and the LOA rule.
@@ -640,8 +636,6 @@ const pickBanner = (key: string | null) => {
                     :can-manage-audiences="can.manageAudiences"
                     :shift-kinds="settings.shiftKinds"
                     :can-manage-shift-kinds="can.manageShiftKinds"
-                    :objects="settings.objects"
-                    :can-manage-objects="can.manageObjects"
                     :tours="settings.tours"
                     :can-manage-tours="can.manageTours"
                     :tour-rules="settings.tourRules"
@@ -670,7 +664,7 @@ const pickBanner = (key: string | null) => {
 
                 <!-- Objects (#1059, ADR-0039 §3) — the Group's Available and Unavailable Objects, A to Z,
                      for Members of a Group that keeps Objects. -->
-                <GroupObjects v-else-if="section === 'objects'" :objects="objects" />
+                <GroupObjects v-else-if="section === 'objects'" :objects="objects" :group-slug="group.slug" />
 
                 <!-- The capability stubs fill in later slices. -->
                 <p v-else class="text-muted-foreground py-12 text-center text-base">{{ trans('group.coming_soon') }}</p>

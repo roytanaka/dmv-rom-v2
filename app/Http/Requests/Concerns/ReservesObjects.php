@@ -21,6 +21,9 @@ use Illuminate\Validation\Rule;
  * leaves the field optional (ADR-0026 §3, ADR-0039 §3a). Every id must be an Available Object of
  * the Group, so an Unavailable, Archived or foreign Object is refused on a new reservation. A
  * Sign-up that already carries one keeps it: an update may re-send the ids it already holds.
+ *
+ * Reserving needs both `has_scheduling` and `has_objects` (ADR-0039 §1): while the Group keeps no
+ * Objects the field is prohibited, so nothing can reserve one, and never required.
  */
 trait ReservesObjects
 {
@@ -35,6 +38,10 @@ trait ReservesObjects
      */
     protected function objectRules(Group $group, array $kept = []): array
     {
+        if (! ($group->has_scheduling && $group->has_objects)) {
+            return ['objects' => ['prohibited']];
+        }
+
         $hasPickableObjects = $group->objects()->pickable()->exists();
 
         return [

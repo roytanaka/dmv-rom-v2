@@ -79,9 +79,10 @@ it('withholds the manage-Reminders hint from a plain member', function () {
         ->assertInertia(fn (Assert $page) => $page->where('can.manageReminders', false));
 });
 
-it('carries the manage hints for shift kinds and Objects but no maintenance lists (ADR-0027 §2)', function () {
-    // The Shift kinds and Objects cards live on the Settings tab (GroupSettingsTest); the
-    // Scheduling section keeps only the active lists its pickers read, on an opened Schedule.
+it('carries the manage hint for shift kinds but no maintenance lists (ADR-0027 §2)', function () {
+    // The Shift kinds card lives on the Settings tab (GroupSettingsTest) and the Objects on their
+    // own tab (ObjectsTabTest); the Scheduling section keeps only the lists its pickers read, on an
+    // opened Schedule.
     $group = schedulingGroup();
     $group->update(['has_objects' => true]);
     ShiftKind::factory()->create(['group_id' => $group->id]);
@@ -91,17 +92,18 @@ it('carries the manage hints for shift kinds and Objects but no maintenance list
         ->get(route('groups.show', ['group' => $group, 'section' => 'scheduling']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('can.manageShiftKinds', true)
-            ->where('can.manageObjects', true)
+            ->missing('can.manageObjects')
             ->missing('group.shiftKinds')
             ->missing('group.objects')
             ->where('settings.shiftKinds', null)
-            ->where('settings.objects', null)
+            ->missing('settings.objects')
             ->where('scheduling.shift_kinds', [])
             ->where('scheduling.objects', []));
 });
 
 it('gives an opened Schedule only the active shift kinds and Objects (ADR-0027 §2)', function () {
     $group = schedulingGroup();
+    $group->update(['has_objects' => true]);
     $kind = ShiftKind::factory()->create(['group_id' => $group->id, 'name' => 'Desk', 'sort_order' => 0]);
     ShiftKind::factory()->inactive()->create(['group_id' => $group->id, 'sort_order' => 1]);
     $object = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Ammonite']);

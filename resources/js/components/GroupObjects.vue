@@ -7,19 +7,25 @@
 // Object's detail (#1060) takes the space on the right. The selection lives in the address
 // (`?object=<id>`), so Back, refresh and shared links keep it. Below lg the list and the detail
 // are two screens: selecting shows the detail alone, with a Back link to the list.
+//
+// A manager (#1061) also gets Add Object, and a closed Archived (n) line under the list whose
+// Objects open in the detail, where they can be restored. Members see neither.
 import GroupObjectDetail from '@/components/GroupObjectDetail.vue';
 import MatchHighlight from '@/components/MatchHighlight.vue';
+import ObjectAddDialog from '@/components/ObjectAddDialog.vue';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { searchObjects } from '@/objects/objectsSearch';
 import type { ObjectsTab } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { PhArrowLeft, PhMagnifyingGlass } from '@phosphor-icons/vue';
+import { PhArrowLeft, PhMagnifyingGlass, PhPlus } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
     objects: ObjectsTab;
+    groupSlug: string;
 }>();
 
 const page = usePage();
@@ -29,9 +35,19 @@ const shown = computed(() => searchObjects(props.objects.list, search.value));
 // The tab's own address, without a selection; a row adds `?object=<id>`.
 const listHref = computed(() => page.url.split('?')[0]);
 const objectHref = (id: number) => `${listHref.value}?object=${id}`;
+
+const addOpen = ref(false);
 </script>
 
 <template>
+    <div v-if="objects.can.manage" class="flex justify-end">
+        <Button @click="addOpen = true">
+            <PhPlus class="size-5" aria-hidden="true" />
+            {{ trans('group.objects_page.add.open') }}
+        </Button>
+        <ObjectAddDialog v-model:open="addOpen" :group-slug="groupSlug" :folders="objects.folders ?? []" :object-href="objectHref" />
+    </div>
+
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
         <div class="w-full flex-col gap-3 lg:flex lg:max-w-sm lg:shrink-0" :class="objects.selected ? 'hidden' : 'flex'">
             <p v-if="objects.list.length === 0" class="text-muted-foreground py-12 text-center text-base">{{ trans('group.objects_page.empty') }}</p>
@@ -78,6 +94,26 @@ const objectHref = (id: number) => `${listHref.value}?object=${id}`;
                     </li>
                 </ul>
             </template>
+
+            <details v-if="objects.archived && objects.archived.length > 0" class="pt-2" :open="objects.selected?.status === 'archived'">
+                <summary class="text-muted-foreground flex min-h-11 cursor-pointer items-center text-base">
+                    {{ trans('group.objects_page.archived', { count: String(objects.archived.length) }) }}
+                </summary>
+                <ul class="divide-border border-border bg-card divide-y border">
+                    <li v-for="object in objects.archived" :key="object.id">
+                        <Link
+                            :href="objectHref(object.id)"
+                            preserve-state
+                            preserve-scroll
+                            :aria-current="objects.selected?.id === object.id ? 'true' : undefined"
+                            class="hover:bg-muted focus-visible:ring-ring text-muted-foreground flex min-h-13 items-center px-4 py-3 text-base focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                            :class="{ 'bg-foreground text-background hover:bg-foreground font-bold': objects.selected?.id === object.id }"
+                        >
+                            {{ object.name }}
+                        </Link>
+                    </li>
+                </ul>
+            </details>
         </div>
 
         <div class="min-w-0 flex-1 flex-col gap-4 lg:flex" :class="objects.selected ? 'flex' : 'hidden'">
@@ -90,7 +126,7 @@ const objectHref = (id: number) => `${listHref.value}?object=${id}`;
                     <PhArrowLeft class="size-4" aria-hidden="true" />
                     {{ trans('group.objects_page.back') }}
                 </Link>
-                <GroupObjectDetail :key="objects.selected.id" :object="objects.selected" />
+                <GroupObjectDetail :key="objects.selected.id" :object="objects.selected" :manage="objects.can.manage" :folders="objects.folders" />
             </template>
             <p v-else-if="objects.list.length > 0" class="text-muted-foreground py-12 text-center text-base">
                 {{ trans('group.objects_page.select_prompt') }}

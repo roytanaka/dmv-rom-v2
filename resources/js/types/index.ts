@@ -766,12 +766,6 @@ export interface ObjectPickerOption extends ObjectOption {
     status: ObjectStatus;
 }
 
-// One Object on the Settings tab's Objects card (#584, #1058): every status, A to Z, with the
-// officer's optional comment (as authored, ADR-0004).
-export interface SettingsObject extends ObjectPickerOption {
-    comment: string | null;
-}
-
 // One Object on the Objects tab's list (#1059, ADR-0039 §3): Available and Unavailable, A to Z,
 // with the officer's optional comment (as authored, ADR-0004).
 export interface ObjectsTabObject extends ObjectPickerOption {
@@ -783,6 +777,19 @@ export interface ObjectsTab {
     list: ObjectsTabObject[];
     // The Object `?object=<id>` selects (#1060), or null.
     selected: ObjectDetail | null;
+    // For a manager (#1061): the Archived Objects A to Z, and the Group's Folders by full path
+    // for the Folder pickers. Null for a Member.
+    archived: ObjectOption[] | null;
+    folders: { id: number; path: string }[] | null;
+    // UI hint only; the Object writes re-check the gate.
+    can: { manage: boolean };
+}
+
+// One Object already held at the time a picker would reserve it for (#1061, ADR-0039 §7), with
+// the start of the Shift holding it (a UTC instant).
+export interface HeldObject {
+    id: number;
+    startsAt: string;
 }
 
 // One future Sign-up carrying the selected Object (#1060). `startsAt` is a UTC instant; format it

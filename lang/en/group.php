@@ -369,6 +369,39 @@ return [
         'never_used' => 'Never',
         'coming_up' => 'Coming up',
         'nothing_coming_up' => 'No upcoming sign-ups carry this object.',
+        // Officer management (#1061).
+        'archived' => 'Archived (:count)',
+        'add' => [
+            'open' => 'Add Object',
+            'title' => 'Add an object',
+            'name_label' => 'Name',
+            'folder_label' => 'Folder',
+            'no_folder' => 'No folder',
+            'save' => 'Add',
+            'archived_clash' => 'An archived object is called :name.',
+            'restore' => 'Restore :name',
+        ],
+        'actions' => [
+            'rename' => 'Rename',
+            'rename_title' => 'Rename the object',
+            'name_label' => 'Name',
+            'edit_comment' => 'Edit comment',
+            'comment_title' => 'Edit the comment',
+            'comment_label' => 'Comment',
+            'change_folder' => 'Change folder',
+            'folder_title' => 'Change the folder',
+            'folder_label' => 'Folder',
+            'no_folder' => 'No folder',
+            'mark_unavailable' => 'Mark Unavailable',
+            'make_available' => 'Make Available',
+            'archive' => 'Archive',
+            'restore' => 'Restore',
+            'save' => 'Save',
+            'cancel' => 'Cancel',
+            'confirm_unavailable' => 'Mark :name Unavailable?',
+            'confirm_archive' => 'Archive :name?',
+            'upcoming' => '{1} 1 upcoming sign-up has this object. It keeps the object.|[2,*] :count upcoming sign-ups have this object. They keep the object.',
+        ],
     ],
 
     // The qualification screens (#789, ADR-0033 §3, §4): by Tour and by Member.
@@ -522,25 +555,11 @@ return [
         // Objects maintenance (#584, #1058, ADR-0026 §3, ADR-0039 §3a) — the handling collection a
         // Gallery Interpreter takes onto the floor, A to Z, each Available, Unavailable or Archived.
         'objects' => [
-            'heading' => 'Objects',
-            'description' => 'Name the objects this group hands out. Mark an object unavailable while it is away, or archive it when it is gone. Its past sign-ups keep the name.',
-            'empty' => 'This group has no objects yet.',
-            'add_label' => 'Add an object',
-            'add' => 'Add',
-            'edit' => 'Edit',
-            'name_label' => 'Name',
-            'comment_label' => 'Comment',
-            'mark_unavailable' => 'Mark Unavailable',
-            'make_available' => 'Make Available',
-            'archive' => 'Archive',
-            'restore' => 'Restore',
-            'status' => [
-                'available' => 'Available',
-                'unavailable' => 'Unavailable',
-                'archived' => 'Archived',
-            ],
             // Beside an Unavailable Object in the picker, which shows it disabled (ADR-0039 §7).
             'unavailable' => 'Unavailable',
+            // Beside an Object another Sign-up holds at the chosen time, which the picker shows
+            // disabled before save (#1061, ADR-0039 §7). :when is the holding Shift's start.
+            'taken' => 'Taken at :when',
             // The Object picker on the write / take / place flows (#586, ADR-0026 §3) — a
             // searchable multi-select shown only when the group has listed objects.
             'field_label' => 'Objects',

@@ -29,10 +29,11 @@ use Inertia\Testing\AssertableInertia as Assert;
 // self-serve tests use, so a start earlier today is still today and July is out of range.
 beforeEach(fn () => $this->travelTo(Carbon::parse('2026-06-15 14:00:00', config('app.org_timezone'))));
 
-/** A self-serve, org-listed scheduling Group with GI's 45-minute unit. */
+/** A self-serve, org-listed scheduling Group with GI's 45-minute unit, keeping Objects. */
 function objectsGroup(array $overrides = []): Group
 {
     return Group::factory()->program()->publicListing()->create([
+        'has_objects' => true,
         'self_serve_shifts' => true,
         'self_serve_unit_minutes' => 45,
         ...$overrides,
@@ -661,4 +662,114 @@ it('ships Available and Unavailable Objects to the picker A to Z, with their sta
                 ['id' => $owl->id, 'name' => 'Owl Skull', 'status' => 'available'],
                 ['id' => $zebra->id, 'name' => 'Zebra Hoof', 'status' => 'available'],
             ]));
+});
+
+// --- has_objects off: nothing reserves an Object (ADR-0039 §1) -----------------
+
+it('refuses an Object on a self-serve store or a take while the Group keeps no Objects, and requires none', function () {
+    $group = objectsGroup(['has_objects' => false]);
+    $schedule = objectsSchedule($group);
+    $station = objectsStation($group);
+    $owl = handlingObject($group);
+    $member = objectsMember($group);
+    $shift = authoredShift($schedule, $station);
+
+    $this->actingAs($member)
+        ->post(route('self-serve-shifts.store', ['schedule' => $schedule->id]), objectsBody($station, [$owl->id]))
+        ->assertSessionHasErrors('objects');
+    $this->actingAs($member)
+        ->post(route('sign-ups.store', ['shift' => $shift->id]), ['objects' => [$owl->id]])
+        ->assertSessionHasErrors('objects');
+    expect(SignUp::count())->toBe(0);
+
+    $this->actingAs($member)
+        ->post(route('sign-ups.store', ['shift' => $shift->id]), ['objects' => []])
+        ->assertSessionHasNoErrors();
+    expect(SignUp::count())->toBe(1);
+});
+
+it('ships no Objects to the picker while the Group keeps no Objects', function () {
+    $group = objectsGroup(['has_objects' => false]);
+    $schedule = objectsSchedule($group);
+    handlingObject($group);
+
+    $this->actingAs(objectsMember($group))
+        ->get(route('groups.scheduling.show', ['group' => $group->slug, 'schedule' => $schedule->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('scheduling.objects', []));
+});
+
+// --- The picker's "Taken at" answer before save (ADR-0039 §7) -----------------
+
+it('names the Objects held over an existing Shift, with the holding Shift\'s start', function () {
+    $group = objectsGroup();
+    $schedule = objectsSchedule($group);
+    $station = objectsStation($group);
+    $owl = handlingObject($group, 'Owl Skull');
+    handlingObject($group, 'Ostrich Egg');
+    $holding = seatedShift($schedule, $station, objectsMember($group), [$owl]);
+    $shift = authoredShift($schedule, $station);
+
+    $this->actingAs(objectsMember($group))
+        ->getJson(route('groups.objects.held', ['group' => $group, 'shift' => $shift->id]))
+        ->assertOk()
+        ->assertExactJson(['held' => [['id' => $owl->id, 'startsAt' => $holding->starts_at->toIso8601String()]]]);
+});
+
+it('names the Objects held over a written start and length, back to back not held', function () {
+    $group = objectsGroup();
+    $schedule = objectsSchedule($group);
+    $station = objectsStation($group);
+    $owl = handlingObject($group, 'Owl Skull');
+    seatedShift($schedule, $station, objectsMember($group), [$owl]);
+    $member = objectsMember($group);
+
+    $this->actingAs($member)
+        ->getJson(route('groups.objects.held', ['group' => $group, 'starts_at' => '2026-06-16T11:00', 'units' => 1, 'shift_kind_id' => $station->id]))
+        ->assertOk()
+        ->assertJsonPath('held.0.id', $owl->id);
+
+    // The seated hold ends 12:15; a seat starting then touches it and holds nothing.
+    $this->actingAs($member)
+        ->getJson(route('groups.objects.held', ['group' => $group, 'starts_at' => '2026-06-16T12:15', 'units' => 1]))
+        ->assertOk()
+        ->assertExactJson(['held' => []]);
+});
+
+it('leaves out the owner\'s own seat when they edit their Shift', function () {
+    $group = objectsGroup();
+    $schedule = objectsSchedule($group);
+    $station = objectsStation($group);
+    $owl = handlingObject($group, 'Owl Skull');
+    $owner = objectsMember($group);
+    $shift = seatedShift($schedule, $station, $owner, [$owl]);
+
+    $this->actingAs($owner)
+        ->getJson(route('groups.objects.held', ['group' => $group, 'starts_at' => '2026-06-16T10:00', 'units' => 3, 'editing' => $shift->id]))
+        ->assertOk()
+        ->assertExactJson(['held' => []]);
+});
+
+it('refuses the held Objects to a non-member, and 404s them while the Group keeps no Objects', function () {
+    $group = objectsGroup();
+    $schedule = objectsSchedule($group);
+    $shift = authoredShift($schedule, objectsStation($group));
+
+    $this->actingAs(objectsMember(objectsGroup()))
+        ->getJson(route('groups.objects.held', ['group' => $group, 'shift' => $shift->id]))
+        ->assertForbidden();
+
+    $group->update(['has_objects' => false]);
+    $this->actingAs(objectsMember($group))
+        ->getJson(route('groups.objects.held', ['group' => $group, 'shift' => $shift->id]))
+        ->assertNotFound();
+});
+
+it('does not read a Shift of another Group', function () {
+    $group = objectsGroup();
+    $other = objectsGroup();
+    $foreign = authoredShift(objectsSchedule($other), objectsStation($other));
+
+    $this->actingAs(objectsMember($group))
+        ->getJson(route('groups.objects.held', ['group' => $group, 'shift' => $foreign->id]))
+        ->assertNotFound();
 });

@@ -911,9 +911,19 @@ Route::delete('qualifications/{qualification}', [QualificationController::class,
 Route::post('groups/{group}/objects', [ObjectController::class, 'store'])
     ->middleware(['auth'])
     ->name('groups.objects.store');
+// The Objects held at a time the picker is about to reserve them for, so it can show "Taken at"
+// before save (#1061, ADR-0039 §7). JSON, for the Group's Members; the save's clash check stays.
+Route::get('groups/{group}/objects/held', [ObjectController::class, 'held'])
+    ->middleware(['auth'])
+    ->name('groups.objects.held');
 Route::patch('objects/{object}', [ObjectController::class, 'update'])
     ->middleware(['auth'])
     ->name('objects.update');
+// The count of future Sign-ups carrying an Object, fetched before Mark Unavailable or Archive so
+// the tab can warn the officer (#1061, ADR-0039 §3a). JSON, gated like the writes.
+Route::get('objects/{object}/upcoming', [ObjectController::class, 'upcoming'])
+    ->middleware(['auth'])
+    ->name('objects.upcoming');
 
 // Shift authoring (#356, PRD #352, ADR-0021 §2). The Scheduler's write seam for the
 // Shifts on a Schedule: add a Shift (times, capacity, optional kind, audience), edit it

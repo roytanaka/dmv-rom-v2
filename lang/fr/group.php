@@ -343,6 +343,39 @@ return [
         'never_used' => 'Jamais',
         'coming_up' => 'À venir',
         'nothing_coming_up' => 'Aucune inscription à venir ne prend cet objet.',
+        // Gestion par les responsables (#1061).
+        'archived' => 'Archivés (:count)',
+        'add' => [
+            'open' => 'Ajouter un objet',
+            'title' => 'Ajouter un objet',
+            'name_label' => 'Nom',
+            'folder_label' => 'Dossier',
+            'no_folder' => 'Aucun dossier',
+            'save' => 'Ajouter',
+            'archived_clash' => 'Un objet archivé s’appelle :name.',
+            'restore' => 'Restaurer :name',
+        ],
+        'actions' => [
+            'rename' => 'Renommer',
+            'rename_title' => 'Renommer l’objet',
+            'name_label' => 'Nom',
+            'edit_comment' => 'Modifier le commentaire',
+            'comment_title' => 'Modifier le commentaire',
+            'comment_label' => 'Commentaire',
+            'change_folder' => 'Changer de dossier',
+            'folder_title' => 'Changer de dossier',
+            'folder_label' => 'Dossier',
+            'no_folder' => 'Aucun dossier',
+            'mark_unavailable' => 'Marquer indisponible',
+            'make_available' => 'Rendre disponible',
+            'archive' => 'Archiver',
+            'restore' => 'Restaurer',
+            'save' => 'Enregistrer',
+            'cancel' => 'Annuler',
+            'confirm_unavailable' => 'Marquer :name indisponible?',
+            'confirm_archive' => 'Archiver :name?',
+            'upcoming' => '{1} 1 inscription à venir prend cet objet. Elle le garde.|[2,*] :count inscriptions à venir prennent cet objet. Elles le gardent.',
+        ],
     ],
 
     // Les écrans des qualifications (#789, ADR-0033 §3, §4) : par visite et par membre.
@@ -493,25 +526,11 @@ return [
         // Maintenance des objets (#584, ADR-0026 §3) — la collection à manipuler qu’un·e
         // interprète de galerie apporte sur le plancher. Même forme que les types de quart.
         'objects' => [
-            'heading' => 'Objets',
-            'description' => 'Nommez les objets que ce groupe remet. Marquez un objet indisponible pendant son absence, ou archivez-le quand il n’est plus là. Ses inscriptions passées gardent le nom.',
-            'empty' => 'Ce groupe n’a pas encore d’objets.',
-            'add_label' => 'Ajouter un objet',
-            'add' => 'Ajouter',
-            'edit' => 'Modifier',
-            'name_label' => 'Nom',
-            'comment_label' => 'Commentaire',
-            'mark_unavailable' => 'Marquer indisponible',
-            'make_available' => 'Rendre disponible',
-            'archive' => 'Archiver',
-            'restore' => 'Restaurer',
-            'status' => [
-                'available' => 'Disponible',
-                'unavailable' => 'Indisponible',
-                'archived' => 'Archivé',
-            ],
             // À côté d’un objet indisponible dans le sélecteur, qui l’affiche désactivé (ADR-0039 §7).
             'unavailable' => 'Indisponible',
+            // À côté d’un objet qu’une autre inscription tient à l’heure choisie, affiché désactivé
+            // avant l’enregistrement (#1061, ADR-0039 §7). :when est le début du quart qui le tient.
+            'taken' => 'Pris le :when',
             // Le sélecteur d’objets sur les flux créer / prendre / placer (#586, ADR-0026 §3) —
             // un multi-sélecteur avec recherche, affiché seulement si le groupe a des objets listés.
             'field_label' => 'Objets',

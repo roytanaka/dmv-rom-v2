@@ -15,7 +15,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { ObjectStatus, SettingsObject } from '@/types';
 import { router, useForm } from '@inertiajs/vue3';
 import { PhArrowDown, PhArrowUp } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
@@ -42,10 +41,6 @@ const props = defineProps<{
     // Each kind also names its mapped Tours, read-only (#788).
     shiftKinds: { id: number; name: string; active: boolean; offSite: boolean; sortOrder: number; tours: string[] }[] | null;
     canManageShiftKinds: boolean;
-    // The Group's Objects (#584, #1058) — the full handling collection A to Z, every status, with
-    // the comment. Resolved only with `canManageObjects`.
-    objects: SettingsObject[] | null;
-    canManageObjects: boolean;
     // The Group's Tour list and the kinds to map onto (#788, ADR-0033 §1). Resolved only with
     // `canManageTours`, on a Group that runs vetting.
     tours: { tours: SettingsTour[]; shiftKinds: { id: number; name: string; active: boolean }[] } | null;
@@ -68,7 +63,6 @@ const showEmptyDesk = computed(() => props.canManageEmptyDesk && props.runsSched
 const showSelfServe = computed(() => props.canManageSelfServe && props.runsScheduling && props.selfServe !== null);
 const showAudiences = computed(() => props.canManageAudiences && props.runsScheduling && props.audiences !== null);
 const showShiftKinds = computed(() => props.canManageShiftKinds && props.runsScheduling && props.shiftKinds !== null);
-const showObjects = computed(() => props.canManageObjects && props.objects !== null);
 const showTours = computed(() => props.canManageTours && props.tours !== null);
 const showTourRules = computed(() => props.canManageTourRules && props.tourRules !== null);
 const showBookings = computed(() => props.canManageBookings && props.bookings !== null);
@@ -80,7 +74,6 @@ const showAnyCard = computed(
         showSelfServe.value ||
         showAudiences.value ||
         showShiftKinds.value ||
-        showObjects.value ||
         showTours.value ||
         showTourRules.value ||
         showBookings.value,
@@ -189,46 +182,6 @@ const moveKind = (index: number, delta: number) => {
     [ids[index], ids[target]] = [ids[target], ids[index]];
     router.patch(route('groups.shift-kinds.reorder', { group: props.groupSlug }), { ids }, { preserveScroll: true });
 };
-
-// --- Objects maintenance (#584, #1058, ADR-0026 §3, ADR-0039 §3a) — the schedule-admin adds and
-// edits the Group's handling collection and moves each Object between Available, Unavailable and
-// Archived, gated by `canManageObjects`. Each action hits its own endpoint, the server re-checks
-// the gate, and the page reloads with the fresh list, so no local list state is kept.
-
-// Add an Object: name only. A new Object is Available.
-const addObjectForm = useForm<{ name: string }>({ name: '' });
-const addObject = () =>
-    addObjectForm.post(route('groups.objects.store', { group: props.groupSlug }), {
-        preserveScroll: true,
-        onSuccess: () => addObjectForm.reset('name'),
-    });
-
-// The name and comment being edited inline, keyed by Object id, with one error slot per field.
-const objectDrafts = ref<Record<number, { name: string; comment: string }>>({});
-const objectEditErrors = ref<{ name?: string; comment?: string }>({});
-
-const startObjectEdit = (object: SettingsObject) => {
-    objectEditErrors.value = {};
-    objectDrafts.value = { ...objectDrafts.value, [object.id]: { name: object.name, comment: object.comment ?? '' } };
-};
-
-const cancelObjectEdit = (id: number) => {
-    const rest = { ...objectDrafts.value };
-    delete rest[id];
-    objectDrafts.value = rest;
-};
-
-const saveObjectEdit = (id: number) => {
-    router.patch(route('objects.update', { object: id }), objectDrafts.value[id], {
-        preserveScroll: true,
-        onSuccess: () => cancelObjectEdit(id),
-        onError: (errors) => (objectEditErrors.value = { name: errors.name, comment: errors.comment }),
-    });
-};
-
-// Mark Unavailable / Make Available, Archive / Restore. One PATCH carrying the new status.
-const setObjectStatus = (id: number, status: ObjectStatus) =>
-    router.patch(route('objects.update', { object: id }), { status }, { preserveScroll: true });
 </script>
 
 <template>
@@ -474,104 +427,6 @@ const setObjectStatus = (id: number, status: ObjectStatus) =>
                             </Button>
                         </div>
                         <InputError :message="addKindForm.errors.name" />
-                    </div>
-                </CardContent>
-            </Card>
-
-            <!-- Objects maintenance (#584, #1058, ADR-0026 §3, ADR-0039 §3a) — the schedule-admin adds,
-                 edits and sets the status of the Group's handling collection, A to Z. Shown only to a
-                 Scheduler / Chair (`canManageObjects`) of a scheduling Group; the server re-checks on
-                 every write. There is no delete: an Object is archived, not removed, so its old
-                 Sign-ups keep their name. The `objects` test narrows the prop's type for the rows. -->
-            <Card v-if="showObjects && objects">
-                <CardHeader>
-                    <CardTitle>{{ trans('group.scheduling_panel.objects.heading') }}</CardTitle>
-                </CardHeader>
-                <CardContent class="flex flex-col gap-4">
-                    <p class="text-muted-foreground text-sm">{{ trans('group.scheduling_panel.objects.description') }}</p>
-
-                    <p v-if="objects.length === 0" class="text-muted-foreground text-sm">
-                        {{ trans('group.scheduling_panel.objects.empty') }}
-                    </p>
-                    <ul v-else class="flex flex-col gap-2">
-                        <li v-for="object in objects" :key="object.id" class="flex flex-wrap items-center gap-2">
-                            <!-- Inline edit: the name and comment show as text until the admin edits them. -->
-                            <template v-if="objectDrafts[object.id] !== undefined">
-                                <div class="flex flex-col gap-1.5">
-                                    <Label :for="`object-name-${object.id}`">{{ trans('group.scheduling_panel.objects.name_label') }}</Label>
-                                    <Input
-                                        :id="`object-name-${object.id}`"
-                                        v-model="objectDrafts[object.id].name"
-                                        class="h-8 w-48"
-                                        @keyup.enter="saveObjectEdit(object.id)"
-                                    />
-                                    <InputError :message="objectEditErrors.name" />
-                                </div>
-                                <div class="flex flex-col gap-1.5">
-                                    <Label :for="`object-comment-${object.id}`">{{ trans('group.scheduling_panel.objects.comment_label') }}</Label>
-                                    <Input
-                                        :id="`object-comment-${object.id}`"
-                                        v-model="objectDrafts[object.id].comment"
-                                        class="h-8 w-72"
-                                        maxlength="255"
-                                        @keyup.enter="saveObjectEdit(object.id)"
-                                    />
-                                    <InputError :message="objectEditErrors.comment" />
-                                </div>
-                                <Button type="button" size="sm" @click="saveObjectEdit(object.id)">
-                                    {{ trans('group.scheduling_panel.save') }}
-                                </Button>
-                                <Button type="button" size="sm" variant="ghost" @click="cancelObjectEdit(object.id)">
-                                    {{ trans('group.scheduling_panel.cancel') }}
-                                </Button>
-                            </template>
-                            <template v-else>
-                                <div class="flex flex-col">
-                                    <span class="text-sm" :class="{ 'text-muted-foreground line-through': object.status === 'archived' }">{{
-                                        object.name
-                                    }}</span>
-                                    <span v-if="object.comment" class="text-muted-foreground text-xs">{{ object.comment }}</span>
-                                </div>
-                                <Badge v-if="object.status !== 'available'" variant="secondary">
-                                    {{ trans(`group.scheduling_panel.objects.status.${object.status}`) }}
-                                </Badge>
-                                <Button type="button" size="sm" variant="ghost" @click="startObjectEdit(object)">
-                                    {{ trans('group.scheduling_panel.objects.edit') }}
-                                </Button>
-                                <template v-if="object.status !== 'archived'">
-                                    <Button
-                                        v-if="object.status === 'available'"
-                                        type="button"
-                                        size="sm"
-                                        variant="ghost"
-                                        @click="setObjectStatus(object.id, 'unavailable')"
-                                    >
-                                        {{ trans('group.scheduling_panel.objects.mark_unavailable') }}
-                                    </Button>
-                                    <Button v-else type="button" size="sm" variant="ghost" @click="setObjectStatus(object.id, 'available')">
-                                        {{ trans('group.scheduling_panel.objects.make_available') }}
-                                    </Button>
-                                    <Button type="button" size="sm" variant="ghost" @click="setObjectStatus(object.id, 'archived')">
-                                        {{ trans('group.scheduling_panel.objects.archive') }}
-                                    </Button>
-                                </template>
-                                <Button v-else type="button" size="sm" variant="ghost" @click="setObjectStatus(object.id, 'available')">
-                                    {{ trans('group.scheduling_panel.objects.restore') }}
-                                </Button>
-                            </template>
-                        </li>
-                    </ul>
-
-                    <!-- Add an Object: name only. -->
-                    <div class="flex flex-col gap-1.5">
-                        <Label for="new-object">{{ trans('group.scheduling_panel.objects.add_label') }}</Label>
-                        <div class="flex flex-wrap items-start gap-2">
-                            <Input id="new-object" v-model="addObjectForm.name" class="h-8 w-48" @keyup.enter="addObject" />
-                            <Button type="button" size="sm" :disabled="addObjectForm.processing" @click="addObject">
-                                {{ trans('group.scheduling_panel.objects.add') }}
-                            </Button>
-                        </div>
-                        <InputError :message="addObjectForm.errors.name" />
                     </div>
                 </CardContent>
             </Card>

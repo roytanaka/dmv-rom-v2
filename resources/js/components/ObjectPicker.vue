@@ -3,13 +3,17 @@
 // Gallery Interpreter takes onto the floor. Shown on the three write flows (write my shift, take,
 // place) only when the Group has listed Objects; a Group with no Objects never renders it. The
 // list is A to Z; an Unavailable Object shows disabled with "Unavailable" (ADR-0039 §7), and
-// Archived ones never reach it. Built
+// Archived ones never reach it. An Object another Sign-up holds at the dialog's time (`held`, asked
+// of the server by the dialog, #1061) shows disabled with "Taken at" and that Shift's start
+// (./objects/objectPickerRows.ts). Built
 // on radix-vue's Combobox primitive (the repo's installed combobox lib), held open inline inside
 // its dialog: a search box narrows the list, each row toggles, and the chosen Objects show as
 // removable chips above. The server re-checks required, Available, and the double-booking block on
 // every write regardless of what this offers.
 import { Badge } from '@/components/ui/badge';
-import type { ObjectPickerOption } from '@/types';
+import { objectPickerRows } from '@/objects/objectPickerRows';
+import type { HeldObject, ObjectPickerOption, SharedData } from '@/types';
+import { usePage } from '@inertiajs/vue3';
 import { PhCheck, PhX } from '@phosphor-icons/vue';
 import { ComboboxContent, ComboboxInput, ComboboxItem, ComboboxItemIndicator, ComboboxRoot, ComboboxViewport } from 'radix-vue';
 import { trans } from 'laravel-vue-i18n';
@@ -17,6 +21,8 @@ import { computed, ref } from 'vue';
 
 const props = defineProps<{
     options: ObjectPickerOption[];
+    // The Objects already held at the dialog's time; empty until the dialog knows the time.
+    held?: HeldObject[];
     // The picker's field labels, passed in so the same component reads correctly on every flow.
     searchPlaceholder: string;
     noMatches: string;
@@ -29,15 +35,28 @@ const model = defineModel<number[]>({ required: true });
 // list is this filter's, matched on the Object name the reader is scanning for.
 const search = ref('');
 
+const rows = computed(() => objectPickerRows(props.options, props.held ?? []));
+
 const filtered = computed(() => {
     const needle = search.value.trim().toLowerCase();
 
     if (needle === '') {
-        return props.options;
+        return rows.value;
     }
 
-    return props.options.filter((option) => option.name.toLowerCase().includes(needle));
+    return rows.value.filter((option) => option.name.toLowerCase().includes(needle));
 });
+
+// The holding Shift's start, in the org timezone and the page locale.
+const page = usePage<SharedData>();
+const takenAt = (iso: string) =>
+    new Intl.DateTimeFormat(page.props.locale, {
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: page.props.timezone,
+    }).format(new Date(iso));
 
 // The chosen Objects, A to Z, so the chips read stably as the search narrows.
 const selected = computed(() => props.options.filter((option) => model.value.includes(option.id)));
@@ -83,12 +102,15 @@ const removeObject = (id: number) => {
                     v-for="option in filtered"
                     :key="option.id"
                     :value="option.id"
-                    :disabled="option.status === 'unavailable'"
+                    :disabled="option.disabled"
                     class="data-[highlighted]:bg-muted flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60"
                 >
                     <span>{{ option.name }}</span>
-                    <span v-if="option.status === 'unavailable'" class="text-muted-foreground text-xs">
+                    <span v-if="option.reason === 'unavailable'" class="text-muted-foreground text-xs">
                         {{ trans('group.scheduling_panel.objects.unavailable') }}
+                    </span>
+                    <span v-else-if="option.takenAt" class="text-muted-foreground text-xs">
+                        {{ trans('group.scheduling_panel.objects.taken', { when: takenAt(option.takenAt) }) }}
                     </span>
                     <ComboboxItemIndicator>
                         <PhCheck class="text-rom-slate size-4" />

@@ -205,7 +205,7 @@ it('gives no Empty-desk or Self-serve payload on a Group that runs no scheduling
             ->where('settings.selfServe', null));
 });
 
-// --- The Shift kinds and Objects cards (#607) ---------------------------------
+// --- The Shift kinds card (#607); the Objects moved to their own tab (#1061) ---------
 
 it('carries the full shift-kind list, retired kinds too, on the Settings section', function () {
     $group = settingsGroup();
@@ -222,22 +222,16 @@ it('carries the full shift-kind list, retired kinds too, on the Settings section
             ]));
 });
 
-it('carries the full Object list A to Z, every status, on the Settings section', function () {
+it('has no Objects card on Settings: Objects are managed on their own tab (#1061, ADR-0039 §4)', function () {
     $group = settingsGroup();
     $group->update(['has_objects' => true]);
-    $archived = HandlingObject::factory()->archived()->create(['group_id' => $group->id, 'name' => 'Old fossil']);
-    $active = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Ammonite', 'comment' => 'Heavy']);
-    $broken = HandlingObject::factory()->unavailable()->create(['group_id' => $group->id, 'name' => 'Broken drum']);
+    HandlingObject::factory()->create(['group_id' => $group->id]);
 
     $this->actingAs(settingsMemberOf($group, role: Role::Chair))
         ->get(route('groups.show', ['group' => $group, 'section' => 'settings']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('can.manageObjects', true)
-            ->where('settings.objects', [
-                ['id' => $active->id, 'name' => 'Ammonite', 'status' => 'available', 'comment' => 'Heavy'],
-                ['id' => $broken->id, 'name' => 'Broken drum', 'status' => 'unavailable', 'comment' => null],
-                ['id' => $archived->id, 'name' => 'Old fossil', 'status' => 'archived', 'comment' => null],
-            ]));
+            ->missing('settings.objects')
+            ->missing('can.manageObjects'));
 });
 
 it('gives no shift-kind or Object list on a Group that runs no scheduling', function () {
@@ -246,8 +240,7 @@ it('gives no shift-kind or Object list on a Group that runs no scheduling', func
     $this->actingAs(Member::factory()->superTier()->create())
         ->get(route('groups.show', ['group' => $group, 'section' => 'settings']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('settings.shiftKinds', null)
-            ->where('settings.objects', null));
+            ->where('settings.shiftKinds', null));
 });
 
 // --- The hint and the payload on other sections -----------------------------
@@ -264,7 +257,7 @@ it('carries the manage-Settings hint on every section, and the card payloads onl
             ->where('settings.emptyDesk', null)
             ->where('settings.selfServe', null)
             ->where('settings.shiftKinds', null)
-            ->where('settings.objects', null)
+            ->missing('settings.objects')
             ->missing('group.reminders')
             ->missing('group.emptyDesk')
             ->missing('group.selfServe')
@@ -282,8 +275,7 @@ it('withholds the manage-Settings hint from an ordinary Member', function () {
             ->where('settings.reminders', null)
             ->where('settings.emptyDesk', null)
             ->where('settings.selfServe', null)
-            ->where('settings.shiftKinds', null)
-            ->where('settings.objects', null));
+            ->where('settings.shiftKinds', null));
 });
 
 // --- Saving returns to the Settings tab -------------------------------------
@@ -407,44 +399,6 @@ it('returns a shift-kind validation error to the Settings tab', function () {
     $this->actingAs(settingsMemberOf($group, role: Role::Scheduler))
         ->from($settingsUrl)
         ->post(route('groups.shift-kinds.store', ['group' => $group]), ['name' => 'Desk'])
-        ->assertRedirect($settingsUrl)
-        ->assertSessionHasErrors('name');
-});
-
-it('returns the Scheduler to the Settings tab after every Object write', function () {
-    $group = settingsGroup();
-    $group->update(['has_objects' => true]);
-    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
-    $scheduler = settingsMemberOf($group, role: Role::Scheduler);
-    $settingsUrl = route('groups.show', ['group' => $group, 'section' => 'settings']);
-
-    $writes = [
-        ['post', route('groups.objects.store', ['group' => $group]), ['name' => 'Trilobite fossil']],
-        ['patch', route('objects.update', ['object' => $object]), ['name' => 'Ammonite shell']],
-        ['patch', route('objects.update', ['object' => $object]), ['comment' => 'At conservation']],
-        ['patch', route('objects.update', ['object' => $object]), ['status' => 'unavailable']],
-        ['patch', route('objects.update', ['object' => $object]), ['status' => 'archived']],
-        ['patch', route('objects.update', ['object' => $object]), ['status' => 'available']],
-    ];
-
-    foreach ($writes as [$method, $url, $body]) {
-        $this->actingAs($scheduler)
-            ->from($settingsUrl)
-            ->{$method}($url, $body)
-            ->assertRedirect($settingsUrl)
-            ->assertSessionHasNoErrors();
-    }
-});
-
-it('returns an Object validation error to the Settings tab', function () {
-    $group = settingsGroup();
-    $group->update(['has_objects' => true]);
-    HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Meteorite']);
-    $settingsUrl = route('groups.show', ['group' => $group, 'section' => 'settings']);
-
-    $this->actingAs(settingsMemberOf($group, role: Role::Scheduler))
-        ->from($settingsUrl)
-        ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Meteorite'])
         ->assertRedirect($settingsUrl)
         ->assertSessionHasErrors('name');
 });
