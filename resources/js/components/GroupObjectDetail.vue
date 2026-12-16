@@ -36,6 +36,10 @@ const props = defineProps<{
 
 const page = usePage<SharedData>();
 
+// The Objects tab moves focus here after a selection when the detail sits below the list.
+const heading = ref<HTMLHeadingElement | null>(null);
+defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true }) });
+
 // Rename, Edit comment and Change folder share one dialog, opened on the field being edited.
 const editing = ref<ObjectEdit>('name');
 const editOpen = ref(false);
@@ -94,7 +98,9 @@ const when = (iso: string) =>
     <section class="flex flex-col gap-8" :aria-labelledby="`object-${object.id}-name`">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="flex flex-col gap-2">
-                <h3 :id="`object-${object.id}-name`" class="text-3xl font-semibold tracking-tight">{{ object.name }}</h3>
+                <h3 :id="`object-${object.id}-name`" ref="heading" tabindex="-1" class="text-3xl font-semibold tracking-tight outline-none">
+                    {{ object.name }}
+                </h3>
                 <p class="text-muted-foreground text-lg">{{ trans(`group.objects_page.status_line.${object.status}`) }}</p>
                 <p v-if="object.comment" class="text-base whitespace-pre-line">{{ object.comment }}</p>
             </div>

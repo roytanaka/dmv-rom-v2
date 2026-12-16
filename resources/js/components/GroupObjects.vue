@@ -12,6 +12,9 @@
 // The header row carries the Objects | Favourites switch (the `header` slot) and, for a manager
 // (#1061), Add Object. A manager also gets a closed Archived (n) line under the list whose Objects
 // open in the detail, where they can be restored. Members see neither.
+//
+// From md to lg the detail sits below the list, so a selection (which preserves scroll) would leave
+// it off screen: after one, the page scrolls the detail into view and moves focus to its heading.
 import GroupObjectDetail from '@/components/GroupObjectDetail.vue';
 import MatchHighlight from '@/components/MatchHighlight.vue';
 import ObjectAddDialog from '@/components/ObjectAddDialog.vue';
@@ -23,7 +26,7 @@ import type { ObjectsTab } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
 import { PhArrowLeft, PhCaretRight, PhMagnifyingGlass, PhPlus } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 
 const props = defineProps<{
     objects: ObjectsTab;
@@ -39,6 +42,21 @@ const listHref = computed(() => page.url.split('?')[0]);
 const objectHref = (id: number) => `${listHref.value}?object=${id}`;
 
 const addOpen = ref(false);
+
+const detailPane = ref<HTMLElement | null>(null);
+const detail = ref<InstanceType<typeof GroupObjectDetail> | null>(null);
+
+// Only on a new selection, not on first load or after an edit to the same Object.
+watch(
+    () => props.objects.selected?.id,
+    async (id) => {
+        if (id === undefined || !window.matchMedia('(min-width: 48rem) and (not (min-width: 64rem))').matches) return;
+        await nextTick();
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        detailPane.value?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        detail.value?.focusHeading();
+    },
+);
 </script>
 
 <template>
@@ -131,7 +149,11 @@ const addOpen = ref(false);
             </details>
         </div>
 
-        <div class="min-w-0 flex-1 flex-col gap-4" :class="objects.selected ? 'flex' : 'hidden lg:flex'">
+        <div
+            ref="detailPane"
+            class="min-w-0 flex-1 scroll-mt-[calc(var(--header-height)+var(--section-bar-height,0px)+2rem)] flex-col gap-4"
+            :class="objects.selected ? 'flex' : 'hidden lg:flex'"
+        >
             <template v-if="objects.selected">
                 <Link
                     :href="listHref"
@@ -141,7 +163,13 @@ const addOpen = ref(false);
                     <PhArrowLeft class="size-4" aria-hidden="true" />
                     {{ trans('group.objects_page.back') }}
                 </Link>
-                <GroupObjectDetail :key="objects.selected.id" :object="objects.selected" :manage="objects.can.manage" :folders="objects.folders" />
+                <GroupObjectDetail
+                    ref="detail"
+                    :key="objects.selected.id"
+                    :object="objects.selected"
+                    :manage="objects.can.manage"
+                    :folders="objects.folders"
+                />
             </template>
             <p v-else-if="objects.list.length > 0" class="text-muted-foreground py-12 text-center text-base">
                 {{ trans('group.objects_page.select_prompt') }}
