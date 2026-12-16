@@ -52,6 +52,8 @@ Quiconque peut publier pour des destinataires peut épingler ou désépingler le
 
 Vous pouvez modifier ou supprimer vos propres publications tant que vous pouvez encore publier pour leurs destinataires. Le·la président·e d'un groupe peut modifier ou supprimer toute publication de ce groupe.
 
+Le·la président·e et les vice-président·e·s peuvent modifier, épingler ou supprimer les publications de tout groupe. Ouvrez la page du groupe, puis sélectionnez **Voir toutes les nouvelles**.
+
 1. Sélectionnez le menu à trois points en haut à droite de la publication.
 2. Pour la changer, sélectionnez **Modifier**. Changez le titre ou le contenu, puis sélectionnez **Enregistrer**. La publication affiche alors « modifiée ».
 3. Pour la retirer, sélectionnez **Supprimer**. Sélectionnez **Supprimer** de nouveau pour confirmer.
