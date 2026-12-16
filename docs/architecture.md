@@ -25,7 +25,7 @@
 
 - **Thin controllers.** Controllers handle HTTP — request validation (via form requests), calling a service or action, returning a response. Business logic lives elsewhere.
 - **Services or actions for business logic.** Multi-step operations (creating a member, processing a document upload, sending committee notifications) live in `app/Services/` or `app/Actions/`. Pick one and be consistent.
-- **Eloquent models for data access.** No raw SQL in application code. Migrations and explicit legacy-import scripts are the only places raw SQL is acceptable.
+- **Eloquent models for data access.** No raw SQL in application code. Migrations and the legacy import (`app/Legacy/`, the only code that reads the `legacy` connection) are the only places raw SQL is acceptable.
 - **Form requests for validation.** Every controller action that accepts user input uses a dedicated form request class.
 - **Policies for authorization.** Every protected resource has a policy. Controllers call `$this->authorize(...)` or use middleware.
 - **Inertia for views.** JSON endpoints only for the named exceptions in [ADR-0005](adr/0005-inertia-instead-of-spa-plus-api.md): file download streaming, webhook receivers, and future health-check endpoints.
@@ -57,9 +57,9 @@ app/
   Models/
   Services/             # business logic
   Policies/
+  Legacy/               # the nightly legacy import (ADR-0035); the only reader of the legacy DB
 database/
   migrations/           # new schema
-  migrations/legacy/    # one-time scripts that read the legacy DB during migration
   seeders/
   factories/
 resources/
