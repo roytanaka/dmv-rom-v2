@@ -539,17 +539,20 @@ return [
         // l'habillage traduit.
         'shift_kinds' => [
             'heading' => 'Types de quart',
-            'description' => 'Nommez les types de quart de ce groupe. Retirez un type pour l’exclure des nouveaux quarts. Ses quarts passés gardent le nom. Marquez un type hors site pour retenir ses objets de la veille au lendemain. Utilisez-le pour des événements comme la CNE.',
+            'saves_as_you_go' => 'Les changements ici sont enregistrés au fur et à mesure.',
             'empty' => 'Ce groupe n’a pas encore de types de quart.',
             'add_label' => 'Ajouter un type de quart',
-            'add' => 'Ajouter',
-            'rename' => 'Renommer',
+            'name_label' => 'Nom',
+            'edit' => 'Modifier',
+            'edit_title' => 'Modifier :name',
             'retire' => 'Retirer',
             'reinstate' => 'Réactiver',
-            'retired_badge' => 'Retiré',
             'off_site' => 'Hors site',
-            'move_up' => 'Monter',
-            'move_down' => 'Descendre',
+            'off_site_note' => 'Hors site : objets retenus la veille et le lendemain',
+            'show_retired' => 'Afficher :count type retiré|Afficher :count types retirés',
+            'hide_retired' => 'Masquer les types retirés',
+            'move_up_named' => 'Monter :name',
+            'move_down_named' => 'Descendre :name',
         ],
         // La visite qu’un·e membre donne à l’inscription (#790, ADR-0033 §2).
         'tour' => [
