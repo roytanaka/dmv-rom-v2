@@ -781,6 +781,30 @@ export interface ObjectsTabObject extends ObjectPickerOption {
 // The Objects tab's payload (#1059), resolved only on that tab and past its members-only gate.
 export interface ObjectsTab {
     list: ObjectsTabObject[];
+    // The Object `?object=<id>` selects (#1060), or null.
+    selected: ObjectDetail | null;
+}
+
+// One future Sign-up carrying the selected Object (#1060). `startsAt` is a UTC instant; format it
+// in `SharedData['timezone']`. `kind` is the Shift kind's name, as authored, or null.
+export interface ObjectComingUp {
+    id: number;
+    startsAt: string;
+    member: string;
+    kind: string | null;
+}
+
+// The selected Object's detail (#1060, ADR-0039 §3). `folder.href` is null for a reader who may not
+// open the Folder. `lastUsed` is a UTC instant. `comingUp` is null while the Group runs no scheduling.
+export interface ObjectDetail {
+    id: number;
+    name: string;
+    status: ObjectStatus;
+    comment: string | null;
+    folder: { id: number; name: string; href: string | null } | null;
+    pastYear: number;
+    lastUsed: string | null;
+    comingUp: ObjectComingUp[] | null;
 }
 
 // One row of the Objects tab's Favourites view (#1062, ADR-0039 §8), with the viewer's state:

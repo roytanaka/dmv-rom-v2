@@ -354,6 +354,21 @@ return [
         'shown' => '{1} :shown of :total object|[2,*] :shown of :total objects',
         'no_match' => 'No objects match.',
         'unavailable' => 'Unavailable',
+        // The detail (#1060).
+        'select_prompt' => 'Select an object to see its details.',
+        'back' => 'Back to objects',
+        'status_line' => [
+            'available' => 'Available. Volunteers can pick it for a shift.',
+            'unavailable' => 'Unavailable. Volunteers can’t pick it for a shift.',
+            'archived' => 'Archived. It is off the list.',
+        ],
+        'folder' => 'Information package',
+        'past_year' => 'Past 12 months',
+        'uses' => '{0} No uses|{1} :count use|[2,*] :count uses',
+        'last_used' => 'Last used',
+        'never_used' => 'Never',
+        'coming_up' => 'Coming up',
+        'nothing_coming_up' => 'No upcoming sign-ups carry this object.',
     ],
 
     // The Objects tab's Favourites view (#1062, ADR-0039 §3, §8).

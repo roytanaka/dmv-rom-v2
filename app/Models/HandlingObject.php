@@ -48,6 +48,7 @@ class HandlingObject extends Model
         'name',
         'status',
         'comment',
+        'folder_id',
     ];
 
     /**
@@ -70,6 +71,17 @@ class HandlingObject extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
+    }
+
+    /**
+     * The Object's information package (#1060, ADR-0039 §5) — a Folder of the Group's Document
+     * library. Null when none is set, or once that Folder is deleted.
+     *
+     * @return BelongsTo<DocumentFolder, $this>
+     */
+    public function folder(): BelongsTo
+    {
+        return $this->belongsTo(DocumentFolder::class, 'folder_id');
     }
 
     /**
