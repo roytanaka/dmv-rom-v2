@@ -16,6 +16,8 @@ import { computed, ref, watch } from 'vue';
 const props = defineProps<{
     groupSlug: string;
     folders: { id: number; path: string }[];
+    // The Group's Archived Objects, so a clash names the Archived one as it is spelled.
+    archived: { id: number; name: string }[];
     // The tab's address for an Object, so a restored one opens selected.
     objectHref: (id: number) => string;
 }>();
@@ -23,12 +25,12 @@ const open = defineModel<boolean>('open', { required: true });
 
 const form = useForm<{ name: string; folder_id: number | null }>({ name: '', folder_id: null });
 
-// The Archived Object the name clashed with, and the name it had when the clash came back.
+// The Archived Object the name clashed with, and its own name (not the casing that was typed).
 const archivedId = computed(() => {
     const id = (form.errors as Record<string, string | undefined>).archived;
     return id ? Number(id) : null;
 });
-const archivedName = ref('');
+const archivedName = computed(() => props.archived.find((object) => object.id === archivedId.value)?.name ?? form.name);
 const restoring = ref(false);
 
 watch(open, (isOpen) => {
@@ -41,7 +43,6 @@ const submit = () =>
     form.post(route('groups.objects.store', { group: props.groupSlug }), {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
-        onError: () => (archivedName.value = form.name),
     });
 
 const restore = () => {
