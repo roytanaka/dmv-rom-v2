@@ -814,6 +814,28 @@ export interface ObjectDetail {
     comingUp: ObjectComingUp[] | null;
 }
 
+// One row of the Objects tab's Favourites view (#1062, ADR-0039 §8), with the viewer's state:
+// `mine` (their own: Change and Remove, no Like), `liked` (their like is counted) and `canRemove`
+// (the poster, or a Scheduler or Chair). The note is Member-authored content (ADR-0004).
+export interface FavouriteRow {
+    id: number;
+    objectId: number;
+    object: string;
+    why: string;
+    poster: string;
+    likes: number;
+    mine: boolean;
+    liked: boolean;
+    canRemove: boolean;
+}
+
+// The Favourites view's payload (#1062): which view the tab shows (`?view=favourites`) and every
+// Favourite in the Group, sorted by Object, Archived Objects left out.
+export interface ObjectsFavourites {
+    view: 'objects' | 'favourites';
+    list: FavouriteRow[];
+}
+
 // One seated Member on a Shift (#357, ADR-0017 §6) — name only, routed through
 // MemberResource so contact PII stays gated. Visible to every reader who can read the
 // Schedule, non-members included: a Schedule is a roster of who is on the floor.

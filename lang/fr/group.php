@@ -378,6 +378,36 @@ return [
         ],
     ],
 
+    // La vue Favoris de l’onglet Objets (#1062, ADR-0039 §3, §8).
+    'favourites' => [
+        'switch_label' => 'Afficher',
+        'objects' => 'Objets',
+        'favourites' => 'Favoris (:count)',
+        'intro' => 'L’objet préféré de chaque bénévole et pourquoi il l’aime. Aimez ceux avec lesquels vous êtes d’accord.',
+        'empty' => 'Aucun favori pour l’instant.',
+        'add' => 'Ajouter votre favori',
+        'add_title' => 'Ajouter votre favori',
+        'change_title' => 'Modifier votre favori',
+        'object' => 'Objet',
+        'object_placeholder' => 'Choisir un objet',
+        'why' => 'Pourquoi je l’aime',
+        'posted_by' => 'Publié par',
+        'likes' => 'J’aime',
+        'like' => 'J’aime · :count',
+        'like_label' => 'Aimer le favori sur :object',
+        'like_count' => '{1} :count j’aime|[0,*] :count j’aime',
+        'change' => 'Modifier',
+        'remove' => 'Retirer',
+        'remove_title' => 'Retirer ce favori?',
+        'remove_body' => 'La note sur :object et ses j’aime sont retirés.',
+        'save' => 'Enregistrer',
+        'cancel' => 'Annuler',
+        'error' => [
+            'duplicate' => 'Vous avez déjà un favori sur cet objet.',
+            'already_liked' => 'Vous aimez déjà ce favori.',
+        ],
+    ],
+
     // Les écrans des qualifications (#789, ADR-0033 §3, §4) : par visite et par membre.
     'qualifications' => [
         'back' => 'Retour aux visites',

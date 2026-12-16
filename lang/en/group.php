@@ -404,6 +404,36 @@ return [
         ],
     ],
 
+    // The Objects tab's Favourites view (#1062, ADR-0039 §3, §8).
+    'favourites' => [
+        'switch_label' => 'Show',
+        'objects' => 'Objects',
+        'favourites' => 'Favourites (:count)',
+        'intro' => 'Every volunteer’s favourite object and why they like it. Like the ones you agree with.',
+        'empty' => 'No favourites yet.',
+        'add' => 'Add Your Favourite',
+        'add_title' => 'Add your favourite',
+        'change_title' => 'Change your favourite',
+        'object' => 'Object',
+        'object_placeholder' => 'Choose an object',
+        'why' => 'Why I like it',
+        'posted_by' => 'Posted by',
+        'likes' => 'Likes',
+        'like' => 'Like · :count',
+        'like_label' => 'Like the favourite on :object',
+        'like_count' => '{1} :count like|[0,*] :count likes',
+        'change' => 'Change',
+        'remove' => 'Remove',
+        'remove_title' => 'Remove this favourite?',
+        'remove_body' => 'The note on :object and its likes are removed.',
+        'save' => 'Save',
+        'cancel' => 'Cancel',
+        'error' => [
+            'duplicate' => 'You already have a favourite on this object.',
+            'already_liked' => 'You already like this favourite.',
+        ],
+    ],
+
     // The qualification screens (#789, ADR-0033 §3, §4): by Tour and by Member.
     'qualifications' => [
         'back' => 'Back to tours',
