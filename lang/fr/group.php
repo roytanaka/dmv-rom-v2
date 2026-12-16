@@ -394,7 +394,7 @@ return [
         'posted_by' => 'Publié par',
         'likes' => 'J’aime',
         'like' => 'J’aime · :count',
-        'like_label' => 'Aimer le favori sur :object',
+        'like_label' => 'Aimer le favori de :poster sur :object',
         'like_count' => '{1} :count j’aime|[0,*] :count j’aime',
         'change' => 'Modifier',
         'remove' => 'Retirer',

@@ -420,7 +420,7 @@ return [
         'posted_by' => 'Posted by',
         'likes' => 'Likes',
         'like' => 'Like · :count',
-        'like_label' => 'Like the favourite on :object',
+        'like_label' => 'Like :poster’s favourite on :object',
         'like_count' => '{1} :count like|[0,*] :count likes',
         'change' => 'Change',
         'remove' => 'Remove',

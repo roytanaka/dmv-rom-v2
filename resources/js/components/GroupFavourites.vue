@@ -145,7 +145,7 @@ const confirmRemove = () => {
                             type="button"
                             variant="outline"
                             size="sm"
-                            :aria-label="trans('group.favourites.like_label', { object: row.object })"
+                            :aria-label="trans('group.favourites.like_label', { object: row.object, poster: row.poster })"
                             @click="like(row)"
                         >
                             {{ trans('group.favourites.like', { count: String(row.likes) }) }}

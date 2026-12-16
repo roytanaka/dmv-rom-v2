@@ -8,6 +8,7 @@ use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
 use App\Models\HandlingObject;
 use App\Models\Member;
+use App\Support\Objects\FavouritePayloads;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -117,6 +118,20 @@ it('marks the viewer\'s own row, their likes, and what they may remove', functio
     'the Scheduler' => [Role::Scheduler, true],
     'the Chair' => [Role::Chair, true],
 ]);
+
+it('offers Remove exactly where the FavouritePolicy allows it, so an Inactive poster gets none', function () {
+    $group = favouritesGroup();
+    $poster = favouritesMemberOf($group);
+    $favourite = favouriteBy($poster, HandlingObject::factory()->create(['group_id' => $group->id]));
+
+    // The poster goes Inactive: the policy no longer lets them change or remove it.
+    $poster->memberships()->update(['status' => MembershipStatus::Inactive]);
+    $poster = $poster->fresh();
+
+    expect($poster->can('delete', $favourite->fresh()))->toBeFalse();
+    expect(FavouritePayloads::tab($group, $poster, 'favourites')['list'][0])
+        ->toMatchArray(['mine' => true, 'canRemove' => false]);
+});
 
 it('sends no Favourites behind the join notice', function () {
     $group = favouritesGroup();

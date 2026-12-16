@@ -4,7 +4,6 @@ namespace App\Support\Objects;
 
 use App\Models\Favourite;
 use App\Models\Group;
-use App\Models\HandlingObject;
 use App\Models\Member;
 
 /**
@@ -22,14 +21,14 @@ class FavouritePayloads
      */
     public static function tab(Group $group, Member $viewer, ?string $view): array
     {
-        $canManage = $viewer->can('manage', [HandlingObject::class, $group]);
-
         $favourites = Favourite::query()
             ->whereHas('object', fn ($query) => $query->where('group_id', $group->id)->listed())
             ->with(['object:id,name', 'member:id,first_name,last_name'])
             ->withCount('likers')
             ->withExists(['likers as liked_by_viewer' => fn ($query) => $query->whereKey($viewer->id)])
             ->get()
+            // The policy reads each Favourite's Group; it is this one, already in hand.
+            ->each(fn (Favourite $favourite) => $favourite->object->setRelation('group', $group))
             ->sortBy(fn (Favourite $favourite): array => [mb_strtolower($favourite->object->name), $favourite->id])
             ->values();
 
@@ -44,7 +43,8 @@ class FavouritePayloads
                 'likes' => $favourite->likers_count,
                 'mine' => $favourite->member_id === $viewer->id,
                 'liked' => (bool) $favourite->liked_by_viewer,
-                'canRemove' => $favourite->member_id === $viewer->id || $canManage,
+                // A UI hint, answered by the policy the removal itself is checked against.
+                'canRemove' => $viewer->can('delete', $favourite),
             ])->all(),
         ];
     }

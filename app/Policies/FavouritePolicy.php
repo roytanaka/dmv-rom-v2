@@ -20,7 +20,7 @@ class FavouritePolicy
      */
     public function create(Member $actor, Group $group): bool
     {
-        return (new HandlingObjectPolicy)->view($actor, $group);
+        return $actor->can('view', [HandlingObject::class, $group]);
     }
 
     /**
@@ -30,7 +30,7 @@ class FavouritePolicy
     public function like(Member $actor, Favourite $favourite): bool
     {
         return $favourite->member_id !== $actor->id
-            && (new HandlingObjectPolicy)->view($actor, $favourite->object->group);
+            && $actor->can('view', [HandlingObject::class, $favourite->object->group]);
     }
 
     /**
@@ -39,7 +39,7 @@ class FavouritePolicy
     public function update(Member $actor, Favourite $favourite): bool
     {
         return $favourite->member_id === $actor->id
-            && (new HandlingObjectPolicy)->view($actor, $favourite->object->group);
+            && $actor->can('view', [HandlingObject::class, $favourite->object->group]);
     }
 
     /**
