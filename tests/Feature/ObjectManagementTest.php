@@ -8,18 +8,25 @@ use App\Models\GroupMemberRole;
 use App\Models\HandlingObject;
 use App\Models\Member;
 use App\Models\SignUp;
+use App\Policies\SchedulePolicy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
 /*
- * Maintaining a Group's Objects (#584, #1058, ADR-0026 §3, ADR-0039 §3a). A schedule admin — a
- * Scheduler or Chair of a scheduling Group — adds and renames the Objects on their own Group, edits
- * their comment, and moves them between Available, Unavailable and Archived, through the same
- * schedule-admin gate every scheduling write uses (SchedulePolicy `manageObjects`). There is no
+ * Maintaining a Group's Objects (#584, #1058, #1059, ADR-0026 §3, ADR-0039 §1, §3a). A Scheduler or
+ * Chair of a Group that keeps Objects adds and renames the Objects on their own Group, edits their
+ * comment, and moves them between Available, Unavailable and Archived, through the
+ * HandlingObjectPolicy `manage` gate. The routes 404 while `has_objects` is off. There is no
  * delete and no reorder: an Object is archived and restored, never removed, and always listed A
  * to Z. Prior art: ShiftKindManagementTest.
  */
+
+/** A Group that keeps Objects. */
+function objectGroup(array $attributes = []): Group
+{
+    return Group::factory()->program()->create(['has_objects' => true, ...$attributes]);
+}
 
 /** A Member of $group carrying an optional role. */
 function objectMemberOf(Group $group, ?Role $role = null): Member
@@ -35,7 +42,7 @@ function objectMemberOf(Group $group, ?Role $role = null): Member
 }
 
 it('lets a Scheduler add an Object, Available and with no comment', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $scheduler = objectMemberOf($group, role: Role::Scheduler);
 
     $this->actingAs($scheduler)
@@ -48,7 +55,7 @@ it('lets a Scheduler add an Object, Available and with no comment', function () 
 });
 
 it('lets a Scheduler add an Object with a comment, stored as authored', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $scheduler = objectMemberOf($group, role: Role::Scheduler);
 
     $this->actingAs($scheduler)
@@ -60,7 +67,7 @@ it('lets a Scheduler add an Object with a comment, stored as authored', function
 });
 
 it('lets a Chair rename an Object', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $object = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Ammonite']);
     $chair = objectMemberOf($group, role: Role::Chair);
 
@@ -72,7 +79,7 @@ it('lets a Chair rename an Object', function () {
 });
 
 it('lets a Scheduler mark an Object Unavailable, make it Available, archive and restore it', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $object = HandlingObject::factory()->create(['group_id' => $group->id]);
     $scheduler = objectMemberOf($group, role: Role::Scheduler);
 
@@ -86,7 +93,7 @@ it('lets a Scheduler mark an Object Unavailable, make it Available, archive and 
 });
 
 it('refuses an unknown status', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $object = HandlingObject::factory()->create(['group_id' => $group->id]);
 
     $this->actingAs(objectMemberOf($group, role: Role::Scheduler))
@@ -97,7 +104,7 @@ it('refuses an unknown status', function () {
 });
 
 it('accepts a status change while a Sign-up carries the Object, and the Sign-up keeps it', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $object = HandlingObject::factory()->create(['group_id' => $group->id]);
     $signUp = SignUp::factory()->create();
     $object->signUps()->attach($signUp);
@@ -110,7 +117,7 @@ it('accepts a status change while a Sign-up carries the Object, and the Sign-up 
 });
 
 it('lets a Chair set and clear an Object comment, stored as authored', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $object = HandlingObject::factory()->create(['group_id' => $group->id]);
     $chair = objectMemberOf($group, role: Role::Chair);
 
@@ -126,7 +133,7 @@ it('lets a Chair set and clear an Object comment, stored as authored', function 
 });
 
 it('refuses a comment over 255 characters', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $object = HandlingObject::factory()->create(['group_id' => $group->id]);
     $chair = objectMemberOf($group, role: Role::Chair);
 
@@ -143,7 +150,7 @@ it('refuses a comment over 255 characters', function () {
 });
 
 it('lists Objects through the pickable, listed and ordered scopes', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $zebra = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Zebra Hoof']);
     $broken = HandlingObject::factory()->unavailable()->create(['group_id' => $group->id, 'name' => 'Broken Drum']);
     $archived = HandlingObject::factory()->archived()->create(['group_id' => $group->id, 'name' => 'Archived Axe']);
@@ -159,9 +166,9 @@ it('has no reorder route any more', function () {
 });
 
 it('rejects a duplicate name in the same Group, Archived included, but allows it in a different Group', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     HandlingObject::factory()->archived()->create(['group_id' => $group->id, 'name' => 'Meteorite']);
-    $other = Group::factory()->program()->create();
+    $other = objectGroup();
     HandlingObject::factory()->create(['group_id' => $other->id, 'name' => 'Meteorite']);
     $scheduler = objectMemberOf($group, role: Role::Scheduler);
     $otherScheduler = objectMemberOf($other, role: Role::Scheduler);
@@ -177,7 +184,7 @@ it('rejects a duplicate name in the same Group, Archived included, but allows it
 });
 
 it('lets a rename keep the same name without a self-collision', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $object = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Ammonite']);
     $scheduler = objectMemberOf($group, role: Role::Scheduler);
 
@@ -188,7 +195,7 @@ it('lets a rename keep the same name without a self-collision', function () {
 });
 
 it('forbids a plain member from every write', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $object = HandlingObject::factory()->create(['group_id' => $group->id]);
     $plain = objectMemberOf($group);
 
@@ -204,9 +211,9 @@ it('forbids a plain member from every write', function () {
 });
 
 it('forbids an admin of another Group from writing here', function () {
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $object = HandlingObject::factory()->create(['group_id' => $group->id]);
-    $foreignScheduler = objectMemberOf(Group::factory()->program()->create(), role: Role::Scheduler);
+    $foreignScheduler = objectMemberOf(objectGroup(), role: Role::Scheduler);
 
     $this->actingAs($foreignScheduler)
         ->patch(route('objects.update', ['object' => $object]), ['name' => 'Nope'])
@@ -215,7 +222,7 @@ it('forbids an admin of another Group from writing here', function () {
 
 it('links an Object to a Sign-up through the object_sign_up pivot', function () {
     // The pivot is created here so the schema is complete; the seats ticket puts it to use.
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
     $object = HandlingObject::factory()->create(['group_id' => $group->id]);
     $signUp = SignUp::factory()->create();
 
@@ -224,18 +231,38 @@ it('links an Object to a Sign-up through the object_sign_up pivot', function () 
     expect($object->signUps()->pluck('sign_ups.id')->all())->toBe([$signUp->id]);
 });
 
-it('forbids maintaining Objects on a Group that runs no scheduling', function () {
-    $group = Group::factory()->create(['has_scheduling' => false]);
-    $chair = objectMemberOf($group, role: Role::Chair);
+it('404s every write while the Group keeps no Objects, super-tier included', function () {
+    $group = objectGroup(['has_objects' => false]);
+    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
 
-    $this->actingAs($chair)
-        ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Nope'])
-        ->assertForbidden();
+    foreach ([objectMemberOf($group, role: Role::Chair), Member::factory()->superTier()->create()] as $actor) {
+        $this->actingAs($actor)
+            ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Nope'])
+            ->assertNotFound();
+        $this->actingAs($actor)
+            ->patch(route('objects.update', ['object' => $object]), ['status' => 'archived'])
+            ->assertNotFound();
+    }
+});
+
+it('lets the Chair maintain the Objects of a Group that keeps Objects but runs no scheduling', function () {
+    $group = objectGroup(['has_scheduling' => false]);
+
+    $this->actingAs(objectMemberOf($group, role: Role::Chair))
+        ->post(route('groups.objects.store', ['group' => $group]), ['name' => 'Owl skull'])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($group->objects()->pluck('name')->all())->toBe(['Owl skull']);
+});
+
+it('has no manageObjects ability on the SchedulePolicy any more', function () {
+    expect(method_exists(SchedulePolicy::class, 'manageObjects'))->toBeFalse();
 });
 
 it('maps the old active flag to a status, active to Available and inactive to Archived', function () {
     $migration = require database_path('migrations/2026_12_15_000000_replace_active_with_status_on_objects_table.php');
-    $group = Group::factory()->program()->create();
+    $group = objectGroup();
 
     // Step back to the pre-status schema, write one active and one retired row, then run it.
     $migration->down();

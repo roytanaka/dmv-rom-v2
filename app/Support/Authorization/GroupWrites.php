@@ -55,7 +55,6 @@ final class GroupWrites
         'manage',
         'manageRules',
         'manageShiftKinds',
-        'manageObjects',
         'createSelfServe',
         'assign',
         'assignAny',

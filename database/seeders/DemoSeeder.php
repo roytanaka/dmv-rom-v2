@@ -4019,6 +4019,8 @@ class DemoSeeder extends Seeder
                         $this->workingGroup('Events', 'gallery-interpreters-events', ListingVisibility::Private),
                     ], GroupLogo::GalleryInterpreters, capabilities: [
                         'collects_visitor_count' => true,
+                        // GI is the one Group that keeps Objects (#1059, ADR-0039 §1).
+                        'has_objects' => true,
                         // GI is the one self-serve Group: any Member authors their own gallery
                         // Shift, in 45-minute units (#582, ADR-0026 §1 and §2).
                         'self_serve_shifts' => true,

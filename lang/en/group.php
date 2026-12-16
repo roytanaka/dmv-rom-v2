@@ -15,6 +15,7 @@ return [
         'documents' => 'Documents',
         'scheduling' => 'Scheduling',
         'tours' => 'Tours',
+        'objects' => 'Objects',
         'hours' => 'Hours',
         'settings' => 'Settings',
     ],
@@ -344,6 +345,15 @@ return [
         'email' => 'Email',
         'email_label' => 'Email members of :tour',
         'edit' => 'Edit qualifications',
+    ],
+
+    // The Objects tab (#1059, ADR-0039 §3): the Group's Objects A to Z, with a search box.
+    'objects_page' => [
+        'empty' => 'This group has no objects yet.',
+        'search_label' => 'Search objects',
+        'shown' => '{1} :shown of :total object|[2,*] :shown of :total objects',
+        'no_match' => 'No objects match.',
+        'unavailable' => 'Unavailable',
     ],
 
     // The qualification screens (#789, ADR-0033 §3, §4): by Tour and by Member.

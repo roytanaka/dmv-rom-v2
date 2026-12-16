@@ -32,6 +32,7 @@ final class GroupCreation
         'has_scheduling' => false,
         'has_vetting' => false,
         'has_bookings' => false,
+        'has_objects' => false,
         'collects_visitor_count' => false,
         'collects_extra_interactions' => false,
         'collects_visitor_provenance' => false,

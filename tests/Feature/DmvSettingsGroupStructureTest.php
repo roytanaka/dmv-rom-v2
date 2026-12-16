@@ -61,6 +61,7 @@ function structurePayload(Group $parent, array $overrides = []): array
         'has_scheduling' => true,
         'has_vetting' => true,
         'has_bookings' => true,
+        'has_objects' => true,
         'collects_visitor_count' => true,
         'collects_extra_interactions' => true,
         'collects_visitor_provenance' => true,
@@ -100,6 +101,7 @@ it('sends the Group\'s editable fields to the form', function () {
             ->where('group.has_scheduling', false)
             ->where('group.has_vetting', false)
             ->where('group.has_bookings', false)
+            ->where('group.has_objects', false)
             ->where('group.collects_visitor_count', true)
             ->where('group.collects_extra_interactions', false)
             ->where('group.collects_visitor_provenance', false)
@@ -212,6 +214,7 @@ it('saves every field and returns to the form', function () {
         ->and($group->has_scheduling)->toBeTrue()
         ->and($group->has_vetting)->toBeTrue()
         ->and($group->has_bookings)->toBeTrue()
+        ->and($group->has_objects)->toBeTrue()
         ->and($group->collects_visitor_count)->toBeTrue()
         ->and($group->collects_extra_interactions)->toBeTrue()
         ->and($group->collects_visitor_provenance)->toBeTrue()
@@ -223,7 +226,7 @@ it('switches flags off, clears the logo and drops the dates when no longer time-
     $root = structureRoot();
     $group = Group::factory()->program()->timeBoxed()->create(['parent_id' => $root->id, 'slug' => 'youth-tours', 'logo_key' => 'docents', 'collects_visitor_count' => true]);
     $flagsOff = array_fill_keys([
-        'has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_bookings',
+        'has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_bookings', 'has_objects',
         'collects_visitor_count', 'collects_extra_interactions', 'collects_visitor_provenance', 'visitor_figures_await_booking',
     ], false);
 

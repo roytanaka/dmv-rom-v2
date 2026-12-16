@@ -154,6 +154,19 @@ class SignUp extends Model
     }
 
     /**
+     * Sign-ups on Shifts that have not started yet (#1059, ADR-0039 §1, §3a) — the "future
+     * Sign-ups" the Objects guards and warnings count. Against the current clock, in UTC like the
+     * column (see MemberSignUps).
+     *
+     * @param  Builder<SignUp>  $query
+     * @return Builder<SignUp>
+     */
+    public function scopeUpcoming(Builder $query): Builder
+    {
+        return $query->whereHas('shift', fn (Builder $shift) => $shift->where('starts_at', '>', CarbonImmutable::now()->utc()));
+    }
+
+    /**
      * The Shift this Sign-up takes a seat on.
      *
      * @return BelongsTo<Shift, $this>

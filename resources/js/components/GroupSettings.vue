@@ -68,7 +68,7 @@ const showEmptyDesk = computed(() => props.canManageEmptyDesk && props.runsSched
 const showSelfServe = computed(() => props.canManageSelfServe && props.runsScheduling && props.selfServe !== null);
 const showAudiences = computed(() => props.canManageAudiences && props.runsScheduling && props.audiences !== null);
 const showShiftKinds = computed(() => props.canManageShiftKinds && props.runsScheduling && props.shiftKinds !== null);
-const showObjects = computed(() => props.canManageObjects && props.runsScheduling && props.objects !== null);
+const showObjects = computed(() => props.canManageObjects && props.objects !== null);
 const showTours = computed(() => props.canManageTours && props.tours !== null);
 const showTourRules = computed(() => props.canManageTourRules && props.tourRules !== null);
 const showBookings = computed(() => props.canManageBookings && props.bookings !== null);

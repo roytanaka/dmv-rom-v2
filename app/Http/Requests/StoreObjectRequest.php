@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Schedule;
+use App\Models\HandlingObject;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -10,10 +10,10 @@ use Illuminate\Validation\Rule;
 /**
  * Adding an Object to a Group's handling collection (#584, #1058, ADR-0026 §3) — a name and an
  * optional comment. The
- * mutation is authorized structurally here: `authorize()` resolves the route-bound Group and
- * delegates to the SchedulePolicy's `manageObjects` gate (a Scheduler or Chair of the Group, plus
- * the super-tier, only while scheduling is on), never returning `true` blindly. The controller
- * makes the new Object Available.
+ * mutation is authorized structurally here: `authorize()` 404s while the route-bound Group keeps no
+ * Objects (ADR-0039 §1), then delegates to the HandlingObjectPolicy's `manage` gate (a Scheduler or
+ * Chair of the Group, plus the super-tier), never returning `true` blindly. The controller makes
+ * the new Object Available.
  *
  * The name and comment are officer-authored content, stored as-authored — never translated
  * (ADR-0004). The name must be unique within the Group, Archived Objects included (ADR-0039 §3a);
@@ -22,12 +22,14 @@ use Illuminate\Validation\Rule;
 class StoreObjectRequest extends FormRequest
 {
     /**
-     * Authorize against the SchedulePolicy on the route-bound Group; the policy is resolved by the
-     * class name passed alongside it.
+     * Authorize against the HandlingObjectPolicy on the route-bound Group; the policy is resolved
+     * by the class name passed alongside it.
      */
     public function authorize(): bool
     {
-        return $this->user()->can('manageObjects', [Schedule::class, $this->route('group')]);
+        abort_unless($this->route('group')->has_objects, 404);
+
+        return $this->user()->can('manage', [HandlingObject::class, $this->route('group')]);
     }
 
     /**

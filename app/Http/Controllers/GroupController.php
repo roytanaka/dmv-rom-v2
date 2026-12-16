@@ -34,6 +34,7 @@ use App\Support\Audiences\AudienceContext;
 use App\Support\Audiences\AudienceResolver;
 use App\Support\Bookings\BookingPayloads;
 use App\Support\DocumentLibrary;
+use App\Support\Objects\ObjectPayloads;
 use App\Support\OrgTime;
 use App\Support\Posts\PostAudiences;
 use App\Support\Posts\PostFeed;
@@ -197,12 +198,20 @@ class GroupController extends Controller
             abort_unless($group->has_vetting, 404);
         }
 
+        // The Objects tab (#1059, ADR-0039 §1, §3) exists only while the Group keeps Objects — a
+        // 404 for everyone, super-tier included. Past that it is members-only (HandlingObjectPolicy
+        // `view`): see `$joinNotice` below.
+        if ($section === 'objects') {
+            abort_unless($group->has_objects, 404);
+        }
+
         // The members-only sections (ADR-0037 §2): a viewer who is not a member (nor super-tier)
         // gets the Meetings tab or the Tours page with only the join notice, and no Meeting or
         // Tour data rides in the payload below.
         $joinNotice = match (true) {
             $section === 'meetings' => ! $request->user()->can('viewAny', [Meeting::class, $group]),
             $section === 'tours' && $qualifications === null => ! $request->user()->can('view', [Tour::class, $group]),
+            $section === 'objects' => ! $request->user()->can('view', [HandlingObject::class, $group]),
             default => false,
         };
 
@@ -214,7 +223,7 @@ class GroupController extends Controller
         $canManageSelfServe = $group->has_scheduling && $request->user()->can('updateSelfServe', [Schedule::class, $group]);
         $canManageAudiences = $group->has_scheduling && $request->user()->can('updateAudiences', [Schedule::class, $group]);
         $canManageShiftKinds = $group->has_scheduling && $request->user()->can('manageShiftKinds', [Schedule::class, $group]);
-        $canManageObjects = $group->has_scheduling && $request->user()->can('manageObjects', [Schedule::class, $group]);
+        $canManageObjects = $group->has_objects && $request->user()->can('manage', [HandlingObject::class, $group]);
         $canManageTours = $group->has_vetting && $request->user()->can('manage', [Tour::class, $group]);
         $canManageTourRules = $group->has_vetting && $request->user()->can('manageRules', [Tour::class, $group]);
         $canManageBookings = $group->has_bookings && $request->user()->can('manage', [BookingType::class, $group]);
@@ -268,6 +277,8 @@ class GroupController extends Controller
                     'meetings' => $group->has_meetings,
                     // Whether the Group runs vetting (#792, ADR-0033) — opens the Tours tab.
                     'vetting' => $group->has_vetting,
+                    // Whether the Group keeps Objects (#1059, ADR-0039 §1) — opens the Objects tab.
+                    'objects' => $group->has_objects,
                     'documents' => $group->has_documents,
                     'scheduling' => $group->has_scheduling,
                     // Whether the Group collects a per-shift visitor count (#445, ADR-0023 §5).
@@ -344,9 +355,9 @@ class GroupController extends Controller
                 // — the same Scheduler/Chair gate. UI hint only; the shift-kind Form Requests
                 // re-check the gate on write.
                 'manageShiftKinds' => $canManageShiftKinds,
-                // `manageObjects` drives the Settings tab's Objects card (#584, ADR-0026 §3) — the
-                // same Scheduler/Chair gate. UI hint only; the Object Form Requests re-check the
-                // gate on write.
+                // `manageObjects` drives the Objects management (#584, #1059, ADR-0039 §3) — the
+                // Group's Scheduler or Chair while it keeps Objects (HandlingObjectPolicy `manage`).
+                // UI hint only; the Object Form Requests re-check the gate on write.
                 'manageObjects' => $canManageObjects,
                 // `manageTours` drives the Settings tab's Tours card (#788, ADR-0033 §1, §4) — a
                 // Vetting officer or Chair of a vetting Group. UI hint only; the Tour Form Requests
@@ -434,6 +445,9 @@ class GroupController extends Controller
             // The Tours page's payload (#792, ADR-0033 §5), resolved only on that page and past its
             // gate above — not on the qualification screens that share the section.
             'tours' => $section === 'tours' && $qualifications === null && ! $joinNotice ? TourPayloads::toursPage($group) : [],
+            // The Objects tab's payload (#1059, ADR-0039 §3), resolved only on that tab and past its
+            // members-only gate above.
+            'objects' => $section === 'objects' && ! $joinNotice ? ObjectPayloads::tab($group) : ObjectPayloads::empty(),
             'settings' => [
                 ...($section === 'settings'
                     ? $this->settings($group, $canManageReminders, $canManageEmptyDesk, $canManageSelfServe, $canManageAudiences, $canManageShiftKinds, $canManageObjects, $canManageTours, $canManageTourRules, $canManageBookings)
@@ -580,7 +594,7 @@ class GroupController extends Controller
                         'tours' => $kind->tours->pluck('name')->all(),
                     ])->all()
                 : null,
-            'objects' => $group->has_scheduling && $canManageObjects
+            'objects' => $canManageObjects
                 ? $group->objects()->ordered()->get()
                     ->map(fn (HandlingObject $object): array => [
                         'id' => $object->id,

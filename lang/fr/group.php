@@ -13,6 +13,7 @@ return [
         'documents' => 'Documents',
         'scheduling' => 'Horaire',
         'tours' => 'Visites',
+        'objects' => 'Objets',
         'hours' => 'Heures',
         'settings' => 'Paramètres',
     ],
@@ -318,6 +319,15 @@ return [
         'email' => 'Courriel',
         'email_label' => 'Courriel aux membres de :tour',
         'edit' => 'Modifier les qualifications',
+    ],
+
+    // L’onglet Objets (#1059, ADR-0039 §3) : les objets du groupe de A à Z, avec une recherche.
+    'objects_page' => [
+        'empty' => 'Ce groupe n’a pas encore d’objets.',
+        'search_label' => 'Rechercher des objets',
+        'shown' => '{1} :shown sur :total objet|[2,*] :shown sur :total objets',
+        'no_match' => 'Aucun objet ne correspond.',
+        'unavailable' => 'Indisponible',
     ],
 
     // Les écrans des qualifications (#789, ADR-0033 §3, §4) : par visite et par membre.

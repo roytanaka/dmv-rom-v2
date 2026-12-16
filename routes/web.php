@@ -906,8 +906,8 @@ Route::delete('qualifications/{qualification}', [QualificationController::class,
 // the status (Available / Unavailable / Archived) of a Group's handling collection — edited by a
 // Scheduler or Chair. There is no delete and no reorder: an Object is archived and restored, never
 // removed, and always listed A to Z. Add nests under the Group (bound by slug); the edit binds the
-// Object by id. Each is structurally authorized in its Form Request, which delegates to the
-// SchedulePolicy's `manageObjects` gate.
+// Object by id. Each is structurally authorized in its Form Request, which 404s while the Group
+// keeps no Objects and delegates to the HandlingObjectPolicy's `manage` gate (#1059).
 Route::post('groups/{group}/objects', [ObjectController::class, 'store'])
     ->middleware(['auth'])
     ->name('groups.objects.store');

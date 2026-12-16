@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
  * Maintaining a Group's Objects (#584, #1058, ADR-0026 §3, ADR-0039 §3a): add, rename, comment and
  * change the status of the handling collection a Gallery Interpreter takes onto the floor, edited
  * by a Scheduler or Chair. Every mutation is structurally authorized in its Form Request, which
- * delegates to the SchedulePolicy's `manageObjects` gate. There is no delete: an Object is
+ * delegates to the HandlingObjectPolicy's `manage` gate (#1059). There is no delete: an Object is
  * archived and restored, never removed, so the Sign-ups already reserving it keep their name.
  * There is no order either — Objects are always listed A to Z.
  */

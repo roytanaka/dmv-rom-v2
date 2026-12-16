@@ -772,6 +772,17 @@ export interface SettingsObject extends ObjectPickerOption {
     comment: string | null;
 }
 
+// One Object on the Objects tab's list (#1059, ADR-0039 §3): Available and Unavailable, A to Z,
+// with the officer's optional comment (as authored, ADR-0004).
+export interface ObjectsTabObject extends ObjectPickerOption {
+    comment: string | null;
+}
+
+// The Objects tab's payload (#1059), resolved only on that tab and past its members-only gate.
+export interface ObjectsTab {
+    list: ObjectsTabObject[];
+}
+
 // One seated Member on a Shift (#357, ADR-0017 §6) — name only, routed through
 // MemberResource so contact PII stays gated. Visible to every reader who can read the
 // Schedule, non-members included: a Schedule is a roster of who is on the floor.

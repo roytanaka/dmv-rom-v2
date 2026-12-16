@@ -47,9 +47,9 @@ class Group extends Model
      */
     public const EXECUTIVE_SLUG = 'executive';
 
-    /** The five capability flags: each switches a feature on for the Group (ADR-0010; announcements retired by ADR-0040). */
+    /** The six capability flags: each switches a feature on for the Group (ADR-0010; announcements retired by ADR-0040; Objects added by ADR-0039 §1). */
     public const CAPABILITY_FLAGS = [
-        'has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_bookings',
+        'has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_bookings', 'has_objects',
     ];
 
     /** The visitor-figure collection flags (ADR-0036 §5). */
@@ -68,6 +68,7 @@ class Group extends Model
         'has_scheduling' => 'shifts',
         'has_vetting' => 'tours',
         'has_bookings' => 'bookings',
+        'has_objects' => 'objects',
     ];
 
     /**
@@ -95,6 +96,7 @@ class Group extends Model
         'has_scheduling',
         'has_vetting',
         'has_bookings',
+        'has_objects',
         'collects_visitor_count',
         'collects_extra_interactions',
         'collects_visitor_provenance',
@@ -137,6 +139,7 @@ class Group extends Model
             'has_scheduling' => 'boolean',
             'has_vetting' => 'boolean',
             'has_bookings' => 'boolean',
+            'has_objects' => 'boolean',
             'collects_visitor_count' => 'boolean',
             'collects_extra_interactions' => 'boolean',
             'collects_visitor_provenance' => 'boolean',

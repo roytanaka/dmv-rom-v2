@@ -224,6 +224,7 @@ it('carries the full shift-kind list, retired kinds too, on the Settings section
 
 it('carries the full Object list A to Z, every status, on the Settings section', function () {
     $group = settingsGroup();
+    $group->update(['has_objects' => true]);
     $archived = HandlingObject::factory()->archived()->create(['group_id' => $group->id, 'name' => 'Old fossil']);
     $active = HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Ammonite', 'comment' => 'Heavy']);
     $broken = HandlingObject::factory()->unavailable()->create(['group_id' => $group->id, 'name' => 'Broken drum']);
@@ -412,6 +413,7 @@ it('returns a shift-kind validation error to the Settings tab', function () {
 
 it('returns the Scheduler to the Settings tab after every Object write', function () {
     $group = settingsGroup();
+    $group->update(['has_objects' => true]);
     $object = HandlingObject::factory()->create(['group_id' => $group->id]);
     $scheduler = settingsMemberOf($group, role: Role::Scheduler);
     $settingsUrl = route('groups.show', ['group' => $group, 'section' => 'settings']);
@@ -436,6 +438,7 @@ it('returns the Scheduler to the Settings tab after every Object write', functio
 
 it('returns an Object validation error to the Settings tab', function () {
     $group = settingsGroup();
+    $group->update(['has_objects' => true]);
     HandlingObject::factory()->create(['group_id' => $group->id, 'name' => 'Meteorite']);
     $settingsUrl = route('groups.show', ['group' => $group, 'section' => 'settings']);
 

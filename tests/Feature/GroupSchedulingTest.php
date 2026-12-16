@@ -83,6 +83,7 @@ it('carries the manage hints for shift kinds and Objects but no maintenance list
     // The Shift kinds and Objects cards live on the Settings tab (GroupSettingsTest); the
     // Scheduling section keeps only the active lists its pickers read, on an opened Schedule.
     $group = schedulingGroup();
+    $group->update(['has_objects' => true]);
     ShiftKind::factory()->create(['group_id' => $group->id]);
     HandlingObject::factory()->create(['group_id' => $group->id]);
 

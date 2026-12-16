@@ -1831,6 +1831,13 @@ it('turns bookings on for Docents and GDR only', function () {
         ->toBe(['docents', 'guides-du-rom']);
 });
 
+/*
+ * Objects (#1059, ADR-0039 §1): Gallery Interpreters alone keep Objects.
+ */
+it('turns Objects on for Gallery Interpreters only', function () {
+    expect(Group::where('has_objects', true)->pluck('slug')->all())->toBe(['gallery-interpreters']);
+});
+
 it('seeds the Docents and GDR booking types with their rates, in order', function (string $slug, array $expected) {
     $group = Group::where('slug', $slug)->firstOrFail();
 

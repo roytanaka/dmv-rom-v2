@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\ObjectStatus;
-use App\Models\Schedule;
+use App\Models\HandlingObject;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -11,9 +11,9 @@ use Illuminate\Validation\Rule;
 /**
  * Renaming an Object, editing its comment, or changing its status (#584, #1058, ADR-0026 §3,
  * ADR-0039 §3a). The mutation is authorized
- * structurally here: `authorize()` resolves the route-bound Object's Group and delegates to the
- * SchedulePolicy's `manageObjects` gate — so an admin of a different Group is refused, authority
- * never leaking across Groups.
+ * structurally here: `authorize()` resolves the route-bound Object's Group, 404s while it keeps no
+ * Objects (ADR-0039 §1), and delegates to the HandlingObjectPolicy's `manage` gate — so an admin of
+ * a different Group is refused, authority never leaking across Groups.
  *
  * Every field is `sometimes`, so a partial payload is valid: a rename sends `name`, a comment edit
  * `comment` (empty clears it), a status change `status`. The name stays unique within the Group,
@@ -22,12 +22,15 @@ use Illuminate\Validation\Rule;
 class UpdateObjectRequest extends FormRequest
 {
     /**
-     * Authorize against the SchedulePolicy on the route-bound Object's Group; the policy is
+     * Authorize against the HandlingObjectPolicy on the route-bound Object's Group; the policy is
      * resolved by the class name passed alongside it.
      */
     public function authorize(): bool
     {
-        return $this->user()->can('manageObjects', [Schedule::class, $this->route('object')->group]);
+        $group = $this->route('object')->group;
+        abort_unless($group->has_objects, 404);
+
+        return $this->user()->can('manage', [HandlingObject::class, $group]);
     }
 
     /**
