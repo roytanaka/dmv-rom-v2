@@ -172,7 +172,7 @@ it('refuses writes to an archived Group and takes them again once unarchived', f
     GroupMemberRole::factory()->role(Role::Chair)->create(['group_member_id' => $membership->id]);
     $actor = Member::factory()->superTier()->create();
     $write = fn (int $days) => $this->actingAs($chair)
-        ->patch(route('groups.reminders.update', ['group' => $group]), ['reminders_enabled' => true, 'reminder_lead_days' => $days]);
+        ->patch(route('groups.settings.update', ['group' => $group]), ['reminders_enabled' => true, 'reminder_lead_days' => $days]);
 
     $this->actingAs($actor)->patch('/officer/settings/groups/youth-tours/archive')->assertSessionHasNoErrors();
     $write(3)->assertForbidden();

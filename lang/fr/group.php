@@ -165,6 +165,23 @@ return [
 
     // L'onglet Paramètres (#604, ADR-0027) quand aucune de ses cartes ne s'applique.
     'settings_empty' => 'Ce groupe n’a aucun paramètre que vous pouvez modifier.',
+    // L’onglet Paramètres en un seul formulaire (#1074, spec #1071) : des cartes de section, un
+    // index à partir de `lg`, une barre d’enregistrement. Chaque réglage est un contrôle
+    // Activé/Désactivé; ses détails ne s’affichent que lorsqu’il est activé.
+    'settings_form' => [
+        'sections' => 'Sections des paramètres',
+        'has_problem' => 'Contient un problème',
+        'emails' => 'Courriels aux membres',
+        'on' => 'Activé',
+        'off' => 'Désactivé',
+        // Courts, pour tenir sur une ligne au téléphone.
+        'save_changes' => 'Enregistrer',
+        'discard' => 'Annuler',
+        'saved' => 'Enregistré.',
+        'unsaved' => '{1} :count modification non enregistrée|[2,*] :count modifications non enregistrées',
+        'problems' => '{1} :count problème à corriger avant d’enregistrer|[2,*] :count problèmes à corriger avant d’enregistrer',
+        'last_changed' => 'Dernière modification par :name le :date.',
+    ],
     // La carte Sous-groupes de l’onglet Paramètres (#888, ADR-0036 §11) : un lien vers les
     // paramètres du DMV, pour la présidence ou le secrétariat du groupe.
     'settings_sub_groups' => [

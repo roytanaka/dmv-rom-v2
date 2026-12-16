@@ -189,6 +189,21 @@ return [
 
     // The Settings tab (#604, ADR-0027) when none of its cards applies to the viewer.
     'settings_empty' => 'This group has no settings you can change.',
+    // The Settings tab as one form (#1074, spec #1071): section cards, an index from `lg`, one
+    // Save bar. Each on/off setting is an On/Off control; its details show only while it is on.
+    'settings_form' => [
+        'sections' => 'Settings sections',
+        'has_problem' => 'Has a problem',
+        'emails' => 'Emails to members',
+        'on' => 'On',
+        'off' => 'Off',
+        'save_changes' => 'Save changes',
+        'discard' => 'Discard',
+        'saved' => 'Saved.',
+        'unsaved' => '{1} :count unsaved change|[2,*] :count unsaved changes',
+        'problems' => '{1} :count problem to fix before you save|[2,*] :count problems to fix before you save',
+        'last_changed' => 'Last changed by :name on :date.',
+    ],
     // The Settings tab's Sub-groups card (#888, ADR-0036 §11): a link to DMV Settings, for the
     // Group's Chair or Secretary.
     'settings_sub_groups' => [
