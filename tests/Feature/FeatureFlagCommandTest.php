@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\FlagSwitch;
+use App\Models\Group;
 use App\Models\Member;
 use Illuminate\Support\Facades\Artisan;
 
@@ -38,8 +39,8 @@ it('switches a flag on for everyone and logs it', function () {
     expect($switch->flag)->toBe('flag-status-page')
         ->and($switch->scope)->toBe('everyone')
         ->and($switch->on)->toBeTrue()
-        ->and($switch->before)->toBe(['everyone' => false, 'members' => []])
-        ->and($switch->after)->toBe(['everyone' => true, 'members' => []])
+        ->and($switch->before)->toBe(['everyone' => false, 'members' => [], 'groups' => []])
+        ->and($switch->after)->toBe(['everyone' => true, 'members' => [], 'groups' => []])
         ->and($switch->channel->value)->toBe('command')
         ->and($switch->actor)->not->toBe('')
         ->and($switch->created_at)->not->toBeNull();
@@ -61,8 +62,8 @@ it('switches a flag on and off for named Members', function () {
     expect($last->scope)->toBe('members')
         ->and($last->emails)->toBe(['a@example.test'])
         ->and($last->on)->toBeFalse()
-        ->and($last->before)->toBe(['everyone' => false, 'members' => [$a->id, $b->id]])
-        ->and($last->after)->toBe(['everyone' => false, 'members' => [$b->id]])
+        ->and($last->before)->toBe(['everyone' => false, 'members' => [$a->id, $b->id], 'groups' => []])
+        ->and($last->after)->toBe(['everyone' => false, 'members' => [$b->id], 'groups' => []])
         ->and(FlagSwitch::count())->toBe(2);
 });
 
@@ -90,11 +91,61 @@ it('refuses a state other than on or off', function () {
         ->assertFailed();
 });
 
-it('needs either --everyone or emails, not both or neither', function () {
+it('needs exactly one of --everyone, emails or --group', function () {
     Member::factory()->create(['email' => 'a@example.test']);
+    Group::factory()->create(['name' => 'Officers']);
 
     $this->artisan('flags:switch', ['flag' => 'flag-status-page', 'state' => 'on'])->assertFailed();
     $this->artisan('flags:switch', ['flag' => 'flag-status-page', 'state' => 'on', '--everyone' => true, 'emails' => ['a@example.test']])->assertFailed();
+    $this->artisan('flags:switch', ['flag' => 'flag-status-page', 'state' => 'on', '--everyone' => true, '--group' => ['Officers']])->assertFailed();
+    $this->artisan('flags:switch', ['flag' => 'flag-status-page', 'state' => 'on', 'emails' => ['a@example.test'], '--group' => ['Officers']])->assertFailed();
+
+    expect(FlagSwitch::count())->toBe(0);
+});
+
+it('switches a flag on and off for named Groups and logs the Group scope', function () {
+    $officers = Group::factory()->create(['name' => 'Officers']);
+    $wayfinders = Group::factory()->create(['name' => 'Visitor Wayfinders']);
+
+    $this->artisan('flags:switch', ['flag' => 'flag-status-page', 'state' => 'on', '--group' => ['Officers', 'Visitor Wayfinders']])
+        ->expectsOutputToContain('flag-status-page is now on for the Groups Officers, Visitor Wayfinders')
+        ->assertSuccessful();
+    expect(listFlags())->toContain('Group: Officers')->toContain('Group: Visitor Wayfinders');
+
+    $first = FlagSwitch::sole();
+    expect($first->scope)->toBe('groups')
+        ->and($first->groups)->toBe(['Officers', 'Visitor Wayfinders'])
+        ->and($first->emails)->toBeNull()
+        ->and($first->after)->toBe(['everyone' => false, 'members' => [], 'groups' => [$officers->id, $wayfinders->id]]);
+
+    $this->artisan('flags:switch', ['flag' => 'flag-status-page', 'state' => 'off', '--group' => ['Officers']])
+        ->assertSuccessful();
+    expect(listFlags())->toContain('Group: Visitor Wayfinders')->not->toContain('Group: Officers');
+
+    $last = FlagSwitch::latest('id')->first();
+    expect($last->scope)->toBe('groups')
+        ->and($last->groups)->toBe(['Officers'])
+        ->and($last->on)->toBeFalse()
+        ->and($last->after)->toBe(['everyone' => false, 'members' => [], 'groups' => [$wayfinders->id]]);
+});
+
+it('refuses an unknown Group name and switches no one', function () {
+    Group::factory()->create(['name' => 'Officers']);
+
+    $this->artisan('flags:switch', ['flag' => 'flag-status-page', 'state' => 'on', '--group' => ['Officers', 'Ghosts']])
+        ->expectsOutputToContain('No Group named "Ghosts"')
+        ->assertFailed();
+
+    expect(FlagSwitch::count())->toBe(0)
+        ->and(listFlags())->toContain('No one');
+});
+
+it('refuses a Group name more than one Group shares', function () {
+    Group::factory()->count(2)->create(['name' => 'Officers']);
+
+    $this->artisan('flags:switch', ['flag' => 'flag-status-page', 'state' => 'on', '--group' => ['Officers']])
+        ->expectsOutputToContain('More than one Group is named "Officers"')
+        ->assertFailed();
 
     expect(FlagSwitch::count())->toBe(0);
 });

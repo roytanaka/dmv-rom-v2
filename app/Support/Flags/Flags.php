@@ -2,6 +2,7 @@
 
 namespace App\Support\Flags;
 
+use App\Models\Group;
 use App\Models\Member;
 use Laravel\Pennant\Feature;
 
@@ -41,9 +42,10 @@ final class Flags
     }
 
     /**
-     * Each flag's name, cleanup issue and Rollout, with the named Members as emails.
+     * Each flag's name, cleanup issue and Rollout, with the named Members as emails and the
+     * chosen Groups as names.
      *
-     * @return list<array{name: string, cleanupIssue: ?int, everyone: bool, members: list<string>}>
+     * @return list<array{name: string, cleanupIssue: ?int, everyone: bool, members: list<string>, groups: list<string>}>
      */
     public static function states(): array
     {
@@ -57,6 +59,7 @@ final class Flags
                 'cleanupIssue' => $classes[$name]::CLEANUP_ISSUE,
                 'everyone' => $rollout->everyone,
                 'members' => Member::whereIn('id', $rollout->members)->orderBy('email')->pluck('email')->all(),
+                'groups' => Group::whereIn('id', $rollout->groups)->orderBy('name')->pluck('name')->all(),
             ];
         }, self::names());
     }
