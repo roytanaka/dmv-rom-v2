@@ -388,16 +388,16 @@ it('lets a Booker set and clear the copy address on the Group tours card', funct
     ];
 
     $this->actingAs($booker)
-        ->patch(route('groups.group-tours.update', ['group' => $group]), $settings('groupsales@example.test'))
+        ->patch(route('groups.settings.update', ['group' => $group]), $settings('groupsales@example.test'))
         ->assertSessionHasNoErrors();
     expect($group->fresh()->booking_copy_email)->toBe('groupsales@example.test');
 
     $this->actingAs($booker)
-        ->patch(route('groups.group-tours.update', ['group' => $group]), $settings('not an address'))
+        ->patch(route('groups.settings.update', ['group' => $group]), $settings('not an address'))
         ->assertSessionHasErrors('booking_copy_email');
 
     $this->actingAs($booker)
-        ->patch(route('groups.group-tours.update', ['group' => $group]), $settings(null))
+        ->patch(route('groups.settings.update', ['group' => $group]), $settings(null))
         ->assertSessionHasNoErrors();
     expect($group->fresh()->booking_copy_email)->toBeNull();
 });

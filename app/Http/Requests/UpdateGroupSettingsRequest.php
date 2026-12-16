@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\BookingType;
 use App\Models\Group;
 use App\Models\Schedule;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -52,6 +53,13 @@ class UpdateGroupSettingsRequest extends FormRequest
             'policy' => Schedule::class,
             'fields' => ['chosen_audiences'],
         ],
+        // Group tours (#1076, ADR-0032 §1, §4, §9): the booked-tour shift kind, the Schedule name
+        // and the copy address, under the Booker's BookingTypePolicy `manage` gate.
+        'group_tours' => [
+            'ability' => 'manage',
+            'policy' => BookingType::class,
+            'fields' => ['group_tour_shift_kind_id', 'group_tour_label', 'booking_copy_email'],
+        ],
     ];
 
     /**
@@ -91,9 +99,9 @@ class UpdateGroupSettingsRequest extends FormRequest
     /**
      * Each section's rules. The day counts are whole numbers of at least one day, capped well
      * above the department's 3–4 so a fat-fingered value cannot queue weeks of premature mail.
-     * The watched-kinds list may be empty; each id must be a shift kind of *this* Group. The
-     * self-serve unit is a whole number of minutes, floored at 15 (legacy's finest picker step)
-     * and capped at 240 so one unit cannot stretch past a shift.
+     * The watched-kinds list may be empty; each id, like the group-tour shift kind, must be a
+     * shift kind of *this* Group. The self-serve unit is a whole number of minutes, floored at 15
+     * (legacy's finest picker step) and capped at 240 so one unit cannot stretch past a shift.
      *
      * @return array<string, array<string, array<mixed>>>
      */
@@ -116,6 +124,13 @@ class UpdateGroupSettingsRequest extends FormRequest
             ],
             'audiences' => [
                 'chosen_audiences' => ['required', 'boolean'],
+            ],
+            // The kind is optional and one of the Group's own; the label is content, never
+            // translated (ADR-0004); a blank copy address clears it.
+            'group_tours' => [
+                'group_tour_shift_kind_id' => ['present', 'nullable', 'integer', Rule::exists('shift_kinds', 'id')->where('group_id', $group->getKey())],
+                'group_tour_label' => ['required', 'string', 'max:255'],
+                'booking_copy_email' => ['present', 'nullable', 'email', 'max:255'],
             ],
         ];
     }

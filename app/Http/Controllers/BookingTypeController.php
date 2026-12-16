@@ -6,15 +6,15 @@ use App\Http\Requests\DeleteBookingTypeRequest;
 use App\Http\Requests\ReorderBookingTypesRequest;
 use App\Http\Requests\StoreBookingTypeRequest;
 use App\Http\Requests\UpdateBookingTypeRequest;
-use App\Http\Requests\UpdateGroupTourSettingsRequest;
 use App\Models\BookingType;
 use App\Models\Group;
 use Illuminate\Http\RedirectResponse;
 
 /**
  * Maintaining a Group's booking types and group-tour settings (#794, ADR-0032 §6) — the Settings
- * tab's Group tours card: add, rename, re-rate, retire, restore, reorder, delete one added in
- * error, and set the group-tour shift kind and Schedule label. Every mutation is authorized in its
+ * tab's Group tours section: add, rename, re-rate, retire, restore, reorder and delete one added
+ * in error. The group-tour shift kind, Schedule label and copy address save with the tab's one
+ * Save ({@see GroupSettingsController}, #1076). Every mutation is authorized in its
  * Form Request through the BookingTypePolicy's `manage` gate.
  */
 class BookingTypeController extends Controller
@@ -61,16 +61,6 @@ class BookingTypeController extends Controller
     public function destroy(DeleteBookingTypeRequest $request, BookingType $bookingType): RedirectResponse
     {
         $bookingType->delete();
-
-        return back();
-    }
-
-    /**
-     * Save the group-tour shift kind and Schedule label.
-     */
-    public function updateSettings(UpdateGroupTourSettingsRequest $request, Group $group): RedirectResponse
-    {
-        $group->update($request->validated());
 
         return back();
     }

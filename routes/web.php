@@ -755,10 +755,10 @@ Route::delete('schedules/{schedule}', [ScheduleController::class, 'destroy'])
     ->name('schedules.destroy');
 
 // Group Settings combined save (#1074, spec #1071, ADR-0027 §3). The Settings tab's one Save:
-// any subset of the switch sections (Emails to members today: Shift reminders and the Empty-desk
-// alert) in one PATCH, bound to the Group by slug. UpdateGroupSettingsRequest checks each submitted
-// section against its own SchedulePolicy gate and refuses the whole request if one fails; one
-// invalid field saves nothing.
+// any subset of the switch sections (Emails to members: Shift reminders and the Empty-desk alert;
+// Group tours: the booked-tour fields, #1076) in one PATCH, bound to the Group by slug.
+// UpdateGroupSettingsRequest checks each submitted section against its own policy gate and refuses
+// the whole request if one fails; one invalid field saves nothing.
 Route::patch('groups/{group}/settings', [GroupSettingsController::class, 'update'])
     ->middleware(['auth'])
     ->name('groups.settings.update');
@@ -798,20 +798,18 @@ Route::delete('tours/{tour}', [TourController::class, 'destroy'])
     ->middleware(['auth'])
     ->name('tours.destroy');
 
-// Booking types and group-tour settings (#794, ADR-0032 §6). The Settings tab's Group tours card —
-// add, rename, re-rate, retire, restore, reorder and delete types, and set the group-tour shift kind
-// and Schedule label — edited by a Booker or Chair of a Group running bookings. Add, reorder and the
-// settings nest under the Group (bound by slug); the rest bind the type by id. Each is authorized in
-// its Form Request through the BookingTypePolicy's `manage` gate.
+// Booking types (#794, ADR-0032 §6). The Settings tab's Group tours list — add, rename, re-rate,
+// retire, restore, reorder and delete types — edited by a Booker or Chair of a Group running
+// bookings; it saves as you go. The group-tour shift kind, Schedule label and copy address save with
+// the tab's one Save (groups.settings.update, #1076). Add and reorder nest under the Group (bound by
+// slug); the rest bind the type by id. Each is authorized in its Form Request through the
+// BookingTypePolicy's `manage` gate.
 Route::post('groups/{group}/booking-types', [BookingTypeController::class, 'store'])
     ->middleware(['auth'])
     ->name('groups.booking-types.store');
 Route::patch('groups/{group}/booking-types/order', [BookingTypeController::class, 'reorder'])
     ->middleware(['auth'])
     ->name('groups.booking-types.reorder');
-Route::patch('groups/{group}/group-tours', [BookingTypeController::class, 'updateSettings'])
-    ->middleware(['auth'])
-    ->name('groups.group-tours.update');
 Route::patch('booking-types/{bookingType}', [BookingTypeController::class, 'update'])
     ->middleware(['auth'])
     ->name('booking-types.update');

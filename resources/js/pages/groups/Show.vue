@@ -21,7 +21,7 @@ import GroupRoster from '@/components/GroupRoster.vue';
 import GroupScheduling from '@/components/GroupScheduling.vue';
 import ObjectsViewSwitch from '@/components/ObjectsViewSwitch.vue';
 import GroupSettings from '@/components/GroupSettings.vue';
-import type { SettingsBookings } from '@/components/GroupBookingTypesCard.vue';
+import type { SettingsBookings } from '@/components/GroupBookingTypesList.vue';
 import type { SettingsTourRules } from '@/components/GroupTourRulesCard.vue';
 import GroupTours, { type ToursPageTour } from '@/components/GroupTours.vue';
 import type { SettingsTour } from '@/components/GroupToursCard.vue';
