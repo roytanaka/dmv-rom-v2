@@ -15,6 +15,9 @@ Write a shift for yourself when your Group lets its Members schedule their own. 
 6. Set the **Start time**. Pick any quarter hour on the day.
 7. Choose the number of **Units**. The form shows when your shift ends.
 8. Add one or more **Objects** if your Group hands them out.
+
+    > **Note:** A greyed-out object can't be picked. It shows **Unavailable**, or **Taken at** with the time another shift holds it.
+
 9. Select **Save**.
 
     ![The Sign up for a shift dialog: Station, Start time, Units, Objects, Save, and Cancel](01.png)

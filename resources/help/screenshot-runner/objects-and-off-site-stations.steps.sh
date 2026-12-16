@@ -1,6 +1,7 @@
 # Step script for the "Objects and off-site stations" article (#590, ADR-0026 §3, §4, §8).
-# The three cards sit on the Group Settings tab (#608, ADR-0027 §2); the New shift dialog
-# stays on the Scheduling tab.
+# The two cards sit on the Group Settings tab (#608, ADR-0027 §2); the New shift dialog
+# stays on the Scheduling tab. The Objects card left Settings for the Objects tab (#1061), so
+# its shot lives in the look-after-your-groups-objects article.
 #
 # Persona: Margaret Chen — President, super-tier, and a member of Gallery Interpreters, so she
 # administers the GI schedule and sees every self-serve card. No dedicated GI Scheduler Persona
@@ -12,9 +13,8 @@ persona margaret.chen@dmv.test
 start /groups/gallery-interpreters/settings
 
 act showSelfServeSettings 01        # the Self-serve shifts card: the toggle and Minutes per unit
-act showObjects 02                  # the Objects card: edit, status, A to Z
-act showOffSiteStation 03           # the Shift kinds card: the CNE station with Off-site checked
+act showOffSiteStation 02           # the Shift kinds card: the CNE station with Off-site checked
 nav /groups/gallery-interpreters/scheduling    # back to the Scheduling tab (no shot)
 act openCurrentMonthSchedule        # open the GI month (no shot)
 act openNewShiftDialog              # open the New shift dialog (no shot)
-act chooseOffSiteKind 04            # the New shift dialog with the off-site station as the Kind
+act chooseOffSiteKind 03            # the New shift dialog with the off-site station as the Kind

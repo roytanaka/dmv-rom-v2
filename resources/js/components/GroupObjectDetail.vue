@@ -114,7 +114,7 @@ const when = (iso: string) =>
             </div>
         </div>
 
-        <div class="grid gap-6 md:grid-cols-2">
+        <div class="grid gap-6 2xl:grid-cols-2">
             <div v-if="object.folder || (manage && object.status !== 'archived')" class="bg-muted flex flex-col gap-2 p-5">
                 <h4 class="text-sm font-bold tracking-wide uppercase">{{ trans('group.objects_page.folder') }}</h4>
                 <span v-if="!object.folder" class="text-muted-foreground inline-flex min-h-11 items-center text-lg">
@@ -123,7 +123,7 @@ const when = (iso: string) =>
                 <Link
                     v-else-if="object.folder.href"
                     :href="object.folder.href"
-                    class="text-primary inline-flex min-h-11 items-center gap-2 text-lg underline-offset-4 hover:underline"
+                    class="text-rom-slate decoration-rom-slate/40 hover:text-rom-slate-700 inline-flex min-h-11 items-center gap-2 self-start text-lg underline underline-offset-4 hover:decoration-current"
                 >
                     <PhFolder class="size-5 shrink-0" aria-hidden="true" />
                     {{ object.folder.name }}
@@ -142,7 +142,7 @@ const when = (iso: string) =>
                 </button>
             </div>
 
-            <div class="grid grid-cols-2 gap-4" :class="{ 'md:col-span-2': !object.folder && !(manage && object.status !== 'archived') }">
+            <div class="grid grid-cols-2 gap-4" :class="{ '2xl:col-span-2': !object.folder && !(manage && object.status !== 'archived') }">
                 <div class="bg-muted flex flex-col gap-2 p-5">
                     <h4 class="text-sm font-bold tracking-wide uppercase">{{ trans('group.objects_page.past_year') }}</h4>
                     <p class="text-2xl font-bold">{{ transChoice('group.objects_page.uses', object.pastYear) }}</p>
@@ -163,7 +163,7 @@ const when = (iso: string) =>
                     :key="signUp.id"
                     class="border-border flex flex-col gap-1 border-b py-3 text-base sm:flex-row sm:gap-6"
                 >
-                    <span class="font-bold sm:w-44 sm:shrink-0">{{ when(signUp.startsAt) }}</span>
+                    <span class="font-bold sm:w-60 sm:shrink-0">{{ when(signUp.startsAt) }}</span>
                     <span>{{ signUp.kind ? `${signUp.member} · ${signUp.kind}` : signUp.member }}</span>
                 </li>
             </ul>

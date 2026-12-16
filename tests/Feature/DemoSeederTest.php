@@ -12,6 +12,7 @@ use App\Enums\LifecycleState;
 use App\Enums\ListingVisibility;
 use App\Enums\MeetingLinkKind;
 use App\Enums\MembershipStatus;
+use App\Enums\ObjectStatus;
 use App\Enums\PostAudience;
 use App\Enums\RenewalEligibility;
 use App\Enums\Reply;
@@ -27,6 +28,7 @@ use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\DocumentFolder;
 use App\Models\ExhibitionRevenue;
+use App\Models\Favourite;
 use App\Models\Group;
 use App\Models\GroupList;
 use App\Models\GroupMember;
@@ -1358,12 +1360,27 @@ it('feeds the Detailed Committee Statistics fourth row with visitor numbers', fu
 it('gives Gallery Interpreters a handling collection and no other Group any Objects (#584)', function () {
     $gi = Group::where('slug', DemoSeeder::GALLERY_INTERPRETERS)->firstOrFail();
 
-    // Gallery Interpreters carries about 40 named, Available Objects.
+    // Gallery Interpreters carries about 40 named Objects: all Available but one Unavailable
+    // and one Archived, so the Objects tab shows each status (#1064).
     expect($gi->objects()->count())->toBeGreaterThanOrEqual(35)
-        ->and($gi->objects()->pickable()->count())->toBe($gi->objects()->count());
+        ->and($gi->objects()->where('status', ObjectStatus::Unavailable)->pluck('name')->all())->toBe(['Meteorite fragment'])
+        ->and($gi->objects()->where('status', ObjectStatus::Archived)->pluck('name')->all())->toBe(['Plaster footprint cast'])
+        ->and($gi->objects()->pickable()->count())->toBe($gi->objects()->count() - 2)
+        ->and($gi->objects()->whereNotNull('folder_id')->count())->toBeGreaterThan(0);
 
     // No other Group has any Object.
     expect(HandlingObject::where('group_id', '!=', $gi->id)->count())->toBe(0);
+});
+
+it('seeds Gallery Interpreters Favourites with likes, the poster liking their own (#1064)', function () {
+    $gi = Group::where('slug', DemoSeeder::GALLERY_INTERPRETERS)->firstOrFail();
+    $favourites = Favourite::whereIn('object_id', $gi->objects()->pluck('id'))->with(['likers', 'member'])->get();
+
+    expect($favourites->count())->toBeGreaterThanOrEqual(5)
+        ->and($favourites->every(fn (Favourite $f) => $f->likers->contains('id', $f->member_id)))->toBeTrue()
+        ->and($favourites->max(fn (Favourite $f) => $f->likers->count()))->toBeGreaterThan(1)
+        // The Chair Persona, a plain GI Member, posted one, so his row shows Change and Remove.
+        ->and($favourites->pluck('member.email'))->toContain(PersonaCatalogue::CHAIR_EMAIL);
 });
 
 /** The Gallery Interpreters Schedule named for the current month, as the demo seed names it. */

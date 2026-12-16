@@ -1,6 +1,6 @@
 # Objects and off-site stations
 
-Set up self-serve scheduling for your Group. You name the Objects Members hand out and mark the stations that run off-site. You need the Scheduler or Chair role.
+Set up self-serve scheduling for your Group. You turn it on and mark the stations that run off-site. You need the Scheduler or Chair role.
 
 ## Turn on self-serve shifts
 
@@ -18,17 +18,7 @@ Members can now write their own shifts on your published Schedules.
 
 ## Maintain the Objects
 
-The **Objects** card holds the handling collection Members take onto the floor.
-
-![The Objects card: each Object, A to Z, with Edit, Mark Unavailable and Archive](02.png)
-
-1. Type a name under **Add an object**.
-2. Select **Add**.
-3. Select **Edit** to change a name or write a comment.
-4. Select **Mark Unavailable** while an Object is away, for example at conservation. Members see it greyed out and can't pick it. Select **Make Available** when it comes back.
-5. Select **Archive** when an Object is gone for good. Its past sign-ups keep the name. Select **Restore** to bring it back.
-
-Objects are always listed A to Z.
+Your Group's Objects live on their own **Objects** tab. Read [Look after your Group's objects](look-after-your-groups-objects) to add them and set their status.
 
 > **Note:** When your Group has an Available Object, a self-serve shift must carry at least one. A Member cannot pick an Object another shift already holds at an overlapping time.
 
@@ -39,7 +29,7 @@ An off-site station holds its Objects for a day either side of the shift. Use it
 1. Find the station on the **Shift kinds** card.
 2. Turn on **Off-site**.
 
-    ![The Shift kinds card: the CNE station with Off-site checked](03.png)
+    ![The Shift kinds card: the CNE station with Off-site checked](02.png)
 
 The hold now runs from the day before to the day after each shift on that station.
 
@@ -51,7 +41,7 @@ An event is a set of shifts on an off-site station.
 2. Open the Schedule for the event.
 3. Add a shift for each slot. Choose the off-site station as the **Kind**.
 
-    ![The New shift dialog with the off-site station chosen as the Kind](04.png)
+    ![The New shift dialog with the off-site station chosen as the Kind](03.png)
 
 4. Set the capacity to one for each seat a Member takes.
 

@@ -84,7 +84,10 @@ const addOpen = ref(false);
                             preserve-scroll
                             :aria-current="objects.selected?.id === object.id ? 'true' : undefined"
                             class="hover:bg-muted focus-visible:ring-ring flex min-h-13 items-center justify-between gap-2 px-4 py-3 text-base focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
-                            :class="{ 'bg-foreground text-background hover:bg-foreground font-bold': objects.selected?.id === object.id }"
+                            :class="{
+                                'bg-foreground text-background hover:bg-foreground [&_mark]:text-foreground font-bold':
+                                    objects.selected?.id === object.id,
+                            }"
                         >
                             <span><MatchHighlight :text="object.name" :query="search" /></span>
                             <Badge v-if="object.status === 'unavailable'" variant="outline" class="bg-background text-foreground shrink-0">
@@ -106,8 +109,12 @@ const addOpen = ref(false);
                             preserve-state
                             preserve-scroll
                             :aria-current="objects.selected?.id === object.id ? 'true' : undefined"
-                            class="hover:bg-muted focus-visible:ring-ring text-muted-foreground flex min-h-13 items-center px-4 py-3 text-base focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
-                            :class="{ 'bg-foreground text-background hover:bg-foreground font-bold': objects.selected?.id === object.id }"
+                            class="hover:bg-muted focus-visible:ring-ring flex min-h-13 items-center px-4 py-3 text-base focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                            :class="
+                                objects.selected?.id === object.id
+                                    ? 'bg-foreground text-background hover:bg-foreground font-bold'
+                                    : 'text-muted-foreground'
+                            "
                         >
                             {{ object.name }}
                         </Link>

@@ -469,12 +469,6 @@
         return showCardTitled(/^self-serve shifts/i);
     }
 
-    // The Objects maintenance card on the Group Settings tab (#590, ADR-0026 §3): the group's handling
-    // collection, A to Z, with its add / edit / status controls.
-    function showObjects() {
-        return showCardTitled(/^objects/i);
-    }
-
     // The off-site station on the Shift kinds card (#587, ADR-0026 §4): the row whose Off-site box
     // is checked. It sits last in the GI list, below the fold, so centre it in the shot.
     function showOffSiteStation() {
@@ -1337,6 +1331,75 @@
         return clickAndWaitFor(link, () => location.search !== from);
     }
 
+    // The Objects tab (#1064, ADR-0039 §3): the Objects | Favourites switch, framed at the top of
+    // the shot so the list and the selected Object's detail (or the Favourites table) fill it.
+    function showObjectsSwitch() {
+        const nav = document.querySelector('nav[aria-label="Show"]');
+        if (!nav) return false;
+        scrollUnderStickyStrip(nav, 16);
+        return settle();
+    }
+
+    // Type into the Objects tab's search box, then frame the tab. The list filters as you type.
+    async function searchObjects(value) {
+        if (!typeInto(document.querySelector('input[aria-label="Search objects"]'), value)) return false;
+        await settle();
+        return showObjectsSwitch();
+    }
+
+    // The demo's one Unavailable Object (DemoSeeder::GALLERY_INTERPRETER_UNAVAILABLE), found by search
+    // so its row and its Unavailable badge sit beside its detail.
+    function searchMeteorite() {
+        return searchObjects('meteor');
+    }
+
+    function searchAmethyst() {
+        return searchObjects('amethyst');
+    }
+
+    // A short list, so the Archived (1) line shows under it. "shell" keeps three rows.
+    function showArchivedUnderShortList() {
+        return searchObjects('shell');
+    }
+
+    // Select an Object link (an Inertia visit to ?object=<id>), wait for its detail, then frame the tab.
+    async function selectObject(link) {
+        if (!link) return false;
+        const from = location.search;
+        link.click();
+        if (!(await waitFor(() => location.search !== from && document.querySelector('section[aria-labelledby^="object-"]')))) return false;
+        return showObjectsSwitch();
+    }
+
+    // The first Object left in the (searched) list.
+    function openFirstObject() {
+        return selectObject(document.querySelector('ul li a[href*="object="]'));
+    }
+
+    // Open the closed Archived (n) line under the list, then select its first Object.
+    function openArchivedObject() {
+        const details = Array.from(document.querySelectorAll('details')).find((element) =>
+            /^archived/i.test(element.querySelector('summary')?.textContent.trim() ?? ''),
+        );
+        if (!details) return false;
+        details.open = true;
+        return selectObject(details.querySelector('a[href*="object="]'));
+    }
+
+    function openAddFavouriteDialog() {
+        return clickAndSettle(buttonLabelled(/^add your favourite$/i));
+    }
+
+    function openAddObjectDialog() {
+        return clickAndSettle(buttonLabelled(/^add object$/i));
+    }
+
+    // Mark Unavailable asks the server how many upcoming sign-ups carry the Object, then opens the
+    // confirm with that count. Shot only: the runner never confirms it.
+    function openMarkUnavailableConfirm() {
+        return clickAndWaitFor(buttonLabelled(/^mark unavailable$/i), () => document.querySelector('[role="alertdialog"]'));
+    }
+
     window.__help = {
         openFirstMemberRecord,
         openEmailResults,
@@ -1399,7 +1462,6 @@
         openAddQualification,
         openMemberQualifications,
         showSelfServeSettings,
-        showObjects,
         showOffSiteStation,
         chooseOffSiteKind,
         openSelfServeShiftDialog,
@@ -1465,5 +1527,14 @@
         openMyCalendarDay,
         openMyCalendarFilter,
         stepMyCalendarForward,
+        showObjectsSwitch,
+        searchMeteorite,
+        searchAmethyst,
+        openFirstObject,
+        openArchivedObject,
+        showArchivedUnderShortList,
+        openAddFavouriteDialog,
+        openAddObjectDialog,
+        openMarkUnavailableConfirm,
     };
 })();

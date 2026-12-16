@@ -29,6 +29,7 @@ use App\Models\BookingType;
 use App\Models\Document;
 use App\Models\DocumentFolder;
 use App\Models\ExhibitionRevenue;
+use App\Models\Favourite;
 use App\Models\Group;
 use App\Models\GroupList;
 use App\Models\GroupMember;
@@ -515,6 +516,8 @@ class DemoSeeder extends Seeder
         $this->meetings();
         $this->invitations();
         $this->documentLibraries();
+        $this->objectDetails();
+        $this->favourites();
     }
 
     /**
@@ -2950,6 +2953,129 @@ class DemoSeeder extends Seeder
                 ['group_id' => $group->id, 'name' => $name],
                 ['status' => ObjectStatus::Available],
             );
+        }
+    }
+
+    /**
+     * Objects linked to a Folder of the GI library (#1064, ADR-0039 §3), by Folder name. The
+     * Folders come from data/document-libraries.php, so this runs after {@see documentLibraries()}.
+     */
+    private const GALLERY_INTERPRETER_OBJECT_FOLDERS = [
+        'Trilobite fossil' => 'Dawn Of Life',
+        'Amethyst geode' => 'Earth Sciences',
+        'Meteorite fragment' => 'Earth Sciences',
+        'Volcanic pumice' => 'Earth Sciences',
+        'Bird nest' => 'Birds',
+        'Peacock feather' => 'Birds',
+    ];
+
+    /** Officer comments on Available Objects (#1064). */
+    private const GALLERY_INTERPRETER_OBJECT_COMMENTS = [
+        'Amber with insect' => 'Fragile. Keep it in its tray, and show it under the hand lens.',
+        'Ostrich egg' => 'Hold with two hands. The stand lives in the bottom drawer.',
+    ];
+
+    /** The one Unavailable Object and why (#1064): its past and coming sign-ups keep it. */
+    private const GALLERY_INTERPRETER_UNAVAILABLE = ['Meteorite fragment', 'Cracked case. Away for repair until the spring.'];
+
+    /** The one Archived Object (#1064): never reserved, so it only shows under Archived (1). */
+    private const GALLERY_INTERPRETER_ARCHIVED = ['Plaster footprint cast', 'Broke in March. Not replaced.'];
+
+    /**
+     * Give the Gallery Interpreters' collection its detail (#1064, ADR-0039 §3): a few Folders,
+     * officer comments, one Unavailable Object and one Archived one, so the Objects tab shows each
+     * status. Runs after {@see scheduling()}, so the Unavailable Object keeps its reservations the way
+     * a real one does, and the Archived one has none. Keyed on names, so a reseed heals.
+     */
+    private function objectDetails(): void
+    {
+        $group = Group::where('slug', self::GALLERY_INTERPRETERS)->first();
+
+        if ($group === null) {
+            return;
+        }
+
+        $objects = $group->objects()->get()->keyBy('name');
+
+        foreach (self::GALLERY_INTERPRETER_OBJECT_FOLDERS as $name => $folderName) {
+            $folder = DocumentFolder::where('group_id', $group->id)->where('name', $folderName)->first();
+            $objects->get($name)?->update(['folder_id' => $folder?->id]);
+        }
+
+        foreach (self::GALLERY_INTERPRETER_OBJECT_COMMENTS as $name => $comment) {
+            $objects->get($name)?->update(['comment' => $comment]);
+        }
+
+        [$name, $comment] = self::GALLERY_INTERPRETER_UNAVAILABLE;
+        $objects->get($name)?->update(['status' => ObjectStatus::Unavailable, 'comment' => $comment]);
+
+        [$name, $comment] = self::GALLERY_INTERPRETER_ARCHIVED;
+        HandlingObject::updateOrCreate(
+            ['group_id' => $group->id, 'name' => $name],
+            ['status' => ObjectStatus::Archived, 'comment' => $comment],
+        );
+    }
+
+    /**
+     * Gallery Interpreters' Favourites (#1064, ADR-0039 §8): Object name => why. The posters are
+     * the Chair Persona (a plain GI Member, so his row, first A to Z, shows Change and Remove), then GI roster
+     * Members in id order.
+     */
+    private const GALLERY_INTERPRETER_FAVOURITES = [
+        'Amethyst geode' => 'Light catches it from across the gallery and draws people over.',
+        'Ostrich egg' => 'Everyone guesses how many hen eggs fit inside. The answer is about two dozen.',
+        'Meteorite fragment' => 'The heaviest thing for its size on the cart. Visitors never expect it.',
+        'Beaver pelt' => 'Soft, and it opens the fur trade story without any props.',
+        'Trilobite fossil' => 'Children love counting the segments. A great way into deep time.',
+        'Egyptian scarab replica' => 'A small object with a big story about the sun.',
+    ];
+
+    /**
+     * Seed the Favourites above with a few likes each, the poster's own like included as posting
+     * adds it (ADR-0039 §8). Keyed on (Member, Object), and likes only ever add, so a reseed heals.
+     */
+    private function favourites(): void
+    {
+        $group = Group::where('slug', self::GALLERY_INTERPRETERS)->first();
+
+        if ($group === null) {
+            return;
+        }
+
+        $chair = Member::where('email', PersonaCatalogue::CHAIR_EMAIL)->first();
+        $roster = GroupMember::where('group_id', $group->id)
+            ->orderBy('id')
+            ->pluck('member_id')
+            ->reject(fn (int $id) => $id === $chair?->id)
+            ->values();
+
+        if ($roster->count() < 12) {
+            return;
+        }
+
+        $objects = $group->objects()->get()->keyBy('name');
+        $index = 0;
+
+        foreach (self::GALLERY_INTERPRETER_FAVOURITES as $name => $why) {
+            $object = $objects->get($name);
+
+            if ($object === null) {
+                continue;
+            }
+
+            $posterId = $index === 0 && $chair !== null ? $chair->id : $roster[$index];
+            $favourite = Favourite::updateOrCreate(
+                ['object_id' => $object->id, 'member_id' => $posterId],
+                ['why' => $why],
+            );
+
+            // The poster, then a different handful of the roster for each row: 6, 5, 4 ... likes.
+            $likers = $roster->slice($index + 6, count(self::GALLERY_INTERPRETER_FAVOURITES) - $index)
+                ->prepend($posterId)
+                ->unique()
+                ->all();
+            $favourite->likers()->syncWithoutDetaching($likers);
+            $index++;
         }
     }
 
