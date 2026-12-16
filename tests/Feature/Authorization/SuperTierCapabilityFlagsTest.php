@@ -61,7 +61,7 @@ it('gives a super-tier Member no capability flags on a Group that runs none', fu
             ->where('can.manageEmptyDesk', false)
             ->where('can.manageSelfServe', false)
             ->where('can.manageShiftKinds', false)
-            ->where('can.manageObjects', false)
+            ->missing('can.manageObjects')
             ->where('can.manageTours', false)
             ->where('can.manageTourRules', false)
             ->where('can.manageBookings', false)

@@ -34,6 +34,8 @@ use App\Support\Audiences\AudienceContext;
 use App\Support\Audiences\AudienceResolver;
 use App\Support\Bookings\BookingPayloads;
 use App\Support\DocumentLibrary;
+use App\Support\Objects\FavouritePayloads;
+use App\Support\Objects\ObjectPayloads;
 use App\Support\OrgTime;
 use App\Support\Posts\PostAudiences;
 use App\Support\Posts\PostFeed;
@@ -197,12 +199,20 @@ class GroupController extends Controller
             abort_unless($group->has_vetting, 404);
         }
 
+        // The Objects tab (#1059, ADR-0039 §1, §3) exists only while the Group keeps Objects — a
+        // 404 for everyone, super-tier included. Past that it is members-only (HandlingObjectPolicy
+        // `view`): see `$joinNotice` below.
+        if ($section === 'objects') {
+            abort_unless($group->has_objects, 404);
+        }
+
         // The members-only sections (ADR-0037 §2): a viewer who is not a member (nor super-tier)
         // gets the Meetings tab or the Tours page with only the join notice, and no Meeting or
         // Tour data rides in the payload below.
         $joinNotice = match (true) {
             $section === 'meetings' => ! $request->user()->can('viewAny', [Meeting::class, $group]),
             $section === 'tours' && $qualifications === null => ! $request->user()->can('view', [Tour::class, $group]),
+            $section === 'objects' => ! $request->user()->can('view', [HandlingObject::class, $group]),
             default => false,
         };
 
@@ -214,7 +224,6 @@ class GroupController extends Controller
         $canManageSelfServe = $group->has_scheduling && $request->user()->can('updateSelfServe', [Schedule::class, $group]);
         $canManageAudiences = $group->has_scheduling && $request->user()->can('updateAudiences', [Schedule::class, $group]);
         $canManageShiftKinds = $group->has_scheduling && $request->user()->can('manageShiftKinds', [Schedule::class, $group]);
-        $canManageObjects = $group->has_scheduling && $request->user()->can('manageObjects', [Schedule::class, $group]);
         $canManageTours = $group->has_vetting && $request->user()->can('manage', [Tour::class, $group]);
         $canManageTourRules = $group->has_vetting && $request->user()->can('manageRules', [Tour::class, $group]);
         $canManageBookings = $group->has_bookings && $request->user()->can('manage', [BookingType::class, $group]);
@@ -228,7 +237,7 @@ class GroupController extends Controller
         $canManageSubGroups = $group->isStructurallyEditable() && $group->isActive() && $request->user()->administers($group);
 
         $canManageSettings = $canManageTours || $canManageBookings || $canManageReminders
-            || $canManageEmptyDesk || $canManageSelfServe || $canManageAudiences || $canManageShiftKinds || $canManageObjects
+            || $canManageEmptyDesk || $canManageSelfServe || $canManageAudiences || $canManageShiftKinds
             || $canManageSubGroups;
 
         if ($section === 'settings') {
@@ -268,6 +277,8 @@ class GroupController extends Controller
                     'meetings' => $group->has_meetings,
                     // Whether the Group runs vetting (#792, ADR-0033) — opens the Tours tab.
                     'vetting' => $group->has_vetting,
+                    // Whether the Group keeps Objects (#1059, ADR-0039 §1) — opens the Objects tab.
+                    'objects' => $group->has_objects,
                     'documents' => $group->has_documents,
                     'scheduling' => $group->has_scheduling,
                     // Whether the Group collects a per-shift visitor count (#445, ADR-0023 §5).
@@ -344,10 +355,6 @@ class GroupController extends Controller
                 // — the same Scheduler/Chair gate. UI hint only; the shift-kind Form Requests
                 // re-check the gate on write.
                 'manageShiftKinds' => $canManageShiftKinds,
-                // `manageObjects` drives the Settings tab's Objects card (#584, ADR-0026 §3) — the
-                // same Scheduler/Chair gate. UI hint only; the Object Form Requests re-check the
-                // gate on write.
-                'manageObjects' => $canManageObjects,
                 // `manageTours` drives the Settings tab's Tours card (#788, ADR-0033 §1, §4) — a
                 // Vetting officer or Chair of a vetting Group. UI hint only; the Tour Form Requests
                 // re-check the TourPolicy on write.
@@ -434,10 +441,20 @@ class GroupController extends Controller
             // The Tours page's payload (#792, ADR-0033 §5), resolved only on that page and past its
             // gate above — not on the qualification screens that share the section.
             'tours' => $section === 'tours' && $qualifications === null && ! $joinNotice ? TourPayloads::toursPage($group) : [],
+            // The Objects tab's payload (#1059, ADR-0039 §3), resolved only on that tab and past its
+            // members-only gate above. `?object=<id>` selects the Object whose detail rides with it (#1060).
+            'objects' => $section === 'objects' && ! $joinNotice
+                ? ObjectPayloads::tab($group, $request->user(), $request->integer('object') ?: null)
+                : ObjectPayloads::empty(),
+            // The tab's Favourites view (#1062, ADR-0039 §3, §8) and its `?view=` switch, past the
+            // same gate.
+            'favourites' => $section === 'objects' && ! $joinNotice
+                ? FavouritePayloads::tab($group, $request->user(), $request->query('view'))
+                : FavouritePayloads::empty(),
             'settings' => [
                 ...($section === 'settings'
-                    ? $this->settings($group, $canManageReminders, $canManageEmptyDesk, $canManageSelfServe, $canManageAudiences, $canManageShiftKinds, $canManageObjects, $canManageTours, $canManageTourRules, $canManageBookings)
-                    : ['reminders' => null, 'emptyDesk' => null, 'selfServe' => null, 'audiences' => null, 'shiftKinds' => null, 'objects' => null, 'tours' => null, 'tourRules' => null, 'bookings' => null]),
+                    ? $this->settings($group, $canManageReminders, $canManageEmptyDesk, $canManageSelfServe, $canManageAudiences, $canManageShiftKinds, $canManageTours, $canManageTourRules, $canManageBookings)
+                    : ['reminders' => null, 'emptyDesk' => null, 'selfServe' => null, 'audiences' => null, 'shiftKinds' => null, 'tours' => null, 'tourRules' => null, 'bookings' => null]),
                 // The "Manage sub-groups" link (#888, ADR-0036 §11): DMV Settings, scrolled to this
                 // Group's row, so its subtree is in view. The feature stays in DMV Settings.
                 'subGroupsHref' => $section === 'settings' && $canManageSubGroups
@@ -505,9 +522,9 @@ class GroupController extends Controller
      * The Reminders card (#486, ADR-0024 §7) reads the on/off switch and lead days. The Empty-desk
      * alert card (#487, ADR-0024 §7) reads its switch, look-ahead, and one watch-tick row per
      * shift kind in picker order. The Self-serve shifts card (#582, ADR-0026 §1 and §2) reads its
-     * switch and unit length. The Shift kinds card (#567, #587, ADR-0021 §3) and the Objects card
-     * (#584, ADR-0026 §3) read their full lists in picker order, retired rows included, so the card
-     * can rename, retire, reinstate and reorder them. The Scheduling tab's pickers read only the
+     * switch and unit length. The Shift kinds card (#567, #587, ADR-0021 §3) reads its full list in
+     * picker order, retired rows included, so the card can rename, retire, reinstate and reorder
+     * them. The Objects are managed on their own tab, not here (#1061, ADR-0039 §4). The Scheduling tab's pickers read only the
      * active rows, from its own payload. Each Shift kinds row also names the Tours the kind maps
      * to, read-only (#788). The Tours card (#788, ADR-0033 §1) is the one vetting card: the full
      * Tour list with each Tour's mapped kind ids, and the Group's kinds to map onto. The Tour
@@ -520,7 +537,6 @@ class GroupController extends Controller
      *     selfServe: array{enabled: bool, unitMinutes: int}|null,
      *     audiences: array{enabled: bool, private: bool}|null,
      *     shiftKinds: list<array{id: int, name: string, active: bool, offSite: bool, sortOrder: int}>|null,
-     *     objects: list<array{id: int, name: string, active: bool, sortOrder: int}>|null,
      *     tours: array{tours: list<array<string, mixed>>, shiftKinds: list<array{id: int, name: string, active: bool}>}|null,
      *     tourRules: array{traineeTourId: int|null, starterTourIds: list<int>, loaRemovesQualifications: bool, tours: list<array{id: int, name: string, active: bool}>}|null,
      *     bookings: array<string, mixed>|null,
@@ -533,7 +549,6 @@ class GroupController extends Controller
         bool $canManageSelfServe,
         bool $canManageAudiences,
         bool $canManageShiftKinds,
-        bool $canManageObjects,
         bool $canManageTours,
         bool $canManageTourRules,
         bool $canManageBookings,
@@ -578,15 +593,6 @@ class GroupController extends Controller
                         'offSite' => $kind->off_site,
                         'sortOrder' => $kind->sort_order,
                         'tours' => $kind->tours->pluck('name')->all(),
-                    ])->all()
-                : null,
-            'objects' => $group->has_scheduling && $canManageObjects
-                ? $group->objects()->orderBy('sort_order')->get()
-                    ->map(fn (HandlingObject $object): array => [
-                        'id' => $object->id,
-                        'name' => $object->name,
-                        'active' => $object->active,
-                        'sortOrder' => $object->sort_order,
                     ])->all()
                 : null,
             'tours' => $group->has_vetting && $canManageTours ? [
@@ -1087,7 +1093,7 @@ class GroupController extends Controller
                 // §3) — id and name, in picker order. Present on the opened Schedule for every
                 // reader; the picker itself renders only when the list is non-empty and only on the
                 // flows that reserve Objects.
-                'objects' => $this->activeObjects($group),
+                'objects' => $this->pickerObjects($group),
                 'booking_options' => BookingPayloads::options($request->user(), $group, 'create'),
                 'booking_change_options' => BookingPayloads::options($request->user(), $group, 'change'),
                 // The outstanding-shifts panel rides on the tab regardless of which Schedule is
@@ -1456,11 +1462,12 @@ class GroupController extends Controller
                     $seat = (new MemberResource($signUp->member))->resolve($request);
 
                     // The Objects this seat reserves (#586, ADR-0026 §3) — named under the Member
-                    // on the card, visible to every reader like the seat itself. A retired Object
-                    // still names its old seat, so the list carries the name as-authored regardless
-                    // of the active flag.
+                    // on the card, visible to every reader like the seat itself. An Archived or
+                    // Unavailable Object still names its old seat, so the list carries the name
+                    // as-authored regardless of status, and the status, so the owner's edit can show
+                    // a kept Archived Object as a chip (it is no longer a picker option).
                     $seat['objects'] = $signUp->objects
-                        ->map(fn (HandlingObject $object) => ['id' => $object->id, 'name' => $object->name])
+                        ->map(fn (HandlingObject $object) => ['id' => $object->id, 'name' => $object->name, 'status' => $object->status->value])
                         ->all();
 
                     // The Tour this seat gives (#790, ADR-0033 §2) — named on the seat for every
@@ -1670,22 +1677,27 @@ class GroupController extends Controller
     }
 
     /**
-     * The Group's active Objects for the write / take / place pickers (#586, ADR-0026 §3) — id and
-     * name, in the Group's authored picker order. Only *active* Objects are offered; a retired
-     * Object still names the seats already holding it but is no longer put on new ones
-     * ({@see HandlingObject::scopeActive}). Returned to every reader of the opened Schedule — the
-     * picker itself renders only when the list is non-empty. Empty on a Group with no Objects,
-     * where no flow shows the field.
+     * The Group's listed Objects for the write / take / place pickers (#586, #1058, ADR-0039 §7)
+     * — id, name and status, A to Z. Available and Unavailable Objects are listed; the picker
+     * shows an Unavailable one disabled. Archived Objects are left out
+     * ({@see HandlingObject::scopeListed}), though they still name the seats already holding them.
+     * Returned to every reader of the opened Schedule — the picker itself renders only when the
+     * list is non-empty. Empty on a Group with no Objects, or one that keeps none (`has_objects`
+     * off, ADR-0039 §1), where no flow shows the field.
      *
      * @return list<array<string, mixed>>
      */
-    private function activeObjects(Group $group): array
+    private function pickerObjects(Group $group): array
     {
+        if (! $group->has_objects) {
+            return [];
+        }
+
         return $group->objects()
-            ->active()
-            ->orderBy('sort_order')
+            ->listed()
+            ->ordered()
             ->get()
-            ->map(fn (HandlingObject $object) => ['id' => $object->id, 'name' => $object->name])
+            ->map(fn (HandlingObject $object) => ['id' => $object->id, 'name' => $object->name, 'status' => $object->status->value])
             ->all();
     }
 

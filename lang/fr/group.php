@@ -13,6 +13,7 @@ return [
         'documents' => 'Documents',
         'scheduling' => 'Horaire',
         'tours' => 'Visites',
+        'objects' => 'Objets',
         'hours' => 'Heures',
         'settings' => 'Paramètres',
     ],
@@ -320,6 +321,93 @@ return [
         'edit' => 'Modifier les qualifications',
     ],
 
+    // L’onglet Objets (#1059, ADR-0039 §3) : les objets du groupe de A à Z, avec une recherche.
+    'objects_page' => [
+        'empty' => 'Ce groupe n’a pas encore d’objets.',
+        'search_label' => 'Rechercher des objets',
+        'shown' => '{1} :shown sur :total objet|[2,*] :shown sur :total objets',
+        'no_match' => 'Aucun objet ne correspond.',
+        'unavailable' => 'Indisponible',
+        // Le détail (#1060).
+        'select_prompt' => 'Choisissez un objet pour en voir le détail.',
+        'back' => 'Retour aux objets',
+        'status_line' => [
+            'available' => 'Disponible. Les bénévoles peuvent le choisir pour un quart.',
+            'unavailable' => 'Indisponible. Les bénévoles ne peuvent pas le choisir pour un quart.',
+            'archived' => 'Archivé. Il ne figure plus dans la liste.',
+        ],
+        'folder' => 'Dossier d’information',
+        'past_year' => '12 derniers mois',
+        'uses' => '{0} Aucune utilisation|{1} :count utilisation|[2,*] :count utilisations',
+        'last_used' => 'Dernière utilisation',
+        'never_used' => 'Jamais',
+        'coming_up' => 'À venir',
+        'nothing_coming_up' => 'Aucune inscription à venir ne prend cet objet.',
+        // Gestion par les responsables (#1061).
+        'archived' => 'Archivés (:count)',
+        'add' => [
+            'open' => 'Ajouter un objet',
+            'title' => 'Ajouter un objet',
+            'name_label' => 'Nom',
+            'folder_label' => 'Dossier',
+            'no_folder' => 'Aucun dossier',
+            'save' => 'Ajouter',
+            'archived_clash' => 'Un objet archivé s’appelle :name.',
+            'restore' => 'Restaurer :name',
+        ],
+        'actions' => [
+            'rename' => 'Renommer',
+            'rename_title' => 'Renommer l’objet',
+            'name_label' => 'Nom',
+            'edit_comment' => 'Modifier le commentaire',
+            'comment_title' => 'Modifier le commentaire',
+            'comment_label' => 'Commentaire',
+            'change_folder' => 'Changer de dossier',
+            'folder_title' => 'Changer de dossier',
+            'folder_label' => 'Dossier',
+            'no_folder' => 'Aucun dossier',
+            'mark_unavailable' => 'Marquer indisponible',
+            'make_available' => 'Rendre disponible',
+            'archive' => 'Archiver',
+            'restore' => 'Restaurer',
+            'save' => 'Enregistrer',
+            'cancel' => 'Annuler',
+            'confirm_unavailable' => 'Marquer :name indisponible?',
+            'confirm_archive' => 'Archiver :name?',
+            'upcoming' => '{1} 1 inscription à venir prend cet objet. Elle le garde.|[2,*] :count inscriptions à venir prennent cet objet. Elles le gardent.',
+        ],
+    ],
+
+    // La vue Favoris de l’onglet Objets (#1062, ADR-0039 §3, §8).
+    'favourites' => [
+        'switch_label' => 'Afficher',
+        'objects' => 'Objets',
+        'favourites' => 'Favoris (:count)',
+        'intro' => 'L’objet préféré de chaque bénévole et pourquoi il l’aime. Aimez ceux avec lesquels vous êtes d’accord.',
+        'empty' => 'Aucun favori pour l’instant.',
+        'add' => 'Ajouter votre favori',
+        'add_title' => 'Ajouter votre favori',
+        'change_title' => 'Modifier votre favori',
+        'object' => 'Objet',
+        'object_placeholder' => 'Choisir un objet',
+        'why' => 'Pourquoi je l’aime',
+        'posted_by' => 'Publié par',
+        'likes' => 'J’aime',
+        'like' => 'J’aime · :count',
+        'like_label' => 'Aimer le favori de :poster sur :object',
+        'like_count' => '{1} :count j’aime|[0,*] :count j’aime',
+        'change' => 'Modifier',
+        'remove' => 'Retirer',
+        'remove_title' => 'Retirer ce favori?',
+        'remove_body' => 'La note sur :object et ses j’aime sont retirés.',
+        'save' => 'Enregistrer',
+        'cancel' => 'Annuler',
+        'error' => [
+            'duplicate' => 'Vous avez déjà un favori sur cet objet.',
+            'already_liked' => 'Vous aimez déjà ce favori.',
+        ],
+    ],
+
     // Les écrans des qualifications (#789, ADR-0033 §3, §4) : par visite et par membre.
     'qualifications' => [
         'back' => 'Retour aux visites',
@@ -468,19 +556,13 @@ return [
         // Maintenance des objets (#584, ADR-0026 §3) — la collection à manipuler qu’un·e
         // interprète de galerie apporte sur le plancher. Même forme que les types de quart.
         'objects' => [
-            'heading' => 'Objets',
-            'description' => 'Nommez les objets que ce groupe remet. Retirez un objet pour l’exclure des nouvelles inscriptions. Ses inscriptions passées gardent le nom.',
-            'empty' => 'Ce groupe n’a pas encore d’objets.',
-            'add_label' => 'Ajouter un objet',
-            'add' => 'Ajouter',
-            'rename' => 'Renommer',
-            'retire' => 'Retirer',
-            'reinstate' => 'Réactiver',
-            'retired_badge' => 'Retiré',
-            'move_up' => 'Monter',
-            'move_down' => 'Descendre',
+            // À côté d’un objet indisponible dans le sélecteur, qui l’affiche désactivé (ADR-0039 §7).
+            'unavailable' => 'Indisponible',
+            // À côté d’un objet qu’une autre inscription tient à l’heure choisie, affiché désactivé
+            // avant l’enregistrement (#1061, ADR-0039 §7). :when est le début du quart qui le tient.
+            'taken' => 'Pris le :when',
             // Le sélecteur d’objets sur les flux créer / prendre / placer (#586, ADR-0026 §3) —
-            // un multi-sélecteur avec recherche, affiché seulement si le groupe a des objets actifs.
+            // un multi-sélecteur avec recherche, affiché seulement si le groupe a des objets listés.
             'field_label' => 'Objets',
             'search' => 'Rechercher un objet',
             'no_matches' => 'Aucun objet ne correspond.',

@@ -15,6 +15,9 @@ Créez un quart pour vous-même quand votre groupe permet aux membres de gérer 
 6. Réglez l'**Heure de début**. Choisissez n'importe quel quart d'heure de la journée.
 7. Choisissez le nombre d'**Unités**. Le formulaire indique quand votre quart se termine.
 8. Ajoutez un ou plusieurs **Objets** si votre groupe en remet.
+
+    > **Note :** Un objet grisé ne peut pas être choisi. Il affiche **Indisponible**, ou **Pris le** avec l'heure où un autre quart le retient.
+
 9. Sélectionnez **Enregistrer**.
 
     ![La fenêtre M’inscrire à un quart : Poste, Heure de début, Unités, Objets, Enregistrer et Annuler](01.png)

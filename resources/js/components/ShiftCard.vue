@@ -475,7 +475,7 @@ const formId = useId();
                     </button>
                     <!-- The Objects on this seat (#586, ADR-0026 §3) — what the Member is taking
                          onto the floor, named under them so a colleague sees what is already out
-                         before they pick. A retired Object still shows its name here. -->
+                         before they pick. An Archived Object still shows its name here. -->
                     <span v-if="signUp.objects && signUp.objects.length" class="text-muted-foreground">
                         · {{ signUp.objects.map((object) => object.name).join(', ') }}
                     </span>

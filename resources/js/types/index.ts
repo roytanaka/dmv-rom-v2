@@ -748,12 +748,92 @@ export interface ScheduleListItem {
     can: ScheduleAbilities;
 }
 
-// One Object in a Group's handling collection (#586, ADR-0026 §3) — id and name, the shape the
-// write / take / place pickers offer and the shape a seat lists. A retired Object keeps its name
-// on old seats, so the seat list carries the name regardless of the active flag.
+// One Object in a Group's handling collection (#586, ADR-0026 §3) — id and name, the shape a
+// seat lists. An Unavailable or Archived Object keeps its name on old seats, so the seat list
+// carries the name regardless of status.
 export interface ObjectOption {
     id: number;
     name: string;
+}
+
+// An Object's status (#1058, ADR-0039 §3a): Available can be picked; Unavailable is listed but
+// not pickable; Archived is off the list, restorable by an officer.
+export type ObjectStatus = 'available' | 'unavailable' | 'archived';
+
+// One Object the write / take / place pickers list (#1058, ADR-0039 §7): Available and
+// Unavailable ones, A to Z. An Unavailable one shows disabled.
+export interface ObjectPickerOption extends ObjectOption {
+    status: ObjectStatus;
+}
+
+// One Object on the Objects tab's list (#1059, ADR-0039 §3): Available and Unavailable, A to Z,
+// with the officer's optional comment (as authored, ADR-0004).
+export interface ObjectsTabObject extends ObjectPickerOption {
+    comment: string | null;
+}
+
+// The Objects tab's payload (#1059), resolved only on that tab and past its members-only gate.
+export interface ObjectsTab {
+    list: ObjectsTabObject[];
+    // The Object `?object=<id>` selects (#1060), or null.
+    selected: ObjectDetail | null;
+    // For a manager (#1061): the Archived Objects A to Z, and the Group's Folders by full path
+    // for the Folder pickers. Null for a Member.
+    archived: ObjectOption[] | null;
+    folders: { id: number; path: string }[] | null;
+    // UI hint only; the Object writes re-check the gate.
+    can: { manage: boolean };
+}
+
+// One Object already held at the time a picker would reserve it for (#1061, ADR-0039 §7), with
+// the start of the Shift holding it (a UTC instant).
+export interface HeldObject {
+    id: number;
+    startsAt: string;
+}
+
+// One future Sign-up carrying the selected Object (#1060). `startsAt` is a UTC instant; format it
+// in `SharedData['timezone']`. `kind` is the Shift kind's name, as authored, or null.
+export interface ObjectComingUp {
+    id: number;
+    startsAt: string;
+    member: string;
+    kind: string | null;
+}
+
+// The selected Object's detail (#1060, ADR-0039 §3). `folder.href` is null for a reader who may not
+// open the Folder. `lastUsed` is a UTC instant. `comingUp` is null while the Group runs no scheduling.
+export interface ObjectDetail {
+    id: number;
+    name: string;
+    status: ObjectStatus;
+    comment: string | null;
+    folder: { id: number; name: string; href: string | null } | null;
+    pastYear: number;
+    lastUsed: string | null;
+    comingUp: ObjectComingUp[] | null;
+}
+
+// One row of the Objects tab's Favourites view (#1062, ADR-0039 §8), with the viewer's state:
+// `mine` (their own: Change and Remove, no Like), `liked` (their like is counted) and `canRemove`
+// (the poster, or a Scheduler or Chair). The note is Member-authored content (ADR-0004).
+export interface FavouriteRow {
+    id: number;
+    objectId: number;
+    object: string;
+    why: string;
+    poster: string;
+    likes: number;
+    mine: boolean;
+    liked: boolean;
+    canRemove: boolean;
+}
+
+// The Favourites view's payload (#1062): which view the tab shows (`?view=favourites`) and every
+// Favourite in the Group, sorted by Object, Archived Objects left out.
+export interface ObjectsFavourites {
+    view: 'objects' | 'favourites';
+    list: FavouriteRow[];
 }
 
 // One seated Member on a Shift (#357, ADR-0017 §6) — name only, routed through
@@ -765,8 +845,9 @@ export interface ShiftSignUp {
     last_name: string;
     photo: string | null;
     // The Objects this seat reserves (#586, ADR-0026 §3) — listed under the Member on the card,
-    // visible to every reader. Absent on a Group with no Objects.
-    objects?: ObjectOption[];
+    // visible to every reader, with its status so an owner's edit can show a kept Archived one.
+    // Absent on a Group with no Objects.
+    objects?: ObjectPickerOption[];
     // The Tour this seat gives (#790, ADR-0033 §2), named on the card for every reader. Null on a
     // seat that records none.
     tour: string | null;
@@ -1026,11 +1107,11 @@ export interface Scheduling {
     // saved group lists. Null unless the Group has "Choose who can sign up" on and the viewer
     // authors Shifts; the forms then offer only Group and Open.
     audience_choices: AudienceChoices | null;
-    // The Group's active Objects for the write / take / place pickers (#586, ADR-0026 §3) — id
-    // and name in picker order. Present on the opened Schedule for every reader; the picker itself
-    // renders only when the list is non-empty and only on the flows that reserve Objects. Empty on
-    // a Group with no Objects and on the list view.
-    objects: ObjectOption[];
+    // The Group's listed Objects for the write / take / place pickers (#586, #1058, ADR-0039 §7) —
+    // Available and Unavailable, A to Z, with their status. Present on the opened Schedule for
+    // every reader; the picker itself renders only when the list is non-empty and only on the
+    // flows that reserve Objects. Empty on a Group with no Objects and on the list view.
+    objects: ObjectPickerOption[];
     // The Booking form's pickers (#795), for a viewer who may add a group tour; null for everyone
     // else, and the "Add group tour" control does not render.
     booking_options: BookingOptions | null;

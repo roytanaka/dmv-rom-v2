@@ -37,6 +37,7 @@ return [
             'has_scheduling' => 'S',
             'has_vetting' => 'V',
             'has_bookings' => 'B',
+            'has_objects' => 'O',
         ],
         'capability_on' => ':capability : activée',
         'capability_off' => ':capability : désactivée',
@@ -118,6 +119,7 @@ return [
         'has_scheduling' => 'Horaire',
         'has_vetting' => 'Vérification',
         'has_bookings' => 'Réservations',
+        'has_objects' => 'Objets',
     ],
     // Une ligne sous chaque interrupteur de fonction (#854).
     'capability_help' => [
@@ -126,6 +128,7 @@ return [
         'has_scheduling' => 'Le groupe publie des quarts et les membres s’y inscrivent.',
         'has_vetting' => 'Le groupe note les visites que chaque membre peut donner.',
         'has_bookings' => 'Le groupe accepte les réservations de visites de clients externes.',
+        'has_objects' => 'Le groupe garde des objets à manipuler que les membres réservent et consultent.',
     ],
     'collection' => [
         'collects_visitor_count' => 'Nombre de visiteur·euses',
@@ -172,6 +175,7 @@ return [
         'shifts' => '{1} :count quart|[2,*] :count quarts',
         'tours' => '{1} :count visite|[2,*] :count visites',
         'bookings' => '{1} :count réservation|[2,*] :count réservations',
+        'objects' => '{1} :count objet|[2,*] :count objets',
     ],
     // Les mêmes éléments une fois la fonction désactivée dans le brouillon (#848) : masqués, pas supprimés.
     'hidden' => [
@@ -180,6 +184,7 @@ return [
         'shifts' => '{1} :count quart devient masqué|[2,*] :count quarts deviennent masqués',
         'tours' => '{1} :count visite devient masquée|[2,*] :count visites deviennent masquées',
         'bookings' => '{1} :count réservation devient masquée|[2,*] :count réservations deviennent masquées',
+        'objects' => '{1} :count objet devient masqué|[2,*] :count objets deviennent masqués',
     ],
     'save' => 'Enregistrer',
     // Le dernier lien d’une liste de noms : « Responsable horaire et Bibliothécaire ».
@@ -202,6 +207,8 @@ return [
         'archive_steward' => ':group détient :stewardship. Déplacez d’abord l’intendance.',
         'outside_subtree' => 'Choisissez l’un de vos groupes ou un groupe en dessous.',
         'capability_in_use' => '{1} :roles a besoin de cette fonction. Réattribuez d’abord le rôle.|[2,*] :roles ont besoin de cette fonction. Réattribuez d’abord les rôles.',
+        // Les objets ne peuvent être désactivés tant que des inscriptions à venir en portent (#1059, ADR-0039 §1).
+        'objects_in_use' => '{1} :count inscription à venir porte un objet. Retirez d’abord les objets de cette inscription.|[2,*] :count inscriptions à venir portent un objet. Retirez d’abord les objets de ces inscriptions.',
     ],
     // La section Intendances (#846, ADR-0036 §7).
     'stewardship' => [

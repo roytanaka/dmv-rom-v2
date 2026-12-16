@@ -13,15 +13,14 @@ The tab shows one card for each setting you can change.
 
 ## What the tab holds
 
-A setting is a value you set once. The app uses it from then on. The tab holds five cards:
+A setting is a value you set once. The app uses it from then on. The scheduling cards are:
 
 - **Shift reminders** turns reminder emails on and sets how many days' notice they give.
 - **Empty-desk alert** emails your Group about watched Shifts with no one signed up.
 - **Self-serve shifts** lets Members write their own Shifts.
 - **Shift kinds** holds the list of kinds your Group offers.
-- **Objects** holds the collection Members take onto the floor.
 
-The five cards show only when your Group runs scheduling.
+These cards show only when your Group runs scheduling. Objects have their own **Objects** tab. Read [Look after your Group's objects](look-after-your-groups-objects).
 
 ## Where the settings used to be
 

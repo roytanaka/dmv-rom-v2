@@ -123,6 +123,9 @@ return [
     // Member (which Tours this Member gives). {tour} and {membership} are ids.
     'groups.tours.show' => 'groups/{group}/tours/{tour}',
     'groups.tours.member' => 'groups/{group}/tours/members/{membership}',
+    // The Objects tab (#1059, ADR-0039 §3). No route of its own — it renders through groups.show;
+    // the key is listed so the section word lands in the segment table (RouteSegments).
+    'groups.objects' => 'groups/{group}/objects',
 
     // A Group's fiscal-year hours report (#411, ADR-0022 §5). A separate addressable route
     // rather than a mode of the Hours tab, so it is linkable and the CSV export can be its

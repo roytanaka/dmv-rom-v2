@@ -8,6 +8,7 @@ use App\Enums\ListingVisibility;
 use App\Enums\Role;
 use App\Models\Group;
 use App\Models\GroupMemberRole;
+use App\Models\SignUp;
 use App\Rules\ParentInOfficerSubtree;
 use App\Rules\UniqueSiblingGroupName;
 use App\Support\NameList;
@@ -15,6 +16,7 @@ use App\Support\Stewardships\StewardshipGuard;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -129,6 +131,7 @@ class UpdateGroupStructureRequest extends FormRequest
                 $validator->errors()->add('group', __('dmv_settings.error.archived'));
             } elseif (! $this->scoped()) {
                 $this->guardCapabilities($validator, $group);
+                $this->guardObjects($validator, $group);
                 $this->guardStewardships($validator, $group);
             }
         }];
@@ -162,6 +165,26 @@ class UpdateGroupStructureRequest extends FormRequest
                     'roles' => NameList::join($labels),
                 ]));
             }
+        }
+    }
+
+    /**
+     * Refuse turning Objects off while any future Sign-up in the Group carries one of its Objects
+     * (#1059, ADR-0039 §1), giving the count. The officer removes the Objects from those Sign-ups
+     * first, or waits; past Sign-ups and the Objects themselves stay.
+     */
+    private function guardObjects(Validator $validator, Group $group): void
+    {
+        if (! $group->has_objects || ! $this->has('has_objects') || $this->boolean('has_objects')) {
+            return;
+        }
+
+        $carrying = SignUp::query()->upcoming()
+            ->whereHas('objects', fn (Builder $objects) => $objects->where('objects.group_id', $group->id))
+            ->count();
+
+        if ($carrying > 0) {
+            $validator->errors()->add('has_objects', trans_choice('dmv_settings.error.objects_in_use', $carrying, ['count' => $carrying]));
         }
     }
 

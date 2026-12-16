@@ -178,6 +178,15 @@ class Shift extends Model
     }
 
     /**
+     * The Member's own seat on this Shift, or null. An owner editing their self-serve Shift keeps
+     * the Objects this seat carries and is never held against itself (ADR-0026 §3, ADR-0039 §3a).
+     */
+    public function seatOf(Member $member): ?SignUp
+    {
+        return $this->signUps()->where('member_id', $member->getKey())->first();
+    }
+
+    /**
      * The Tours a Sign-up on this Shift chooses from (#790, ADR-0033 §2): the active Tours its kind
      * maps to, in the Group's order ({@see Tour::scopeOrdered()}). Empty for a kind-less Shift or a
      * kind with no active Tour, and then a Sign-up carries no Tour. One Tour is filled in; several

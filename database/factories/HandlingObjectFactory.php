@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ObjectStatus;
 use App\Models\Group;
 use App\Models\HandlingObject;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -22,8 +23,8 @@ class HandlingObjectFactory extends Factory
      * Define the model's default state.
      *
      * Wires to a Group with scheduling on, so an Object can be made standalone against a valid
-     * owner; pass `group_id` to attach it to an existing Group. Active by default — use
-     * {@see inactive()} for a retired Object that still names its old Sign-ups.
+     * owner; pass `group_id` to attach it to an existing Group. Available by default — use
+     * {@see unavailable()} or {@see archived()} for the other statuses.
      *
      * @return array<string, mixed>
      */
@@ -32,18 +33,23 @@ class HandlingObjectFactory extends Factory
         return [
             'group_id' => Group::factory()->state(['has_scheduling' => true]),
             'name' => fake()->unique()->words(2, true),
-            'active' => true,
-            'sort_order' => 0,
+            'status' => ObjectStatus::Available,
         ];
     }
 
     /**
-     * A retired Object — no longer offered on new Sign-ups, but still naming old ones.
+     * An Unavailable Object — out of rotation for a while, still listed, not pickable.
      */
-    public function inactive(): static
+    public function unavailable(): static
     {
-        return $this->state(fn () => [
-            'active' => false,
-        ]);
+        return $this->state(fn () => ['status' => ObjectStatus::Unavailable]);
+    }
+
+    /**
+     * An Archived Object — off the list, but still naming its old Sign-ups.
+     */
+    public function archived(): static
+    {
+        return $this->state(fn () => ['status' => ObjectStatus::Archived]);
     }
 }

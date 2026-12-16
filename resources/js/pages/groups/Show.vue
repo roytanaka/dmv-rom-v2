@@ -11,12 +11,15 @@
 // (#191) — inline About Us and banner selection — render only behind the server's
 // `can.update` hint; the GroupPolicy enforces every mutation regardless.
 import GroupDocuments from '@/components/GroupDocuments.vue';
+import GroupFavourites from '@/components/GroupFavourites.vue';
 import GroupHours from '@/components/GroupHours.vue';
 import GroupJoinNotice from '@/components/GroupJoinNotice.vue';
 import GroupMeetings from '@/components/GroupMeetings.vue';
+import GroupObjects from '@/components/GroupObjects.vue';
 import GroupQualifications, { type QualificationScreen } from '@/components/GroupQualifications.vue';
 import GroupRoster from '@/components/GroupRoster.vue';
 import GroupScheduling from '@/components/GroupScheduling.vue';
+import ObjectsViewSwitch from '@/components/ObjectsViewSwitch.vue';
 import GroupSettings from '@/components/GroupSettings.vue';
 import type { SettingsBookings } from '@/components/GroupBookingTypesCard.vue';
 import type { SettingsTourRules } from '@/components/GroupTourRulesCard.vue';
@@ -41,6 +44,8 @@ import {
     type GroupHours as GroupHoursData,
     type GroupLibrary,
     type Meeting,
+    type ObjectsFavourites,
+    type ObjectsTab,
     type RosterMember,
     type RosterMeta,
     type Scheduling,
@@ -91,6 +96,8 @@ const props = defineProps<{
             meetings: boolean;
             // Whether the Group runs vetting (#792) — opens the Tours tab.
             vetting: boolean;
+            // Whether the Group keeps Objects (#1059) — opens the Objects tab.
+            objects: boolean;
             documents: boolean;
             scheduling: boolean;
             collectsVisitorCount: boolean;
@@ -102,7 +109,7 @@ const props = defineProps<{
         selfServeUnitMinutes: number;
     };
     section: string;
-    // ADR-0037 §2: true when the active section is members-only (Meetings, or the Tours page)
+    // ADR-0037 §2: true when the active section is members-only (Meetings, the Tours page, Objects)
     // and the viewer is not a member. The section shows only the join notice; its payload is empty.
     joinNotice: boolean;
     // UI hints from the policies — drive the officer affordances only; the server
@@ -124,7 +131,6 @@ const props = defineProps<{
         manageSelfServe: boolean;
         manageAudiences: boolean;
         manageShiftKinds: boolean;
-        manageObjects: boolean;
         // `manageTours` gates the Settings tab's Tours card (#788).
         manageTours: boolean;
         // `manageTourRules` gates the Settings tab's Tour rules card (#793).
@@ -158,17 +164,20 @@ const props = defineProps<{
     qualifications: QualificationScreen | null;
     // The Tours page's payload (#792), resolved only on that page.
     tours: ToursPageTour[];
+    // The Objects tab's payload (#1059), resolved only on that tab.
+    objects: ObjectsTab;
+    // The Objects tab's Favourites view and its `?view=` switch (#1062), resolved only on that tab.
+    favourites: ObjectsFavourites;
     // The Settings tab's payload (ADR-0027), resolved only on that tab. Each card's values ride
     // only with that card's right: the Reminders card (#486) reads `reminders`, the Empty-desk
     // alert card (#487) `emptyDesk`, the Self-serve shifts card (#582) `selfServe`, the Shift kinds
-    // card (#567) `shiftKinds`, and the Objects card (#584) `objects`.
+    // card (#567) `shiftKinds`. The Objects are managed on their own tab (#1061).
     settings: {
         reminders: { enabled: boolean; leadDays: number } | null;
         emptyDesk: { enabled: boolean; daysAhead: number; shiftKinds: { id: number; name: string; watched: boolean }[] } | null;
         selfServe: { enabled: boolean; unitMinutes: number } | null;
         audiences: { enabled: boolean; private: boolean } | null;
         shiftKinds: { id: number; name: string; active: boolean; offSite: boolean; sortOrder: number; tours: string[] }[] | null;
-        objects: { id: number; name: string; active: boolean; sortOrder: number }[] | null;
         // The Tours card (#788): the Tour list and the kinds to map onto.
         tours: { tours: SettingsTour[]; shiftKinds: { id: number; name: string; active: boolean }[] } | null;
         // The Tour rules card (#793): the trainee Tour, the starter Tours and the LOA rule.
@@ -201,9 +210,9 @@ const formatDate = (iso: string) => new Intl.DateTimeFormat(page.props.locale, {
 const ended = computed(() => !props.group.archived && props.group.end_date !== null && new Date(props.group.end_date) < new Date());
 
 // The in-body section tabs. Overview · Roster are always present; Meetings, Documents
-// (#712), Scheduling and Tours each render when the Group runs that capability, for
-// members and non-members alike (ADR-0037 §2: a non-member's Meetings or Tours tab shows
-// only the join notice). Hours is always-on (ADR-0022
+// (#712), Scheduling, Tours and Objects (#1059) each render when the Group runs that capability,
+// for members and non-members alike (ADR-0037 §2: a non-member's Meetings, Tours or Objects tab
+// shows only the join notice). Hours is always-on (ADR-0022
 // §3): its tab renders on every Group and sub-Group, now a real tab carrying the
 // extra-hours entry surface (#408). Settings comes last, only for a viewer
 // holding a configuration right, on every visit, empty or not (ADR-0027 §1). Hrefs are
@@ -218,6 +227,7 @@ const tabs = computed<NavNode[]>(() => {
     if (props.group.capabilities.documents) list.push({ href: href('documents'), labelKey: 'group.tab.documents' });
     if (props.group.capabilities.scheduling) list.push({ href: href('scheduling'), labelKey: 'group.tab.scheduling' });
     if (props.group.capabilities.vetting) list.push({ href: href('tours'), labelKey: 'group.tab.tours' });
+    if (props.group.capabilities.objects) list.push({ href: href('objects'), labelKey: 'group.tab.objects' });
     list.push({ href: href('hours'), labelKey: 'group.tab.hours' });
     if (props.can.manageSettings) list.push({ href: href('settings'), labelKey: 'group.tab.settings' });
     return list;
@@ -575,7 +585,7 @@ const pickBanner = (key: string | null) => {
                     :can-manage-tours="can.manageTours"
                 />
 
-                <!-- The join notice (ADR-0037 §2) — a non-member's Meetings or Tours tab, in place of
+                <!-- The join notice (ADR-0037 §2) — a non-member's Meetings, Tours or Objects tab, in place of
                      the members-only content. The qualification screens keep their own gates. -->
                 <GroupJoinNotice v-else-if="joinNotice" :group-slug="group.slug" />
 
@@ -631,8 +641,6 @@ const pickBanner = (key: string | null) => {
                     :can-manage-audiences="can.manageAudiences"
                     :shift-kinds="settings.shiftKinds"
                     :can-manage-shift-kinds="can.manageShiftKinds"
-                    :objects="settings.objects"
-                    :can-manage-objects="can.manageObjects"
                     :tours="settings.tours"
                     :can-manage-tours="can.manageTours"
                     :tour-rules="settings.tourRules"
@@ -658,6 +666,22 @@ const pickBanner = (key: string | null) => {
                     :group-name="group.name"
                     :email-roster="email.roster"
                 />
+
+                <!-- Objects (#1059, ADR-0039 §3) — the Group's Available and Unavailable Objects, A to Z,
+                     for Members of a Group that keeps Objects. -->
+                <div v-else-if="section === 'objects'" class="flex flex-col gap-6">
+                    <!-- The Objects | Favourites switch (#1062), kept in the address as ?view=favourites. On
+                         the Objects view it shares the header row with Add Object. -->
+                    <template v-if="favourites.view === 'favourites'">
+                        <ObjectsViewSwitch :view="favourites.view" :favourite-count="favourites.list.length" />
+                        <GroupFavourites :favourites="favourites" :objects="objects.list" :group-slug="group.slug" />
+                    </template>
+                    <GroupObjects v-else :objects="objects" :group-slug="group.slug">
+                        <template #header>
+                            <ObjectsViewSwitch :view="favourites.view" :favourite-count="favourites.list.length" />
+                        </template>
+                    </GroupObjects>
+                </div>
 
                 <!-- The capability stubs fill in later slices. -->
                 <p v-else class="text-muted-foreground py-12 text-center text-base">{{ trans('group.coming_soon') }}</p>

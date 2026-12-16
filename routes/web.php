@@ -23,6 +23,7 @@ use App\Http\Controllers\DocumentFolderController;
 use App\Http\Controllers\DownloadDocumentController;
 use App\Http\Controllers\DownloadFeedbackCommentImageController;
 use App\Http\Controllers\DownloadFeedbackScreenshotController;
+use App\Http\Controllers\FavouriteController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackTriageController;
 use App\Http\Controllers\FeedbackUnfollowController;
@@ -902,21 +903,44 @@ Route::delete('qualifications/{qualification}', [QualificationController::class,
     ->middleware(['auth'])
     ->name('qualifications.destroy');
 
-// Objects maintenance (#584, ADR-0026 §3). The Scheduling section's Objects block — add, rename,
-// retire, reinstate and reorder a Group's handling collection — edited by a Scheduler or Chair,
-// mirroring the shift-kind endpoints one for one. There is no delete: an Object is retired and
-// reinstated, never removed. Add and reorder nest under the Group (bound by slug); rename / retire
-// / reinstate bind the Object by id. Each is structurally authorized in its Form Request, which
-// delegates to the SchedulePolicy's `manageObjects` gate.
+// Objects maintenance (#584, #1058, ADR-0026 §3, ADR-0039 §3a). Add, rename, comment and change
+// the status (Available / Unavailable / Archived) of a Group's handling collection — edited by a
+// Scheduler or Chair. There is no delete and no reorder: an Object is archived and restored, never
+// removed, and always listed A to Z. Add nests under the Group (bound by slug); the edit binds the
+// Object by id. Each is structurally authorized in its Form Request, which 404s while the Group
+// keeps no Objects and delegates to the HandlingObjectPolicy's `manage` gate (#1059).
 Route::post('groups/{group}/objects', [ObjectController::class, 'store'])
     ->middleware(['auth'])
     ->name('groups.objects.store');
-Route::patch('groups/{group}/objects/order', [ObjectController::class, 'reorder'])
+// The Objects held at a time the picker is about to reserve them for, so it can show "Taken at"
+// before save (#1061, ADR-0039 §7). JSON, for the Group's Members; the save's clash check stays.
+Route::get('groups/{group}/objects/held', [ObjectController::class, 'held'])
     ->middleware(['auth'])
-    ->name('groups.objects.reorder');
+    ->name('groups.objects.held');
 Route::patch('objects/{object}', [ObjectController::class, 'update'])
     ->middleware(['auth'])
     ->name('objects.update');
+// The count of future Sign-ups carrying an Object, fetched before Mark Unavailable or Archive so
+// the tab can warn the officer (#1061, ADR-0039 §3a). JSON, gated like the writes.
+Route::get('objects/{object}/upcoming', [ObjectController::class, 'upcoming'])
+    ->middleware(['auth'])
+    ->name('objects.upcoming');
+
+// Favourites (#1062, ADR-0039 §8) on the Objects tab's Favourites view. Post nests under the Group
+// (bound by slug); like, change and remove bind the Favourite by id. Each is authorized in its Form
+// Request through the FavouritePolicy, and 404s while the Group keeps no Objects.
+Route::post('groups/{group}/favourites', [FavouriteController::class, 'store'])
+    ->middleware(['auth'])
+    ->name('groups.favourites.store');
+Route::patch('favourites/{favourite}', [FavouriteController::class, 'update'])
+    ->middleware(['auth'])
+    ->name('favourites.update');
+Route::post('favourites/{favourite}/likes', [FavouriteController::class, 'like'])
+    ->middleware(['auth'])
+    ->name('favourites.like');
+Route::delete('favourites/{favourite}', [FavouriteController::class, 'destroy'])
+    ->middleware(['auth'])
+    ->name('favourites.destroy');
 
 // Shift authoring (#356, PRD #352, ADR-0021 §2). The Scheduler's write seam for the
 // Shifts on a Schedule: add a Shift (times, capacity, optional kind, audience), edit it

@@ -45,6 +45,7 @@ import DateTimeField from '@/components/DateTimeField.vue';
 import ForeignShiftBand from '@/components/ForeignShiftBand.vue';
 import InputError from '@/components/InputError.vue';
 import ObjectPicker from '@/components/ObjectPicker.vue';
+import { useHeldObjects } from '@/objects/useHeldObjects';
 import ScheduleCalendar from '@/components/ScheduleCalendar.vue';
 import ShiftCard from '@/components/ShiftCard.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -80,6 +81,7 @@ import { deriveEndsAt } from '@/scheduling/selfServeShift';
 import { seededChosenGroups, shiftAudienceOptions } from '@/scheduling/shiftAudience';
 import { defaultShiftDate, endsAfterStart, splitShiftInstants, toShiftInstants, type ShiftDayTimes } from '@/scheduling/shiftTimes';
 import {
+    type ObjectPickerOption,
     type ScheduleDetail,
     type ScheduleListItem,
     type Scheduling,
@@ -210,15 +212,20 @@ const mineSubtitle = computed(() =>
 
 // --- Objects (#586, ADR-0026 §3) — the handling collection reserved on a seat ------
 
-// The Group's active Objects for the write / take / place pickers, and whether any exist. The
-// picker renders only where the list is non-empty; a Group with no Objects (Reception, Docents)
-// shows no field, and the server does not require one there.
-const activeObjects = computed(() => props.scheduling.objects);
-const hasObjects = computed(() => activeObjects.value.length > 0);
+// The Group's listed Objects (Available and Unavailable, A to Z, #1058) for the write / take /
+// place pickers, and whether any exist. The picker renders only where the list is non-empty; a
+// Group with no Objects (Reception, Docents) shows no field, and the server does not require one
+// there — nor when every Object is Unavailable.
+const listedObjects = computed(() => props.scheduling.objects);
+const hasObjects = computed(() => listedObjects.value.length > 0);
 
 // A seat's reserved Object ids, for pre-filling the owner's edit — the only seat on a self-serve
 // Shift is theirs, so its Objects are the ones the edit round-trips.
-const seatObjectIds = (shift: ShiftAgendaItem): number[] => shift.signups[0]?.objects?.map((object) => object.id) ?? [];
+const seatObjects = (shift: ShiftAgendaItem): ObjectPickerOption[] => shift.signups[0]?.objects ?? [];
+
+// The Objects the owner's seat carries while they edit it, so the picker can still show one since
+// made Archived (no longer an option) as a removable chip. Empty while writing a new Shift.
+const writeKept = ref<ObjectPickerOption[]>([]);
 
 // The link back to the list from a Schedule opened by permalink — the bare section
 // URL, which always lists. Localised so a French reader stays on `/fr/…/horaire` (ADR-0008).
@@ -401,6 +408,12 @@ const take = (shift: ShiftAgendaItem) => {
     takingShift.value = shift;
 };
 
+// The Objects held over the Shift being taken, shown "Taken at" in the picker (#1061, ADR-0039 §7).
+const takeHeld = useHeldObjects(
+    () => props.groupSlug,
+    () => (hasObjects.value && takingShift.value !== null ? { shift: takingShift.value.id } : null),
+);
+
 const submitTake = () => {
     if (takingShift.value === null) return;
 
@@ -492,6 +505,12 @@ const filteredRoster = computed(() => {
 
     return roster.filter((candidate) => `${candidate.first_name} ${candidate.last_name}`.toLowerCase().includes(needle));
 });
+
+// The Objects held over the Shift being placed on, shown "Taken at" in the picker (#1061).
+const assignHeld = useHeldObjects(
+    () => props.groupSlug,
+    () => (hasObjects.value && assigningShift.value !== null ? { shift: assigningShift.value.id } : null),
+);
 
 const openAssign = (shift: ShiftAgendaItem) => {
     assignFilter.value = '';
@@ -851,6 +870,7 @@ const openSelfServeCreate = () => {
     writeShiftForm.reset();
     writeShiftForm.clearErrors();
     writeShiftForm.starts_at = nextQuarterHourLocal();
+    writeKept.value = [];
     selfServeMode.value = 'create';
 };
 
@@ -861,10 +881,27 @@ const openSelfServeEdit = (shift: ShiftAgendaItem) => {
     const span = (new Date(shift.ends_at).getTime() - new Date(shift.starts_at).getTime()) / (props.selfServeUnitMinutes * 60 * 1000);
     writeShiftForm.units = Math.max(1, Math.round(span));
     // The Objects are replaced whole (#586), so the edit round-trips the seat's current ones.
-    writeShiftForm.objects = seatObjectIds(shift);
+    writeKept.value = seatObjects(shift);
+    writeShiftForm.objects = writeKept.value.map((object) => object.id);
     writeShiftForm.clearErrors();
     selfServeMode.value = shift.id;
 };
+
+// The Objects held at the written start and length, shown "Taken at" in the picker (#1061,
+// ADR-0039 §7). An edit names its Shift, so the owner's own seat is not held against them.
+const writeHeld = useHeldObjects(
+    () => props.groupSlug,
+    () => {
+        if (!hasObjects.value || selfServeMode.value === null || writeShiftForm.starts_at === '') return null;
+
+        return {
+            starts_at: writeShiftForm.starts_at,
+            units: writeShiftForm.units,
+            ...(writeShiftForm.shift_kind_id !== null ? { shift_kind_id: writeShiftForm.shift_kind_id } : {}),
+            ...(typeof selfServeMode.value === 'number' ? { editing: selfServeMode.value } : {}),
+        };
+    },
+);
 
 const closeSelfServe = () => {
     selfServeMode.value = null;
@@ -1733,12 +1770,14 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         <InputError :message="writeShiftForm.errors.units" />
                     </div>
                     <!-- The Objects the Member is taking onto the floor (#586, ADR-0026 §3) — shown
-                         only when the Group has active Objects; a Group with none never sees it. -->
+                         only when the Group has listed Objects; a Group with none never sees it. -->
                     <div v-if="hasObjects" class="grid gap-2">
                         <Label>{{ trans('group.scheduling_panel.objects.field_label') }}</Label>
                         <ObjectPicker
                             v-model="writeShiftForm.objects"
-                            :options="activeObjects"
+                            :options="listedObjects"
+                            :held="writeHeld"
+                            :kept="writeKept"
                             :search-placeholder="trans('group.scheduling_panel.objects.search')"
                             :no-matches="trans('group.scheduling_panel.objects.no_matches')"
                         />
@@ -2015,13 +2054,14 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                 </DialogHeader>
                 <div class="flex flex-col gap-3">
                     <!-- The Objects this placement reserves (#586, ADR-0026 §3) — picked before the
-                         Member, shown only when the Group has active Objects. The server refuses a
-                         double-booked or retired one, and the error binds here. -->
+                         Member, shown only when the Group has listed Objects. The server refuses a
+                         double-booked or unpickable one, and the error binds here. -->
                     <div v-if="hasObjects" class="grid gap-2">
                         <Label>{{ trans('group.scheduling_panel.objects.field_label') }}</Label>
                         <ObjectPicker
                             v-model="assignForm.objects"
-                            :options="activeObjects"
+                            :options="listedObjects"
+                            :held="assignHeld"
                             :search-placeholder="trans('group.scheduling_panel.objects.search')"
                             :no-matches="trans('group.scheduling_panel.objects.no_matches')"
                         />
@@ -2119,7 +2159,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
             </DialogContent>
         </Dialog>
 
-        <!-- Take dialog (#586, ADR-0026 §3; #790, ADR-0033 §2) — on a Group with active Objects,
+        <!-- Take dialog (#586, ADR-0026 §3; #790, ADR-0033 §2) — on a Group with listed Objects,
              taking a Shift first asks which Objects the taker carries; on a kind mapping several
              Tours, which Tour they give. Otherwise `take` posts in one click instead. The server refuses a double-booked or missing
              Object, and the error binds here. -->
@@ -2143,7 +2183,8 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         <Label>{{ trans('group.scheduling_panel.objects.field_label') }}</Label>
                         <ObjectPicker
                             v-model="takeForm.objects"
-                            :options="activeObjects"
+                            :options="listedObjects"
+                            :held="takeHeld"
                             :search-placeholder="trans('group.scheduling_panel.objects.search')"
                             :no-matches="trans('group.scheduling_panel.objects.no_matches')"
                         />

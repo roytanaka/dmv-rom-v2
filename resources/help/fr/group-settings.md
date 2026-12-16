@@ -13,15 +13,14 @@ L'onglet affiche une carte pour chaque paramètre que vous pouvez changer.
 
 ## Ce que contient l'onglet
 
-Un paramètre est une valeur que vous réglez une fois. L'application l'utilise ensuite. L'onglet contient cinq cartes :
+Un paramètre est une valeur que vous réglez une fois. L'application l'utilise ensuite. Les cartes de l'horaire sont :
 
 - **Rappels de quart** active les rappels par courriel et règle le nombre de jours de préavis.
 - **Alerte de poste vacant** signale par courriel à votre groupe les quarts surveillés sans personne d'inscrit.
 - **Quarts en libre-service** permet aux membres de créer leurs propres quarts.
 - **Types de quart** contient la liste des types offerts par votre groupe.
-- **Objets** contient la collection que les membres apportent sur le plancher.
 
-Les cinq cartes s'affichent seulement si votre groupe utilise les horaires.
+Ces cartes s'affichent seulement si votre groupe utilise les horaires. Les objets ont leur propre onglet **Objets**. Lisez [Gérer les objets de votre groupe](look-after-your-groups-objects).
 
 ## Où se trouvaient les paramètres
 

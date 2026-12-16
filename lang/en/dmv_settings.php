@@ -36,6 +36,7 @@ return [
             'has_scheduling' => 'S',
             'has_vetting' => 'V',
             'has_bookings' => 'B',
+            'has_objects' => 'O',
         ],
         'capability_on' => ':capability: on',
         'capability_off' => ':capability: off',
@@ -117,6 +118,7 @@ return [
         'has_scheduling' => 'Scheduling',
         'has_vetting' => 'Vetting',
         'has_bookings' => 'Bookings',
+        'has_objects' => 'Objects',
     ],
     // One line under each capability switch (#854).
     'capability_help' => [
@@ -125,6 +127,7 @@ return [
         'has_scheduling' => 'The Group posts shifts and members sign up.',
         'has_vetting' => 'The Group records which tours each member may give.',
         'has_bookings' => 'The Group takes tour bookings from outside clients.',
+        'has_objects' => 'The Group keeps handling objects that members reserve and read about.',
     ],
     'collection' => [
         'collects_visitor_count' => 'Visitor count',
@@ -171,6 +174,7 @@ return [
         'shifts' => '{1} :count shift|[2,*] :count shifts',
         'tours' => '{1} :count tour|[2,*] :count tours',
         'bookings' => '{1} :count booking|[2,*] :count bookings',
+        'objects' => '{1} :count object|[2,*] :count objects',
     ],
     // The same records once the capability is switched off in the draft (#848): hidden, not deleted.
     'hidden' => [
@@ -179,6 +183,7 @@ return [
         'shifts' => '{1} :count shift becomes hidden|[2,*] :count shifts become hidden',
         'tours' => '{1} :count tour becomes hidden|[2,*] :count tours become hidden',
         'bookings' => '{1} :count booking becomes hidden|[2,*] :count bookings become hidden',
+        'objects' => '{1} :count object becomes hidden|[2,*] :count objects become hidden',
     ],
     'save' => 'Save',
     // The last glue of a list of names: "Scheduler and Booker".
@@ -201,6 +206,8 @@ return [
         'archive_steward' => ':group holds :stewardship. Move the Stewardship first.',
         'outside_subtree' => 'Choose one of your Groups or a Group below it.',
         'capability_in_use' => '{1} :roles needs this capability. Reassign the role first.|[2,*] :roles need this capability. Reassign the roles first.',
+        // Objects can't go off while future Sign-ups carry one (#1059, ADR-0039 §1).
+        'objects_in_use' => '{1} :count upcoming sign-up carries an object. Remove the objects from it first.|[2,*] :count upcoming sign-ups carry an object. Remove the objects from them first.',
     ],
     // The Stewardships section (#846, ADR-0036 §7).
     'stewardship' => [

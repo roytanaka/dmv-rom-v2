@@ -7,10 +7,12 @@ use App\Models\Document;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
+use App\Models\HandlingObject;
 use App\Models\Meeting;
 use App\Models\Member;
 use App\Models\Schedule;
 use App\Models\Shift;
+use App\Models\SignUp;
 use App\Models\Tour;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -32,7 +34,7 @@ function guardGroup(): Group
     return Group::factory()->program()->create([
         'parent_id' => $root->id, 'slug' => 'youth-tours', 'name' => 'Youth Tours',
         'has_meetings' => true, 'has_documents' => true, 'has_scheduling' => true,
-        'has_vetting' => true, 'has_bookings' => true,
+        'has_vetting' => true, 'has_bookings' => true, 'has_objects' => true,
     ]);
 }
 
@@ -62,6 +64,7 @@ function guardPayload(Group $group, array $overrides = []): array
         'has_scheduling' => $group->has_scheduling,
         'has_vetting' => $group->has_vetting,
         'has_bookings' => $group->has_bookings,
+        'has_objects' => $group->has_objects,
         'collects_visitor_count' => false,
         'collects_extra_interactions' => false,
         'collects_visitor_provenance' => false,
@@ -152,6 +155,7 @@ it('counts the records behind each capability that is on', function () {
                 'has_documents' => ['count' => 3, 'key' => 'dmv_settings.count.documents'],
                 'has_scheduling' => ['count' => 4, 'key' => 'dmv_settings.count.shifts'],
                 'has_bookings' => ['count' => 1, 'key' => 'dmv_settings.count.bookings'],
+                'has_objects' => ['count' => 0, 'key' => 'dmv_settings.count.objects'],
             ]));
 });
 
@@ -162,4 +166,70 @@ it('counts the Tours behind vetting', function () {
     $this->actingAs(Member::factory()->superTier()->create())
         ->get('/officer/settings/groups/youth-tours')
         ->assertInertia(fn (Assert $page) => $page->where('counts.has_vetting', ['count' => 2, 'key' => 'dmv_settings.count.tours']));
+});
+
+/** A Sign-up in $group, on a Shift starting at $startsAt, carrying $object. */
+function guardSignUpCarrying(Group $group, HandlingObject $object, DateTimeInterface $startsAt): SignUp
+{
+    $shift = Shift::factory()->create([
+        'schedule_id' => Schedule::factory()->create(['group_id' => $group->id])->id,
+        'starts_at' => $startsAt,
+        'ends_at' => (clone $startsAt)->modify('+2 hours'),
+    ]);
+    $signUp = SignUp::factory()->create(['shift_id' => $shift->id]);
+    $object->signUps()->attach($signUp);
+
+    return $signUp;
+}
+
+it('blocks turning Objects off while future Sign-ups in the Group carry an Object, giving the count (ADR-0039 §1)', function () {
+    $group = guardGroup();
+    $owl = HandlingObject::factory()->create(['group_id' => $group->id]);
+    $drum = HandlingObject::factory()->create(['group_id' => $group->id]);
+    guardSignUpCarrying($group, $owl, now()->addDays(3));
+    $both = guardSignUpCarrying($group, $owl, now()->addDays(5));
+    $drum->signUps()->attach($both);
+    guardSignUpCarrying($group, $drum, now()->subDays(3));
+
+    $this->actingAs(Member::factory()->superTier()->create())
+        ->patch('/officer/settings/groups/youth-tours', guardPayload($group, ['has_objects' => false]))
+        ->assertSessionHasErrors(['has_objects' => '2 upcoming sign-ups carry an object. Remove the objects from them first.']);
+
+    expect($group->fresh()->has_objects)->toBeTrue();
+});
+
+it('turns Objects off when only past Sign-ups carry an Object, and keeps the Objects', function () {
+    $group = guardGroup();
+    $owl = HandlingObject::factory()->create(['group_id' => $group->id]);
+    guardSignUpCarrying($group, $owl, now()->subDay());
+    // A future Sign-up in another Group carrying that Group's Object is not this Group's concern.
+    $other = Group::factory()->program()->create(['has_objects' => true]);
+    guardSignUpCarrying($other, HandlingObject::factory()->create(['group_id' => $other->id]), now()->addDay());
+
+    $this->actingAs(Member::factory()->superTier()->create())
+        ->patch('/officer/settings/groups/youth-tours', guardPayload($group, ['has_objects' => false]))
+        ->assertSessionHasNoErrors();
+
+    expect($group->fresh()->has_objects)->toBeFalse();
+    $this->assertDatabaseHas('objects', ['id' => $owl->id, 'group_id' => $group->id]);
+});
+
+it('gives the Objects count message in French', function () {
+    $group = guardGroup();
+    guardSignUpCarrying($group, HandlingObject::factory()->create(['group_id' => $group->id]), now()->addDay());
+    app()->setLocale('fr');
+
+    $this->actingAs(Member::factory()->superTier()->create())
+        ->patch('/officer/settings/groups/youth-tours', guardPayload($group, ['has_objects' => false]))
+        ->assertSessionHasErrors(['has_objects' => '1 inscription à venir porte un objet. Retirez d’abord les objets de cette inscription.']);
+});
+
+it('counts the Objects behind the Objects capability', function () {
+    $group = guardGroup();
+    HandlingObject::factory()->count(2)->create(['group_id' => $group->id]);
+    HandlingObject::factory()->archived()->create(['group_id' => $group->id]);
+
+    $this->actingAs(Member::factory()->superTier()->create())
+        ->get('/officer/settings/groups/youth-tours')
+        ->assertInertia(fn (Assert $page) => $page->where('counts.has_objects', ['count' => 3, 'key' => 'dmv_settings.count.objects']));
 });

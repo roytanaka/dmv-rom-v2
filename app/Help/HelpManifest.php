@@ -306,6 +306,10 @@ final class HelpManifest
             // Tour (#790), and placing on and changing a Tour (#791). Mixed audience, so no `requires`
             // badge: every Member reads the Tours tab and sign-up sections.
             new HelpArticle('tours-and-qualifications', HelpSection::Groups, status: ArticleStatus::Draft, route: 'groups.show', routes: ['groups.tours.show', 'groups.tours.member']),
+            // Objects tab (#1064, spec #1057, ADR-0039 §3, §8) — every Member reads the list, the
+            // detail and the Favourites; the Scheduler or Chair adds Objects and sets their status.
+            new HelpArticle('objects-and-favourites', HelpSection::Groups, status: ArticleStatus::Published, route: 'groups.show'),
+            new HelpArticle('look-after-your-groups-objects', HelpSection::Groups, requires: ['scheduler', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),
             // Booking types (#794, spec #787, ADR-0032 §6) — the Booker's Group tours card on the
             // Settings tab: the booking types and the group-tour settings.
             new HelpArticle('manage-your-groups-booking-types', HelpSection::Groups, requires: ['booker', 'chair'], status: ArticleStatus::Draft, route: 'groups.show'),

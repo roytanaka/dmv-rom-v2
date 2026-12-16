@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ObjectStatus;
 use Database\Factories\HandlingObjectFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,8 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 /**
  * A Group's Object (#584, ADR-0026 §3) — one artefact in the handling collection a Gallery
  * Interpreter takes onto the floor. The same three columns and the same maintenance shape as
- * {@see ShiftKind}: group-scoped, an `active` flag to retire without deleting, and an authored
- * `sort_order`.
+ * {@see ShiftKind}: group-scoped, and never deleted. A {@see ObjectStatus} says whether it can be
+ * picked now (ADR-0039 §3a): Available, Unavailable (out for a while, still listed) or Archived
+ * (off the list, restorable). Objects are always listed A to Z ({@see scopeOrdered()}).
  *
  * The class is prefixed `HandlingObject` because PHP reserves the bare word `Object`; the table
  * and the glossary term both stay `objects` / **Object**. A Sign-up carries zero or more Objects
@@ -21,8 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * several volunteers may share one Shift and each reserves their own (ADR-0015). The pivot is
  * unused until the seats ticket.
  *
- * `name` is officer-authored content, stored single-column and as-authored — never translated
- * (ADR-0004).
+ * `name` and the optional `comment` are officer-authored content, stored single-column and
+ * as-authored — never translated (ADR-0004).
  */
 class HandlingObject extends Model
 {
@@ -44,8 +46,9 @@ class HandlingObject extends Model
     protected $fillable = [
         'group_id',
         'name',
-        'active',
-        'sort_order',
+        'status',
+        'comment',
+        'folder_id',
     ];
 
     /**
@@ -56,7 +59,7 @@ class HandlingObject extends Model
     protected function casts(): array
     {
         return [
-            'active' => 'boolean',
+            'status' => ObjectStatus::class,
         ];
     }
 
@@ -68,6 +71,17 @@ class HandlingObject extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
+    }
+
+    /**
+     * The Object's information package (#1060, ADR-0039 §5) — a Folder of the Group's Document
+     * library. Null when none is set, or once that Folder is deleted.
+     *
+     * @return BelongsTo<DocumentFolder, $this>
+     */
+    public function folder(): BelongsTo
+    {
+        return $this->belongsTo(DocumentFolder::class, 'folder_id');
     }
 
     /**
@@ -84,13 +98,34 @@ class HandlingObject extends Model
     }
 
     /**
-     * Limit the query to active Objects — the ones still offered on new Sign-ups. A retired
-     * Object still names the Sign-ups that already reserve it.
+     * Limit the query to the Objects a new Sign-up may reserve — Available only. The self-serve
+     * "must carry an Object" rule counts these too (ADR-0039 §3a, §7).
      *
      * @param  Builder<HandlingObject>  $query
      */
-    public function scopeActive(Builder $query): void
+    public function scopePickable(Builder $query): void
     {
-        $query->where('active', true);
+        $query->where('status', ObjectStatus::Available);
+    }
+
+    /**
+     * Limit the query to the Objects Members see listed — Available and Unavailable. Archived ones
+     * are left out; officers read the full set.
+     *
+     * @param  Builder<HandlingObject>  $query
+     */
+    public function scopeListed(Builder $query): void
+    {
+        $query->whereIn('status', ObjectStatus::listed());
+    }
+
+    /**
+     * Order A to Z — every Object listing reads by name (ADR-0039 §3a).
+     *
+     * @param  Builder<HandlingObject>  $query
+     */
+    public function scopeOrdered(Builder $query): void
+    {
+        $query->orderBy('name');
     }
 }

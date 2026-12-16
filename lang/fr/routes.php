@@ -113,6 +113,9 @@ return [
     // « tours » → « visites », « members » → « membres » ; {tour} et {membership} restent verbatim.
     'groups.tours.show' => 'groupes/{group}/visites/{tour}',
     'groups.tours.member' => 'groupes/{group}/visites/membres/{membership}',
+    // L'onglet Objets (#1059, ADR-0039 §3). Pas de route propre — il passe par groups.show ; la
+    // clé est inscrite pour que « objects » → « objets » figure dans la table des segments.
+    'groups.objects' => 'groupes/{group}/objets',
 
     // Rapport annuel des heures d'un groupe (#411, ADR-0022 §5). « hours/report » →
     // « heures/rapport » ; {group} reste verbatim.

@@ -190,7 +190,7 @@ it('carries each row\'s capabilities, stewardships and hours multiplier (#848)',
             ->where('tree.2.slug', 'romwalks')
             ->where('tree.2.capabilities', [
                 'has_meetings' => true, 'has_documents' => true, 'has_scheduling' => true,
-                'has_vetting' => false, 'has_bookings' => true,
+                'has_vetting' => false, 'has_bookings' => true, 'has_objects' => false,
             ])
             ->where('tree.2.stewardships', [])
             ->where('tree.2.hoursMultiplier', 2));

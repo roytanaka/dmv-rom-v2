@@ -15,6 +15,7 @@ return [
         'documents' => 'Documents',
         'scheduling' => 'Scheduling',
         'tours' => 'Tours',
+        'objects' => 'Objects',
         'hours' => 'Hours',
         'settings' => 'Settings',
     ],
@@ -346,6 +347,93 @@ return [
         'edit' => 'Edit qualifications',
     ],
 
+    // The Objects tab (#1059, ADR-0039 §3): the Group's Objects A to Z, with a search box.
+    'objects_page' => [
+        'empty' => 'This group has no objects yet.',
+        'search_label' => 'Search objects',
+        'shown' => '{1} :shown of :total object|[2,*] :shown of :total objects',
+        'no_match' => 'No objects match.',
+        'unavailable' => 'Unavailable',
+        // The detail (#1060).
+        'select_prompt' => 'Select an object to see its details.',
+        'back' => 'Back to objects',
+        'status_line' => [
+            'available' => 'Available. Volunteers can pick it for a shift.',
+            'unavailable' => 'Unavailable. Volunteers can’t pick it for a shift.',
+            'archived' => 'Archived. It is off the list.',
+        ],
+        'folder' => 'Information package',
+        'past_year' => 'Past 12 months',
+        'uses' => '{0} No uses|{1} :count use|[2,*] :count uses',
+        'last_used' => 'Last used',
+        'never_used' => 'Never',
+        'coming_up' => 'Coming up',
+        'nothing_coming_up' => 'No upcoming sign-ups carry this object.',
+        // Officer management (#1061).
+        'archived' => 'Archived (:count)',
+        'add' => [
+            'open' => 'Add Object',
+            'title' => 'Add an object',
+            'name_label' => 'Name',
+            'folder_label' => 'Folder',
+            'no_folder' => 'No folder',
+            'save' => 'Add',
+            'archived_clash' => 'An archived object is called :name.',
+            'restore' => 'Restore :name',
+        ],
+        'actions' => [
+            'rename' => 'Rename',
+            'rename_title' => 'Rename the object',
+            'name_label' => 'Name',
+            'edit_comment' => 'Edit comment',
+            'comment_title' => 'Edit the comment',
+            'comment_label' => 'Comment',
+            'change_folder' => 'Change folder',
+            'folder_title' => 'Change the folder',
+            'folder_label' => 'Folder',
+            'no_folder' => 'No folder',
+            'mark_unavailable' => 'Mark Unavailable',
+            'make_available' => 'Make Available',
+            'archive' => 'Archive',
+            'restore' => 'Restore',
+            'save' => 'Save',
+            'cancel' => 'Cancel',
+            'confirm_unavailable' => 'Mark :name Unavailable?',
+            'confirm_archive' => 'Archive :name?',
+            'upcoming' => '{1} 1 upcoming sign-up has this object. It keeps the object.|[2,*] :count upcoming sign-ups have this object. They keep the object.',
+        ],
+    ],
+
+    // The Objects tab's Favourites view (#1062, ADR-0039 §3, §8).
+    'favourites' => [
+        'switch_label' => 'Show',
+        'objects' => 'Objects',
+        'favourites' => 'Favourites (:count)',
+        'intro' => 'Every volunteer’s favourite object and why they like it. Like the ones you agree with.',
+        'empty' => 'No favourites yet.',
+        'add' => 'Add Your Favourite',
+        'add_title' => 'Add your favourite',
+        'change_title' => 'Change your favourite',
+        'object' => 'Object',
+        'object_placeholder' => 'Choose an object',
+        'why' => 'Why I like it',
+        'posted_by' => 'Posted by',
+        'likes' => 'Likes',
+        'like' => 'Like · :count',
+        'like_label' => 'Like :poster’s favourite on :object',
+        'like_count' => '{1} :count like|[0,*] :count likes',
+        'change' => 'Change',
+        'remove' => 'Remove',
+        'remove_title' => 'Remove this favourite?',
+        'remove_body' => 'The note on :object and its likes are removed.',
+        'save' => 'Save',
+        'cancel' => 'Cancel',
+        'error' => [
+            'duplicate' => 'You already have a favourite on this object.',
+            'already_liked' => 'You already like this favourite.',
+        ],
+    ],
+
     // The qualification screens (#789, ADR-0033 §3, §4): by Tour and by Member.
     'qualifications' => [
         'back' => 'Back to tours',
@@ -494,22 +582,16 @@ return [
             'submit' => 'Replace me',
             'not_eligible' => 'This member cannot take this tour.',
         ],
-        // Objects maintenance (#584, ADR-0026 §3) — the handling collection a Gallery
-        // Interpreter takes onto the floor. The same block shape as shift kinds.
+        // Objects maintenance (#584, #1058, ADR-0026 §3, ADR-0039 §3a) — the handling collection a
+        // Gallery Interpreter takes onto the floor, A to Z, each Available, Unavailable or Archived.
         'objects' => [
-            'heading' => 'Objects',
-            'description' => 'Name the objects this group hands out. Retire an object to keep it off new sign-ups. Its past sign-ups keep the name.',
-            'empty' => 'This group has no objects yet.',
-            'add_label' => 'Add an object',
-            'add' => 'Add',
-            'rename' => 'Rename',
-            'retire' => 'Retire',
-            'reinstate' => 'Reinstate',
-            'retired_badge' => 'Retired',
-            'move_up' => 'Move up',
-            'move_down' => 'Move down',
+            // Beside an Unavailable Object in the picker, which shows it disabled (ADR-0039 §7).
+            'unavailable' => 'Unavailable',
+            // Beside an Object another Sign-up holds at the chosen time, which the picker shows
+            // disabled before save (#1061, ADR-0039 §7). :when is the holding Shift's start.
+            'taken' => 'Taken at :when',
             // The Object picker on the write / take / place flows (#586, ADR-0026 §3) — a
-            // searchable multi-select shown only when the group has active objects.
+            // searchable multi-select shown only when the group has listed objects.
             'field_label' => 'Objects',
             'search' => 'Search objects',
             'no_matches' => 'No objects match.',

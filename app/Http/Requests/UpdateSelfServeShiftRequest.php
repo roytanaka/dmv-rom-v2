@@ -76,7 +76,9 @@ class UpdateSelfServeShiftRequest extends FormRequest
             // The Member waving through the station clash warning (ADR-0026 §5) — optional, true on
             // the resubmit from the confirm dialog.
             'acknowledge_station_clash' => ['sometimes', 'boolean'],
-            ...$this->objectRules($schedule->group),
+            // The owner's seat keeps the Objects it already carries, even ones since made
+            // Unavailable or Archived (ADR-0039 §3a); a new one must be Available.
+            ...$this->objectRules($schedule->group, $this->keptObjectIds()),
         ];
     }
 
@@ -115,7 +117,7 @@ class UpdateSelfServeShiftRequest extends FormRequest
                 'shift_kind_id' => $this->input('shift_kind_id'),
             ]);
 
-            $ownSignUp = $shift->signUps()->where('member_id', $this->user()->getKey())->first();
+            $ownSignUp = $shift->seatOf($this->user());
 
             $this->addObjectClashErrors($validator, $candidate, $ownSignUp?->getKey());
             $this->addStationClashError($validator, $candidate, $shift->getKey());
@@ -157,5 +159,15 @@ class UpdateSelfServeShiftRequest extends FormRequest
                 $fail('group.scheduling_panel.shift_outside_range')->translate();
             }
         };
+    }
+
+    /**
+     * The ids of the Objects the actor's own seat on this Shift already carries.
+     *
+     * @return list<int>
+     */
+    private function keptObjectIds(): array
+    {
+        return $this->route('shift')->seatOf($this->user())?->objects()->pluck('objects.id')->map(fn ($id) => (int) $id)->all() ?? [];
     }
 }
