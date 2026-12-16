@@ -34,18 +34,18 @@ The app serves ~500 volunteers at the Department of Museum Volunteers, Royal Ont
 
 ## Hard rules
 
-- Never write raw SQL outside of migrations and explicit legacy-migration scripts. Use Eloquent.
+- Never write raw SQL outside of migrations and the legacy import (`app/Legacy/`). Use Eloquent.
 - Never store user-facing filenames as disk paths (see `docs/conventions.md` § Documents).
 - Never bypass authorization checks for document downloads. Every download routes through a controller with a policy check.
 - Never commit secrets, `.env` files, database dumps, or files from the legacy upload tree.
-- The legacy database is read-only from this app's perspective. Application code never reads from legacy tables — only migration scripts in `database/migrations/legacy/` do.
+- The legacy database is read-only from this app's perspective. Only the legacy import in `app/Legacy/` reads the `legacy` connection ([ADR-0035](docs/adr/0035-beta-and-cutover.md), #1114); no other code touches it.
 - Never add a package without flagging it for review first.
 
 ## Things that are easy to get wrong here
 
 - Split dev environment: the PHP/Laravel app and MariaDB run in Docker (Sail), but the frontend toolchain (Vite, vue-tsc) runs on the **host** with pnpm — never in the container. Run backend commands and tests via Sail (`pnpm sail …`, `pnpm sail test`); run the frontend CI gates on the host (`pnpm typecheck`, `pnpm build`, `pnpm dev`). `node_modules` carries host-arch native bindings, so running Vite inside the Linux container fails with a missing-native-binding error.
-- Character encoding: legacy data is in latin1 / cp1252. New DB is utf8mb4. Migration scripts must convert deliberately.
-- Permissive SQL mode in legacy: artifacts like zero-dates may exist. Migration scripts must handle them.
+- Character encoding: legacy data is in latin1 / cp1252. New DB is utf8mb4. The legacy import must convert deliberately.
+- Permissive SQL mode in legacy: artifacts like zero-dates may exist. The legacy import must handle them.
 - Bilingual content: every user-facing string is translatable. See `docs/conventions.md` § Internationalization.
 - Bilingual URLs: English is canonical at the root; French lives under `/fr/` with translated path segments (`/volunteers/123` ↔ `/fr/benevoles/123`). See [ADR-0008](docs/adr/0008-bilingual-url-routing.md).
 
