@@ -240,7 +240,7 @@ class DmvSettingsController extends Controller
             'kinds' => array_column(Kind::cases(), 'value'),
             'visibilities' => array_column(ListingVisibility::cases(), 'value'),
             'logos' => array_column(GroupLogo::cases(), 'value'),
-            'lastChanged' => $this->lastChanged($group),
+            'lastChanged' => $group->lastSettingsChange(),
             // Each count carries its label key, named by the relation holding the records.
             'counts' => collect($group->capabilityRecordCounts())
                 ->map(fn (int $count, string $flag) => ['count' => $count, 'key' => 'dmv_settings.count.'.Group::CAPABILITY_RECORDS[$flag]])
@@ -257,7 +257,7 @@ class DmvSettingsController extends Controller
     {
         $group->update([
             ...$request->structure(),
-            'updated_by' => $request->user()->id,
+            ...Group::settingsStamp($request->user()),
         ]);
 
         return $group->isStructurallyEditable() ? back() : redirect()->route('officer.settings');
@@ -269,7 +269,7 @@ class DmvSettingsController extends Controller
      */
     public function archive(ArchiveGroupRequest $request, Group $group): RedirectResponse
     {
-        $group->update(['lifecycle_state' => LifecycleState::Archived, 'updated_by' => $request->user()->id]);
+        $group->update(['lifecycle_state' => LifecycleState::Archived, ...Group::settingsStamp($request->user())]);
 
         return back();
     }
@@ -277,7 +277,7 @@ class DmvSettingsController extends Controller
     /** Unarchive a Group (#845): back on the rail, writable again. */
     public function unarchive(ArchiveGroupRequest $request, Group $group): RedirectResponse
     {
-        $group->update(['lifecycle_state' => LifecycleState::Active, 'updated_by' => $request->user()->id]);
+        $group->update(['lifecycle_state' => LifecycleState::Active, ...Group::settingsStamp($request->user())]);
 
         return back();
     }
@@ -294,21 +294,6 @@ class DmvSettingsController extends Controller
             'name' => $choice->group->name,
             'depth' => $choice->depth,
             'sectionId' => $choice->section->id,
-        ];
-    }
-
-    /**
-     * The structure form's footer: who last saved it and when. Null for seeded Groups.
-     *
-     * @return array{name: string, date: string}|null
-     */
-    private function lastChanged(Group $group): ?array
-    {
-        $editor = $group->updatedBy;
-
-        return $editor === null ? null : [
-            'name' => $editor->fullName(),
-            'date' => $group->updated_at->toDateString(),
         ];
     }
 

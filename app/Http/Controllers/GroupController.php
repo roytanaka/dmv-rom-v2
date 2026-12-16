@@ -461,10 +461,7 @@ class GroupController extends Controller
                     ? route('officer.settings', [], false).'#group-'.$group->slug
                     : null,
                 // The Save bar's last-changed line (#1074): who last saved the Group, and when.
-                'lastChanged' => $section === 'settings' && $group->updatedBy !== null ? [
-                    'name' => $group->updatedBy->fullName(),
-                    'date' => $group->updated_at->toDateString(),
-                ] : null,
+                'lastChanged' => $section === 'settings' ? $group->lastSettingsChange() : null,
             ],
             'overview' => [
                 // About Us — member-authored content, rendered as-authored.

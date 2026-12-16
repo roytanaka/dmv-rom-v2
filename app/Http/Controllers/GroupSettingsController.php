@@ -29,7 +29,7 @@ class GroupSettingsController extends Controller
         DB::transaction(function () use ($request, $group): void {
             $group->update([
                 ...$request->safe()->except(self::NON_GROUP_FIELDS),
-                'updated_by' => $request->user()->id,
+                ...Group::settingsStamp($request->user()),
             ]);
 
             if (in_array('empty_desk', $request->submittedSections(), true)) {

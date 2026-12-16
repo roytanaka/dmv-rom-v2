@@ -52,7 +52,7 @@ final class GroupCreation
             ...self::DEFAULTS,
             ...$fields,
             'created_by' => $actor->id,
-            'updated_by' => $actor->id,
+            ...Group::settingsStamp($actor),
         ]);
     }
 

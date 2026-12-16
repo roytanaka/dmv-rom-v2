@@ -278,19 +278,42 @@ it('withholds the manage-Settings hint from an ordinary Member', function () {
             ->where('settings.shiftKinds', null));
 });
 
-it('names who last changed the Group on the Settings section', function () {
-    $editor = Member::factory()->create(['first_name' => 'Ruth', 'last_name' => 'Okafor']);
+it('names who last saved the Settings tab, and when', function () {
+    $editor = Member::factory()->superTier()->create(['first_name' => 'Ruth', 'last_name' => 'Okafor']);
     $group = settingsGroup();
-    $group->update(['updated_by' => $editor->id]);
 
-    $this->actingAs(settingsMemberOf($group, role: Role::Scheduler))
+    $this->travelTo('2026-10-24 15:00:00');
+    $this->actingAs($editor)
+        ->patch(route('groups.settings.update', ['group' => $group]), ['reminders_enabled' => true, 'reminder_lead_days' => 3])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($editor)
         ->get(route('groups.show', ['group' => $group, 'section' => 'settings']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('settings.lastChanged.name', $editor->fullName())
-            ->where('settings.lastChanged.date', $group->fresh()->updated_at->toDateString()));
+            ->where('settings.lastChanged', ['name' => 'Ruth Okafor', 'date' => '2026-10-24']));
 });
 
-it('carries no last-changed line off the Settings section, or before anyone has changed the Group', function () {
+it('keeps the last-changed date when the About text is edited later', function () {
+    $editor = Member::factory()->superTier()->create(['first_name' => 'Ruth', 'last_name' => 'Okafor']);
+    $group = settingsGroup();
+
+    $this->travelTo('2026-10-24 15:00:00');
+    $this->actingAs($editor)
+        ->patch(route('groups.settings.update', ['group' => $group]), ['reminders_enabled' => true, 'reminder_lead_days' => 3])
+        ->assertSessionHasNoErrors();
+
+    $this->travelTo('2026-11-02 09:00:00');
+    $this->actingAs($editor)
+        ->patch(route('groups.update', $group), ['description' => 'New about text.'])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($editor)
+        ->get(route('groups.show', ['group' => $group, 'section' => 'settings']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('settings.lastChanged', ['name' => 'Ruth Okafor', 'date' => '2026-10-24']));
+});
+
+it('carries no last-changed line off the Settings section, or before anyone has saved the settings', function () {
     $group = settingsGroup();
     $scheduler = settingsMemberOf($group, role: Role::Scheduler);
 
@@ -298,7 +321,9 @@ it('carries no last-changed line off the Settings section, or before anyone has 
         ->get(route('groups.show', ['group' => $group, 'section' => 'settings']))
         ->assertInertia(fn (Assert $page) => $page->where('settings.lastChanged', null));
 
-    $group->update(['updated_by' => $scheduler->id]);
+    $this->actingAs($scheduler)
+        ->patch(route('groups.settings.update', ['group' => $group]), ['reminders_enabled' => true, 'reminder_lead_days' => 3])
+        ->assertSessionHasNoErrors();
     $this->actingAs($scheduler)
         ->get(route('groups.show', ['group' => $group]))
         ->assertInertia(fn (Assert $page) => $page->where('settings.lastChanged', null));
