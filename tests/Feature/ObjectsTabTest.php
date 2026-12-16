@@ -192,3 +192,19 @@ it('gives a manager the Archived Objects A to Z and the Group\'s Folders by path
             ->where('objects.archived', null)
             ->where('objects.folders', null));
 });
+
+it('turns the Objects capability on for every Group that already owns an Object, and off for the rest', function () {
+    $migration = require database_path('migrations/2026_12_15_000100_add_objects_capability_to_groups_table.php');
+    $owner = Group::factory()->program()->create();
+    $archivedOnly = Group::factory()->program()->create();
+    $none = Group::factory()->program()->create();
+    HandlingObject::factory()->create(['group_id' => $owner->id]);
+    HandlingObject::factory()->archived()->create(['group_id' => $archivedOnly->id]);
+
+    // Step back to the pre-capability schema, then run it on the existing Groups.
+    $migration->down();
+    $migration->up();
+
+    expect(Group::query()->whereKey([$owner->id, $archivedOnly->id, $none->id])->pluck('has_objects', 'id')->all())
+        ->toBe([$owner->id => true, $archivedOnly->id => true, $none->id => false]);
+});
