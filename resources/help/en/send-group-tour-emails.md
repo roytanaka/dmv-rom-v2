@@ -25,7 +25,7 @@ A short line confirms the email is queued. It goes out within a few minutes.
 
 ## Copy every email to one address
 
-Your Group can copy every group tour email to one address, such as a staff contact. Set it under **Copy every group-tour email to** on the **Group tours** card of the **Settings** tab.
+Your Group can copy every group tour email to one address, such as a staff contact. Set it under **Copy every group-tour email to** in the **Group tours** section of the **Settings** tab, then select **Save changes**.
 
 ## What next
 

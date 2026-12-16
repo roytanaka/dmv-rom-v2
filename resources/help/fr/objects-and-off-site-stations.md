@@ -6,13 +6,13 @@ Configurez l'horaire en libre-service pour votre groupe. Vous l'activez et marqu
 
 1. Ouvrez votre groupe depuis la barre latérale.
 2. Sélectionnez l'onglet **Paramètres**.
-3. Trouvez la carte **Quarts en libre-service**.
+3. Trouvez **Quarts en libre-service** dans la section **Inscriptions**.
 
-    ![La carte Quarts en libre-service : Permettre aux membres de créer leurs propres quarts et Minutes par unité](01.png)
+    ![La section Inscriptions : Quarts en libre-service est Activé, avec Minutes par unité](01.png)
 
-4. Activez **Permettre aux membres de créer leurs propres quarts**.
+4. Sélectionnez **Désactivé** pour passer à **Activé**.
 5. Réglez les **Minutes par unité**. Les interprètes de galerie utilisent 45.
-6. Sélectionnez **Enregistrer**.
+6. Sélectionnez **Enregistrer** dans la barre au bas de la page.
 
 Les membres peuvent maintenant créer leurs propres quarts sur vos horaires publiés.
 
@@ -26,10 +26,13 @@ Les objets de votre groupe ont leur propre onglet **Objets**. Lisez [Gérer les 
 
 Un poste hors site retient ses objets de la veille au lendemain du quart. Utilisez-le pour des événements comme la CNE.
 
-1. Trouvez le poste sur la carte **Types de quart**.
-2. Activez **Hors site**.
+1. Trouvez le poste dans la section **Types de quart**.
+2. Sélectionnez **Modifier** à côté.
+3. Cochez **Hors site**.
 
-    ![La carte Types de quart : le poste CNE avec Hors site coché](02.png)
+    ![La fenêtre Modifier CNE : son nom, et Hors site coché](02.png)
+
+4. Sélectionnez **Enregistrer**. Le changement s'enregistre tout de suite.
 
 La retenue court maintenant de la veille au lendemain de chaque quart sur ce poste.
 

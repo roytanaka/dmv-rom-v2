@@ -201,15 +201,15 @@ it('lists the objects-and-off-site-stations article as a published Scheduler/Cha
     expect($article->fr)->toBe(FrenchState::MachineTranslated);
 });
 
-it('lists the group-settings article as a published Scheduler/Chair Groups article, mapped to the Group page', function () {
+it('lists the group-settings article as a published Scheduler/Booker/Chair Groups article, mapped to the Group page', function () {
     // #608, ADR-0027 §1: the Settings tab is a Group tab, shown to officers with a configuration
-    // right. Today every such right is a schedule admin's, so the badge reads Scheduler or Chair.
+    // right: a schedule admin's or, for Group tours, a Booker's (#1078).
     // #616: published once its screenshot landed.
     $article = (new HelpManifest)->find('group-settings');
 
     expect($article)->not->toBeNull();
     expect($article->section)->toBe(HelpSection::Groups);
-    expect($article->requires)->toBe(['scheduler', 'chair']);
+    expect($article->requires)->toBe(['scheduler', 'booker', 'chair']);
     expect($article->route)->toBe('groups.show');
     expect($article->status)->toBe(ArticleStatus::Published);
     expect($article->fr)->toBe(FrenchState::MachineTranslated);

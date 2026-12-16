@@ -73,6 +73,8 @@ About text and the banner were weighed and stay on the Overview. They are conten
 
 On small screens the tab is one more row in ADR-0013's labelled dropdown. Nothing new.
 
+_(Amended 2026-12-16, spec [#1071](https://github.com/roytanaka/dmv-rom-v2/issues/1071): the cards became **one form**. The tab is one page of section cards (`FormSection`) in a fixed order: Emails to members (Shift reminders, Empty-desk alert), Sign-ups (Self-serve shifts, Choose who can sign up), Shift kinds, Group tours (the booked-tour shift kind, Schedule name, copy address and Booking types) and Sub-groups (a link to DMV Settings). A section index (`FormSectionIndex`) sits on the left from the `lg` breakpoint when there are three sections or more. One Save bar (`FormSaveBar`) saves every on/off setting at once through `groups.settings.update`, which checks each submitted section against its own gate and saves all or nothing. The lists (Shift kinds, Booking types) save as you change them and are not counted by the Save bar. The per-card save endpoints are gone. The Tours and Tour rules cards still sit below the form, outside it, until the ADR-0039 work moves them.)_
+
 ### 4. Officer Tools stays org-wide, and gets its two orphans
 
 **Nothing Group-scoped goes in the rail.** ADR-0018 §4 stands as written.

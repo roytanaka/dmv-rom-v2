@@ -116,6 +116,7 @@ class Group extends Model
         'booking_copy_email',
         'created_by',
         'updated_by',
+        'settings_updated_at',
     ];
 
     /**
@@ -153,6 +154,7 @@ class Group extends Model
             'self_serve_unit_minutes' => 'integer',
             'chosen_audiences' => 'boolean',
             'loa_removes_qualifications' => 'boolean',
+            'settings_updated_at' => 'datetime',
         ];
     }
 
@@ -187,13 +189,42 @@ class Group extends Model
     }
 
     /**
-     * The Member who last changed this Group's structure in DMV Settings (ADR-0036 §8).
+     * The Member who last saved this Group's settings: DMV Settings (ADR-0036 §8) or the Group
+     * Settings tab (spec #1071).
      *
      * @return BelongsTo<Member, $this>
      */
     public function updatedBy(): BelongsTo
     {
         return $this->belongsTo(Member::class, 'updated_by');
+    }
+
+    /**
+     * The columns that record a settings write by $actor (DMV Settings structure, archive, the
+     * Group Settings save): who, and when. `updated_at` is no use for the "when", since About
+     * text and banner edits move it too.
+     *
+     * @return array{updated_by: int, settings_updated_at: CarbonInterface}
+     */
+    public static function settingsStamp(Member $actor): array
+    {
+        return ['updated_by' => $actor->id, 'settings_updated_at' => now()];
+    }
+
+    /**
+     * The last-changed line under a settings form: who last stamped the Group, and on what day.
+     * Null for seeded Groups, which carry no author.
+     *
+     * @return array{name: string, date: string}|null
+     */
+    public function lastSettingsChange(): ?array
+    {
+        $editor = $this->updatedBy;
+
+        return $editor === null || $this->settings_updated_at === null ? null : [
+            'name' => $editor->fullName(),
+            'date' => $this->settings_updated_at->toDateString(),
+        ];
     }
 
     /**

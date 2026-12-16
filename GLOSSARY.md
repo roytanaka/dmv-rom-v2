@@ -398,14 +398,14 @@ _Avoid_: confusing with the Google Chrome browser. Synonyms "shell" / "frame" ar
 
 **Rail** (reader-facing: **Left Side Bar**):
 The **Chrome**'s left-hand navigation: My Groups, Browse Groups, and **Officer Tools** at the bottom. Built on the server ([ADR-0018](docs/adr/0018-server-driven-grouping-rail.md)). "Rail" is the code and ADR name. **Help articles** and other text a **Member** reads say **Left Side Bar** (French: _barre latérale gauche_).
-_Avoid_: "the rail" in Help articles; bare "sidebar" there too, because the Account settings page has its own sidebar. And the Directory's **A–Z jump rail** (the letter bar) is a different thing.
+_Avoid_: "the rail" in Help articles; bare "sidebar" there too, since "Left Side Bar" is the reader-facing name. Account settings has no sidebar: its Profile, Password and Skills pages are tabs. And the Directory's **A–Z jump rail** (the letter bar) is a different thing.
 
 **Officer Tools**:
 The rail's bottom cluster of **org-wide** administration: Members, Communications, Reports, Flash Messages, DMV Settings, plus the super-tier status pages. Built and gated on the server per rail item ([ADR-0018 §4](docs/adr/0018-server-driven-grouping-rail.md), [ADR-0027 §4](docs/adr/0027-group-settings-tab.md)). Nothing **Group**-scoped lives here. **DMV Settings** is where the super-tier administers Groups and **Stewardships**, and where a Group's Secretary or Chair administers its **sub-groups** ([ADR-0036](docs/adr/0036-group-administration.md)).
 _Avoid_: reading "officer" here as a Group's **Officer**; the two senses are unrelated. Do not put a Group's tools in the rail.
 
 **Group Settings** (the Settings tab):
-The last section tab on a **Group** page, shown only to a Member with at least one configuration right on that Group. Holds the Group's **settings**: reminders, empty-desk alert, self-serve shifts, **Shift kinds**, **Objects**. A setting is a value an **Officer** sets once and the app reads later. See [ADR-0027](docs/adr/0027-group-settings-tab.md).
+The last section tab on a **Group** page, shown only to a Member with at least one configuration right on that Group. Holds the Group's **settings** in five sections: Emails to members (Shift reminders, Empty-desk alert), Sign-ups (Self-serve shifts, Choose who can sign up), **Shift kinds**, Group tours (the booked-tour settings and **Booking types**) and Sub-groups (a link to **DMV Settings**). A setting is a value an **Officer** sets once and the app reads later. The on/off settings save together with one Save; the lists save as you change them. **Objects** has its own tab ([ADR-0039](docs/adr/0039-objects-tab-and-capability.md)); the Tours and Tour rules cards still sit below the form until the ADR-0039 work moves them. See [ADR-0027](docs/adr/0027-group-settings-tab.md).
 _Avoid_: putting **records** or content work here. A **Schedule**, a **Shift**, a **Sign-up**, a **Meeting**, a roster line, the About text or the banner is edited inline on the tab where it is read. "Settings" names three scopes in the app: Account settings (the user menu), Group Settings (this tab), DMV Settings (**Officer Tools**).
 
 **How to join**:

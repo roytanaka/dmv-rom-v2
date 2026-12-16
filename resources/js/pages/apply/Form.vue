@@ -4,7 +4,7 @@
 // own, and the languages with one other at most. Lean form: labels, controls, errors.
 import ApplicantFormFields from '@/components/applicants/ApplicantFormFields.vue';
 import ApplicantLanguagesInput, { type LanguageRow } from '@/components/applicants/ApplicantLanguagesInput.vue';
-import DmvSettingsSection from '@/components/DmvSettingsSection.vue';
+import FormSection from '@/components/FormSection.vue';
 import { Button } from '@/components/ui/button';
 import AuthHeroLayout from '@/layouts/auth/AuthHeroLayout.vue';
 import { applicationFields } from '@/lib/applicants';
@@ -35,9 +35,9 @@ const send = () => {
         <form class="flex flex-col gap-6" @submit.prevent="send">
             <ApplicantFormFields :fields="form" :errors="errors" />
 
-            <DmvSettingsSection id="languages" :title="trans('applicants.languages.title')">
+            <FormSection id="languages" :title="trans('applicants.languages.title')">
                 <ApplicantLanguagesInput v-model:languages="form.languages" :errors="errors" :max-other="1" />
-            </DmvSettingsSection>
+            </FormSection>
 
             <Button type="submit" class="self-end" :loading="form.processing">{{ trans('apply.submit') }}</Button>
         </form>

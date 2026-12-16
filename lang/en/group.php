@@ -189,7 +189,13 @@ return [
 
     // The Settings tab (#604, ADR-0027) when none of its cards applies to the viewer.
     'settings_empty' => 'This group has no settings you can change.',
-    // The Settings tab's Sub-groups card (#888, ADR-0036 §11): a link to DMV Settings, for the
+    // The Settings tab as one form (#1074, spec #1071): section cards, an index from `lg`, one
+    // Save bar. Each on/off setting is an On/Off control; its details show only while it is on.
+    'settings_form' => [
+        'emails' => 'Emails to members',
+        'sign_ups' => 'Sign-ups',
+    ],
+    // The Settings tab's Sub-groups section (#888, #1078, ADR-0036 §11): a link to DMV Settings, for the
     // Group's Chair or Secretary.
     'settings_sub_groups' => [
         'heading' => 'Sub-groups',
@@ -236,21 +242,25 @@ return [
         'add' => 'Add booking type',
         'add_title' => 'Add a booking type',
         'edit' => 'Edit',
-        'edit_title' => 'Edit :type',
+        'edit_title' => 'Edit :name',
         'save' => 'Save',
         'cancel' => 'Cancel',
         'retire' => 'Retire',
         'restore' => 'Restore',
         'retired_badge' => 'Retired',
-        'move_up' => 'Move up',
-        'move_down' => 'Move down',
+        'move_up_named' => 'Move :name up',
+        'move_down_named' => 'Move :name down',
         'delete' => 'Delete',
-        'delete_title' => 'Delete :type?',
+        'delete_title' => 'Delete :name?',
         'delete_body' => 'You cannot undo this.',
         'cannot_delete' => 'Group tours use this booking type. Retire it instead.',
         'shift_kind_label' => 'Group-tour shift kind',
         'none' => 'None',
         'label_label' => 'Group-tour schedule name',
+        // The list inside the Settings form saves as you go (#1076).
+        'saves_as_you_go' => 'Changes to booking types save as you make them.',
+        'show_retired' => '{1} Show :count retired type|[2,*] Show :count retired types',
+        'hide_retired' => 'Hide retired types',
     ],
 
     // Bookings (#795, ADR-0032 §1, §4, §5) — on screen always "Group tours", never "Bookings".
@@ -485,7 +495,6 @@ return [
         'reminders' => [
             'heading' => 'Shift reminders',
             'description' => 'Email members a reminder a few days before each shift they have signed up for.',
-            'enabled_label' => 'Send shift reminders',
             'lead_days_label' => 'Days before the shift',
         ],
         // Empty-desk settings (#487, ADR-0024 §7) — the schedule-admin's on/off switch,
@@ -493,7 +502,6 @@ return [
         'empty_desk' => [
             'heading' => 'Empty-desk alert',
             'description' => 'Every third day of the month, email members which watched shifts still have no one signed up.',
-            'enabled_label' => 'Send the empty-desk alert',
             'days_ahead_label' => 'Days ahead to check',
             'watched_label' => 'Shift kinds to watch',
             'no_kinds' => 'This group has no shift kinds to watch yet.',
@@ -502,7 +510,6 @@ return [
         'chosen_audiences' => [
             'heading' => 'Choose who can sign up',
             'description' => 'Let schedulers offer a shift to the groups they choose, or to a saved list of groups such as MIS.',
-            'enabled_label' => 'Let schedulers choose which groups can sign up',
             'private_note' => 'This group is private. Members of other groups cannot see its schedules, so they cannot sign up.',
         ],
         // Self-serve settings (#582, ADR-0026 §1 and §2) — the schedule-admin's self-serve on/off
@@ -510,7 +517,6 @@ return [
         'self_serve' => [
             'heading' => 'Self-serve shifts',
             'description' => 'Let members write their own shifts on this group\'s published schedules. Each shift signs them up in the same step.',
-            'enabled_label' => 'Let members write their own shifts',
             'unit_minutes_label' => 'Minutes per unit',
             // Sign up for a shift (#585, ADR-0026 §1, §2) — the member-facing create / edit / delete
             // dialog and its validation, on a published schedule of a self-serve group.
@@ -546,17 +552,20 @@ return [
         // content (ADR-0004); everything here is translated chrome around it.
         'shift_kinds' => [
             'heading' => 'Shift kinds',
-            'description' => 'Name the kinds of shift this group runs. Retire a kind to keep it off new shifts. Its past shifts keep the name. Mark a kind off-site to hold its objects from the day before to the day after. Use it for events such as the CNE.',
+            'saves_as_you_go' => 'Changes here save as you make them.',
             'empty' => 'This group has no shift kinds yet.',
             'add_label' => 'Add a shift kind',
-            'add' => 'Add',
-            'rename' => 'Rename',
+            'name_label' => 'Name',
+            'edit' => 'Edit',
+            'edit_title' => 'Edit :name',
             'retire' => 'Retire',
             'reinstate' => 'Reinstate',
-            'retired_badge' => 'Retired',
             'off_site' => 'Off-site',
-            'move_up' => 'Move up',
-            'move_down' => 'Move down',
+            'off_site_note' => 'Off-site: objects held a day either side',
+            'show_retired' => '{1} Show :count retired kind|[2,*] Show :count retired kinds',
+            'hide_retired' => 'Hide retired kinds',
+            'move_up_named' => 'Move :name up',
+            'move_down_named' => 'Move :name down',
         ],
         // The Tour a Member gives on a sign-up (#790, ADR-0033 §2) — the take dialog's picker.
         'tour' => [

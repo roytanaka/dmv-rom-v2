@@ -314,7 +314,7 @@ it('refuses every booking-type write to an ordinary Member, a Scheduler and a St
         ->delete(route('booking-types.destroy', ['bookingType' => $type]))
         ->assertForbidden();
     $this->actingAs($actor)
-        ->patch(route('groups.group-tours.update', ['group' => $group]), ['group_tour_shift_kind_id' => null, 'group_tour_label' => 'X'])
+        ->patch(route('groups.settings.update', ['group' => $group]), ['group_tour_shift_kind_id' => null, 'group_tour_label' => 'X'])
         ->assertForbidden();
 })->with([
     'ordinary Member' => [null],
@@ -350,9 +350,10 @@ it('lets a Booker set the group-tour shift kind and Schedule label', function ()
     $kind = ShiftKind::factory()->create(['group_id' => $group->id]);
 
     $this->actingAs(bookingMemberOf($group, Role::Booker))
-        ->patch(route('groups.group-tours.update', ['group' => $group]), [
+        ->patch(route('groups.settings.update', ['group' => $group]), [
             'group_tour_shift_kind_id' => $kind->id,
             'group_tour_label' => 'Visites de groupe',
+            'booking_copy_email' => null,
         ])
         ->assertRedirect()
         ->assertSessionHasNoErrors();
@@ -367,9 +368,10 @@ it('refuses a shift kind of another Group and a blank label', function () {
     $foreign = ShiftKind::factory()->create();
 
     $this->actingAs(bookingMemberOf($group, Role::Chair))
-        ->patch(route('groups.group-tours.update', ['group' => $group]), [
+        ->patch(route('groups.settings.update', ['group' => $group]), [
             'group_tour_shift_kind_id' => $foreign->id,
             'group_tour_label' => '',
+            'booking_copy_email' => null,
         ])
         ->assertSessionHasErrors(['group_tour_shift_kind_id', 'group_tour_label']);
 });

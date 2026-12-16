@@ -8,9 +8,9 @@ Un sous-groupe est tout groupe sous le vôtre, à n'importe quel niveau. Vous ne
 
 1. Ouvrez votre groupe depuis la barre latérale gauche.
 2. Sélectionnez l'onglet **Paramètres**.
-3. Sous **Sous-groupes**, sélectionnez **Gérer les sous-groupes**.
+3. Dans la section **Sous-groupes**, à la fin de la page, sélectionnez **Gérer les sous-groupes**.
 
-    ![L'onglet Paramètres avec la carte Sous-groupes et son lien Gérer les sous-groupes en haut](01.png)
+    ![La section Sous-groupes de l'onglet Paramètres, dernière de la liste à gauche, avec son lien Gérer les sous-groupes](01.png)
 
 Les **Paramètres du DMV** s'ouvrent sur votre groupe. Vous pouvez aussi les ouvrir depuis **Paramètres du DMV** sous Outils des responsables, dans la barre latérale gauche.
 
@@ -41,7 +41,7 @@ La page du nouveau sous-groupe s'ouvre dans les Paramètres du DMV. Le·la Prés
     ![La page de Sections dans les Paramètres du DMV : Nom, Parent et Visibilité dans la liste, la carte Archivage, et Enregistrer les modifications](04.png)
 
 2. Modifiez le **Nom**, choisissez un nouveau **Parent**, ou choisissez une nouvelle **Visibilité dans la liste**.
-3. Sélectionnez **Enregistrer les modifications**.
+3. Sélectionnez **Enregistrer**.
 
 Vous pouvez déplacer un sous-groupe seulement à l'intérieur de votre propre groupe. Il ne peut pas se placer sous lui-même ni sous l'un de ses sous-groupes.
 

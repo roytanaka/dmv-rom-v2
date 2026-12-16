@@ -99,14 +99,9 @@ return [
         'visitor_figures' => 'Chiffres de fréquentation',
         'hours' => 'Heures',
         'archive' => 'Archivage',
-        // Le formulaire restylé (#848) : lien d’en-tête, index des sections, note d’archivage et barre d’enregistrement.
+        // Le formulaire restylé (#848) : lien d’en-tête et note d’archivage (l’index et la barre d’enregistrement utilisent forms.*).
         'open_page' => 'Ouvrir la page du groupe',
-        'sections' => 'Sections',
-        'has_problem' => 'Contient un problème',
         'archive_note' => 'Un groupe archivé quitte la barre latérale. Les membres peuvent toujours le lire. Personne ne peut le modifier tant que vous ne le désarchivez pas.',
-        'save_changes' => 'Enregistrer les modifications',
-        'discard' => 'Annuler les modifications',
-        'problems' => '{1} :count problème à corriger avant d’enregistrer|[2,*] :count problèmes à corriger avant d’enregistrer',
     ],
     // La bannière du formulaire d’un groupe archivé (#848).
     'archived_banner' => [
@@ -189,7 +184,6 @@ return [
     'save' => 'Enregistrer',
     // Le dernier lien d’une liste de noms : « Responsable horaire et Bibliothécaire ».
     'and' => 'et',
-    'last_changed' => 'Dernière modification par :name le :date.',
     'archived' => 'Archivé',
     'error' => [
         'slug_taken' => 'Un autre groupe utilise ce slug.',

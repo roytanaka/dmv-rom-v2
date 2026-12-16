@@ -7,9 +7,9 @@
 import ApplicantFormFields from '@/components/applicants/ApplicantFormFields.vue';
 import ApplicantRecordActions from '@/components/applicants/ApplicantRecordActions.vue';
 import ApplicantLanguagesInput, { type LanguageRow } from '@/components/applicants/ApplicantLanguagesInput.vue';
-import DmvSettingsSection from '@/components/DmvSettingsSection.vue';
+import FormSaveBar from '@/components/FormSaveBar.vue';
+import FormSection from '@/components/FormSection.vue';
 import InputError from '@/components/InputError.vue';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -147,7 +147,7 @@ const save = () => {
             </header>
 
             <form class="flex max-w-3xl flex-col gap-6" @submit.prevent="save">
-                <DmvSettingsSection id="intake" :title="trans('applicants.section.intake')" layout="grid gap-4 sm:grid-cols-2">
+                <FormSection id="intake" :title="trans('applicants.section.intake')" layout="grid gap-4 sm:grid-cols-2">
                     <div class="grid gap-2">
                         <Label for="status">{{ trans('applicants.field.status') }}</Label>
                         <NativeSelect id="status" v-model="form.status" :disabled="!canEdit">
@@ -196,23 +196,23 @@ const save = () => {
                         <Input id="entry_year" v-model="form.entry_year" type="number" :disabled="!canEdit" />
                         <InputError :message="form.errors.entry_year" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
                 <ApplicantFormFields :fields="form" :errors="errors" office :disabled="!canEdit" />
 
-                <DmvSettingsSection id="languages" :title="trans('applicants.languages.title')">
+                <FormSection id="languages" :title="trans('applicants.languages.title')">
                     <ApplicantLanguagesInput v-model:languages="form.languages" :errors="errors" :disabled="!canEdit" />
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="background" :title="trans('records.section.background')">
+                <FormSection id="background" :title="trans('records.section.background')">
                     <div v-for="field in BACKGROUND_TEXTS" :key="field" class="grid gap-2">
                         <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
                         <Textarea :id="field" v-model="form[field]" rows="3" :disabled="!canEdit" />
                         <InputError :message="form.errors[field]" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="notes" :title="trans('records.section.notes')">
+                <FormSection id="notes" :title="trans('records.section.notes')">
                     <div v-if="canEdit" class="grid gap-2">
                         <Label for="new_note">{{ trans('records.field.new_note') }}</Label>
                         <Textarea id="new_note" v-model="form.new_note" rows="2" />
@@ -220,17 +220,22 @@ const save = () => {
                     </div>
                     <p v-if="applicant.notes" class="text-sm whitespace-pre-wrap">{{ applicant.notes }}</p>
                     <p v-else class="text-muted-foreground text-sm">{{ trans('records.no_notes') }}</p>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <div class="bg-background sticky bottom-0 z-10 flex flex-col gap-3 border-t py-3 sm:flex-row sm:items-center">
-                    <p v-if="lastUpdated" class="text-muted-foreground text-sm">
-                        {{ trans('records.last_updated', { name: lastUpdated.name, date: formatDateOnly(lastUpdated.date, page.props.locale) }) }}
-                    </p>
-                    <div v-if="canEdit" class="flex items-center gap-4 sm:ml-auto">
+                <FormSaveBar
+                    :save-label="trans('applicants.save')"
+                    :processing="form.processing"
+                    :read-only="!canEdit"
+                    :last-changed="
+                        lastUpdated
+                            ? trans('records.last_updated', { name: lastUpdated.name, date: formatDateOnly(lastUpdated.date, page.props.locale) })
+                            : null
+                    "
+                >
+                    <template #status>
                         <p v-if="form.recentlySuccessful" class="text-muted-foreground text-sm">{{ trans('applicants.saved') }}</p>
-                        <Button type="submit" :disabled="form.processing">{{ trans('applicants.save') }}</Button>
-                    </div>
-                </div>
+                    </template>
+                </FormSaveBar>
             </form>
         </div>
     </AppLayout>

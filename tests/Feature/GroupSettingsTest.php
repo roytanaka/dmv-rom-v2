@@ -14,7 +14,7 @@ use Inertia\Testing\AssertableInertia as Assert;
  * only to a viewer holding a Group-scoped configuration right, holding one page of settings
  * cards. It carries the Reminders, Empty-desk alert, Self-serve shifts, Shift kinds and Objects
  * cards, moved off the Scheduling tab (#604, #606, #607). Asserted at the Inertia prop seam per
- * actor. Prior art: GroupPageTest, GroupSchedulingTest, ReminderSettingsTest, EmptyDeskSettingsTest,
+ * actor. Prior art: GroupPageTest, GroupSchedulingTest, GroupSettingsSaveTest,
  * SelfServeSettingsTest, ShiftKindManagementTest, ObjectManagementTest.
  */
 
@@ -278,15 +278,90 @@ it('withholds the manage-Settings hint from an ordinary Member', function () {
             ->where('settings.shiftKinds', null));
 });
 
+it('gives a Booker the Group tours payload and no scheduling-section payloads', function () {
+    $group = settingsGroup();
+    $group->update(['has_bookings' => true]);
+    ShiftKind::factory()->create(['group_id' => $group->id]);
+
+    $this->actingAs(settingsMemberOf($group, role: Role::Booker))
+        ->get(route('groups.show', ['group' => $group, 'section' => 'settings']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can.manageSettings', true)
+            ->where('can.manageBookings', true)
+            ->whereNot('settings.bookings', null)
+            ->where('can.manageReminders', false)
+            ->where('can.manageEmptyDesk', false)
+            ->where('can.manageSelfServe', false)
+            ->where('can.manageShiftKinds', false)
+            ->where('settings.reminders', null)
+            ->where('settings.emptyDesk', null)
+            ->where('settings.selfServe', null)
+            ->where('settings.audiences', null)
+            ->where('settings.shiftKinds', null)
+            ->where('settings.subGroupsHref', null));
+});
+
+it('names who last saved the Settings tab, and when', function () {
+    $editor = Member::factory()->superTier()->create(['first_name' => 'Ruth', 'last_name' => 'Okafor']);
+    $group = settingsGroup();
+
+    $this->travelTo('2026-10-24 15:00:00');
+    $this->actingAs($editor)
+        ->patch(route('groups.settings.update', ['group' => $group]), ['reminders_enabled' => true, 'reminder_lead_days' => 3])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($editor)
+        ->get(route('groups.show', ['group' => $group, 'section' => 'settings']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('settings.lastChanged', ['name' => 'Ruth Okafor', 'date' => '2026-10-24']));
+});
+
+it('keeps the last-changed date when the About text is edited later', function () {
+    $editor = Member::factory()->superTier()->create(['first_name' => 'Ruth', 'last_name' => 'Okafor']);
+    $group = settingsGroup();
+
+    $this->travelTo('2026-10-24 15:00:00');
+    $this->actingAs($editor)
+        ->patch(route('groups.settings.update', ['group' => $group]), ['reminders_enabled' => true, 'reminder_lead_days' => 3])
+        ->assertSessionHasNoErrors();
+
+    $this->travelTo('2026-11-02 09:00:00');
+    $this->actingAs($editor)
+        ->patch(route('groups.update', $group), ['description' => 'New about text.'])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($editor)
+        ->get(route('groups.show', ['group' => $group, 'section' => 'settings']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('settings.lastChanged', ['name' => 'Ruth Okafor', 'date' => '2026-10-24']));
+});
+
+it('carries no last-changed line off the Settings section, or before anyone has saved the settings', function () {
+    $group = settingsGroup();
+    $scheduler = settingsMemberOf($group, role: Role::Scheduler);
+
+    $this->actingAs($scheduler)
+        ->get(route('groups.show', ['group' => $group, 'section' => 'settings']))
+        ->assertInertia(fn (Assert $page) => $page->where('settings.lastChanged', null));
+
+    $this->actingAs($scheduler)
+        ->patch(route('groups.settings.update', ['group' => $group]), ['reminders_enabled' => true, 'reminder_lead_days' => 3])
+        ->assertSessionHasNoErrors();
+    $this->actingAs($scheduler)
+        ->get(route('groups.show', ['group' => $group]))
+        ->assertInertia(fn (Assert $page) => $page->where('settings.lastChanged', null));
+});
+
 // --- Saving returns to the Settings tab -------------------------------------
 
-it('returns the Scheduler to the Settings tab after saving the Reminder settings', function () {
+it('returns the Scheduler to the Settings tab after saving Emails to members', function () {
     $group = settingsGroup();
     $settingsUrl = route('groups.show', ['group' => $group, 'section' => 'settings']);
 
     $this->actingAs(settingsMemberOf($group, role: Role::Scheduler))
         ->from($settingsUrl)
-        ->patch(route('groups.reminders.update', ['group' => $group]), [
+        ->patch(route('groups.settings.update', ['group' => $group]), [
             'reminders_enabled' => false,
             'reminder_lead_days' => 3,
         ])
@@ -300,7 +375,7 @@ it('returns a validation error to the Settings tab', function () {
 
     $this->actingAs(settingsMemberOf($group, role: Role::Scheduler))
         ->from($settingsUrl)
-        ->patch(route('groups.reminders.update', ['group' => $group]), [
+        ->patch(route('groups.settings.update', ['group' => $group]), [
             'reminders_enabled' => true,
             'reminder_lead_days' => 0,
         ])
@@ -308,13 +383,13 @@ it('returns a validation error to the Settings tab', function () {
         ->assertSessionHasErrors('reminder_lead_days');
 });
 
-it('returns the Scheduler to the Settings tab after saving the Empty-desk settings', function () {
+it('returns the Scheduler to the Settings tab after saving the Empty-desk alert', function () {
     $group = settingsGroup();
     $settingsUrl = route('groups.show', ['group' => $group, 'section' => 'settings']);
 
     $this->actingAs(settingsMemberOf($group, role: Role::Scheduler))
         ->from($settingsUrl)
-        ->patch(route('groups.empty-desk.update', ['group' => $group]), [
+        ->patch(route('groups.settings.update', ['group' => $group]), [
             'empty_desk_alert_enabled' => true,
             'empty_desk_days_ahead' => 3,
             'watched_shift_kinds' => [],
@@ -329,7 +404,7 @@ it('returns an Empty-desk validation error to the Settings tab', function () {
 
     $this->actingAs(settingsMemberOf($group, role: Role::Scheduler))
         ->from($settingsUrl)
-        ->patch(route('groups.empty-desk.update', ['group' => $group]), [
+        ->patch(route('groups.settings.update', ['group' => $group]), [
             'empty_desk_alert_enabled' => true,
             'empty_desk_days_ahead' => 0,
             'watched_shift_kinds' => [],
@@ -344,7 +419,7 @@ it('returns the Scheduler to the Settings tab after saving the Self-serve settin
 
     $this->actingAs(settingsMemberOf($group, role: Role::Scheduler))
         ->from($settingsUrl)
-        ->patch(route('groups.self-serve.update', ['group' => $group]), [
+        ->patch(route('groups.settings.update', ['group' => $group]), [
             'self_serve_shifts' => true,
             'self_serve_unit_minutes' => 45,
         ])
@@ -358,7 +433,7 @@ it('returns a Self-serve validation error to the Settings tab', function () {
 
     $this->actingAs(settingsMemberOf($group, role: Role::Scheduler))
         ->from($settingsUrl)
-        ->patch(route('groups.self-serve.update', ['group' => $group]), [
+        ->patch(route('groups.settings.update', ['group' => $group]), [
             'self_serve_shifts' => true,
             'self_serve_unit_minutes' => 5,
         ])
@@ -437,7 +512,7 @@ it('refuses a Settings write on an archived Group while its page still opens', f
         ->assertInertia(fn (Assert $page) => $page->where('group.archived', true)->where('can.manageSettings', false));
 
     $this->actingAs($chair)
-        ->patch(route('groups.reminders.update', ['group' => $group]), ['reminders_enabled' => false, 'reminder_lead_days' => 3])
+        ->patch(route('groups.settings.update', ['group' => $group]), ['reminders_enabled' => false, 'reminder_lead_days' => 3])
         ->assertForbidden();
 
     expect($group->fresh()->reminder_lead_days)->toBe(5);
@@ -467,7 +542,7 @@ it('refuses the super-tier a Settings write on an archived Group', function () {
     $group = Group::factory()->program()->publicListing()->archived()->create(['reminder_lead_days' => 5]);
 
     $this->actingAs(Member::factory()->superTier()->create())
-        ->patch(route('groups.reminders.update', ['group' => $group]), ['reminders_enabled' => false, 'reminder_lead_days' => 3])
+        ->patch(route('groups.settings.update', ['group' => $group]), ['reminders_enabled' => false, 'reminder_lead_days' => 3])
         ->assertForbidden();
 
     expect($group->fresh()->reminder_lead_days)->toBe(5);

@@ -6,7 +6,7 @@ Changez le mot de passe avec lequel vous vous connectez.
 
 1. Sélectionnez vos initiales ou votre photo dans la barre supérieure.
 2. Sélectionnez **Mon profil**.
-3. Sélectionnez **Mot de passe** dans la barre latérale.
+3. Sélectionnez l'onglet **Mot de passe**.
 
     ![La page Mot de passe : Mot de passe actuel, Nouveau mot de passe, Confirmer le mot de passe et le bouton Enregistrer le mot de passe](01.png)
 

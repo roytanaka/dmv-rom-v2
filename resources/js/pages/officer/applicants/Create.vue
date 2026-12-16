@@ -4,9 +4,9 @@
 // back as `duplicate_email`; the box to add the applicant anyway appears with it.
 import ApplicantFormFields from '@/components/applicants/ApplicantFormFields.vue';
 import ApplicantLanguagesInput, { type LanguageRow } from '@/components/applicants/ApplicantLanguagesInput.vue';
-import DmvSettingsSection from '@/components/DmvSettingsSection.vue';
+import FormSaveBar from '@/components/FormSaveBar.vue';
+import FormSection from '@/components/FormSection.vue';
 import InputError from '@/components/InputError.vue';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -51,7 +51,7 @@ const save = () => {
             <h1 class="text-rom-ink text-2xl font-semibold">{{ title }}</h1>
 
             <form class="flex max-w-3xl flex-col gap-6" @submit.prevent="save">
-                <DmvSettingsSection id="intake" :title="trans('applicants.section.intake')">
+                <FormSection id="intake" :title="trans('applicants.section.intake')">
                     <div class="grid gap-2 sm:max-w-sm">
                         <Label for="mentor_id">{{ trans('applicants.field.mentor') }}</Label>
                         <NativeSelect id="mentor_id" v-model="form.mentor_id">
@@ -60,15 +60,15 @@ const save = () => {
                         </NativeSelect>
                         <InputError :message="form.errors.mentor_id" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
                 <ApplicantFormFields :fields="form" :errors="errors" office />
 
-                <DmvSettingsSection id="languages" :title="trans('applicants.languages.title')">
+                <FormSection id="languages" :title="trans('applicants.languages.title')">
                     <ApplicantLanguagesInput v-model:languages="form.languages" :errors="errors" />
-                </DmvSettingsSection>
+                </FormSection>
 
-                <div class="bg-background sticky bottom-0 z-10 flex flex-col gap-3 border-t py-3 sm:flex-row sm:items-center">
+                <FormSaveBar :save-label="trans('applicants.save')" :processing="form.processing">
                     <div v-if="errors.duplicate_email" class="flex flex-col gap-2">
                         <InputError :message="errors.duplicate_email" />
                         <div class="flex items-center gap-2">
@@ -80,8 +80,7 @@ const save = () => {
                             <Label for="override_duplicate_email">{{ trans('applicants.field.override_duplicate_email') }}</Label>
                         </div>
                     </div>
-                    <Button type="submit" class="sm:ml-auto" :disabled="form.processing">{{ trans('applicants.save') }}</Button>
-                </div>
+                </FormSaveBar>
             </form>
         </div>
     </AppLayout>

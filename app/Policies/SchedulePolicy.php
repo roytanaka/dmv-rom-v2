@@ -126,7 +126,7 @@ class SchedulePolicy
      * Group — the same Scheduler / Chair gate every authoring ability uses. Reminders are a
      * scheduling concern, so the capability guard folds in: a Chair of a non-scheduling Group
      * has no Reminders to edit. Reached on a Group, not a Schedule, so the caller resolves the
-     * policy by the class name (UpdateReminderSettingsRequest).
+     * policy by the class name (UpdateGroupSettingsRequest).
      */
     public function updateReminders(Member $actor, Group $group): bool
     {
@@ -137,7 +137,7 @@ class SchedulePolicy
      * Who may edit a Group's empty-desk settings (#487, ADR-0024 §7): a schedule admin of the
      * Group — the same Scheduler / Chair gate, with the scheduling-capability guard folded in.
      * The alert, its look-ahead, and which shift kinds to watch all move through one endpoint
-     * (UpdateEmptyDeskSettingsRequest), so the one gate covers the settings and the shift-kind
+     * (UpdateGroupSettingsRequest), so the one gate covers the settings and the shift-kind
      * flag alike.
      */
     public function updateEmptyDeskAlert(Member $actor, Group $group): bool
@@ -148,7 +148,7 @@ class SchedulePolicy
     /**
      * Who may edit a Group's self-serve settings (#582, ADR-0026 §1 and §2): a schedule admin of
      * the Group — the same Scheduler / Chair gate, with the scheduling-capability guard folded in.
-     * The switch and the unit length move through one endpoint (UpdateSelfServeSettingsRequest), so
+     * The switch and the unit length move through one section of UpdateGroupSettingsRequest, so
      * the one gate covers both; turning self-serve on when the Group runs no scheduling is refused
      * here, before the write. Reached on a Group, so the caller resolves the policy by the class
      * name.

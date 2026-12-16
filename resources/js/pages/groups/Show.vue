@@ -21,7 +21,7 @@ import GroupRoster from '@/components/GroupRoster.vue';
 import GroupScheduling from '@/components/GroupScheduling.vue';
 import ObjectsViewSwitch from '@/components/ObjectsViewSwitch.vue';
 import GroupSettings from '@/components/GroupSettings.vue';
-import type { SettingsBookings } from '@/components/GroupBookingTypesCard.vue';
+import type { SettingsBookings } from '@/components/GroupBookingTypesList.vue';
 import type { SettingsTourRules } from '@/components/GroupTourRulesCard.vue';
 import GroupTours, { type ToursPageTour } from '@/components/GroupTours.vue';
 import type { SettingsTour } from '@/components/GroupToursCard.vue';
@@ -185,6 +185,8 @@ const props = defineProps<{
         bookings: SettingsBookings | null;
         // The Sub-groups card (#888): DMV Settings at this Group's row, for its Chair or Secretary.
         subGroupsHref: string | null;
+        // The Save bar's last-changed line (#1074); only on the Settings section.
+        lastChanged: { name: string; date: string } | null;
     };
     overview: {
         description: string | null;
@@ -648,6 +650,7 @@ const pickBanner = (key: string | null) => {
                     :bookings="settings.bookings"
                     :can-manage-bookings="can.manageBookings"
                     :sub-groups-href="settings.subGroupsHref"
+                    :last-changed="settings.lastChanged"
                     :group-slug="group.slug"
                 />
 

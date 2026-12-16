@@ -18,7 +18,6 @@ return [
     'profile' => [
         'title' => 'Paramètres du profil',
         'heading' => 'Renseignements du profil',
-        'description' => 'Mettez à jour votre nom et votre adresse courriel',
         'first_name' => 'Prénom',
         'last_name' => 'Nom',
         'email' => 'Adresse courriel',
@@ -52,8 +51,6 @@ return [
         'photo_public' => 'Montrer ma photo aux autres membres',
         'current_password' => 'Mot de passe actuel',
         'current_password_hint' => 'Confirmez votre mot de passe actuel pour changer votre adresse courriel.',
-        'save' => 'Enregistrer',
-        'saved' => 'Enregistré.',
     ],
 
     // Page Paramètres → Compétences. Chrome seulement — les noms de catégories et de

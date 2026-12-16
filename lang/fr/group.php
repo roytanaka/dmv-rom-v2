@@ -165,7 +165,14 @@ return [
 
     // L'onglet Paramètres (#604, ADR-0027) quand aucune de ses cartes ne s'applique.
     'settings_empty' => 'Ce groupe n’a aucun paramètre que vous pouvez modifier.',
-    // La carte Sous-groupes de l’onglet Paramètres (#888, ADR-0036 §11) : un lien vers les
+    // L’onglet Paramètres en un seul formulaire (#1074, spec #1071) : des cartes de section, un
+    // index à partir de `lg`, une barre d’enregistrement. Chaque réglage est un contrôle
+    // Activé/Désactivé; ses détails ne s’affichent que lorsqu’il est activé.
+    'settings_form' => [
+        'emails' => 'Courriels aux membres',
+        'sign_ups' => 'Inscriptions',
+    ],
+    // La section Sous-groupes de l’onglet Paramètres (#888, #1078, ADR-0036 §11) : un lien vers les
     // paramètres du DMV, pour la présidence ou le secrétariat du groupe.
     'settings_sub_groups' => [
         'heading' => 'Sous-groupes',
@@ -211,21 +218,25 @@ return [
         'add' => 'Ajouter un type de réservation',
         'add_title' => 'Ajouter un type de réservation',
         'edit' => 'Modifier',
-        'edit_title' => 'Modifier :type',
+        'edit_title' => 'Modifier :name',
         'save' => 'Enregistrer',
         'cancel' => 'Annuler',
         'retire' => 'Retirer',
         'restore' => 'Rétablir',
         'retired_badge' => 'Retiré',
-        'move_up' => 'Monter',
-        'move_down' => 'Descendre',
+        'move_up_named' => 'Monter :name',
+        'move_down_named' => 'Descendre :name',
         'delete' => 'Supprimer',
-        'delete_title' => 'Supprimer :type ?',
+        'delete_title' => 'Supprimer :name ?',
         'delete_body' => 'Cette action est irréversible.',
         'cannot_delete' => 'Des visites de groupe utilisent ce type de réservation. Retirez-le plutôt.',
         'shift_kind_label' => 'Type de quart des visites de groupe',
         'none' => 'Aucun',
         'label_label' => 'Nom de l’horaire des visites de groupe',
+        // La liste dans le formulaire des paramètres s’enregistre au fur et à mesure (#1076).
+        'saves_as_you_go' => 'Les modifications aux types de réservation s’enregistrent au fur et à mesure.',
+        'show_retired' => '{1} Afficher :count type retiré|[2,*] Afficher :count types retirés',
+        'hide_retired' => 'Masquer les types retirés',
     ],
 
     // Bookings (#795, ADR-0032 §1, §4, §5) — on screen always "Visites de groupe", never "Réservations".
@@ -456,7 +467,6 @@ return [
         'reminders' => [
             'heading' => 'Rappels de quart',
             'description' => 'Envoyer aux membres un rappel par courriel quelques jours avant chaque quart auquel ils sont inscrits.',
-            'enabled_label' => 'Envoyer les rappels de quart',
             'lead_days_label' => 'Jours avant le quart',
         ],
         // Réglages de l'alerte de poste vacant (#487, ADR-0024 §7) — l'interrupteur, le délai et
@@ -464,7 +474,6 @@ return [
         'empty_desk' => [
             'heading' => 'Alerte de poste vacant',
             'description' => 'Tous les trois jours du mois, indiquer par courriel aux membres quels quarts surveillés n’ont toujours personne d’inscrit.',
-            'enabled_label' => 'Envoyer l’alerte de poste vacant',
             'days_ahead_label' => 'Nombre de jours à vérifier',
             'watched_label' => 'Types de quart à surveiller',
             'no_kinds' => 'Ce groupe n’a pas encore de types de quart à surveiller.',
@@ -473,7 +482,6 @@ return [
         'chosen_audiences' => [
             'heading' => 'Choisir qui peut s’inscrire',
             'description' => 'Permettre aux planificateurs d’offrir un créneau aux groupes de leur choix, ou à une liste enregistrée de groupes comme MIS.',
-            'enabled_label' => 'Permettre aux planificateurs de choisir les groupes qui peuvent s’inscrire',
             'private_note' => 'Ce groupe est privé. Les membres des autres groupes ne voient pas ses horaires et ne peuvent donc pas s’inscrire.',
         ],
         // Réglages du libre-service (#582, ADR-0026 §1 et §2) — l'interrupteur marche/arrêt du
@@ -481,7 +489,6 @@ return [
         'self_serve' => [
             'heading' => 'Quarts en libre-service',
             'description' => 'Permettre aux membres de créer leurs propres quarts sur les horaires publiés de ce groupe. Chaque quart les inscrit du même coup.',
-            'enabled_label' => 'Permettre aux membres de créer leurs propres quarts',
             'unit_minutes_label' => 'Minutes par unité',
             // M’inscrire à un quart (#585, ADR-0026 §1, §2) — la boîte de dialogue créer / modifier /
             // supprimer côté membre et sa validation, sur un horaire publié d'un groupe en libre-service.
@@ -517,17 +524,20 @@ return [
         // l'habillage traduit.
         'shift_kinds' => [
             'heading' => 'Types de quart',
-            'description' => 'Nommez les types de quart de ce groupe. Retirez un type pour l’exclure des nouveaux quarts. Ses quarts passés gardent le nom. Marquez un type hors site pour retenir ses objets de la veille au lendemain. Utilisez-le pour des événements comme la CNE.',
+            'saves_as_you_go' => 'Les changements ici sont enregistrés au fur et à mesure.',
             'empty' => 'Ce groupe n’a pas encore de types de quart.',
             'add_label' => 'Ajouter un type de quart',
-            'add' => 'Ajouter',
-            'rename' => 'Renommer',
+            'name_label' => 'Nom',
+            'edit' => 'Modifier',
+            'edit_title' => 'Modifier :name',
             'retire' => 'Retirer',
             'reinstate' => 'Réactiver',
-            'retired_badge' => 'Retiré',
             'off_site' => 'Hors site',
-            'move_up' => 'Monter',
-            'move_down' => 'Descendre',
+            'off_site_note' => 'Hors site : objets retenus la veille et le lendemain',
+            'show_retired' => '{1} Afficher :count type retiré|[2,*] Afficher :count types retirés',
+            'hide_retired' => 'Masquer les types retirés',
+            'move_up_named' => 'Monter :name',
+            'move_down_named' => 'Descendre :name',
         ],
         // La visite qu’un·e membre donne à l’inscription (#790, ADR-0033 §2).
         'tour' => [

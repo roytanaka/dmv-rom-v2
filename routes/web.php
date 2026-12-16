@@ -27,13 +27,10 @@ use App\Http\Controllers\FavouriteController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackTriageController;
 use App\Http\Controllers\FeedbackUnfollowController;
-use App\Http\Controllers\GroupAudienceSettingsController;
 use App\Http\Controllers\GroupController;
-use App\Http\Controllers\GroupEmptyDeskSettingsController;
 use App\Http\Controllers\GroupListController;
 use App\Http\Controllers\GroupMemberController;
-use App\Http\Controllers\GroupReminderSettingsController;
-use App\Http\Controllers\GroupSelfServeSettingsController;
+use App\Http\Controllers\GroupSettingsController;
 use App\Http\Controllers\GroupTourRulesController;
 use App\Http\Controllers\GuestController;
 use App\Http\Controllers\GuestReplyController;
@@ -757,41 +754,17 @@ Route::delete('schedules/{schedule}', [ScheduleController::class, 'destroy'])
     ->middleware(['auth'])
     ->name('schedules.destroy');
 
-// Group Reminder settings (#486, PRD #479, ADR-0024 §7). The Scheduling section's Reminders
-// block — on/off and lead days — edited by a Scheduler or Chair. One dedicated endpoint, bound
-// to the Group by slug, structurally authorized in UpdateReminderSettingsRequest, which
-// delegates to the SchedulePolicy's `updateReminders` gate (scheduling on, actor a schedule
-// admin). A plain member is refused before the write.
-Route::patch('groups/{group}/reminder-settings', [GroupReminderSettingsController::class, 'update'])
+// Group Settings combined save (#1074, spec #1071, ADR-0027 §3). The Settings tab's one Save:
+// any subset of the switch sections (Emails to members: Shift reminders and the Empty-desk alert;
+// Sign-ups: Self-serve shifts and Choose who can sign up, #1075; Group tours: the booked-tour
+// fields, #1076) in one PATCH, bound to the Group by slug.
+// UpdateGroupSettingsRequest checks each submitted section against its own policy gate and refuses
+// the whole request if one fails; one invalid field saves nothing.
+Route::patch('groups/{group}/settings', [GroupSettingsController::class, 'update'])
     ->middleware(['auth'])
-    ->name('groups.reminders.update');
+    ->name('groups.settings.update');
 
-// Group empty-desk settings (#487, PRD #479, ADR-0024 §7). The Scheduling section's empty-desk
-// block — the alert on/off, the look-ahead days, and which shift kinds to watch — edited by a
-// Scheduler or Chair. One dedicated endpoint, bound to the Group by slug, structurally authorized
-// in UpdateEmptyDeskSettingsRequest, which delegates to the SchedulePolicy's `updateEmptyDeskAlert`
-// gate (scheduling on, actor a schedule admin). A plain member is refused before the write.
-Route::patch('groups/{group}/empty-desk-settings', [GroupEmptyDeskSettingsController::class, 'update'])
-    ->middleware(['auth'])
-    ->name('groups.empty-desk.update');
-
-// Group self-serve settings (#582, PRD #576, ADR-0026 §1 and §2). The Scheduling section's
-// self-serve card — self-serve shifts on/off and the unit length in minutes — edited by a
-// Scheduler or Chair. One dedicated endpoint, bound to the Group by slug, structurally authorized
-// in UpdateSelfServeSettingsRequest, which delegates to the SchedulePolicy's `updateSelfServe`
-// gate (scheduling on, actor a schedule admin). A plain member is refused before the write.
-Route::patch('groups/{group}/self-serve-settings', [GroupSelfServeSettingsController::class, 'update'])
-    ->middleware(['auth'])
-    ->name('groups.self-serve.update');
-
-// Group "Choose who can sign up" setting (#1012, ADR-0021 §4). The Settings tab's card that lets
-// the Group's Shift forms offer a third audience, `chosen`. Edited by a Scheduler or Chair,
-// authorized in UpdateAudienceSettingsRequest on the SchedulePolicy's `updateAudiences` gate.
-Route::patch('groups/{group}/audience-settings', [GroupAudienceSettingsController::class, 'update'])
-    ->middleware(['auth'])
-    ->name('groups.audience-settings.update');
-
-// Shift-kind maintenance (#567, ADR-0021 §3). The Scheduling section's shift-kind block — add,
+// Shift-kind maintenance (#567, ADR-0021 §3). The Settings tab's Shift kinds list (#1077) — add,
 // rename, retire, reinstate and reorder a Group's kinds — edited by a Scheduler or Chair. There
 // is no delete: a kind is retired and reinstated, never removed. Add and reorder nest under the
 // Group (bound by slug); rename / retire / reinstate bind the kind by id. Each is structurally
@@ -826,20 +799,18 @@ Route::delete('tours/{tour}', [TourController::class, 'destroy'])
     ->middleware(['auth'])
     ->name('tours.destroy');
 
-// Booking types and group-tour settings (#794, ADR-0032 §6). The Settings tab's Group tours card —
-// add, rename, re-rate, retire, restore, reorder and delete types, and set the group-tour shift kind
-// and Schedule label — edited by a Booker or Chair of a Group running bookings. Add, reorder and the
-// settings nest under the Group (bound by slug); the rest bind the type by id. Each is authorized in
-// its Form Request through the BookingTypePolicy's `manage` gate.
+// Booking types (#794, ADR-0032 §6). The Settings tab's Group tours list — add, rename, re-rate,
+// retire, restore, reorder and delete types — edited by a Booker or Chair of a Group running
+// bookings; it saves as you go. The group-tour shift kind, Schedule label and copy address save with
+// the tab's one Save (groups.settings.update, #1076). Add and reorder nest under the Group (bound by
+// slug); the rest bind the type by id. Each is authorized in its Form Request through the
+// BookingTypePolicy's `manage` gate.
 Route::post('groups/{group}/booking-types', [BookingTypeController::class, 'store'])
     ->middleware(['auth'])
     ->name('groups.booking-types.store');
 Route::patch('groups/{group}/booking-types/order', [BookingTypeController::class, 'reorder'])
     ->middleware(['auth'])
     ->name('groups.booking-types.reorder');
-Route::patch('groups/{group}/group-tours', [BookingTypeController::class, 'updateSettings'])
-    ->middleware(['auth'])
-    ->name('groups.group-tours.update');
 Route::patch('booking-types/{bookingType}', [BookingTypeController::class, 'update'])
     ->middleware(['auth'])
     ->name('booking-types.update');

@@ -6,7 +6,7 @@ Record the skills you are willing to use for the DMV.
 
 1. Select your initials or photo in the top bar.
 2. Select **My Profile**.
-3. Select **Skills** in the sidebar.
+3. Select the **Skills** tab.
 
     ![The Skills page: the catalogue of skills in groups, each with a checkbox](01.png)
 

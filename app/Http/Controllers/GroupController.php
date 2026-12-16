@@ -337,18 +337,18 @@ class GroupController extends Controller
                 'manageSettings' => $canManageSettings,
                 // `manageReminders` drives the Settings tab's Reminders card (#486, ADR-0024 §7)
                 // — a Scheduler or Chair of the scheduling Group. UI hint only;
-                // UpdateReminderSettingsRequest re-checks the gate on PATCH.
+                // UpdateGroupSettingsRequest re-checks the gate on PATCH.
                 'manageReminders' => $canManageReminders,
                 // `manageEmptyDesk` drives the Settings tab's Empty-desk alert card (#487,
                 // ADR-0024 §7) — the same Scheduler/Chair gate as Reminders. UI hint only;
-                // UpdateEmptyDeskSettingsRequest re-checks the gate on PATCH.
+                // UpdateGroupSettingsRequest re-checks the gate on PATCH.
                 'manageEmptyDesk' => $canManageEmptyDesk,
                 // `manageSelfServe` drives the Settings tab's Self-serve shifts card (#582,
                 // ADR-0026 §1 and §2) — the same Scheduler/Chair gate. UI hint only;
-                // UpdateSelfServeSettingsRequest re-checks the gate on PATCH.
+                // UpdateGroupSettingsRequest re-checks the gate on PATCH.
                 'manageSelfServe' => $canManageSelfServe,
                 // `manageAudiences` drives the Settings tab's "Choose who can sign up" card (#1012)
-                // — the same Scheduler/Chair gate. UI hint only; UpdateAudienceSettingsRequest
+                // — the same Scheduler/Chair gate. UI hint only; UpdateGroupSettingsRequest
                 // re-checks the gate on PATCH.
                 'manageAudiences' => $canManageAudiences,
                 // `manageShiftKinds` drives the Settings tab's Shift kinds card (#567, ADR-0021 §3)
@@ -460,6 +460,8 @@ class GroupController extends Controller
                 'subGroupsHref' => $section === 'settings' && $canManageSubGroups
                     ? route('officer.settings', [], false).'#group-'.$group->slug
                     : null,
+                // The Save bar's last-changed line (#1074): who last saved the Group, and when.
+                'lastChanged' => $section === 'settings' ? $group->lastSettingsChange() : null,
             ],
             'overview' => [
                 // About Us — member-authored content, rendered as-authored.
