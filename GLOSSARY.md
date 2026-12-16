@@ -455,6 +455,22 @@ _Avoid_: "feature inventory," "changelog," "roadmap" — the ledger records what
 A scoped chunk of product work — large enough to need its own document, small enough to be implementable. PRDs are drafted as GitHub issues labeled `prd`, then broken into implementation tickets.
 _Avoid_: epic, spec, brief, initiative — all refer to the same artifact in other vocabularies; in this project, call it a PRD.
 
+**Release**:
+One tagged commit of the app that is deployed to production and carries a **Version** and generated release notes. Every merged change belongs to exactly one Release; staging deploys are not Releases. See [ADR-0042](docs/adr/0042-releases-versions-and-feature-flags.md).
+_Avoid_: "deploy" (staging deploys many times between Releases), "sprint", "drop".
+
+**Version**:
+The semantic number of a **Release**, such as 0.4.1. Members never see it; a **Feedback item** records it, and on staging records the last Version plus the commit, because staging runs ahead of every Release.
+_Avoid_: "build number", "commit" (a Version names a Release, not a commit).
+
+**Feature flag**:
+A switch that keeps a finished-but-unreleased feature hidden, on for named **Members**, for the Members of chosen **Groups**, or for everyone. Every flag is temporary and is removed once it has been on for everyone through one **Release**.
+_Avoid_: "toggle", "setting" (a setting is permanent configuration; a flag is meant to go away).
+
+**Release news**:
+The short plain-language **Post** to All Members that follows a **Release** with a change Members will notice. Fix-only Releases get none.
+_Avoid_: "release notes" (those are the full record on GitHub, for the maintainer and AI sessions), "changelog".
+
 ## Relationships
 
 - A **Member** has exactly one identity (one unique email, one password)
