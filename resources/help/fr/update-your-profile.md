@@ -7,12 +7,16 @@ Gardez à jour votre nom, vos coordonnées et votre photo.
 1. Sélectionnez vos initiales ou votre photo dans la barre supérieure.
 2. Sélectionnez **Mon profil**.
 
-![La page Profil : la photo, le bouton de fichier et Supprimer la photo, puis les champs du nom et du courriel](01.png)
+![La page Profil : la liste des sections à gauche, puis la photo, le bouton de fichier et Supprimer la photo, et les champs du nom et du courriel](01.png)
+
+La page est divisée en sections : Renseignements du profil, Coordonnées, Adresse domiciliaire et Adhésion au ROM. Sur un ordinateur, la liste à gauche mène à une section.
 
 ## Changer vos renseignements
 
 1. Modifiez n'importe quel champ : nom, courriel, numéros de téléphone ou adresse domiciliaire.
-2. Sélectionnez **Enregistrer**.
+2. Sélectionnez **Enregistrer** dans la barre au bas de l'écran. **Annuler** remet ce qui était enregistré.
+
+Si un champ pose problème, un message s'affiche sous le champ et un point rouge marque sa section dans la liste.
 
 > **Note :** Pour changer votre courriel, vous saisissez aussi votre mot de passe actuel. Ce champ n'apparaît que lorsque vous changez le courriel.
 

@@ -7,12 +7,16 @@ Keep your name, contact details, and photo up to date.
 1. Select your initials or photo in the top bar.
 2. Select **My Profile**.
 
-![The Profile page: the photo, the file button and Remove photo, then the name and email fields](01.png)
+![The Profile page: the list of sections on the left, then the photo, the file button and Remove photo, and the name and email fields](01.png)
+
+The page is in sections: Profile information, Contact details, Home address and ROM membership. On a computer, the list on the left jumps to a section.
 
 ## Change your details
 
 1. Edit any field: name, email, phone numbers, or home address.
-2. Select **Save**.
+2. Select **Save changes** in the bar at the bottom of the screen. **Discard** puts back what was saved.
+
+If a field has a problem, a message shows under it and a red dot marks its section in the list.
 
 > **Note:** To change your email, you also type your current password. This field appears only when you change the email.
 
@@ -20,7 +24,7 @@ Keep your name, contact details, and photo up to date.
 
 1. Select the file button under **Profile photo**.
 2. Choose a JPG, PNG, or WebP image, up to 5 MB.
-3. Select **Save**.
+3. Select **Save changes**.
 
 To take your photo down, select **Remove photo**.
 
