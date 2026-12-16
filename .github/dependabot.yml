@@ -4,6 +4,8 @@ version: 2
 # minimumReleaseAge (4320 min = 3 days) so a PR never opens before the version is
 # installable in CI. Groups cover minor+patch only, so major bumps arrive as
 # individual PRs to be reviewed one at a time; semver-major-days holds them 14 days.
+# Every PR is labelled `chore` for the release notes and the label check
+# (ADR-0042 §4); `dependencies` is kept because setting labels replaces the default.
 updates:
   - package-ecosystem: composer
     directory: /
@@ -11,6 +13,9 @@ updates:
       interval: weekly
     target-branch: main
     open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - chore
     cooldown:
       default-days: 3
       semver-major-days: 14
@@ -27,6 +32,9 @@ updates:
       interval: weekly
     target-branch: main
     open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - chore
     cooldown:
       default-days: 3
       semver-major-days: 14
@@ -43,6 +51,9 @@ updates:
       interval: weekly
     target-branch: main
     open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - chore
     cooldown:
       default-days: 3
     groups:

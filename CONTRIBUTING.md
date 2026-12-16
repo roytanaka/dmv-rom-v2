@@ -30,7 +30,7 @@ The project runs on version control, code review, and explicit scope. The aim is
 2. Branch from `main`: `git checkout -b feature/short-description` or `fix/short-description`.
 3. Write the change. If using Claude Code, follow the rules in `CLAUDE.md` and the docs it references.
 4. Run tests locally: `pnpm sail vendor/bin/sail php artisan test`.
-5. Open a pull request. Describe what changed and why. Link the issue.
+5. Open a pull request. Describe what changed and why. Link the issue. Add exactly one type label: `feature`, `fix` or `chore`. The `label-check` check blocks the merge without one, and the label sorts the pull request into the release notes.
 6. Self-review the diff before requesting review from others.
 7. Merge after approval and passing CI.
 
