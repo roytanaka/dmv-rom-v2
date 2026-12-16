@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\HandlingObject;
 use App\Models\Shift;
+use App\Rules\OnMinuteGrid;
 use App\Support\Objects\HeldObjects;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -38,7 +39,8 @@ class HeldObjectsRequest extends FormRequest
     {
         return [
             'shift' => ['required_without:starts_at', 'integer'],
-            'starts_at' => ['required_without:shift', 'date'],
+            // On the write-my-shift grid, as the save requires (ADR-0028).
+            'starts_at' => ['required_without:shift', 'date', new OnMinuteGrid(15)],
             'units' => ['required_with:starts_at', 'integer', 'min:1', 'max:'.Shift::SELF_SERVE_MAX_UNITS],
             'shift_kind_id' => ['nullable', 'integer'],
             'editing' => ['nullable', 'integer'],
