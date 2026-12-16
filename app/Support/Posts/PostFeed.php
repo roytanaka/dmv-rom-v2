@@ -33,10 +33,10 @@ final class PostFeed
      */
     public static function query(Member $viewer, Group|PostAudience|null $filter = null): Builder
     {
-        $moderating = $filter instanceof Group && $viewer->isAllDmv();
+        $readsWholeGroup = $filter instanceof Group && $viewer->isAllDmv();
 
         return Post::query()
-            ->unless($moderating, fn (Builder $query) => $query->readableBy($viewer))
+            ->unless($readsWholeGroup, fn (Builder $query) => $query->readableBy($viewer))
             ->when($filter instanceof Group, fn (Builder $query) => $query
                 ->where('audience', PostAudience::Group)
                 ->where('group_id', $filter->id))
