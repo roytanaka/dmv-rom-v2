@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One section of a DMV Settings form (#848): a Card with an id the section index links to, a
+// One section of a long form (#848, #1072): a Card with an id the section index links to, a
 // heading, and phone-tight padding. The scroll margin keeps an anchor jump clear of the sticky
 // top bar. The body is a single column of fields with the house gap unless `layout` says
 // otherwise (the flag grids pass their own).

@@ -3,9 +3,9 @@
 // the Renewal. The show flag and year, then the Active and Sustaining series (send date, two
 // texts; Sustaining also an attachment), then the external addresses, one per line. The save
 // goes as a POST with `_method=PUT`, so an attachment can ride along.
-import DmvSettingsSection from '@/components/DmvSettingsSection.vue';
+import FormSaveBar from '@/components/FormSaveBar.vue';
+import FormSection from '@/components/FormSection.vue';
 import InputError from '@/components/InputError.vue';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -102,7 +102,7 @@ const submit = () => {
             </ul>
 
             <form class="flex flex-col gap-6" @submit.prevent="submit">
-                <DmvSettingsSection id="renewal" :title="trans('renewal_settings.section.renewal')">
+                <FormSection id="renewal" :title="trans('renewal_settings.section.renewal')">
                     <div class="flex items-center gap-2">
                         <Checkbox id="show_renewal" v-model:checked="form.show_renewal" />
                         <Label for="show_renewal">{{ trans('renewal_settings.field.show_renewal') }}</Label>
@@ -113,9 +113,9 @@ const submit = () => {
                         <Input id="renewal_year" v-model="form.renewal_year" type="number" min="2000" max="2100" required />
                         <InputError :message="form.errors.renewal_year" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="active" :title="trans('renewal_settings.section.active')">
+                <FormSection id="active" :title="trans('renewal_settings.section.active')">
                     <div class="flex max-w-52 flex-col gap-1.5">
                         <Label for="active_send_date">{{ trans('renewal_settings.field.send_date') }}</Label>
                         <Input id="active_send_date" v-model="form.active_send_date" type="date" required />
@@ -131,9 +131,9 @@ const submit = () => {
                         <Textarea id="active_message_2" v-model="form.active_message_2" rows="5" required />
                         <InputError :message="form.errors.active_message_2" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="sustaining" :title="trans('renewal_settings.section.sustaining')">
+                <FormSection id="sustaining" :title="trans('renewal_settings.section.sustaining')">
                     <div class="flex max-w-52 flex-col gap-1.5">
                         <Label for="sustaining_send_date">{{ trans('renewal_settings.field.send_date') }}</Label>
                         <Input id="sustaining_send_date" v-model="form.sustaining_send_date" type="date" required />
@@ -161,25 +161,29 @@ const submit = () => {
                         <Input id="sustaining_attachment" :key="fileKey" type="file" @change="onPick" />
                         <InputError :message="form.errors.sustaining_attachment" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="external" :title="trans('renewal_settings.section.external')">
+                <FormSection id="external" :title="trans('renewal_settings.section.external')">
                     <div class="flex flex-col gap-1.5">
                         <Label for="external_addresses">{{ trans('renewal_settings.field.external_addresses') }}</Label>
                         <Textarea id="external_addresses" v-model="addresses" rows="3" autocomplete="off" />
                         <InputError :message="addressesError" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <div class="bg-background sticky bottom-0 z-10 flex flex-col gap-3 border-t py-3 sm:flex-row sm:items-center">
-                    <p v-if="lastUpdated" class="text-muted-foreground text-sm">
-                        {{ trans('records.last_updated', { name: lastUpdated.name, date: formatDateOnly(lastUpdated.date, page.props.locale) }) }}
-                    </p>
-                    <div class="flex items-center gap-4 sm:ml-auto">
+                <FormSaveBar
+                    :save-label="trans('records.save')"
+                    :processing="form.processing"
+                    :last-changed="
+                        lastUpdated
+                            ? trans('records.last_updated', { name: lastUpdated.name, date: formatDateOnly(lastUpdated.date, page.props.locale) })
+                            : null
+                    "
+                >
+                    <template #status>
                         <p v-if="form.recentlySuccessful" class="text-muted-foreground text-sm">{{ trans('records.saved') }}</p>
-                        <Button type="submit" :disabled="form.processing">{{ trans('records.save') }}</Button>
-                    </div>
-                </div>
+                    </template>
+                </FormSaveBar>
             </form>
         </div>
     </AppLayout>

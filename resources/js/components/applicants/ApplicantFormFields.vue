@@ -3,9 +3,9 @@
 // and the public form (#930): names, email, phones, address, ROM membership and emergency contact.
 // `office` adds what only the office keeps (business phone, country, the lifetime flag). The
 // field names match the Member record's, so Accept copies them one for one. `disabled` renders the
-// read-only view. Each block is a DmvSettingsSection, so the pages read like the Member record.
+// read-only view. Each block is a FormSection, so the pages read like the Member record.
 // Pass the page's `useForm` object as `:fields`; the inputs write into it.
-import DmvSettingsSection from '@/components/DmvSettingsSection.vue';
+import FormSection from '@/components/FormSection.vue';
 import InputError from '@/components/InputError.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -48,7 +48,7 @@ const toggleLifetime = (checked: boolean) => {
 </script>
 
 <template>
-    <DmvSettingsSection
+    <FormSection
         v-for="section in sections"
         :id="section.key"
         :key="section.key"
@@ -67,9 +67,9 @@ const toggleLifetime = (checked: boolean) => {
             />
             <InputError :message="errors[field]" />
         </div>
-    </DmvSettingsSection>
+    </FormSection>
 
-    <DmvSettingsSection id="rom" :title="trans('records.section.rom')" layout="grid gap-4 sm:grid-cols-2">
+    <FormSection id="rom" :title="trans('records.section.rom')" layout="grid gap-4 sm:grid-cols-2">
         <div class="grid gap-2">
             <Label for="membership_number">{{ trans('records.field.membership_number') }}</Label>
             <Input id="membership_number" v-model="fields.membership_number" :disabled="disabled" />
@@ -84,5 +84,5 @@ const toggleLifetime = (checked: boolean) => {
             <Checkbox id="membership_lifetime" :checked="fields.membership_lifetime" :disabled="disabled" @update:checked="toggleLifetime" />
             <Label for="membership_lifetime">{{ trans('records.field.membership_lifetime') }}</Label>
         </div>
-    </DmvSettingsSection>
+    </FormSection>
 </template>

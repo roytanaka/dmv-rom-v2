@@ -6,7 +6,8 @@
 // which the server dates and signs. Languages and board positions sit in their own rows and save
 // on their own (#918), so they keep their own forms.
 import BoardPositionsEditor from '@/components/BoardPositionsEditor.vue';
-import DmvSettingsSection from '@/components/DmvSettingsSection.vue';
+import FormSaveBar from '@/components/FormSaveBar.vue';
+import FormSection from '@/components/FormSection.vue';
 import InputError from '@/components/InputError.vue';
 import MemberLanguagesEditor, { type MemberLanguage } from '@/components/MemberLanguagesEditor.vue';
 import StandingBadge from '@/components/StandingBadge.vue';
@@ -248,7 +249,7 @@ const save = () => {
             </header>
 
             <div class="flex max-w-3xl flex-col gap-6">
-                <DmvSettingsSection id="standing" :title="trans('records.section.standing')">
+                <FormSection id="standing" :title="trans('records.section.standing')">
                     <dl class="grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-2 text-sm">
                         <dt class="text-muted-foreground">{{ trans('records.field.category') }}</dt>
                         <dd><StandingBadge :standing="member.standing" /></dd>
@@ -267,9 +268,9 @@ const save = () => {
                             <dd>{{ trans(`member.departure_reason.${member.departure_reason}`) }}</dd>
                         </template>
                     </dl>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="category-history" :title="trans('records.history.title')">
+                <FormSection id="category-history" :title="trans('records.history.title')">
                     <form class="grid gap-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end" @submit.prevent="addEntry">
                         <div class="grid gap-2">
                             <Label for="history_category">{{ trans('records.history.category') }}</Label>
@@ -328,11 +329,11 @@ const save = () => {
                         </TableBody>
                     </Table>
                     <p v-else class="text-muted-foreground text-sm">{{ trans('records.history.empty') }}</p>
-                </DmvSettingsSection>
+                </FormSection>
             </div>
 
             <form class="flex max-w-3xl flex-col gap-6" @submit.prevent="save">
-                <DmvSettingsSection
+                <FormSection
                     v-for="(fields, section) in LINES"
                     :id="section"
                     :key="section"
@@ -344,9 +345,9 @@ const save = () => {
                         <Input :id="field" v-model="form[field]" :type="field === 'email' ? 'email' : 'text'" />
                         <InputError :message="form.errors[field]" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="rom" :title="trans('records.section.rom')" layout="grid gap-4 sm:grid-cols-2">
+                <FormSection id="rom" :title="trans('records.section.rom')" layout="grid gap-4 sm:grid-cols-2">
                     <div class="grid gap-2">
                         <Label for="membership_number">{{ trans('records.field.membership_number') }}</Label>
                         <Input id="membership_number" v-model="form.membership_number" />
@@ -369,9 +370,9 @@ const save = () => {
                         />
                         <Label for="newsletter_opt_in">{{ trans('records.field.newsletter_opt_in') }}</Label>
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="dues" :title="trans('records.section.dues')" layout="grid gap-4 sm:grid-cols-2">
+                <FormSection id="dues" :title="trans('records.section.dues')" layout="grid gap-4 sm:grid-cols-2">
                     <div class="grid gap-2">
                         <Label for="amount_paid">{{ trans('records.field.amount_paid') }}</Label>
                         <Input id="amount_paid" v-model="form.amount_paid" type="number" step="0.01" min="0" />
@@ -401,9 +402,9 @@ const save = () => {
                         </NativeSelect>
                         <InputError :message="form.errors.fee_category" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="awards" :title="trans('records.section.awards')" layout="grid gap-4 sm:grid-cols-3">
+                <FormSection id="awards" :title="trans('records.section.awards')" layout="grid gap-4 sm:grid-cols-3">
                     <div v-for="field in AWARD_YEARS" :key="field" class="grid gap-2">
                         <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
                         <Input
@@ -445,9 +446,9 @@ const save = () => {
                         <Input id="other_awards" v-model="form.other_awards" />
                         <InputError :message="form.errors.other_awards" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="renewal" :title="trans('records.section.renewal')" layout="grid gap-4 sm:grid-cols-3">
+                <FormSection id="renewal" :title="trans('records.section.renewal')" layout="grid gap-4 sm:grid-cols-3">
                     <div v-for="field in RENEWAL_YEARS" :key="field" class="grid gap-2">
                         <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
                         <Input :id="field" v-model="form[field]" type="number" />
@@ -463,9 +464,9 @@ const save = () => {
                         <Textarea :id="field" v-model="form[field]" rows="2" />
                         <InputError :message="form.errors[field]" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="background" :title="trans('records.section.background')">
+                <FormSection id="background" :title="trans('records.section.background')">
                     <div class="grid gap-2">
                         <Label for="mentor_name">{{ trans('records.field.mentor_name') }}</Label>
                         <Input id="mentor_name" v-model="form.mentor_name" />
@@ -476,13 +477,13 @@ const save = () => {
                         <Textarea :id="field" v-model="form[field]" rows="3" />
                         <InputError :message="form.errors[field]" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="languages" :title="trans('records.section.languages')">
+                <FormSection id="languages" :title="trans('records.section.languages')">
                     <MemberLanguagesEditor :member-id="member.id" :languages="member.languages" />
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="notes" :title="trans('records.section.notes')">
+                <FormSection id="notes" :title="trans('records.section.notes')">
                     <div class="grid gap-2">
                         <Label for="new_note">{{ trans('records.field.new_note') }}</Label>
                         <Textarea id="new_note" v-model="form.new_note" rows="2" />
@@ -490,9 +491,9 @@ const save = () => {
                     </div>
                     <p v-if="member.notes" class="text-sm whitespace-pre-wrap">{{ member.notes }}</p>
                     <p v-else class="text-muted-foreground text-sm">{{ trans('records.no_notes') }}</p>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="groups" :title="trans('records.section.groups')">
+                <FormSection id="groups" :title="trans('records.section.groups')">
                     <ul v-if="member.groups.length" class="flex flex-col gap-3 text-sm">
                         <li v-for="group in member.groups" :key="group.slug" class="flex flex-col gap-1.5">
                             <TextLink :href="route('groups.show', { group: group.slug })" class="font-medium">{{ group.name }}</TextLink>
@@ -502,21 +503,25 @@ const save = () => {
                         </li>
                     </ul>
                     <p v-else class="text-muted-foreground text-sm">{{ trans('member.no_groups') }}</p>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="board" :title="trans('records.section.board')">
+                <FormSection id="board" :title="trans('records.section.board')">
                     <BoardPositionsEditor :member-id="member.id" :positions="member.board_positions" :suggestions="boardPositionSuggestions" />
-                </DmvSettingsSection>
+                </FormSection>
 
-                <div class="bg-background sticky bottom-0 z-10 flex flex-col gap-3 border-t py-3 sm:flex-row sm:items-center">
-                    <p v-if="lastUpdated" class="text-muted-foreground text-sm">
-                        {{ trans('records.last_updated', { name: lastUpdated.name, date: formatDateOnly(lastUpdated.date, page.props.locale) }) }}
-                    </p>
-                    <div class="flex items-center gap-4 sm:ml-auto">
+                <FormSaveBar
+                    :save-label="trans('records.save')"
+                    :processing="form.processing"
+                    :last-changed="
+                        lastUpdated
+                            ? trans('records.last_updated', { name: lastUpdated.name, date: formatDateOnly(lastUpdated.date, page.props.locale) })
+                            : null
+                    "
+                >
+                    <template #status>
                         <p v-if="form.recentlySuccessful" class="text-muted-foreground text-sm">{{ trans('records.saved') }}</p>
-                        <Button type="submit" :disabled="form.processing">{{ trans('records.save') }}</Button>
-                    </div>
-                </div>
+                    </template>
+                </FormSaveBar>
             </form>
         </div>
     </AppLayout>
