@@ -68,4 +68,48 @@ class DeployScriptTest extends TestCase
         $this->assertLessThan($production, $at('$ARTISAN remember-tokens:restore'));
         $this->assertStringNotContainsString('remember-tokens', substr($script, $production));
     }
+
+    // The Version (#1089, ADR-0042 §15): the workflow passes it and the script writes it to
+    // version.json with the commit and deploy time. Run for real in a scratch directory with
+    // `true` standing in for PHP and Composer, so no artisan or composer step does anything.
+    private function runDeploy(string ...$args): array
+    {
+        $dir = sys_get_temp_dir().'/deploy-script-test-'.bin2hex(random_bytes(4));
+        mkdir($dir);
+        $command = 'cd '.escapeshellarg($dir).' && PHP_BIN=true COMPOSER_BIN=true bash '
+            .escapeshellarg(dirname(__DIR__, 2).'/scripts/deploy.sh').' '
+            .implode(' ', array_map('escapeshellarg', $args)).' 2>&1';
+        exec($command, $output, $status);
+        $file = $dir.'/version.json';
+        $version = null;
+        if (is_file($file)) {
+            $version = json_decode(file_get_contents($file), true);
+            unlink($file);
+        }
+        rmdir($dir);
+
+        return [$status, $version];
+    }
+
+    public function test_staging_writes_the_version_the_workflow_passed(): void
+    {
+        [$status, $version] = $this->runDeploy('staging', 'a2b699e1f0b9d2c3a4b5c6d7e8f90a1b2c3d4e5f', '2026-12-16T14:05:00Z', '0.0.0');
+
+        $this->assertSame(0, $status);
+        $this->assertSame([
+            'version' => '0.0.0',
+            'commit' => 'a2b699e1f0b9d2c3a4b5c6d7e8f90a1b2c3d4e5f',
+            'deployed_at' => '2026-12-16T14:05:00Z',
+        ], $version);
+    }
+
+    public function test_it_refuses_a_missing_or_malformed_version(): void
+    {
+        foreach ([[], ['v0.4.1'], ['0.4']] as $version) {
+            [$status, $written] = $this->runDeploy('production', 'a2b699e', '2026-12-16T14:05:00Z', ...$version);
+
+            $this->assertSame(2, $status);
+            $this->assertNull($written);
+        }
+    }
 }

@@ -64,6 +64,7 @@ return [
         'member' => 'Connecté en tant que',
         'impersonator' => 'Identité empruntée par',
         'version' => 'Version de l’application',
+        'flags' => 'Fonctionnalités activées',
         'none' => 'Aucun',
     ],
 

@@ -17,7 +17,8 @@ const page = usePage<SharedData>();
 const startYear = '2011';
 const currentYear = String(new Date().getFullYear());
 
-// The deployed version (#673): short commit id and deploy time in the org timezone.
+// The deployed version (#673, #1089): the Version (plus the short commit on staging) and
+// the deploy time in the org timezone.
 // Null in local development, which reads "dev".
 const version = computed(() => {
     const appVersion = page.props.appVersion;
@@ -30,7 +31,7 @@ const version = computed(() => {
         timeZone: page.props.timezone,
     }).format(new Date(appVersion.deployedAt));
 
-    return trans('footer.version', { commit: appVersion.commit, date });
+    return trans('footer.version', { version: appVersion.version, date });
 });
 </script>
 
