@@ -4,13 +4,17 @@
 // Unavailable Object carries a badge. Object names are content, shown as authored (ADR-0004).
 //
 // Laid out as option C's "list and detail": the list is the left column, and the selected
-// Object's detail (#1060) takes the space on the right. Below lg the two stack.
+// Object's detail (#1060) takes the space on the right. The selection lives in the address
+// (`?object=<id>`), so Back, refresh and shared links keep it. Below lg the list and the detail
+// are two screens: selecting shows the detail alone, with a Back link to the list.
+import GroupObjectDetail from '@/components/GroupObjectDetail.vue';
 import MatchHighlight from '@/components/MatchHighlight.vue';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { searchObjects } from '@/objects/objectsSearch';
 import type { ObjectsTab } from '@/types';
-import { PhMagnifyingGlass } from '@phosphor-icons/vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import { PhArrowLeft, PhMagnifyingGlass } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
@@ -18,13 +22,18 @@ const props = defineProps<{
     objects: ObjectsTab;
 }>();
 
+const page = usePage();
 const search = ref('');
 const shown = computed(() => searchObjects(props.objects.list, search.value));
+
+// The tab's own address, without a selection; a row adds `?object=<id>`.
+const listHref = computed(() => page.url.split('?')[0]);
+const objectHref = (id: number) => `${listHref.value}?object=${id}`;
 </script>
 
 <template>
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
-        <div class="flex w-full flex-col gap-3 lg:max-w-sm lg:shrink-0">
+        <div class="w-full flex-col gap-3 lg:flex lg:max-w-sm lg:shrink-0" :class="objects.selected ? 'hidden' : 'flex'">
             <p v-if="objects.list.length === 0" class="text-muted-foreground py-12 text-center text-base">{{ trans('group.objects_page.empty') }}</p>
 
             <template v-else>
@@ -52,14 +61,40 @@ const shown = computed(() => searchObjects(props.objects.list, search.value));
                 </div>
 
                 <ul class="divide-border border-border bg-card divide-y border shadow-xs">
-                    <li v-for="object in shown" :key="object.id" class="flex min-h-13 items-center justify-between gap-2 px-4 py-3 text-base">
-                        <span><MatchHighlight :text="object.name" :query="search" /></span>
-                        <Badge v-if="object.status === 'unavailable'" variant="outline" class="shrink-0">
-                            {{ trans('group.objects_page.unavailable') }}
-                        </Badge>
+                    <li v-for="object in shown" :key="object.id">
+                        <Link
+                            :href="objectHref(object.id)"
+                            preserve-state
+                            preserve-scroll
+                            :aria-current="objects.selected?.id === object.id ? 'true' : undefined"
+                            class="hover:bg-muted focus-visible:ring-ring flex min-h-13 items-center justify-between gap-2 px-4 py-3 text-base focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                            :class="{ 'bg-foreground text-background hover:bg-foreground font-bold': objects.selected?.id === object.id }"
+                        >
+                            <span><MatchHighlight :text="object.name" :query="search" /></span>
+                            <Badge v-if="object.status === 'unavailable'" variant="outline" class="bg-background text-foreground shrink-0">
+                                {{ trans('group.objects_page.unavailable') }}
+                            </Badge>
+                        </Link>
                     </li>
                 </ul>
             </template>
+        </div>
+
+        <div class="min-w-0 flex-1 flex-col gap-4 lg:flex" :class="objects.selected ? 'flex' : 'hidden'">
+            <template v-if="objects.selected">
+                <Link
+                    :href="listHref"
+                    preserve-state
+                    class="text-primary inline-flex min-h-11 items-center gap-2 self-start text-base underline-offset-4 hover:underline lg:hidden"
+                >
+                    <PhArrowLeft class="size-4" aria-hidden="true" />
+                    {{ trans('group.objects_page.back') }}
+                </Link>
+                <GroupObjectDetail :key="objects.selected.id" :object="objects.selected" />
+            </template>
+            <p v-else-if="objects.list.length > 0" class="text-muted-foreground py-12 text-center text-base">
+                {{ trans('group.objects_page.select_prompt') }}
+            </p>
         </div>
     </div>
 </template>

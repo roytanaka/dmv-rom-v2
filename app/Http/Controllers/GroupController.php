@@ -446,8 +446,10 @@ class GroupController extends Controller
             // gate above — not on the qualification screens that share the section.
             'tours' => $section === 'tours' && $qualifications === null && ! $joinNotice ? TourPayloads::toursPage($group) : [],
             // The Objects tab's payload (#1059, ADR-0039 §3), resolved only on that tab and past its
-            // members-only gate above.
-            'objects' => $section === 'objects' && ! $joinNotice ? ObjectPayloads::tab($group) : ObjectPayloads::empty(),
+            // members-only gate above. `?object=<id>` selects the Object whose detail rides with it (#1060).
+            'objects' => $section === 'objects' && ! $joinNotice
+                ? ObjectPayloads::tab($group, $request->user(), $request->integer('object') ?: null)
+                : ObjectPayloads::empty(),
             'settings' => [
                 ...($section === 'settings'
                     ? $this->settings($group, $canManageReminders, $canManageEmptyDesk, $canManageSelfServe, $canManageAudiences, $canManageShiftKinds, $canManageObjects, $canManageTours, $canManageTourRules, $canManageBookings)

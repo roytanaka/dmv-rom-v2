@@ -328,6 +328,21 @@ return [
         'shown' => '{1} :shown sur :total objet|[2,*] :shown sur :total objets',
         'no_match' => 'Aucun objet ne correspond.',
         'unavailable' => 'Indisponible',
+        // Le détail (#1060).
+        'select_prompt' => 'Choisissez un objet pour en voir le détail.',
+        'back' => 'Retour aux objets',
+        'status_line' => [
+            'available' => 'Disponible. Les bénévoles peuvent le choisir pour un quart.',
+            'unavailable' => 'Indisponible. Les bénévoles ne peuvent pas le choisir pour un quart.',
+            'archived' => 'Archivé. Il ne figure plus dans la liste.',
+        ],
+        'folder' => 'Dossier d’information',
+        'past_year' => '12 derniers mois',
+        'uses' => '{0} Aucune utilisation|{1} :count utilisation|[2,*] :count utilisations',
+        'last_used' => 'Dernière utilisation',
+        'never_used' => 'Jamais',
+        'coming_up' => 'À venir',
+        'nothing_coming_up' => 'Aucune inscription à venir ne prend cet objet.',
     ],
 
     // Les écrans des qualifications (#789, ADR-0033 §3, §4) : par visite et par membre.
