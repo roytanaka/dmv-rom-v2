@@ -7,6 +7,8 @@ import { reactive } from 'vue';
 
 type Options = { preserveState?: boolean; onSuccess?: () => void };
 const visits: { method: string; url: string; data: unknown; options: Options }[] = [];
+// When set, a form submit holds its onSuccess so the test can first hand the page fresh props.
+const held: { deferSuccess: boolean; onSuccess?: () => void } = { deferSuccess: false };
 
 vi.mock('@inertiajs/vue3', () => ({
     usePage: () => ({ props: { locale: 'en' } }),
@@ -20,7 +22,11 @@ vi.mock('@inertiajs/vue3', () => ({
         const data = () => Object.fromEntries(Object.keys(initial).map((key) => [key, (form as Record<string, unknown>)[key]]));
         const submit = (method: string) => (url: string, options: Options) => {
             visits.push({ method, url, data: data(), options });
-            options.onSuccess?.();
+            if (held.deferSuccess) {
+                held.onSuccess = options.onSuccess;
+            } else {
+                options.onSuccess?.();
+            }
         };
         const form = reactive({
             ...initial,
@@ -200,7 +206,75 @@ describe('Group Settings › Sub-groups', () => {
 
         expect(document.getElementById('sub-groups')).not.toBeNull();
         expect(document.querySelectorAll('nav a')).toHaveLength(0);
-        expect(wrapper.text()).not.toContain('group.settings_form.save_changes');
+        expect(wrapper.text()).not.toContain('forms.save_changes');
+        wrapper.unmount();
+    });
+});
+
+const bookings = (label: string) => ({
+    types: [
+        { id: 7, name: 'Tour Free', ratePerVisitor: '0.00', ratePerDocentHour: '0.00', active: true, sortOrder: 0 },
+        { id: 8, name: 'Tour Paid', ratePerVisitor: '5.00', ratePerDocentHour: '0.00', active: true, sortOrder: 1 },
+    ],
+    shiftKindId: null,
+    label,
+    copyEmail: null,
+    shiftKinds: [],
+});
+
+describe('Group Settings › Save and Group tours', () => {
+    beforeEach(() => {
+        visits.length = 0;
+        held.deferSuccess = false;
+        held.onSuccess = undefined;
+    });
+    afterEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('takes the saved values from the server after a save, not from what was sent', async () => {
+        const wrapper = mountSettings({ canManageBookings: true, bookings: bookings('Group tour') });
+        const label = () => document.getElementById('group-tour-label') as HTMLInputElement;
+
+        label().value = 'School visits  ';
+        label().dispatchEvent(new Event('input'));
+        await flushPromises();
+        expect(wrapper.text()).toContain('forms.unsaved:1');
+
+        held.deferSuccess = true;
+        document.querySelector('form')?.dispatchEvent(new Event('submit'));
+        // The server trims the name and sends the page its fresh props.
+        await wrapper.setProps({ bookings: bookings('School visits') });
+        held.onSuccess?.();
+        await flushPromises();
+
+        expect(label().value).toBe('School visits');
+        expect(wrapper.text()).not.toContain('forms.unsaved');
+        wrapper.unmount();
+    });
+
+    it('keeps an unsaved switch change through a Booking types list action', async () => {
+        const wrapper = mountSettings({ canManageBookings: true, bookings: bookings('Group tour') });
+        const reminders = () => document.getElementById('reminders-enabled');
+
+        reminders()?.click();
+        await flushPromises();
+        expect(reminders()?.getAttribute('aria-pressed')).toBe('true');
+
+        (document.getElementById('group-tours')?.querySelectorAll('button') ?? []).forEach((b) => {
+            if (b.getAttribute('aria-label') === 'group.booking_types.move_down_named:Tour Free') b.click();
+        });
+        await flushPromises();
+
+        expect(visits).toEqual([
+            expect.objectContaining({
+                url: '/groups.booking-types.reorder',
+                data: { ids: [8, 7] },
+                options: expect.objectContaining({ preserveState: true }),
+            }),
+        ]);
+        expect(reminders()?.getAttribute('aria-pressed')).toBe('true');
+        expect(wrapper.text()).toContain('forms.unsaved:1');
         wrapper.unmount();
     });
 });

@@ -119,7 +119,7 @@ const heldBy = (card: StewardshipCard) =>
 
 const lastChanged = (card: StewardshipCard) =>
     card.updatedBy && card.updatedAt
-        ? trans('dmv_settings.last_changed', { name: card.updatedBy, date: formatDateOnly(card.updatedAt, page.props.locale) })
+        ? trans('forms.last_changed', { name: card.updatedBy, date: formatDateOnly(card.updatedAt, page.props.locale) })
         : null;
 
 const cards = computed(() =>

@@ -184,11 +184,7 @@ const sectionTitle = (id: string): string => indexedSections.value.find((section
 
         <SettingsLayout wide>
             <div :class="{ 'lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8': showsSectionIndex(indexedSections.length) }">
-                <FormSectionIndex
-                    :sections="indexedSections"
-                    :label="trans('settings.profile.sections')"
-                    :error-label="trans('settings.profile.has_problem')"
-                />
+                <FormSectionIndex :sections="indexedSections" :label="trans('forms.sections')" :error-label="trans('forms.has_problem')" />
 
                 <form class="flex max-w-3xl min-w-0 flex-col gap-6" @submit.prevent="submit">
                     <FormSection id="profile" :title="sectionTitle('profile')">
@@ -340,18 +336,18 @@ const sectionTitle = (id: string): string => indexedSections.value.find((section
                     </FormSection>
 
                     <FormSaveBar
-                        :save-label="trans('settings.profile.save_changes')"
-                        :discard-label="trans('settings.profile.discard')"
+                        :save-label="trans('forms.save_changes')"
+                        :discard-label="trans('forms.discard')"
                         :processing="form.processing"
                         :read-only="!can.update"
                         @discard="discard"
                     >
                         <template #status>
                             <p v-if="errorCount > 0" class="text-destructive text-sm font-medium" role="status">
-                                {{ transChoice('settings.profile.problems', errorCount, { count: String(errorCount) }) }}
+                                {{ transChoice('forms.problems', errorCount, { count: String(errorCount) }) }}
                             </p>
                             <p v-else-if="form.recentlySuccessful" class="text-muted-foreground text-sm" role="status">
-                                {{ trans('settings.profile.saved') }}
+                                {{ trans('forms.saved') }}
                             </p>
                         </template>
                     </FormSaveBar>

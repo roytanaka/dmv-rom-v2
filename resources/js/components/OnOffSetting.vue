@@ -29,7 +29,7 @@ const on = defineModel<boolean>({ required: true });
                 :aria-describedby="description ? `${id}-description` : undefined"
                 @click="on = !on"
             >
-                {{ on ? trans('group.settings_form.on') : trans('group.settings_form.off') }}
+                {{ on ? trans('forms.on') : trans('forms.off') }}
             </Button>
         </div>
         <InputError :message="error" />

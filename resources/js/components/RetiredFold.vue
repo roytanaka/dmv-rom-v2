@@ -2,7 +2,7 @@
 // The fold under a save-as-you-go settings list (#1077, spec #1071): retired items stay out of
 // sight until the viewer asks, so the list shows what is in use. The labels come pre-translated
 // ("Show 2 retired" / "Hide retired"); the slot holds the retired rows. Renders nothing while
-// there are none. Shared by Shift kinds and (later) Booking types.
+// there are none. Shared by Shift kinds and Booking types.
 import { ref, useId } from 'vue';
 
 defineProps<{ count: number; showLabel: string; hideLabel: string }>();

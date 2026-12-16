@@ -51,13 +51,6 @@ return [
         'photo_public' => 'Show my photo to other Members',
         'current_password' => 'Current password',
         'current_password_hint' => 'Confirm your current password to change your email address.',
-        // The section index and Save bar (#1080).
-        'sections' => 'Sections',
-        'has_problem' => 'Has a problem',
-        'save_changes' => 'Save changes',
-        'discard' => 'Discard',
-        'problems' => '{1} :count problem to fix before you save|[2,*] :count problems to fix before you save',
-        'saved' => 'Saved.',
     ],
 
     // Settings → Skills page. Chrome only — category and skill names render as authored

@@ -33,7 +33,7 @@ import { countUnsavedChanges } from '@/lib/unsavedChanges';
 import { type SharedData } from '@/types';
 import { useForm, usePage } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 
 const props = defineProps<{
     // Whether the Group runs scheduling — the scheduling cards render only while it does.
@@ -85,18 +85,6 @@ const showShiftKinds = computed(() => props.canManageShiftKinds && props.runsSch
 const showTours = computed(() => props.canManageTours && props.tours !== null);
 const showTourRules = computed(() => props.canManageTourRules && props.tourRules !== null);
 const showBookings = computed(() => props.canManageBookings && props.bookings !== null);
-const showAnyCard = computed(
-    () =>
-        props.subGroupsHref !== null ||
-        showReminders.value ||
-        showEmptyDesk.value ||
-        showSelfServe.value ||
-        showAudiences.value ||
-        showShiftKinds.value ||
-        showTours.value ||
-        showTourRules.value ||
-        showBookings.value,
-);
 
 // --- The one form (#1074) ---------------------------------------------------------------------
 // Every switch field, seeded from the Group's saved settings. Only the fields of the sections
@@ -171,6 +159,9 @@ const SECTIONS: readonly Section[] = [
 const sectionFields = (section: Section): Field[] => section.settings.filter((setting) => setting.shown()).flatMap((setting) => [...setting.fields]);
 const formSections = computed(() => SECTIONS.filter((section) => sectionFields(section).length > 0 || section.withoutFields?.() === true));
 const formFields = computed(() => formSections.value.flatMap(sectionFields));
+// The one test the template uses for each FormSection: is it among the shown sections?
+const hasSection = (id: string): boolean => formSections.value.some((section) => section.id === id);
+const showAnyCard = computed(() => formSections.value.length > 0 || showTours.value || showTourRules.value);
 const pick = (values: SettingsFields): Partial<SettingsFields> =>
     Object.fromEntries(formFields.value.map((field) => [field, values[field]])) as Partial<SettingsFields>;
 
@@ -199,10 +190,14 @@ const save = () =>
         .patch(route('groups.settings.update', { group: props.groupSlug }), {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => {
-                saved.value = { ...form.data() };
-                form.defaults();
-            },
+            // The baseline is what the server now holds (its fresh props, once the page has
+            // re-rendered), not what was sent: the server may have trimmed or normalized a value.
+            onSuccess: () =>
+                nextTick(() => {
+                    saved.value = savedValues();
+                    form.defaults({ ...saved.value });
+                    form.reset();
+                }),
         });
 
 const discard = () => {
@@ -213,7 +208,7 @@ const discard = () => {
 
 const lastChangedLine = computed(() =>
     props.lastChanged
-        ? trans('group.settings_form.last_changed', {
+        ? trans('forms.last_changed', {
               name: props.lastChanged.name,
               date: formatDateOnly(props.lastChanged.date, page.props.locale),
           })
@@ -241,18 +236,14 @@ const audiencesDescription = computed(() =>
         v-if="showAnyCard"
         :class="{ 'lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8': showsSectionIndex(indexedSections.length) }"
     >
-        <FormSectionIndex
-            :sections="indexedSections"
-            :label="trans('group.settings_form.sections')"
-            :error-label="trans('group.settings_form.has_problem')"
-        />
+        <FormSectionIndex :sections="indexedSections" :label="trans('forms.sections')" :error-label="trans('forms.has_problem')" />
 
         <div class="flex max-w-3xl min-w-0 flex-col gap-6">
             <!-- The one form (#1074): every switch section the viewer may edit, one Save. -->
             <form v-if="formSections.length > 0" class="flex flex-col gap-6" @submit.prevent="save">
                 <!-- Emails to members: Shift reminders (#486) and the Empty-desk alert (#487), ADR-0024 §7. -->
                 <FormSection
-                    v-if="formSections.some((section) => section.id === 'emails-to-members')"
+                    v-if="hasSection('emails-to-members')"
                     id="emails-to-members"
                     :title="trans('group.settings_form.emails')"
                     layout="flex flex-col gap-6"
@@ -323,12 +314,7 @@ const audiencesDescription = computed(() =>
 
                 <!-- Sign-ups (#1075): Self-serve shifts (#582, ADR-0026 §1, §2) and Choose who can
                      sign up (#1012, ADR-0021 §4). -->
-                <FormSection
-                    v-if="formSections.some((section) => section.id === 'sign-ups')"
-                    id="sign-ups"
-                    :title="trans('group.settings_form.sign_ups')"
-                    layout="flex flex-col gap-6"
-                >
+                <FormSection v-if="hasSection('sign-ups')" id="sign-ups" :title="trans('group.settings_form.sign_ups')" layout="flex flex-col gap-6">
                     <OnOffSetting
                         v-if="showSelfServe"
                         id="self-serve-shifts"
@@ -365,13 +351,13 @@ const audiencesDescription = computed(() =>
                 </FormSection>
 
                 <!-- Shift kinds (#567, #1077): a list that saves as you go; the Save bar ignores it. -->
-                <ShiftKindsSection v-if="showShiftKinds && shiftKinds" :shift-kinds="shiftKinds" :group-slug="groupSlug" />
+                <ShiftKindsSection v-if="hasSection('shift-kinds') && shiftKinds" :shift-kinds="shiftKinds" :group-slug="groupSlug" />
 
                 <!-- Group tours (#1076, ADR-0032 §1, §4, §6, §9): the booked-tour fields join the one
                      Save; the Booking types list below them saves as you go. For a Booker or Chair
                      of a Group that runs bookings. -->
                 <FormSection
-                    v-if="showBookings && bookings"
+                    v-if="hasSection('group-tours') && bookings"
                     id="group-tours"
                     :title="trans('group.booking_types.heading')"
                     layout="flex flex-col gap-6"
@@ -402,27 +388,27 @@ const audiencesDescription = computed(() =>
 
                 <!-- Sub-groups (#888, ADR-0036 §11), the last section: the feature lives in DMV
                      Settings; this section only points there, for the Group's Chair or Secretary. -->
-                <FormSection v-if="subGroupsHref" id="sub-groups" :title="trans('group.settings_sub_groups.heading')">
+                <FormSection v-if="hasSection('sub-groups') && subGroupsHref" id="sub-groups" :title="trans('group.settings_sub_groups.heading')">
                     <TextLink :href="subGroupsHref" class="text-base">{{ trans('group.settings_sub_groups.link') }}</TextLink>
                 </FormSection>
 
                 <FormSaveBar
                     v-if="formFields.length > 0"
-                    :save-label="trans('group.settings_form.save_changes')"
-                    :discard-label="trans('group.settings_form.discard')"
+                    :save-label="trans('forms.save_changes')"
+                    :discard-label="trans('forms.discard')"
                     :processing="form.processing"
                     :last-changed="lastChangedLine"
                     @discard="discard"
                 >
                     <template #status>
                         <p v-if="errorCount > 0" class="text-destructive text-sm font-medium" role="status">
-                            {{ transChoice('group.settings_form.problems', errorCount, { count: String(errorCount) }) }}
+                            {{ transChoice('forms.problems', errorCount, { count: String(errorCount) }) }}
                         </p>
                         <p v-else-if="unsavedCount > 0" class="text-sm font-semibold" role="status">
-                            {{ transChoice('group.settings_form.unsaved', unsavedCount, { count: String(unsavedCount) }) }}
+                            {{ transChoice('forms.unsaved', unsavedCount, { count: String(unsavedCount) }) }}
                         </p>
                         <p v-else-if="form.recentlySuccessful" class="text-muted-foreground text-sm" role="status">
-                            {{ trans('group.settings_form.saved') }}
+                            {{ trans('forms.saved') }}
                         </p>
                     </template>
                 </FormSaveBar>

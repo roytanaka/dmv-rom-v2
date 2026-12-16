@@ -28,7 +28,7 @@ vi.mock('@inertiajs/vue3', () => ({
 }));
 
 vi.mock('laravel-vue-i18n', () => ({
-    trans: (key: string, replace?: Record<string, string>) => (replace?.type ? `${key}:${replace.type}` : key),
+    trans: (key: string, replace?: Record<string, string>) => (replace?.name ? `${key}:${replace.name}` : key),
     transChoice: (key: string, count: number) => `${key}:${count}`,
 }));
 
@@ -111,7 +111,9 @@ describe('GroupBookingTypesList', () => {
 
     it('reorders the active types, keeping the retired ones last, and keeps the page state', async () => {
         const wrapper = mountList();
-        const down = wrapper.findAll('button').find((candidate) => candidate.attributes('aria-label') === 'group.booking_types.move_down');
+        const down = wrapper
+            .findAll('button')
+            .find((candidate) => candidate.attributes('aria-label') === 'group.booking_types.move_down_named:Tour Free');
         await down!.trigger('click');
 
         expect(routerCalls).toHaveLength(1);

@@ -11,16 +11,15 @@
 import FormSection from '@/components/FormSection.vue';
 import InputError from '@/components/InputError.vue';
 import ListItemEditDialog from '@/components/ListItemEditDialog.vue';
+import ListMoveButtons from '@/components/ListMoveButtons.vue';
 import RetiredFold from '@/components/RetiredFold.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { moveAmongActive } from '@/lib/listOrder';
-import { router, useForm } from '@inertiajs/vue3';
-import { PhArrowDown, PhArrowUp } from '@phosphor-icons/vue';
+import { KEEP, useSaveAsYouGoList } from '@/composables/useSaveAsYouGoList';
+import { useForm } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
-import { computed, ref } from 'vue';
 
 export type SettingsShiftKind = { id: number; name: string; active: boolean; offSite: boolean; sortOrder: number; tours: string[] };
 
@@ -30,34 +29,28 @@ const props = defineProps<{
     groupSlug: string;
 }>();
 
-const activeKinds = computed(() => props.shiftKinds.filter((kind) => kind.active));
-const retiredKinds = computed(() => props.shiftKinds.filter((kind) => !kind.active));
-
-// A list action keeps the page's state (the unsaved switch changes) and its scroll.
-const KEEP = { preserveScroll: true, preserveState: true } as const;
-
 // One dialog adds a kind (name only) or edits one (name and off-site; Retire / Reinstate at once).
-const editing = ref<SettingsShiftKind | null>(null);
-const dialogOpen = ref(false);
 const kindForm = useForm<{ name: string; off_site: boolean }>({ name: '', off_site: false });
-
-const openAdd = () => {
-    kindForm.clearErrors();
-    kindForm.name = '';
-    kindForm.off_site = false;
-    editing.value = null;
-    dialogOpen.value = true;
-};
-
-const openEdit = (kind: SettingsShiftKind) => {
-    kindForm.clearErrors();
-    kindForm.name = kind.name;
-    kindForm.off_site = kind.offSite;
-    editing.value = kind;
-    dialogOpen.value = true;
-};
-
-const close = () => (dialogOpen.value = false);
+const {
+    active: activeKinds,
+    retired: retiredKinds,
+    editing,
+    dialogOpen,
+    openAdd,
+    openEdit,
+    close,
+    setActive,
+    move,
+} = useSaveAsYouGoList({
+    items: () => props.shiftKinds,
+    form: kindForm,
+    fill: (kind) => {
+        kindForm.name = kind?.name ?? '';
+        kindForm.off_site = kind?.offSite ?? false;
+    },
+    updateUrl: (kind) => route('shift-kinds.update', { shiftKind: kind.id }),
+    reorderUrl: () => route('groups.shift-kinds.reorder', { group: props.groupSlug }),
+});
 
 const saveKind = () => {
     if (editing.value) {
@@ -68,21 +61,6 @@ const saveKind = () => {
         kindForm
             .transform((data) => ({ name: data.name }))
             .post(route('groups.shift-kinds.store', { group: props.groupSlug }), { ...KEEP, onSuccess: close });
-    }
-};
-
-// Retire (active → false) or reinstate (false → true): one PATCH carrying the flag.
-const setActive = (active: boolean) => {
-    if (editing.value) {
-        router.patch(route('shift-kinds.update', { shiftKind: editing.value.id }), { active }, { ...KEEP, onSuccess: close });
-    }
-};
-
-// Up / Down swap a kind with its nearest active neighbour and send the whole id list.
-const move = (id: number, delta: -1 | 1) => {
-    const ids = moveAmongActive(props.shiftKinds, id, delta);
-    if (ids) {
-        router.patch(route('groups.shift-kinds.reorder', { group: props.groupSlug }), { ids }, KEEP);
     }
 };
 </script>
@@ -99,30 +77,13 @@ const move = (id: number, delta: -1 | 1) => {
         </p>
         <ul v-else class="flex flex-col divide-y">
             <li v-for="(kind, index) in activeKinds" :key="kind.id" class="flex items-center gap-2 py-2">
-                <div class="flex shrink-0">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        class="size-11"
-                        :disabled="index === 0"
-                        :aria-label="trans('group.scheduling_panel.shift_kinds.move_up_named', { name: kind.name })"
-                        @click="move(kind.id, -1)"
-                    >
-                        <PhArrowUp class="size-5" />
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        class="size-11"
-                        :disabled="index === activeKinds.length - 1"
-                        :aria-label="trans('group.scheduling_panel.shift_kinds.move_down_named', { name: kind.name })"
-                        @click="move(kind.id, 1)"
-                    >
-                        <PhArrowDown class="size-5" />
-                    </Button>
-                </div>
+                <ListMoveButtons
+                    :up-label="trans('group.scheduling_panel.shift_kinds.move_up_named', { name: kind.name })"
+                    :down-label="trans('group.scheduling_panel.shift_kinds.move_down_named', { name: kind.name })"
+                    :first="index === 0"
+                    :last="index === activeKinds.length - 1"
+                    @move="(delta) => move(kind.id, delta)"
+                />
                 <div class="flex min-w-0 flex-1 flex-col">
                     <span class="text-base font-semibold break-words">{{ kind.name }}</span>
                     <!-- The Tours this kind maps to (#788), read-only; a Vetting officer maps them. -->

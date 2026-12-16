@@ -3,7 +3,7 @@
 // dialog: the caller's fields go in the slot, Save submits them, and, for an existing item, a
 // Retire or Reinstate button acts at once. The dialog is its own <form> in a portal, so Enter in
 // its fields never submits the page's main settings form. Labels come pre-translated. Shared by
-// Shift kinds and (later) Booking types.
+// Shift kinds and Booking types.
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 

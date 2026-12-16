@@ -231,11 +231,7 @@ const countLine = (flag: Capability): string | null => {
             />
 
             <div :class="{ 'lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8': showsSectionIndex(indexedSections.length) }">
-                <FormSectionIndex
-                    :sections="indexedSections"
-                    :label="trans('dmv_settings.group.sections')"
-                    :error-label="trans('dmv_settings.group.has_problem')"
-                />
+                <FormSectionIndex :sections="indexedSections" :label="trans('forms.sections')" :error-label="trans('forms.has_problem')" />
 
                 <form class="flex max-w-3xl min-w-0 flex-col gap-6" @submit.prevent="save">
                     <!-- Archived (#845): the banner names the state and carries the one action left. -->
@@ -433,12 +429,12 @@ const countLine = (flag: Capability): string | null => {
 
                     <FormSaveBar
                         v-if="!group.archived"
-                        :save-label="trans('dmv_settings.group.save_changes')"
-                        :discard-label="trans('dmv_settings.group.discard')"
+                        :save-label="trans('forms.save_changes')"
+                        :discard-label="trans('forms.discard')"
                         :processing="form.processing"
                         :last-changed="
                             lastChanged
-                                ? trans('dmv_settings.last_changed', {
+                                ? trans('forms.last_changed', {
                                       name: lastChanged.name,
                                       date: formatDateOnly(lastChanged.date, page.props.locale),
                                   })
@@ -449,7 +445,7 @@ const countLine = (flag: Capability): string | null => {
                         <template #status>
                             <div v-if="errorCount > 0" class="flex flex-col gap-1" role="status">
                                 <p class="text-destructive text-sm font-medium">
-                                    {{ transChoice('dmv_settings.group.problems', errorCount, { count: String(errorCount) }) }}
+                                    {{ transChoice('forms.problems', errorCount, { count: String(errorCount) }) }}
                                 </p>
                                 <InputError :message="groupError" />
                             </div>

@@ -103,7 +103,7 @@ describe('Profile settings', () => {
         await flushPromises();
 
         expect(wrapper.find('#address').text()).toContain('The city is too long.');
-        const dots = wrapper.findAll('nav [aria-label="settings.profile.has_problem"]');
+        const dots = wrapper.findAll('nav [aria-label="forms.has_problem\"]');
         expect(dots).toHaveLength(1);
         expect(dots[0].element.parentElement?.getAttribute('href')).toBe('#address');
     });

@@ -8,6 +8,7 @@
 // RetiredFold, as Shift kinds do (#1077). Type names are content, shown as authored (ADR-0004).
 import InputError from '@/components/InputError.vue';
 import ListItemEditDialog from '@/components/ListItemEditDialog.vue';
+import ListMoveButtons from '@/components/ListMoveButtons.vue';
 import RetiredFold from '@/components/RetiredFold.vue';
 import {
     AlertDialog,
@@ -22,11 +23,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { moveAmongActive } from '@/lib/listOrder';
+import { KEEP, useSaveAsYouGoList } from '@/composables/useSaveAsYouGoList';
 import { router, useForm } from '@inertiajs/vue3';
-import { PhArrowDown, PhArrowUp } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 
 export type SettingsBookingType = {
     id: number;
@@ -50,62 +50,40 @@ const props = defineProps<{
     groupSlug: string;
 }>();
 
-// Every list action keeps the page's state (the form's unsaved changes) and its scroll.
-const KEEP = { preserveScroll: true, preserveState: true } as const;
-
-const activeTypes = computed(() => props.types.filter((type) => type.active));
-const retiredTypes = computed(() => props.types.filter((type) => !type.active));
-
 // One dialog adds a type or edits one: name and both rates; an edited one can also be retired,
 // restored or deleted from it.
-const editing = ref<SettingsBookingType | null>(null);
-const dialogOpen = ref(false);
 const typeForm = useForm<{ name: string; rate_per_visitor: string; rate_per_docent_hour: string }>({
     name: '',
     rate_per_visitor: '0',
     rate_per_docent_hour: '0',
 });
-
-const openAdd = () => {
-    typeForm.clearErrors();
-    typeForm.name = '';
-    typeForm.rate_per_visitor = '0';
-    typeForm.rate_per_docent_hour = '0';
-    editing.value = null;
-    dialogOpen.value = true;
-};
-
-const openEdit = (type: SettingsBookingType) => {
-    typeForm.clearErrors();
-    typeForm.name = type.name;
-    typeForm.rate_per_visitor = type.ratePerVisitor;
-    typeForm.rate_per_docent_hour = type.ratePerDocentHour;
-    editing.value = type;
-    dialogOpen.value = true;
-};
-
-const close = () => (dialogOpen.value = false);
+const {
+    active: activeTypes,
+    retired: retiredTypes,
+    editing,
+    dialogOpen,
+    openAdd,
+    openEdit,
+    close,
+    setActive,
+    move,
+} = useSaveAsYouGoList({
+    items: () => props.types,
+    form: typeForm,
+    fill: (type) => {
+        typeForm.name = type?.name ?? '';
+        typeForm.rate_per_visitor = type?.ratePerVisitor ?? '0';
+        typeForm.rate_per_docent_hour = type?.ratePerDocentHour ?? '0';
+    },
+    updateUrl: (type) => route('booking-types.update', { bookingType: type.id }),
+    reorderUrl: () => route('groups.booking-types.reorder', { group: props.groupSlug }),
+});
 
 const saveType = () => {
     if (editing.value) {
         typeForm.patch(route('booking-types.update', { bookingType: editing.value.id }), { ...KEEP, onSuccess: close });
     } else {
         typeForm.post(route('groups.booking-types.store', { group: props.groupSlug }), { ...KEEP, onSuccess: close });
-    }
-};
-
-// Retire (active → false) or restore (false → true) the type being edited.
-const setActive = (active: boolean) => {
-    if (editing.value) {
-        router.patch(route('booking-types.update', { bookingType: editing.value.id }), { active }, { ...KEEP, onSuccess: close });
-    }
-};
-
-// Up / Down swap a type with its nearest active neighbour and send the whole id list.
-const move = (id: number, delta: -1 | 1) => {
-    const ids = moveAmongActive(props.types, id, delta);
-    if (ids) {
-        router.patch(route('groups.booking-types.reorder', { group: props.groupSlug }), { ids }, KEEP);
     }
 };
 
@@ -147,30 +125,13 @@ const money = (value: string) => `$${value}`;
         <p v-if="activeTypes.length === 0" class="text-muted-foreground text-base">{{ trans('group.booking_types.empty') }}</p>
         <ul v-else class="flex flex-col divide-y">
             <li v-for="(type, index) in activeTypes" :key="type.id" class="flex items-center gap-2 py-2">
-                <div class="flex shrink-0">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        class="size-11"
-                        :disabled="index === 0"
-                        :aria-label="trans('group.booking_types.move_up')"
-                        @click="move(type.id, -1)"
-                    >
-                        <PhArrowUp class="size-5" />
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        class="size-11"
-                        :disabled="index === activeTypes.length - 1"
-                        :aria-label="trans('group.booking_types.move_down')"
-                        @click="move(type.id, 1)"
-                    >
-                        <PhArrowDown class="size-5" />
-                    </Button>
-                </div>
+                <ListMoveButtons
+                    :up-label="trans('group.booking_types.move_up_named', { name: type.name })"
+                    :down-label="trans('group.booking_types.move_down_named', { name: type.name })"
+                    :first="index === 0"
+                    :last="index === activeTypes.length - 1"
+                    @move="(delta) => move(type.id, delta)"
+                />
                 <div class="flex min-w-0 flex-1 flex-col">
                     <span class="text-base font-semibold break-words">{{ type.name }}</span>
                     <span class="text-muted-foreground text-sm">
@@ -181,7 +142,7 @@ const money = (value: string) => `$${value}`;
                     type="button"
                     variant="outline"
                     class="min-h-11 shrink-0 text-base"
-                    :aria-label="trans('group.booking_types.edit_title', { type: type.name })"
+                    :aria-label="trans('group.booking_types.edit_title', { name: type.name })"
                     @click="openEdit(type)"
                 >
                     {{ trans('group.booking_types.edit') }}
@@ -202,7 +163,7 @@ const money = (value: string) => `$${value}`;
                         type="button"
                         variant="outline"
                         class="min-h-11 shrink-0 text-base"
-                        :aria-label="trans('group.booking_types.edit_title', { type: type.name })"
+                        :aria-label="trans('group.booking_types.edit_title', { name: type.name })"
                         @click="openEdit(type)"
                     >
                         {{ trans('group.booking_types.edit') }}
@@ -213,7 +174,7 @@ const money = (value: string) => `$${value}`;
 
         <ListItemEditDialog
             v-model:open="dialogOpen"
-            :title="editing ? trans('group.booking_types.edit_title', { type: editing.name }) : trans('group.booking_types.add_title')"
+            :title="editing ? trans('group.booking_types.edit_title', { name: editing.name }) : trans('group.booking_types.add_title')"
             :save-label="trans('group.booking_types.save')"
             :cancel-label="trans('group.booking_types.cancel')"
             :processing="typeForm.processing"
@@ -266,7 +227,7 @@ const money = (value: string) => `$${value}`;
     <AlertDialog v-model:open="deleteOpen">
         <AlertDialogContent>
             <AlertDialogHeader>
-                <AlertDialogTitle>{{ trans('group.booking_types.delete_title', { type: deleting?.name ?? '' }) }}</AlertDialogTitle>
+                <AlertDialogTitle>{{ trans('group.booking_types.delete_title', { name: deleting?.name ?? '' }) }}</AlertDialogTitle>
                 <AlertDialogDescription>{{ trans('group.booking_types.delete_body') }}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

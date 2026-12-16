@@ -41,7 +41,7 @@ La page du nouveau sous-groupe s'ouvre dans les Paramètres du DMV. Le·la Prés
     ![La page de Sections dans les Paramètres du DMV : Nom, Parent et Visibilité dans la liste, la carte Archivage, et Enregistrer les modifications](04.png)
 
 2. Modifiez le **Nom**, choisissez un nouveau **Parent**, ou choisissez une nouvelle **Visibilité dans la liste**.
-3. Sélectionnez **Enregistrer les modifications**.
+3. Sélectionnez **Enregistrer**.
 
 Vous pouvez déplacer un sous-groupe seulement à l'intérieur de votre propre groupe. Il ne peut pas se placer sous lui-même ni sous l'un de ses sous-groupes.
 

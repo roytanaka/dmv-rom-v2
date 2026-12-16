@@ -98,14 +98,9 @@ return [
         'visitor_figures' => 'Visitor figures',
         'hours' => 'Hours',
         'archive' => 'Archive',
-        // The restyled form (#848): header link, section index, Archive note and save bar.
+        // The restyled form (#848): header link and Archive note (the index and Save bar use forms.*).
         'open_page' => 'Open the Group page',
-        'sections' => 'Sections',
-        'has_problem' => 'Has a problem',
         'archive_note' => 'An archived Group leaves the rail. Members can still read it. No one can change it until you unarchive it.',
-        'save_changes' => 'Save changes',
-        'discard' => 'Discard',
-        'problems' => '{1} :count problem to fix before you save|[2,*] :count problems to fix before you save',
     ],
     // The banner on an archived Group's form (#848).
     'archived_banner' => [
@@ -188,7 +183,6 @@ return [
     'save' => 'Save',
     // The last glue of a list of names: "Scheduler and Booker".
     'and' => 'and',
-    'last_changed' => 'Last changed by :name on :date.',
     'archived' => 'Archived',
     'error' => [
         'slug_taken' => 'Another Group uses this slug.',

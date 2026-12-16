@@ -278,6 +278,30 @@ it('withholds the manage-Settings hint from an ordinary Member', function () {
             ->where('settings.shiftKinds', null));
 });
 
+it('gives a Booker the Group tours payload and no scheduling-section payloads', function () {
+    $group = settingsGroup();
+    $group->update(['has_bookings' => true]);
+    ShiftKind::factory()->create(['group_id' => $group->id]);
+
+    $this->actingAs(settingsMemberOf($group, role: Role::Booker))
+        ->get(route('groups.show', ['group' => $group, 'section' => 'settings']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can.manageSettings', true)
+            ->where('can.manageBookings', true)
+            ->whereNot('settings.bookings', null)
+            ->where('can.manageReminders', false)
+            ->where('can.manageEmptyDesk', false)
+            ->where('can.manageSelfServe', false)
+            ->where('can.manageShiftKinds', false)
+            ->where('settings.reminders', null)
+            ->where('settings.emptyDesk', null)
+            ->where('settings.selfServe', null)
+            ->where('settings.audiences', null)
+            ->where('settings.shiftKinds', null)
+            ->where('settings.subGroupsHref', null));
+});
+
 it('names who last saved the Settings tab, and when', function () {
     $editor = Member::factory()->superTier()->create(['first_name' => 'Ruth', 'last_name' => 'Okafor']);
     $group = settingsGroup();
