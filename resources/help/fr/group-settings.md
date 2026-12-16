@@ -25,7 +25,7 @@ Vous voyez seulement les sections que votre rôle peut changer. Les sections de 
 
 ## Enregistrer vos changements
 
-Chaque paramètre affiche **Activé** ou **Désactivé**. Sélectionnez-le pour le changer. Ses détails s'affichent seulement quand il est activé.
+Chaque paramètre a un interrupteur. Sélectionnez-le pour activer ou désactiver le paramètre. Ses détails s'affichent seulement quand il est activé.
 
 1. Changez les paramètres voulus.
 2. Sélectionnez **Enregistrer** dans la barre au bas de la page.

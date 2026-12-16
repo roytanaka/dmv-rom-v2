@@ -11,9 +11,9 @@ A reminder emails a Member a few days before a Shift they signed up for.
 1. Open your Group's **Settings** tab.
 2. Find **Shift reminders** under **Emails to members**.
 
-    ![The Emails to members section: Shift reminders switched On, with Days before the shift](01.png)
+    ![The Emails to members section: Shift reminders switched on, with Days before the shift](01.png)
 
-3. Select **Off** to switch it **On**.
+3. Select its switch to turn it on.
 4. Set **Days before the shift** to choose how much notice to give.
 5. Select **Save changes** in the bar at the bottom of the page.
 
@@ -23,9 +23,9 @@ The empty-desk alert emails your Group which watched Shifts still have no one si
 
 1. Find **Empty-desk alert** below Shift reminders.
 
-    ![The Empty-desk alert switched On, with Days ahead to check and the kinds to watch](02.png)
+    ![The Empty-desk alert switched on, with Days ahead to check and the kinds to watch](02.png)
 
-2. Select **Off** to switch it **On**.
+2. Select its switch to turn it on.
 3. Set **Days ahead to check** to choose how far forward to look.
 4. Under **Shift kinds to watch**, check each kind to include.
 5. Select **Save changes**.

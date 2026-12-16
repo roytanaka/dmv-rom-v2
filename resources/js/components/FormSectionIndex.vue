@@ -79,7 +79,7 @@ watch(
     <nav
         v-if="shown"
         :aria-label="label"
-        class="hidden lg:sticky lg:top-[calc(var(--header-offset)+1.5rem)] lg:block lg:transition-[top] lg:duration-200 lg:ease-out lg:motion-reduce:transition-none"
+        class="hidden lg:sticky lg:top-[calc(var(--header-offset)+var(--section-bar-offset,0px)+1.5rem)] lg:block lg:transition-[top] lg:duration-200 lg:ease-out lg:motion-reduce:transition-none"
     >
         <ul class="border-border flex flex-col border-l">
             <li v-for="section in sections" :key="section.id">

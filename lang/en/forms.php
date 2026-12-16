@@ -14,7 +14,4 @@ return [
     'unsaved' => '{1} :count unsaved change|[2,*] :count unsaved changes',
     'problems' => '{1} :count problem to fix before you save|[2,*] :count problems to fix before you save',
     'last_changed' => 'Last changed by :name on :date.',
-    // The On/Off control (OnOffSetting).
-    'on' => 'On',
-    'off' => 'Off',
 ];

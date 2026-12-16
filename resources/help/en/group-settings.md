@@ -25,7 +25,7 @@ You see only the sections your role can change. The scheduling sections show onl
 
 ## Save your changes
 
-Each setting shows **On** or **Off**. Select it to switch it. Its details show only while it is on.
+Each setting has a switch. Select it to turn the setting on or off. Its details show only while it is on.
 
 1. Change the settings you need.
 2. Select **Save changes** in the bar at the bottom of the page.

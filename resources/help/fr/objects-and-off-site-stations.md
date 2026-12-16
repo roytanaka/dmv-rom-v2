@@ -8,9 +8,9 @@ Configurez l'horaire en libre-service pour votre groupe. Vous l'activez et marqu
 2. Sélectionnez l'onglet **Paramètres**.
 3. Trouvez **Quarts en libre-service** dans la section **Inscriptions**.
 
-    ![La section Inscriptions : Quarts en libre-service est Activé, avec Minutes par unité](01.png)
+    ![La section Inscriptions : Quarts en libre-service est activé, avec Minutes par unité](01.png)
 
-4. Sélectionnez **Désactivé** pour passer à **Activé**.
+4. Sélectionnez son interrupteur pour l’activer.
 5. Réglez les **Minutes par unité**. Les interprètes de galerie utilisent 45.
 6. Sélectionnez **Enregistrer** dans la barre au bas de la page.
 
