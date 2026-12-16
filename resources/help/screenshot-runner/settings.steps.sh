@@ -6,4 +6,4 @@
 persona amara.abara@dmv.test
 start /settings/profile
 
-nav /settings/profile 01    # the settings sidebar: Profile, Password, Skills
+nav /settings/profile 01    # the Account settings tabs: Profile, Password, Skills
