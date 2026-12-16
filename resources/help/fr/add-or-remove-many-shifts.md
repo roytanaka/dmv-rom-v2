@@ -42,7 +42,7 @@ Donnez un nouveau type à un lot de quarts en une seule exécution. Leurs dates,
 2. Sous **Type**, sélectionnez le type actuel des quarts.
 3. Sélectionnez **Changer le type**. Le champ **Nouveau type** apparaît.
 
-    ![La fenêtre Créer des créneaux en lot après le premier clic sur Changer le type : le champ Nouveau type sous Type](03.png)
+    ![La fenêtre Créer des créneaux en lot en mode Changer le type : le champ Nouveau type sous Type, et un seul bouton Changer le type](03.png)
 
 4. Sous **Nouveau type**, sélectionnez le type à donner aux quarts.
 5. Sélectionnez de nouveau **Changer le type**.

@@ -352,8 +352,8 @@
         return clickAndSettle(pageButtonLabelled(/^bulk shifts$/i));
     }
 
-    // The Bulk shifts dialog's first Change kind press (#1097) only reveals the New kind field;
-    // the second press runs. Press it once, so the shot shows the field and never runs.
+    // The Bulk shifts dialog's outline Change kind button (#1097) switches the dialog into its
+    // Change kind mode: New kind shows, and one Change kind button runs. Nothing runs here.
     function revealNewKind() {
         return clickAndSettle(dialogButtonLabelled(/^change kind$/i));
     }
