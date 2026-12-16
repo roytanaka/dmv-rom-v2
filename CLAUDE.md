@@ -49,6 +49,12 @@ The app serves ~500 volunteers at the Department of Museum Volunteers, Royal Ont
 - Bilingual content: every user-facing string is translatable. See `docs/conventions.md` § Internationalization.
 - Bilingual URLs: English is canonical at the root; French lives under `/fr/` with translated path segments (`/volunteers/123` ↔ `/fr/benevoles/123`). See [ADR-0008](docs/adr/0008-bilingual-url-routing.md).
 
+## Releases and flags
+
+- One trunk: `main`. Branch off `main` and open pull requests into `main`. A push to `main` deploys to staging. See [ADR-0042](docs/adr/0042-releases-versions-and-feature-flags.md).
+- Every pull request has exactly one type label: `feature`, `fix` or `chore`. Set it when you open the pull request (`gh pr create --label chore`); the required `label-check` fails without it.
+- Feature flags hide screens, not migrations. While a feature is flagged, its migrations only add.
+
 ## Agent skills
 
 ### Issue tracker

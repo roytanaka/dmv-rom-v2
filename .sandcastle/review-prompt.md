@@ -37,6 +37,12 @@ Work through these four passes on each file, then produce the account below.
    edge cases: empty results, missing relations, unauthorized actors, both
    locales. Are the new behaviours actually covered by tests, and do those tests
    exercise the public interface rather than internals?
+   **Migrations:** while a feature is behind a Feature flag, its migrations
+   may only add: new tables, nullable or defaulted columns, indexes. Migrations
+   run on every Release whatever the flags say, so a rename, a drop or a new
+   non-null column without a default waits for the flag's cleanup pull request
+   ([ADR-0042](docs/adr/0042-releases-versions-and-feature-flags.md) §13).
+   Treat a violation as a hard-rule failure.
 
 2. **Security** — every document download routes through a controller with a
    policy check, and user-facing filenames are never stored as disk paths (both
@@ -76,6 +82,7 @@ review — an empty finding list is a fine result, an unaccounted file is not.
     ```
     git push -u origin {{BRANCH}}
     gh pr create --base {{TARGET_BRANCH}} --head {{BRANCH}} \
+      --label <feature|fix|chore> \
       --title "<conventional-commit prefix>: <short summary>" \
       --body "Closes #<ID>
 
@@ -87,6 +94,11 @@ review — an empty finding list is a fine result, an unaccounted file is not.
 
     The PR body **must** contain `Closes #<ID>` — without it the merge leaves the
     issue open.
+
+    The PR **must** carry exactly one type label (ADR-0042 §4): `feature` for a
+    new capability, `fix` for a bug fix, `chore` for everything else (refactors,
+    tooling, docs, dependencies, flag cleanup). A required check fails a PR with
+    none or with more than one, so the merge gate would leave it open.
 
 Once the PR is open, output <promise>COMPLETE</promise>.
 

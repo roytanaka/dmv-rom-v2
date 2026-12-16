@@ -62,6 +62,7 @@ interface FeedbackItemDetail {
     memberEmail: string;
     impersonatorName: string | null;
     appVersion: string | null;
+    featureFlags: string[] | null;
 }
 
 // Each screenshot and comment image loads through its route, which checks the policy:
@@ -296,7 +297,11 @@ function deleteComment(): void {
                         <dt class="text-muted-foreground">{{ trans('feedback.item.impersonator') }}</dt>
                         <dd class="text-rom-ink mb-2 sm:mb-0">{{ item.impersonatorName ?? trans('feedback.item.none') }}</dd>
                         <dt class="text-muted-foreground">{{ trans('feedback.item.version') }}</dt>
-                        <dd class="text-rom-ink">{{ item.appVersion ?? trans('feedback.item.none') }}</dd>
+                        <dd class="text-rom-ink mb-2 sm:mb-0">{{ item.appVersion ?? trans('feedback.item.none') }}</dd>
+                        <dt class="text-muted-foreground">{{ trans('feedback.item.flags') }}</dt>
+                        <dd class="text-rom-ink break-words">
+                            {{ item.featureFlags?.length ? item.featureFlags.join(', ') : trans('feedback.item.none') }}
+                        </dd>
                     </dl>
                 </CardContent>
             </Card>

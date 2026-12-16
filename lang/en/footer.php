@@ -9,8 +9,9 @@ return [
     // :start/:current are the copyright year range (computed at render); :org is the
     // department name, pulled from institutional.php so it stays English in both locales.
     'copyright' => '© :start–:current :org',
-    // The deployed version (#673): :commit is the short git commit id, :date the deploy time.
-    'version' => 'Version :commit, :date',
+    // The deployed version (#673, #1089): :version is the Version, such as 0.4.1 (staging adds
+    // the short commit, 0.4.1+a2b699e); :date is the deploy time.
+    'version' => 'Version :version, :date',
     // Local development has no deployed version.
     'version_dev' => 'Version dev',
 ];

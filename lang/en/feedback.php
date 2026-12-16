@@ -67,6 +67,7 @@ return [
         'member' => 'Logged in as',
         'impersonator' => 'Impersonated by',
         'version' => 'App version',
+        'flags' => 'Feature flags',
         'none' => 'None',
     ],
 

@@ -87,7 +87,8 @@ return [
     | Application Version
     |--------------------------------------------------------------------------
     |
-    | The deployed git commit and deploy time, shown in the footer (#673).
+    | The deployed Version, git commit and deploy time, shown in the footer
+    | (#673, #1089; see App\Support\AppVersion).
     | scripts/deploy.sh writes version.json at the project root on every
     | deploy, before config:cache. Null when the file is absent (local
     | development), and the footer then shows "dev".
@@ -97,6 +98,18 @@ return [
     'version' => is_file($versionFile = base_path('version.json'))
         ? json_decode(file_get_contents($versionFile), true)
         : null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Issue Tracker
+    |--------------------------------------------------------------------------
+    |
+    | The base URL of the project's issues. The Flag status page links each
+    | flag's cleanup issue as this URL plus "/{number}" (ADR-0042 §10).
+    |
+    */
+
+    'issues_url' => env('APP_ISSUES_URL', 'https://github.com/roytanaka/dmv-rom-v2/issues'),
 
     /*
     |--------------------------------------------------------------------------

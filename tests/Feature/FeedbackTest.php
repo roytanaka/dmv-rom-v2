@@ -1,13 +1,16 @@
 <?php
 
+use App\Actions\SwitchFlag;
 use App\Enums\FeedbackStatus;
 use App\Enums\FeedbackType;
+use App\Enums\FlagSwitchChannel;
 use App\Http\Controllers\ImpersonationController;
 use App\Models\FeedbackComment;
 use App\Models\FeedbackCommentImage;
 use App\Models\FeedbackItem;
 use App\Models\FeedbackScreenshot;
 use App\Models\Member;
+use App\Support\Flags\FlagTarget;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Routing\RouteCollection;
@@ -47,7 +50,7 @@ function feedbackPayload(array $overrides = []): array
 // --- Sending --------------------------------------------------------------
 
 it('stores a Feedback item on the feedback connection with the server-captured context', function () {
-    config(['app.version' => ['commit' => 'abc1234def5678', 'deployed_at' => '2026-09-26T23:14:24Z']]);
+    config(['app.version' => ['version' => '0.4.1', 'commit' => 'abc1234def5678', 'deployed_at' => '2026-09-26T23:14:24Z']]);
     $member = Member::factory()->create(['first_name' => 'Margaret', 'last_name' => 'Chen', 'email' => 'margaret@dmv.test']);
 
     $this->actingAs($member)
@@ -72,11 +75,24 @@ it('stores a Feedback item on the feedback connection with the server-captured c
         ->and($item->member_name)->toBe('Margaret Chen')
         ->and($item->member_email)->toBe('margaret@dmv.test')
         ->and($item->impersonator_name)->toBeNull()
-        ->and($item->app_version)->toBe('abc1234 2026-09-26T23:14:24Z')
+        ->and($item->app_version)->toBe('0.4.1+abc1234')
+        ->and($item->feature_flags)->toBe([])
         ->and($item->created_at)->not->toBeNull();
 
     // Nothing lands in the main database.
     expect(DB::connection()->getSchemaBuilder()->hasTable('feedback_items'))->toBeFalse();
+});
+
+// ADR-0042 §15: the item stores which Feature flags were on for the submitting Member.
+it('stores the names of the Feature flags on for the submitting Member', function () {
+    $member = Member::factory()->create(['email' => 'tester@dmv.test']);
+    app(SwitchFlag::class)->handle('flag-status-page', true, FlagTarget::members(['tester@dmv.test']), actor: 'test', channel: FlagSwitchChannel::Command);
+
+    $this->actingAs($member)
+        ->post('/feedback', feedbackPayload())
+        ->assertSessionHasNoErrors();
+
+    expect(FeedbackItem::sole()->feature_flags)->toBe(['flag-status-page']);
 });
 
 it('records the impersonator name while impersonating', function () {

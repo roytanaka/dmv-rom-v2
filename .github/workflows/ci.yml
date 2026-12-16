@@ -3,7 +3,6 @@ name: ci
 on:
   pull_request:
     branches:
-      - staging
       - main
 
 concurrency:
@@ -81,6 +80,11 @@ jobs:
 
       - name: Generate application key
         run: php artisan key:generate
+
+      # ADR-0042 §12: a Feature flag with no cleanup issue fails here, by name, before the
+      # long suite (which runs this test again).
+      - name: Feature flags name their cleanup issue
+        run: vendor/bin/pest tests/Unit/FlagCleanupIssueTest.php
 
       - name: Run Pint
         run: vendor/bin/pint --test

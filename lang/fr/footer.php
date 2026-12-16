@@ -6,6 +6,6 @@
 // lang/en/footer.php clé pour clé.
 return [
     'copyright' => '© :start–:current :org',
-    'version' => 'Version :commit, :date',
+    'version' => 'Version :version, :date',
     'version_dev' => 'Version dev',
 ];

@@ -237,6 +237,7 @@ The hook is installed automatically by the `prepare` script the first time someo
 
 ## Git
 
+- One trunk: `main` ([ADR-0042](adr/0042-releases-versions-and-feature-flags.md)). Branch off `main`. Open every pull request into `main`.
 - Branches: `feature/short-description`, `fix/short-description`, `chore/short-description`.
 - One logical change per PR. Don't mix refactoring with new features.
 - Self-review your diff before requesting review.

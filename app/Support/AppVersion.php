@@ -3,36 +3,43 @@
 namespace App\Support;
 
 /**
- * The deployed app version (#673, ADR-0029 §11): the short commit id and the deploy
- * instant (UTC), read from the version.json that scripts/deploy.sh writes. Null in local
- * development, where no deploy wrote the file.
+ * The deployed app version (#673, #1089, ADR-0029 §11, ADR-0042 §15), read from the
+ * version.json that scripts/deploy.sh writes: the Version the deploy workflow passed, the
+ * commit and the deploy instant (UTC). Null in local development, where no deploy wrote
+ * the file.
  *
- * The footer shows it on every page, and each Feedback item stores it (#676).
+ * Production reports the Version, such as `0.4.1`. Staging runs ahead of every Release, so
+ * it reports the last Version plus the short commit, such as `0.4.1+a2b699e` (`0.0.0+…`
+ * before the first tag). The footer shows it on every page, and each Feedback item stores it.
  */
 final class AppVersion
 {
     /**
-     * @return array{commit: string, deployedAt: string}|null
+     * @return array{version: string, deployedAt: string}|null
      */
     public static function current(): ?array
     {
-        $version = config('app.version');
+        $file = config('app.version');
 
-        if (! isset($version['commit'], $version['deployed_at'])) {
+        if (! isset($file['commit'], $file['deployed_at'])) {
             return null;
         }
 
+        $version = $file['version'] ?? '0.0.0';
+
+        if (! app()->environment('production')) {
+            $version .= '+'.substr($file['commit'], 0, 7);
+        }
+
         return [
-            'commit' => substr($version['commit'], 0, 7),
-            'deployedAt' => $version['deployed_at'],
+            'version' => $version,
+            'deployedAt' => $file['deployed_at'],
         ];
     }
 
-    /** The version as one line, "abc1234 2026-09-26T23:14:24Z", or null. */
+    /** The version string, "0.4.1" or "0.4.1+a2b699e", or null. */
     public static function label(): ?string
     {
-        $version = self::current();
-
-        return $version === null ? null : "{$version['commit']} {$version['deployedAt']}";
+        return self::current()['version'] ?? null;
     }
 }

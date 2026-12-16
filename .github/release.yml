@@ -1,0 +1,12 @@
+# Groups GitHub's generated release notes by type label (ADR-0042 §6).
+changelog:
+  categories:
+    - title: Features
+      labels:
+        - feature
+    - title: Fixes
+      labels:
+        - fix
+    - title: Chores
+      labels:
+        - chore

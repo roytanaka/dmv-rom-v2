@@ -3,7 +3,7 @@ name: deploy-staging
 on:
   push:
     branches:
-      - staging
+      - main
 
 concurrency:
   group: deploy-staging
@@ -17,9 +17,26 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Full history and tags, so the Version step can find the last Release tag.
+          fetch-depth: 0
+          fetch-tags: true
+
+      # The last Version (ADR-0042 §15): the newest `v*` tag reachable from this commit,
+      # without the `v`; 0.0.0 before the first Release. The app shows it with the short
+      # commit on staging, such as 0.4.1+a2b699e.
+      - name: Find the last Version
+        id: version
+        run: |
+          TAG="$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || true)"
+          VERSION="${TAG#v}"
+          echo "version=${VERSION:-0.0.0}" >> "$GITHUB_OUTPUT"
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -119,7 +136,7 @@ jobs:
         run: |
           DEPLOYED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           ssh "${{ secrets.STORMWEB_SSH_USER }}@${{ secrets.STORMWEB_SSH_HOST }}" \
-            "cd ${{ env.DEPLOY_PATH }} && bash scripts/deploy.sh staging ${{ github.sha }} $DEPLOYED_AT"
+            "cd ${{ env.DEPLOY_PATH }} && bash scripts/deploy.sh staging ${{ github.sha }} $DEPLOYED_AT ${{ needs.build.outputs.version }}"
 
       - name: Smoke check
         run: curl -sf "${{ env.SMOKE_URL }}" > /dev/null

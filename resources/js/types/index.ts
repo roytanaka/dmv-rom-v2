@@ -116,7 +116,7 @@ export interface SharedData {
      * The deployed version (#673): the short commit id and the deploy instant (UTC).
      * Null in local development, where the footer shows "dev".
      */
-    appVersion: { commit: string; deployedAt: string } | null;
+    appVersion: { version: string; deployedAt: string } | null;
     /**
      * Per-locale URI-segment translation table (non-default locales only), used by
      * `useLocalizedHref` to keep English-canonical nav hrefs in the active locale
@@ -186,6 +186,8 @@ export interface SharedData {
     sidebarOpen: boolean;
     /** Feedback follows with the account's email (Beta, #861): the forms ask for no email. */
     feedbackUsesAccountIdentity: boolean;
+    /** Names of the Feature flags on for the signed-in Member (ADR-0042 §10); empty for a guest. A hint only. */
+    flags: string[];
     /**
      * Flashed one-shot output that survives a redirect (#362 / #363, PRD #352). A bulk
      * Shift or Sign-up run is N single writes plus a report; the controller flashes it and

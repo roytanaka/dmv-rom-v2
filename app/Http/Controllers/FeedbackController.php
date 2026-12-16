@@ -16,6 +16,7 @@ use App\Policies\FeedbackItemPolicy;
 use App\Support\AppVersion;
 use App\Support\FeedbackFollowerMail;
 use App\Support\FeedbackScreenshotStorage;
+use App\Support\Flags\Flags;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -124,6 +125,7 @@ class FeedbackController extends Controller implements HasMiddleware
                 'memberEmail' => $feedbackItem->member_email,
                 'impersonatorName' => $feedbackItem->impersonator_name,
                 'appVersion' => $feedbackItem->app_version,
+                'featureFlags' => $feedbackItem->feature_flags,
             ],
             'screenshots' => $feedbackItem->screenshots()
                 ->orderBy('id')
@@ -180,9 +182,10 @@ class FeedbackController extends Controller implements HasMiddleware
     /**
      * Store a Feedback item. The request carries what the Tester typed and the client
      * context; the server fills everything it can know itself (§10): the page's route,
-     * the locale, the Member, the impersonator, the app version, and the time. Every
-     * item starts as New. The screenshots (§9) are stored with it, in one transaction on
-     * the feedback connection, so an item never shows half its screenshots.
+     * the locale, the Member, the impersonator, the app version, the Feature flags on for
+     * the Member (ADR-0042 §15), and the time. Every item starts as New. The screenshots
+     * (§9) are stored with it, in one transaction on the feedback connection, so an item
+     * never shows half its screenshots.
      *
      * With "Email me updates" ticked (#857, §15) the Tester follows the item in the same
      * transaction. The receipt goes after the commit, and the page flashes the address.
@@ -202,6 +205,7 @@ class FeedbackController extends Controller implements HasMiddleware
                 'member_email' => $member->email,
                 'impersonator_name' => $operatorId === null ? null : Member::find($operatorId)?->fullName(),
                 'app_version' => AppVersion::label(),
+                'feature_flags' => Flags::activeFor($member),
             ]);
 
             $screenshots->store($item->screenshots(), $request->file('screenshots', []));

@@ -16,6 +16,7 @@ use App\Personas\PersonaCatalogue;
 use App\Personas\PersonaDrift;
 use App\Support\AppVersion;
 use App\Support\FeedbackIdentity;
+use App\Support\Flags\Flags;
 use App\Support\RouteSegments;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -121,6 +122,10 @@ class HandleInertiaRequests extends Middleware
             // Whether the Feedback forms follow with the account's email (Beta, #861, ADR-0029
             // §15): when true, "Email me updates" is a checkbox alone, with no email field.
             'feedbackUsesAccountIdentity' => FeedbackIdentity::usesAccountIdentity(),
+            // The names of the Feature flags on for the signed-in Member (ADR-0042 §10), so Vue
+            // can hide a flagged nav item or button. Empty for a guest. A hint only: a flagged
+            // route answers 404 on its own, and a flag never grants authorization.
+            'flags' => Flags::activeFor($request->user()),
             // Flashed one-shot output that must survive a redirect into the next page's
             // props (#362 / #363, PRD #352). A bulk Shift or Sign-up run is N single writes
             // plus a report: the controller flashes `shiftsBulk` / `assignmentsBulk` — how

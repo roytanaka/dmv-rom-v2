@@ -41,7 +41,8 @@ it('returns the item with its message, status and captured context', function ()
         'member_name' => 'Pat Persona',
         'member_email' => 'pat@example.test',
         'impersonator_name' => 'Op Erator',
-        'app_version' => 'abc1234',
+        'app_version' => '0.4.1+a2b699e',
+        'feature_flags' => ['flag-status-page'],
     ]);
     $item->status = FeedbackStatus::Confirmed;
     $item->save();
@@ -66,7 +67,8 @@ it('returns the item with its message, status and captured context', function ()
             'item.member_name' => 'Pat Persona',
             'item.member_email' => 'pat@example.test',
             'item.impersonator_name' => 'Op Erator',
-            'item.app_version' => 'abc1234',
+            'item.app_version' => '0.4.1+a2b699e',
+            'item.feature_flags' => ['flag-status-page'],
         ]);
 });
 

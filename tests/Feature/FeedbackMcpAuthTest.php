@@ -109,8 +109,11 @@ it('does not register the endpoint in production (route layer)', function () {
     $router = $this->app['router'];
     $router->setRoutes(new RouteCollection);
     Route::group([], base_path('routes/ai.php'));
+    // Route::has reads the name lookup, which a fresh collection builds only on refresh.
+    $router->getRoutes()->refreshNameLookups();
 
-    expect(Route::has('mcp.feedback'))->toBeFalse();
+    expect(Route::has('mcp.flags'))->toBeTrue()
+        ->and(Route::has('mcp.feedback'))->toBeFalse();
 });
 
 it('returns 404 from the endpoint in production, even with feedback on (middleware layer)', function () {

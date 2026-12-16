@@ -49,6 +49,7 @@ class FeedbackItem extends Model
         'member_email',
         'impersonator_name',
         'app_version',
+        'feature_flags',
     ];
 
     /**
@@ -72,6 +73,7 @@ class FeedbackItem extends Model
             'status' => FeedbackStatus::class,
             'viewport_width' => 'integer',
             'viewport_height' => 'integer',
+            'feature_flags' => 'array',
             'last_activity_at' => 'datetime',
             'status_changed_at' => 'datetime',
         ];

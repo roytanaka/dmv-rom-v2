@@ -50,7 +50,8 @@ it('shows an item with its message and captured context', function () {
         'member_name' => 'Chris Chair',
         'member_email' => 'chris@dmv.test',
         'impersonator_name' => 'Sam Operator',
-        'app_version' => 'abc1234 2026-09-26T23:14:24Z',
+        'app_version' => '0.4.1+a2b699e',
+        'feature_flags' => ['flag-status-page'],
     ]);
 
     $this->actingAs(Member::factory()->create())
@@ -75,7 +76,8 @@ it('shows an item with its message and captured context', function () {
             ->where('item.memberName', 'Chris Chair')
             ->where('item.memberEmail', 'chris@dmv.test')
             ->where('item.impersonatorName', 'Sam Operator')
-            ->where('item.appVersion', 'abc1234 2026-09-26T23:14:24Z')
+            ->where('item.appVersion', '0.4.1+a2b699e')
+            ->where('item.featureFlags', ['flag-status-page'])
             ->where('listHref', '/feedback')
             ->where('commentHref', "/feedback/{$item->id}/comments")
             ->has('comments', 0));
