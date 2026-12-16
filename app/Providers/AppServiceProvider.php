@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Pennant\Feature;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 use Mcamara\LaravelLocalization\Traits\LoadsTranslatedCachedRoutes;
 
 class AppServiceProvider extends ServiceProvider
@@ -32,6 +34,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RouteServiceProvider::loadCachedRoutesUsing(fn () => $this->loadCachedRoutes());
+
+        // Feature flags (ADR-0042 §10): Pennant defines every flag class in app/Features. A
+        // route behind a flag that is off for the Member answers 404, as if it did not exist,
+        // not Pennant's default 400. Authorization still runs behind it; a flag never grants.
+        Feature::discover();
+        EnsureFeaturesAreActive::whenInactive(fn () => abort(404));
 
         // Strict-model mode everywhere but production (#153, ADR-0017 §1). Silently
         // dropped mass-assignment — the exact vector that could flip `super_tier` —
@@ -91,6 +99,10 @@ class AppServiceProvider extends ServiceProvider
         // controller authorizes it, and the page's Officer Tools rail item (ADR-0027 §4)
         // gates on it too.
         Gate::define('view-help-ledger', fn (Member $member) => false);
+
+        // The Flag status page at /flag-status (#1086, ADR-0042 §10) is super-tier only, exactly
+        // like the two status pages above: only the Gate::before short-circuit grants it.
+        Gate::define('view-flag-status', fn (Member $member) => false);
 
         // The Document download log (#754, ADR-0030) is super-tier only, like the two status
         // pages above: a Group's Librarian or Chair never reads members' download history. Only

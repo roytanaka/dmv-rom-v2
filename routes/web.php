@@ -1,5 +1,6 @@
 <?php
 
+use App\Features\FlagStatusPage;
 use App\Http\Controllers\ApplicantCodeController;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\ApplicantDeletionController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\FavouriteController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackTriageController;
 use App\Http\Controllers\FeedbackUnfollowController;
+use App\Http\Controllers\FlagStatusController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\GroupListController;
 use App\Http\Controllers\GroupMemberController;
@@ -71,6 +73,7 @@ use App\Http\Controllers\TourReportController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 // Root lands on login for guests, dashboard for authenticated members.
@@ -482,6 +485,12 @@ Route::get('mail-status', MailStatusController::class)
 // everyone but the super-tier Gate::before short-circuit.
 Route::get('help-status', HelpStatusController::class)
     ->middleware(['auth'])->name('help-status');
+
+// The Flag status page (#1086, ADR-0042 §10), behind the first Feature flag: 404 while the
+// flag is off for the Member, then the `view-flag-status` gate in the controller (super-tier
+// only). Non-localized and English-only like the two status pages above.
+Route::get('flag-status', FlagStatusController::class)
+    ->middleware(['auth', EnsureFeaturesAreActive::using(FlagStatusPage::class)])->name('flag-status');
 
 // Member administration (ADR-0017). Editing a member record is gated by the
 // MemberPolicy via the UpdateMemberRequest: self by default, Records or super-tier
