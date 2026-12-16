@@ -7,9 +7,9 @@ Choisissez quels groupes peuvent s’inscrire à un quart, au-delà des membres 
 1. Ouvrez l’onglet **Paramètres** de votre groupe.
 2. Trouvez **Choisir qui peut s’inscrire** dans la section **Inscriptions**.
 
-    ![La section Inscriptions : Choisir qui peut s’inscrire est Activé](01.png)
+    ![La section Inscriptions : Choisir qui peut s’inscrire est activé](01.png)
 
-3. Sélectionnez **Désactivé** pour passer à **Activé**.
+3. Sélectionnez son interrupteur pour l’activer.
 4. Sélectionnez **Enregistrer**.
 
 > **Note :** Si votre groupe est privé, les membres des autres groupes ne voient pas ses horaires. Ils ne peuvent pas s’inscrire, même si vous choisissez leur groupe.
@@ -34,7 +34,7 @@ La carte du quart montre les groupes choisis à vous et aux autres responsables 
 
 ## Désactiver la fonction
 
-Passez **Choisir qui peut s’inscrire** à **Désactivé** et sélectionnez **Enregistrer** dans la barre au bas de la page. Les quarts déjà offerts à des groupes choisis continuent de fonctionner. Pour modifier l’un d’eux, réglez son audience sur **Membres du groupe** ou **Ouvert à tous**.
+Désactivez **Choisir qui peut s’inscrire** et sélectionnez **Enregistrer** dans la barre au bas de la page. Les quarts déjà offerts à des groupes choisis continuent de fonctionner. Pour modifier l’un d’eux, réglez son audience sur **Membres du groupe** ou **Ouvert à tous**.
 
 ## Et ensuite
 

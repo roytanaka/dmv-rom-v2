@@ -385,7 +385,7 @@
         const title = document.getElementById('empty-desk-enabled-title');
         const toggle = document.getElementById('empty-desk-enabled');
         if (!title || !toggle) return false;
-        if (toggle.getAttribute('aria-pressed') !== 'true') toggle.click();
+        if (toggle.getAttribute('aria-checked') !== 'true') toggle.click();
         await settle();
         scrollUnderStickyStrip(title, 16);
         return settle();

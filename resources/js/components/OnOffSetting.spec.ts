@@ -1,10 +1,8 @@
-// One on/off setting (#1074): the On/Off button announces its state, and the details show only
+// One on/off setting (#1074): the Switch announces its state, and the details show only
 // while the setting is on, or while they hold an error.
 import { mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import OnOffSetting from './OnOffSetting.vue';
-
-vi.mock('laravel-vue-i18n', () => ({ trans: (key: string) => (key.endsWith('.on') ? 'On' : 'Off') }));
 
 const mountSetting = (props: { modelValue: boolean; detailsHaveError?: boolean }) =>
     mount(OnOffSetting, {
@@ -13,20 +11,19 @@ const mountSetting = (props: { modelValue: boolean; detailsHaveError?: boolean }
     });
 
 describe('OnOffSetting', () => {
-    it('shows On and its details while on', () => {
+    it('shows the switch on and its details while on', () => {
         const wrapper = mountSetting({ modelValue: true });
-        const button = wrapper.get('button');
+        const toggle = wrapper.get('[role="switch"]');
 
-        expect(button.text()).toBe('On');
-        expect(button.attributes('aria-pressed')).toBe('true');
+        expect(toggle.attributes('aria-checked')).toBe('true');
+        expect(toggle.attributes('aria-labelledby')).toBe('reminders-title');
         expect(wrapper.find('.details').exists()).toBe(true);
     });
 
-    it('shows Off and hides its details while off', () => {
+    it('shows the switch off and hides its details while off', () => {
         const wrapper = mountSetting({ modelValue: false });
 
-        expect(wrapper.get('button').text()).toBe('Off');
-        expect(wrapper.get('button').attributes('aria-pressed')).toBe('false');
+        expect(wrapper.get('[role="switch"]').attributes('aria-checked')).toBe('false');
         expect(wrapper.find('.details').exists()).toBe(false);
     });
 
@@ -38,7 +35,7 @@ describe('OnOffSetting', () => {
 
     it('turns the setting on with a click', async () => {
         const wrapper = mountSetting({ modelValue: false });
-        await wrapper.get('button').trigger('click');
+        await wrapper.get('[role="switch"]').trigger('click');
 
         expect(wrapper.emitted('update:modelValue')).toEqual([[true]]);
     });
