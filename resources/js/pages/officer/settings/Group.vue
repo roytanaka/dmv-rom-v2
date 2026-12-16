@@ -139,7 +139,12 @@ function save(): void {
                   end_date: data.time_boxed ? data.end_date || null : null,
               }
             : { name: data.name, parent_id: data.parent_id, listing_visibility: data.listing_visibility },
-    ).patch(route('dmv-settings.groups.update', { group: props.group.slug }), { preserveScroll: true });
+    ).patch(route('dmv-settings.groups.update', { group: props.group.slug }), {
+        preserveScroll: true,
+        preserveState: true,
+        // The baseline is what the server now holds, so Discard puts back the saved values.
+        onSuccess: () => saveBar.saved(),
+    });
 }
 
 // Archive and unarchive (#845, ADR-0036 §2): no fields; the route says which way. The stewardship
@@ -183,15 +188,13 @@ const sectionTitle = (section: Section): string => trans(`dmv_settings.group.${s
 const sectionFields = (section: Section): readonly Field[] =>
     section.id === 'identity' && !props.can.administerGroups ? [...section.fields, 'listing_visibility'] : section.fields;
 // The Save bar (#1101): the error count, Discard and each section's error dot.
-const {
-    errorCount,
-    discard,
-    sectionHasError: fieldsHaveError,
-} = useSaveBar(form, {
-    saved: savedValues,
+const saveBar = useSaveBar(form, {
+    baseline: savedValues,
     sections: () => sections.value.map((section) => ({ id: section.id, fields: sectionFields(section) })),
 });
-const sectionHasError = (section: Section): boolean => (section.id === 'archive' ? archiveError.value !== undefined : fieldsHaveError(section.id));
+const { errorCount, discard } = saveBar;
+const sectionHasError = (section: Section): boolean =>
+    section.id === 'archive' ? archiveError.value !== undefined : saveBar.sectionHasError(section.id);
 const indexedSections = computed(() =>
     sections.value.map((section) => ({ id: section.id, title: sectionTitle(section), hasError: sectionHasError(section) })),
 );

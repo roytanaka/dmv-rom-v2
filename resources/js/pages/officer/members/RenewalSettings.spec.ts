@@ -5,9 +5,12 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 
-type Options = { onSuccess?: () => void };
+type Options = { preserveState?: boolean; onSuccess?: () => void };
 const submitted: Record<string, unknown>[] = [];
+const submitOptions: Options[] = [];
 let serverErrors: Record<string, string> = {};
+// Stands in for the server on a successful save: what it does before the visit's onSuccess.
+let server: () => void = () => undefined;
 
 vi.mock('@inertiajs/vue3', () => ({
     usePage: () => ({ props: { locale: 'en' } }),
@@ -28,8 +31,12 @@ vi.mock('@inertiajs/vue3', () => ({
             clearErrors: () => (form.errors = {}),
             post: (_url: string, options: Options) => {
                 submitted.push(data());
+                submitOptions.push(options);
                 form.errors = { ...serverErrors };
-                if (Object.keys(serverErrors).length === 0) options.onSuccess?.();
+                if (Object.keys(serverErrors).length === 0) {
+                    server();
+                    options.onSuccess?.();
+                }
             },
         });
 
@@ -46,22 +53,24 @@ vi.stubGlobal('route', (name: string) => `/${name}`);
 
 import RenewalSettings from './RenewalSettings.vue';
 
+const settings = {
+    show_renewal: true,
+    renewal_year: 2027,
+    active_send_date: '2027-01-05',
+    sustaining_send_date: '2027-01-06',
+    active_message_1: 'Active one',
+    active_message_2: 'Active two',
+    sustaining_message_1: 'Sustaining one',
+    sustaining_message_2: 'Sustaining two',
+    external_addresses: ['a@example.test', 'b@example.test'],
+    attachment: null,
+};
+
 const mountPage = () =>
     mount(RenewalSettings, {
         attachTo: document.body,
         props: {
-            settings: {
-                show_renewal: true,
-                renewal_year: 2027,
-                active_send_date: '2027-01-05',
-                sustaining_send_date: '2027-01-06',
-                active_message_1: 'Active one',
-                active_message_2: 'Active two',
-                sustaining_message_1: 'Sustaining one',
-                sustaining_message_2: 'Sustaining two',
-                external_addresses: ['a@example.test', 'b@example.test'],
-                attachment: null,
-            },
+            settings,
             counts: null,
             lastUpdated: { name: 'Ada Lovelace', date: '2026-12-01' },
         },
@@ -80,7 +89,9 @@ const pickFile = async (wrapper: ReturnType<typeof mountPage>) => {
 describe('Renewal settings', () => {
     beforeEach(() => {
         submitted.length = 0;
+        submitOptions.length = 0;
         serverErrors = {};
+        server = () => undefined;
         document.body.innerHTML = '';
     });
 
@@ -175,5 +186,29 @@ describe('Renewal settings', () => {
         const dotted = wrapper.findAll('nav a').filter((a) => a.find('[role="img"]').exists());
         expect(dotted.map((a) => a.attributes('href'))).toEqual(['#active', '#external']);
         expect(wrapper.text()).toContain('Not an address.');
+    });
+
+    it('keeps page state on save, and Discard then puts back the saved values', async () => {
+        const wrapper = mountPage();
+        server = () => wrapper.setProps({ settings: { ...settings, active_message_1: 'Saved', external_addresses: ['c@example.test'] } });
+
+        await wrapper.find('#active_message_1').setValue('Saved');
+        await wrapper.find('#external_addresses').setValue('c@example.test');
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        expect(submitOptions[0]).toMatchObject({ preserveState: true });
+        expect(wrapper.text()).not.toContain('forms.unsaved');
+
+        await wrapper.find('#active_message_1').setValue('Edited again');
+        await wrapper.find('#external_addresses').setValue('d@example.test');
+        await wrapper
+            .findAll('button')
+            .find((button) => button.text() === 'forms.discard')!
+            .trigger('click');
+
+        expect((wrapper.find('#active_message_1').element as HTMLTextAreaElement).value).toBe('Saved');
+        expect((wrapper.find('#external_addresses').element as HTMLTextAreaElement).value).toBe('c@example.test');
+        expect(wrapper.text()).not.toContain('forms.unsaved');
     });
 });

@@ -5,9 +5,7 @@
 return [
     'title' => 'Dossier de membre',
     'members' => 'Membres',
-    'last_updated' => 'Dernière mise à jour par :name le :date',
     'save' => 'Enregistrer',
-    'saved' => 'Enregistré.',
     'none' => 'Aucune',
 
     // Les listes de membres (#919, ADR-0038 §5).

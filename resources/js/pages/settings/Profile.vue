@@ -55,22 +55,24 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
 ]);
 
 const page = usePage<SharedData>();
-const user = page.props.auth.user as User;
+// Read fresh from the shared prop: after a save the server re-shares auth.user, and the Save bar's
+// baseline, the email gate and the avatar follow it.
+const user = computed(() => page.props.auth.user as User);
 
 const savedValues = () => ({
-    first_name: user.first_name,
-    last_name: user.last_name,
-    email: user.email,
+    first_name: user.value.first_name,
+    last_name: user.value.last_name,
+    email: user.value.email,
     // Contact record (#232) — all optional. Province defaults to Ontario and country
     // to Canada (the ROM's home province) so the common case needs no input.
-    phone: user.phone ?? '',
-    alternate_phone: user.alternate_phone ?? '',
-    business_phone: user.business_phone ?? '',
-    address_street: user.address_street ?? '',
-    address_city: user.address_city ?? '',
-    address_province: user.address_province ?? 'ON',
-    address_postal_code: user.address_postal_code ?? '',
-    address_country: user.address_country ?? 'Canada',
+    phone: user.value.phone ?? '',
+    alternate_phone: user.value.alternate_phone ?? '',
+    business_phone: user.value.business_phone ?? '',
+    address_street: user.value.address_street ?? '',
+    address_city: user.value.address_city ?? '',
+    address_province: user.value.address_province ?? 'ON',
+    address_postal_code: user.value.address_postal_code ?? '',
+    address_country: user.value.address_country ?? 'Canada',
     membership_expiry: props.membership.membership_expiry ?? '',
     membership_lifetime: props.membership.membership_lifetime,
     // Optional photo upload (#233). A File here makes useForm submit multipart with
@@ -82,13 +84,11 @@ const savedValues = () => ({
 const form = useForm(savedValues());
 
 // PRD #228: mirror the server's email-change gate so the field only appears when needed.
-const emailIsChanging = computed(() => form.email !== user.email);
+const emailIsChanging = computed(() => form.email !== user.value.email);
 
-const initials = computed(() => `${user.first_name.charAt(0)}${user.last_name.charAt(0)}`.toUpperCase());
+const initials = computed(() => `${user.value.first_name.charAt(0)}${user.value.last_name.charAt(0)}`.toUpperCase());
 
-// Read the saved photo reactively from the shared prop (not the one-time `user`
-// snapshot) so the avatar refreshes after a successful upload re-shares auth.user.
-const savedPhotoUrl = computed(() => (page.props.auth.user as User).photo_url ?? null);
+const savedPhotoUrl = computed(() => user.value.photo_url ?? null);
 
 const photoInput = ref<HTMLInputElement | null>(null);
 const selectedPreview = ref<string | null>(null);
@@ -142,9 +142,13 @@ const submit = () => {
     // Laravel reads _method to route it to the PATCH handler all the same.
     form.transform((data) => ({ ...data, _method: 'patch' })).post(route('settings.profile.update'), {
         preserveScroll: true,
+        preserveState: true,
+        // The baseline is what the server now holds, so Discard puts back the saved values; the
+        // photo and the password empty now, ahead of it.
         onSuccess: () => {
             form.reset('current_password', 'photo');
             clearSelectedPreview();
+            saveBar.saved();
         },
         onError: () => form.reset('current_password'),
     });
@@ -165,7 +169,7 @@ const SECTIONS: readonly { id: string; heading: string; fields: readonly Field[]
 const errors = computed(() => form.errors as Partial<Record<Field, string>>);
 
 // The Save bar (#1101): the error count, Discard and each section's error dot.
-const saveBar = useSaveBar(form, { saved: savedValues, sections: () => SECTIONS });
+const saveBar = useSaveBar(form, { baseline: savedValues, sections: () => SECTIONS });
 const { errorCount } = saveBar;
 
 function discard(): void {

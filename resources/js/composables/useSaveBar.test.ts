@@ -24,7 +24,7 @@ const fakeForm = (initial: Values) => {
 
 test('an untouched form has nothing unsaved; each changed field counts once', () => {
     const form = fakeForm({ name: 'Docents', days: 3, kinds: [1, 2] });
-    const { unsavedCount } = useSaveBar(form, { saved: () => ({ name: 'Docents', days: 3, kinds: [1, 2] }) });
+    const { unsavedCount } = useSaveBar(form, { baseline: () => ({ name: 'Docents', days: 3, kinds: [1, 2] }) });
 
     assert.equal(unsavedCount.value, 0);
 
@@ -38,7 +38,7 @@ test('an untouched form has nothing unsaved; each changed field counts once', ()
 
 test('Discard puts every field back to the saved values and clears the errors', () => {
     const form = fakeForm({ name: 'Docents', days: 3, kinds: [1, 2] });
-    const { unsavedCount, discard } = useSaveBar(form, { saved: () => ({ name: 'Docents', days: 3, kinds: [1, 2] }) });
+    const { unsavedCount, discard } = useSaveBar(form, { baseline: () => ({ name: 'Docents', days: 3, kinds: [1, 2] }) });
     form.name = 'Guides';
     form.kinds = [1];
     form.errors = { name: 'Too long.' };
@@ -58,7 +58,7 @@ const SECTIONS = [
 
 test('the error count counts every error, and a section is flagged by an error on one of its fields', () => {
     const form = fakeForm({ name: 'Docents', days: 3, kinds: [1, 2] });
-    const { errorCount, sectionHasError } = useSaveBar(form, { saved: () => form.data(), sections: () => SECTIONS });
+    const { errorCount, sectionHasError } = useSaveBar(form, { baseline: () => form.data(), sections: () => SECTIONS });
 
     assert.equal(errorCount.value, 0);
     assert.equal(sectionHasError('identity'), false);
@@ -73,7 +73,7 @@ test('the error count counts every error, and a section is flagged by an error o
 
 test('an error keyed `kinds.0` belongs to `kinds`, and its message is the field error', () => {
     const form = fakeForm({ name: 'Docents', days: 3, kinds: [1, 2] });
-    const { sectionHasError, fieldHasError, fieldError } = useSaveBar(form, { saved: () => form.data(), sections: () => SECTIONS });
+    const { sectionHasError, fieldHasError, fieldError } = useSaveBar(form, { baseline: () => form.data(), sections: () => SECTIONS });
 
     form.errors = { 'kinds.0': 'No such kind.' };
 
@@ -87,7 +87,7 @@ test('an error keyed `kinds.0` belongs to `kinds`, and its message is the field 
 test('after a save the baseline is what the server now holds, not what was sent', async () => {
     const props = reactive({ group: { name: 'Docents', days: 3, kinds: [1, 2] } });
     const form = fakeForm({ ...props.group });
-    const { unsavedCount, discard, saved } = useSaveBar(form, { saved: () => ({ ...props.group, kinds: [...props.group.kinds] }) });
+    const { unsavedCount, discard, saved } = useSaveBar(form, { baseline: () => ({ ...props.group, kinds: [...props.group.kinds] }) });
     form.name = '  Guides ';
     form.days = 4;
 
@@ -105,7 +105,7 @@ test('after a save the baseline is what the server now holds, not what was sent'
 
 test('only the fields the page sends count as unsaved', () => {
     const form = fakeForm({ name: 'Docents', days: 3, kinds: [1, 2] });
-    const { unsavedCount } = useSaveBar(form, { saved: () => ({ name: 'Docents', days: 3, kinds: [1, 2] }), fields: () => ['name'] });
+    const { unsavedCount } = useSaveBar(form, { baseline: () => ({ name: 'Docents', days: 3, kinds: [1, 2] }), fields: () => ['name'] });
 
     form.days = 5;
     assert.equal(unsavedCount.value, 0);
@@ -116,7 +116,7 @@ test('only the fields the page sends count as unsaved', () => {
 
 test('a field the server moved on its own takes its new value as saved, and other edits stay unsaved', () => {
     const form = fakeForm({ name: 'Docents', days: 3, kinds: [1, 2] });
-    const { unsavedCount, adopt, discard } = useSaveBar(form, { saved: () => ({ name: 'Docents', days: 3, kinds: [1, 2] }) });
+    const { unsavedCount, adopt, discard } = useSaveBar(form, { baseline: () => ({ name: 'Docents', days: 3, kinds: [1, 2] }) });
     form.name = 'Guides';
 
     form.days = 5;

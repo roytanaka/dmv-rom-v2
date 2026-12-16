@@ -51,3 +51,13 @@ test('a list of rows compares each row by its values, whatever the order', () =>
         1,
     );
 });
+
+test('a list with a repeated item differs from one with two different items', () => {
+    assert.equal(countUnsavedChanges({ kinds: [1, 1] }, { kinds: [1, 2] }), 1);
+    assert.equal(countUnsavedChanges({ kinds: [1, 2] }, { kinds: [1, 1] }), 1);
+
+    const row = { language_code: 'en', speaks: true };
+    const other = { language_code: 'fr', speaks: true };
+    assert.equal(countUnsavedChanges({ languages: [row, row] }, { languages: [row, other] }), 1);
+    assert.equal(countUnsavedChanges({ languages: [row, other] }, { languages: [other, row] }), 0);
+});

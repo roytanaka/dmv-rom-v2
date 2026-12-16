@@ -166,7 +166,7 @@ const pick = (values: SettingsFields): Partial<SettingsFields> =>
 // The Save bar (#1101): the unsaved count over the fields sent, Discard, the error count, and each
 // section's error dot (an error keyed `watched_shift_kinds.0` belongs to `watched_shift_kinds`).
 const saveBar = useSaveBar(form, {
-    saved: savedValues,
+    baseline: savedValues,
     fields: () => formFields.value,
     sections: () => formSections.value.map((section) => ({ id: section.id, fields: sectionFields(section) })),
 });

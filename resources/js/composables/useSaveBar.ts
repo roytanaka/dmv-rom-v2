@@ -18,7 +18,7 @@ export interface SaveBarForm<T extends Values> {
 
 export interface SaveBarOptions<T extends Values> {
     // The values as the server holds them, read from the page's props.
-    saved: () => T;
+    baseline: () => T;
     // The form's sections and the fields whose errors flag each in the index.
     sections?: () => readonly SaveBarSection[];
     // The fields the page sends, when it sends fewer than all (a section hidden from the viewer).
@@ -31,7 +31,7 @@ export interface SaveBarSection {
 }
 
 export function useSaveBar<T extends Values>(form: SaveBarForm<T>, options: SaveBarOptions<T>) {
-    const baseline = ref(options.saved()) as { value: T };
+    const baseline = ref(options.baseline()) as { value: T };
 
     const pick = (values: T): Values => {
         const fields = options.fields?.();
@@ -73,7 +73,7 @@ export function useSaveBar<T extends Values>(form: SaveBarForm<T>, options: Save
     // are the new baseline (the server may have trimmed or normalized a value). Pass as onSuccess.
     const saved = (): Promise<void> =>
         nextTick(() => {
-            baseline.value = options.saved();
+            baseline.value = options.baseline();
             discard();
         });
 

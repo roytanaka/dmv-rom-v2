@@ -206,17 +206,19 @@ const removeAward = (code: string) => {
     form.service_awards = form.service_awards.filter((held) => held !== code);
 };
 
-// As the Legacy app's helper, a new last award year plans the next one, live. The server applies
-// the same rule, so the next year is sent only once the admin has typed over it.
+// As the Legacy app's helper, a last award year the admin types plans the next one, live. The server
+// applies the same rule, so the next year is sent only once the admin has typed over it. Only
+// typing plans it: Discard and a save put both years back as stored, whatever their gap.
 const nextAwardOverridden = ref(false);
-watch(
-    () => form.last_award_year,
-    (year) => {
-        if (year !== '' && !nextAwardOverridden.value) {
-            form.next_award_year = Number(year) + 5;
-        }
-    },
-);
+const onAwardYearInput = (field: (typeof AWARD_YEARS)[number], event: Event) => {
+    if (field === 'next_award_year') {
+        nextAwardOverridden.value = true;
+    }
+    const year = (event.target as HTMLInputElement).value;
+    if (field === 'last_award_year' && year !== '' && !nextAwardOverridden.value) {
+        form.next_award_year = Number(year) + 5;
+    }
+};
 form.transform(({ next_award_year, ...fields }) => (nextAwardOverridden.value ? { ...fields, next_award_year } : fields));
 
 // The yearly update, as the Legacy app's helper: a blank year stays blank.
@@ -262,8 +264,14 @@ const historyLabel = (category: string) => (category === 'reinstate' ? trans('re
 // The Save bar (#1103, spec #1100): the unsaved count over the main form's fields (a typed note is
 // one), Discard, the error count and each section's error dot. The save-as-you-go lists are not
 // fields of the form, so they never count.
-const saveBar = useSaveBar(form, { saved: savedValues, sections: () => SECTIONS });
-const { errorCount, unsavedCount, discard } = saveBar;
+const saveBar = useSaveBar(form, { baseline: savedValues, sections: () => SECTIONS });
+const { errorCount, unsavedCount } = saveBar;
+
+// Back to the saved values, the next award year planned again from the last.
+const discard = () => {
+    saveBar.discard();
+    nextAwardOverridden.value = false;
+};
 
 const indexedSections = computed(() =>
     SECTIONS.map((section) => ({ id: section.id, title: trans(section.titleKey), hasError: saveBar.sectionHasError(section.id) })),
@@ -465,12 +473,7 @@ const save = () => {
                         <FormSection id="awards" :title="trans('records.section.awards')" layout="grid gap-4 sm:grid-cols-3">
                             <div v-for="field in AWARD_YEARS" :key="field" class="grid gap-2">
                                 <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
-                                <Input
-                                    :id="field"
-                                    v-model="form[field]"
-                                    type="number"
-                                    @input="nextAwardOverridden = nextAwardOverridden || field === 'next_award_year'"
-                                />
+                                <Input :id="field" v-model="form[field]" type="number" @input="onAwardYearInput(field, $event)" />
                                 <InputError :message="form.errors[field]" />
                             </div>
                             <div class="grid gap-2 sm:col-span-3">

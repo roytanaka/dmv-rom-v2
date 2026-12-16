@@ -83,8 +83,8 @@ const member = {
     fee_category: null,
     entry_year: 2020,
     service_awards: [],
-    last_award_year: null,
-    next_award_year: null,
+    last_award_year: null as number | null,
+    next_award_year: null as number | null,
     other_awards: null,
     emergency_contact: null,
     emergency_contact_number: null,
@@ -108,10 +108,10 @@ const member = {
     board_positions: [{ id: 5, position: 'Treasurer', years: '2024' }],
 };
 
-const mountRecord = () =>
+const mountRecord = (overrides: Partial<typeof member> = {}) =>
     mount(Record, {
         props: {
-            member,
+            member: { ...member, ...overrides },
             feeCategories: [],
             serviceAwards: [],
             boardPositionSuggestions: [],
@@ -301,5 +301,30 @@ describe('Member record Save bar', () => {
 
         expect(wrapper.find<HTMLTextAreaElement>('#new_note').element.value).toBe('');
         expect(wrapper.text()).not.toContain('forms.unsaved');
+    });
+
+    it('leaves no unsaved change after Discard when the stored next award year is not five after the last', async () => {
+        const wrapper = mountRecord({ last_award_year: 2020, next_award_year: 2027 });
+        await input(wrapper, 'last_award_year').setValue('2021');
+
+        expect(input(wrapper, 'next_award_year').element.value).toBe('2026');
+
+        await clickButton(wrapper, 'forms.discard');
+        await flushPromises();
+
+        expect(input(wrapper, 'last_award_year').element.value).toBe('2020');
+        expect(input(wrapper, 'next_award_year').element.value).toBe('2027');
+        expect(wrapper.text()).not.toContain('forms.unsaved');
+    });
+
+    it('plans the next award year again after Discard drops a typed-over one', async () => {
+        const wrapper = mountRecord({ last_award_year: 2020, next_award_year: 2025 });
+        await input(wrapper, 'next_award_year').setValue('2030');
+        await clickButton(wrapper, 'forms.discard');
+        await flushPromises();
+
+        await input(wrapper, 'last_award_year').setValue('2022');
+
+        expect(input(wrapper, 'next_award_year').element.value).toBe('2027');
     });
 });

@@ -125,7 +125,7 @@ const SECTIONS = [
 ] as const;
 
 // The Save bar (#1101): the unsaved count, Discard, the error count and each section's error dot.
-const saveBar = useSaveBar(form, { saved: savedValues, sections: () => SECTIONS });
+const saveBar = useSaveBar(form, { baseline: savedValues, sections: () => SECTIONS });
 const { unsavedCount, errorCount, discard } = saveBar;
 
 const indexedSections = computed(() =>

@@ -4,14 +4,18 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 
+const ada = { first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.test', photo_url: null };
 const page = reactive({
     url: '/settings/profile',
     props: {
         locale: 'en',
         routeSegments: {},
-        auth: { user: { first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.test', photo_url: null } },
+        auth: { user: { ...ada } },
     },
 });
+
+// Stands in for the server on a successful save: what it does before the visit's onSuccess.
+let server: () => void = () => undefined;
 
 // The server's answer to the next submit: the errors it returns, or none.
 let serverErrors: Record<string, string> = {};
@@ -23,19 +27,28 @@ vi.mock('@inertiajs/vue3', () => ({
     Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
     router: { delete: vi.fn() },
     useForm: (initial: Record<string, unknown>) => {
+        let defaults = { ...initial };
+        const data = () => Object.fromEntries(Object.keys(initial).map((key) => [key, (form as Record<string, unknown>)[key]]));
         const form = reactive({
             ...initial,
             errors: {} as Record<string, string>,
             processing: false,
             recentlySuccessful: false,
+            data,
             transform: () => form,
             post: (url: string, options: { onSuccess?: () => void; onError?: (errors: Record<string, string>) => void }) => {
                 submitted.push(url);
                 form.errors = { ...serverErrors };
-                if (Object.keys(serverErrors).length > 0) options.onError?.(serverErrors);
-                else options.onSuccess?.();
+                if (Object.keys(serverErrors).length > 0) {
+                    options.onError?.(serverErrors);
+                } else {
+                    server();
+                    options.onSuccess?.();
+                }
             },
-            reset: () => undefined,
+            defaults: (values?: Record<string, unknown>) => (defaults = values ?? data()),
+            reset: (...fields: string[]) =>
+                Object.assign(form, fields.length === 0 ? defaults : Object.fromEntries(fields.map((field) => [field, defaults[field]]))),
             clearErrors: () => (form.errors = {}),
         });
 
@@ -77,6 +90,8 @@ describe('Profile settings', () => {
     beforeEach(() => {
         serverErrors = {};
         submitted.length = 0;
+        server = () => undefined;
+        page.props.auth.user = { ...ada };
     });
 
     it('groups the fields into section cards the index links to', () => {
@@ -106,5 +121,23 @@ describe('Profile settings', () => {
         const dots = wrapper.findAll('nav [aria-label="forms.has_problem\"]');
         expect(dots).toHaveLength(1);
         expect(dots[0].element.parentElement?.getAttribute('href')).toBe('#address');
+    });
+
+    it('puts back the saved values, not the ones from page load, on Discard after a save', async () => {
+        const wrapper = mountProfile();
+        const firstName = () => wrapper.find<HTMLInputElement>('#first_name');
+        server = () => (page.props.auth.user = { ...ada, first_name: 'Augusta' });
+
+        await firstName().setValue('Augusta');
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        await firstName().setValue('Something else');
+        await wrapper
+            .findAll('button')
+            .find((button) => button.text() === 'forms.discard')!
+            .trigger('click');
+
+        expect(firstName().element.value).toBe('Augusta');
     });
 });
