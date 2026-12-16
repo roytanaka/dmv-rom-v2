@@ -1,11 +1,11 @@
 // Autonomous agent loop — sequential implement → review → PR → CI → squash-merge.
 //
 // Per iteration (one issue):
-//   1. Host forks a fresh branch off the latest `staging`.
+//   1. Host forks a fresh branch off the latest `main`.
 //   2. Implementer (Opus 5.5) picks the highest-priority `ready-for-agent` issue,
 //      implements it red-green-refactor, runs the full CI gate, commits.
 //   3. Reviewer (Opus 5.5) reviews + fixes in the SAME sandbox, re-runs the gate,
-//      pushes the branch, and opens a PR into `staging`.
+//      pushes the branch, and opens a PR into `main`.
 //   4. Host owns the merge gate: waits for CI (`gh pr checks --watch`), and on
 //      green squash-merges; otherwise leaves the PR open for manual review.
 //   5. Loop. Serialized so each issue builds on merged work (no branch races).
@@ -15,7 +15,7 @@
 // Run:  pnpm run sandcastle   (= npx tsx .sandcastle/main.ts)
 // Rebuild the sandbox image (e.g. when a new model needs a newer Claude Code
 // CLI, which is baked into the image): pnpm run sandcastle:rebuild
-// Needs: Docker Desktop running, .sandcastle/.env filled, a clean `staging`,
+// Needs: Docker Desktop running, .sandcastle/.env filled, a clean `main`,
 //        and at least one `ready-for-agent` issue.
 
 import * as sandcastle from '@ai-hero/sandcastle';
@@ -27,7 +27,7 @@ import { execSync } from 'node:child_process';
 // ---------------------------------------------------------------------------
 
 const MAX_ITERATIONS = 12;
-const TARGET_BRANCH = 'staging';
+const TARGET_BRANCH = 'main';
 
 // Both agents emit this when finished (implementer: nothing left to do;
 // reviewer: PR opened). Passed to sandbox.run so the run result reports it and
@@ -185,7 +185,7 @@ pruneSandcastleWorktrees();
 for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
     console.log(`\n=== Iteration ${iteration}/${MAX_ITERATIONS} ===\n`);
 
-    // Always fork off the latest staging so each issue builds on merged work.
+    // Always fork off the latest main so each issue builds on merged work.
     // --prune drops the stale origin/sandcastle/* tracking ref left behind
     // when the previous iteration's PR merged with --delete-branch.
     sh(`git checkout ${TARGET_BRANCH}`);
@@ -218,7 +218,7 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
         console.log(`Implemented on ${branch} (${implement.commits.length} commit(s)).`);
 
         // Reviewer reviews + fixes, then pushes the branch and opens the PR.
-        // {{TARGET_BRANCH}} is auto-injected from the host's active branch (staging).
+        // {{TARGET_BRANCH}} is auto-injected from the host's active branch (main).
         const review = await sandbox.run({
             name: 'reviewer',
             maxIterations: 1,
@@ -228,7 +228,7 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
             completionSignal: COMPLETION_SIGNAL,
         });
         logRunSummary('reviewer', review);
-        console.log('Review complete; PR opened against staging.');
+        console.log('Review complete; PR opened against main.');
     } finally {
         await sandbox.close();
     }

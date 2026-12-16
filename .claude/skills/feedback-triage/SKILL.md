@@ -95,8 +95,8 @@ Done when every approved item shows its new status in `list.php`.
 
 For each `confirmed` item whose comment names a ticket, check the ticket
 (`gh issue view <n> --json state,closedByPullRequestsReferences`). The fix is on staging
-when a closing PR shows `baseRefName` `staging` and state `MERGED` in `gh pr view <pr>
---json baseRefName,state`, because every push to `staging` deploys. Then propose `fixed`
+when a closing PR shows `baseRefName` `main` and state `MERGED` in `gh pr view <pr>
+--json baseRefName,state`, because every push to `main` deploys to staging. Then propose `fixed`
 with the comment `Fixed in #<issue>. Check it on staging.`
 Run `mark.php` for the ones the user approves.
 

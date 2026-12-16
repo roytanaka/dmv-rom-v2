@@ -115,9 +115,9 @@ See `docs/conventions.md` § Documents for implementation details.
 
 ## Deployment
 
-Automated via GitHub Actions. See [ADR-0007](adr/0007-dev-staging-deploy-strategy.md) for the full strategy. In brief:
+Automated via GitHub Actions. See [ADR-0007](adr/0007-dev-staging-deploy-strategy.md) and [ADR-0042](adr/0042-releases-versions-and-feature-flags.md) for the full strategy. In brief:
 
-- Two long-lived branches: `staging` (auto-deploys to staging) and `main` (auto-deploys to production with an approval gate).
+- One trunk, `main`. Every push to `main` deploys to staging. A Release is a tagged commit on `main`; its production deploy waits for an approval gate.
 - CI runs lint + tests + build on every PR; branch protection requires green. "Tests" here means PHP (Pest); JS tests are intentionally deferred to a follow-on PRD and their absence is not an oversight.
 - Vite builds in CI; artifacts (`public/build/`) are rsync'd to Stormweb. Node is not installed on the production server.
 - Composer install + `php artisan migrate` run on the server via SSH from the deploy workflow.
@@ -138,7 +138,7 @@ The Document library accepts files up to 1.5 GB in one request ([ADR-0030](adr/0
 
 Procedure, run right before the presentation:
 
-1. **Deploy the demo build first.** Every push to `staging` runs `migrate:fresh --seed`, which **drops the database** and reseeds only the test login. So deploy before you seed — never the other way around.
+1. **Deploy the demo build first.** Every push to `main` runs `migrate:fresh --seed`, which **drops the database** and reseeds only the test login. So deploy before you seed — never the other way around.
 2. **Seed last.** SSH into the Stormweb account and `cd` into the **staging** app folder, then run the seeder (Stormweb's default `php` is 7.4; the app needs 8.4):
 
     ```bash
@@ -149,4 +149,4 @@ Procedure, run right before the presentation:
 
     Staging and production are sibling domain folders under the **same** `dmvromca@dmv-rom.ca` account, so the directory you `cd` into is the only thing keeping this off production. Confirm before seeding — `pwd` should end in `staging.dmv-rom.ca/dmv-rom-v2`, and `grep -E '^(APP_ENV|APP_URL|DB_DATABASE)=' .env` should show the staging environment. If `.env` says production, **stop** — you're in the wrong folder. (`DemoSeeder` is insert-only, so it won't overwrite real data, but it would scatter `*@dmv.test` members and demo groups through the live org.) The seeder picks up the DB credentials from that folder's `.env`; `--force` is needed only to skip Laravel's production-env confirmation prompt.
 
-3. **Present — and don't push to `staging` again until you're done.** Any further push triggers `migrate:fresh --seed` and wipes the demo data. If that happens, just re-run the command above: `DemoSeeder` is idempotent, so re-seeding heals the data (keyed on slug / email / membership pair) rather than duplicating it.
+3. **Present — and don't merge to `main` again until you're done.** Any further push triggers `migrate:fresh --seed` and wipes the demo data. If that happens, just re-run the command above: `DemoSeeder` is idempotent, so re-seeding heals the data (keyed on slug / email / membership pair) rather than duplicating it.

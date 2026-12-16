@@ -22,12 +22,12 @@ The project runs on version control, code review, and explicit scope. The aim is
 
 ## Branch model
 
-During the structural-rebuild phase, `staging` is the integration trunk — branch off it, target PRs at it, and it auto-deploys to staging.dmv-rom.ca. `main` is reserved as the release branch and stays dormant until go-live, when `staging` is promoted into it. Until then, treat `staging` as "the trunk."
+`main` is the only trunk ([ADR-0042](docs/adr/0042-releases-versions-and-feature-flags.md)). Branch off it and target pull requests at it. A push to `main` deploys to staging.dmv-rom.ca. A Release is a tagged commit on `main`. Unfinished work merges behind a Feature flag.
 
 ## Development workflow
 
 1. Pick up an issue from the project board, or open one for discussion before writing code.
-2. Branch from `staging`: `git checkout -b feature/short-description` or `fix/short-description`.
+2. Branch from `main`: `git checkout -b feature/short-description` or `fix/short-description`.
 3. Write the change. If using Claude Code, follow the rules in `CLAUDE.md` and the docs it references.
 4. Run tests locally: `pnpm sail vendor/bin/sail php artisan test`.
 5. Open a pull request. Describe what changed and why. Link the issue.
