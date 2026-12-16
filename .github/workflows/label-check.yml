@@ -1,0 +1,31 @@
+name: label-check
+
+# Every pull request carries exactly one type label: feature, fix or chore
+# (ADR-0042 §4). The labels drive the Version bump and the release notes.
+# Re-runs when a label is added or removed, so no push is needed.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: label-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  label-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require exactly one type label
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          types=$(echo "$LABELS" | jq -r '.[] | select(. == "feature" or . == "fix" or . == "chore")')
+          count=$(echo -n "$types" | grep -c . || true)
+          if [ "$count" -ne 1 ]; then
+            echo "::error::A pull request needs exactly one type label: feature, fix or chore. Found $count: $(echo $types)"
+            exit 1
+          fi
+          echo "Type label: $types"

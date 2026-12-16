@@ -52,7 +52,7 @@ The app serves ~500 volunteers at the Department of Museum Volunteers, Royal Ont
 ## Releases and flags
 
 - One trunk: `main`. Branch off `main` and open pull requests into `main`. A push to `main` deploys to staging. See [ADR-0042](docs/adr/0042-releases-versions-and-feature-flags.md).
-- Every pull request has exactly one type label: `feature`, `fix` or `chore`.
+- Every pull request has exactly one type label: `feature`, `fix` or `chore`. Set it when you open the pull request (`gh pr create --label chore`); the required `label-check` fails without it.
 - Feature flags hide screens, not migrations. While a feature is flagged, its migrations only add.
 
 ## Agent skills
