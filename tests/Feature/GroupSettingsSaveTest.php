@@ -186,3 +186,114 @@ it('rejects a watched kind that belongs to another Group', function () {
 
     expect($group->refresh()->reminders_enabled)->toBeFalse();
 });
+
+// --- Group tours (#1076): the Booker's section ------------------------------
+
+/** A Group running scheduling and bookings, with known group-tour settings. */
+function saveBookingGroup(): Group
+{
+    return Group::factory()->program()->create([
+        'has_bookings' => true,
+        'group_tour_label' => 'Group tours',
+        'booking_copy_email' => null,
+        'reminders_enabled' => false,
+        'reminder_lead_days' => 3,
+    ]);
+}
+
+/** The Group tours section, with overrides. */
+function groupToursPayload(array $overrides = []): array
+{
+    return [
+        'group_tour_shift_kind_id' => null,
+        'group_tour_label' => 'Visites de groupe',
+        'booking_copy_email' => 'groupsales@example.test',
+        ...$overrides,
+    ];
+}
+
+it('lets a Booker or Chair save the group-tour fields with the one Save', function (Role $role) {
+    $group = saveBookingGroup();
+    $kind = ShiftKind::factory()->create(['group_id' => $group->id]);
+    $actor = saveMemberOf($group, role: $role);
+
+    $this->actingAs($actor)
+        ->patch(route('groups.settings.update', ['group' => $group]), groupToursPayload(['group_tour_shift_kind_id' => $kind->id]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $group->refresh();
+    expect($group->group_tour_shift_kind_id)->toBe($kind->id)
+        ->and($group->group_tour_label)->toBe('Visites de groupe')
+        ->and($group->booking_copy_email)->toBe('groupsales@example.test')
+        ->and($group->updated_by)->toBe($actor->id);
+})->with([Role::Booker, Role::Chair]);
+
+it('refuses the group-tour fields to a viewer who is not a Booker', function (?Role $role) {
+    $group = saveBookingGroup();
+
+    $this->actingAs(saveMemberOf($group, role: $role))
+        ->patch(route('groups.settings.update', ['group' => $group]), groupToursPayload())
+        ->assertForbidden();
+
+    expect($group->refresh()->group_tour_label)->toBe('Group tours');
+})->with(['plain member' => [null], 'Scheduler' => [Role::Scheduler], 'Statistician' => [Role::Statistician]]);
+
+it('refuses the group-tour fields on a Group that runs no bookings', function () {
+    $group = saveBookingGroup();
+    $group->update(['has_bookings' => false]);
+
+    $this->actingAs(saveMemberOf($group, role: Role::Chair))
+        ->patch(route('groups.settings.update', ['group' => $group]), groupToursPayload())
+        ->assertForbidden();
+
+    expect($group->refresh()->group_tour_label)->toBe('Group tours');
+});
+
+it('refuses a Booker who also sends an Emails section, and saves nothing', function () {
+    $group = saveBookingGroup();
+
+    $this->actingAs(saveMemberOf($group, role: Role::Booker))
+        ->patch(route('groups.settings.update', ['group' => $group]), [
+            ...groupToursPayload(),
+            'reminders_enabled' => true,
+            'reminder_lead_days' => 5,
+        ])
+        ->assertForbidden();
+
+    $group->refresh();
+    expect($group->group_tour_label)->toBe('Group tours')
+        ->and($group->reminders_enabled)->toBeFalse();
+});
+
+it('saves a Chair\'s Emails and Group tours sections together', function () {
+    $group = saveBookingGroup();
+
+    $this->actingAs(saveMemberOf($group, role: Role::Chair))
+        ->patch(route('groups.settings.update', ['group' => $group]), [
+            ...groupToursPayload(),
+            'reminders_enabled' => true,
+            'reminder_lead_days' => 5,
+        ])
+        ->assertSessionHasNoErrors();
+
+    $group->refresh();
+    expect($group->group_tour_label)->toBe('Visites de groupe')
+        ->and($group->reminders_enabled)->toBeTrue();
+});
+
+it('saves no group-tour field when one is invalid', function (array $override, string $field) {
+    $group = saveBookingGroup();
+
+    $this->actingAs(saveMemberOf($group, role: Role::Booker))
+        ->patch(route('groups.settings.update', ['group' => $group]), groupToursPayload($override))
+        ->assertSessionHasErrors($field);
+
+    $group->refresh();
+    expect($group->group_tour_label)->toBe('Group tours')
+        ->and($group->booking_copy_email)->toBeNull();
+})->with([
+    'blank schedule name' => [['group_tour_label' => ''], 'group_tour_label'],
+    'bad copy address' => [['booking_copy_email' => 'not an address'], 'booking_copy_email'],
+    'another Group\'s kind' => [['group_tour_shift_kind_id' => 999999], 'group_tour_shift_kind_id'],
+]);

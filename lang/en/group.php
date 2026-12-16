@@ -266,6 +266,10 @@ return [
         'shift_kind_label' => 'Group-tour shift kind',
         'none' => 'None',
         'label_label' => 'Group-tour schedule name',
+        // The list inside the Settings form saves as you go (#1076).
+        'saves_as_you_go' => 'Changes to booking types save as you make them.',
+        'show_retired' => '{1} Show :count retired type|[2,*] Show :count retired types',
+        'hide_retired' => 'Hide retired types',
     ],
 
     // Bookings (#795, ADR-0032 §1, §4, §5) — on screen always "Group tours", never "Bookings".

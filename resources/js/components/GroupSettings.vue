@@ -9,9 +9,10 @@
 // or more), and one FormSaveBar. Each on/off setting is an OnOffSetting whose details show only
 // while it is on. One Save sends every switch section the viewer may edit to the combined
 // endpoint, which saves all or nothing. A section joins the form with an entry in SECTIONS and its
-// fields in `savedValues`. The cards below the form are still saved on their own (until #1075,
-// #1076, #1077 move them in).
-import GroupBookingTypesCard, { type SettingsBookings } from '@/components/GroupBookingTypesCard.vue';
+// fields in `savedValues`. Lists inside the form (Booking types, #1076) save as you go and keep
+// the form's unsaved state. The cards below the form are still saved on their own (until #1075 and
+// #1077 move them in).
+import GroupBookingTypesList, { type SettingsBookings } from '@/components/GroupBookingTypesList.vue';
 import GroupTourRulesCard, { type SettingsTourRules } from '@/components/GroupTourRulesCard.vue';
 import GroupToursCard, { type SettingsTour } from '@/components/GroupToursCard.vue';
 import FormSaveBar from '@/components/FormSaveBar.vue';
@@ -26,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { formatDateOnly } from '@/lib/dates';
 import { showsSectionIndex } from '@/lib/formSectionIndex';
 import { countUnsavedChanges } from '@/lib/unsavedChanges';
@@ -108,6 +110,11 @@ const savedValues = () => ({
     empty_desk_alert_enabled: props.emptyDesk?.enabled ?? false,
     empty_desk_days_ahead: props.emptyDesk?.daysAhead ?? 0,
     watched_shift_kinds: props.emptyDesk?.shiftKinds.filter((kind) => kind.watched).map((kind) => kind.id) ?? [],
+    // Group tours (#1076, ADR-0032 §1, §4, §9): the booked-tour shift kind, the Schedule name and
+    // the copy address. A blank address clears it.
+    group_tour_shift_kind_id: props.bookings?.shiftKindId ?? null,
+    group_tour_label: props.bookings?.label ?? '',
+    booking_copy_email: props.bookings?.copyEmail ?? '',
 });
 type SettingsFields = ReturnType<typeof savedValues>;
 type Field = keyof SettingsFields;
@@ -135,6 +142,11 @@ const SECTIONS: readonly Section[] = [
             { shown: () => showReminders.value, fields: ['reminders_enabled', 'reminder_lead_days'] },
             { shown: () => showEmptyDesk.value, fields: ['empty_desk_alert_enabled', 'empty_desk_days_ahead', 'watched_shift_kinds'] },
         ],
+    },
+    {
+        id: 'group-tours',
+        titleKey: 'group.booking_types.heading',
+        settings: [{ shown: () => showBookings.value, fields: ['group_tour_shift_kind_id', 'group_tour_label', 'booking_copy_email'] }],
     },
 ];
 
@@ -356,6 +368,39 @@ const moveKind = (index: number, delta: number) => {
                     </OnOffSetting>
                 </FormSection>
 
+                <!-- Group tours (#1076, ADR-0032 §1, §4, §6, §9): the booked-tour fields join the one
+                     Save; the Booking types list below them saves as you go. For a Booker or Chair
+                     of a Group that runs bookings. -->
+                <FormSection
+                    v-if="showBookings && bookings"
+                    id="group-tours"
+                    :title="trans('group.booking_types.heading')"
+                    layout="flex flex-col gap-6"
+                >
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="grid content-start gap-2">
+                            <Label for="group-tour-kind" class="text-base">{{ trans('group.booking_types.shift_kind_label') }}</Label>
+                            <NativeSelect id="group-tour-kind" v-model="form.group_tour_shift_kind_id" class="h-11 text-base">
+                                <option :value="null">{{ trans('group.booking_types.none') }}</option>
+                                <option v-for="kind in bookings.shiftKinds" :key="kind.id" :value="kind.id">{{ kind.name }}</option>
+                            </NativeSelect>
+                            <InputError :message="fieldError('group_tour_shift_kind_id')" />
+                        </div>
+                        <div class="grid content-start gap-2">
+                            <Label for="group-tour-label" class="text-base">{{ trans('group.booking_types.label_label') }}</Label>
+                            <Input id="group-tour-label" v-model="form.group_tour_label" class="h-11 text-base" />
+                            <InputError :message="fieldError('group_tour_label')" />
+                        </div>
+                        <div class="grid content-start gap-2 sm:col-span-2">
+                            <Label for="group-tour-copy-email" class="text-base">{{ trans('group.booking_mails.copy_email_label') }}</Label>
+                            <Input id="group-tour-copy-email" v-model="form.booking_copy_email" type="email" class="h-11 text-base" />
+                            <InputError :message="fieldError('booking_copy_email')" />
+                        </div>
+                    </div>
+
+                    <GroupBookingTypesList :types="bookings.types" :group-slug="groupSlug" />
+                </FormSection>
+
                 <FormSaveBar
                     :save-label="trans('group.settings_form.save_changes')"
                     :discard-label="trans('group.settings_form.discard')"
@@ -548,10 +593,6 @@ const moveKind = (index: number, delta: number) => {
             <!-- Tour rules (#793, ADR-0033 §7) — the trainee Tour, the starter Tours and the LOA rule,
                  for the Chair of a vetting Group. -->
             <GroupTourRulesCard v-if="showTourRules && tourRules" :rules="tourRules" :group-slug="groupSlug" />
-
-            <!-- Group tours (#794, ADR-0032 §6) — the booking types and group-tour settings, for a
-                 Booker or Chair of a Group that runs bookings. -->
-            <GroupBookingTypesCard v-if="showBookings && bookings" :bookings="bookings" :group-slug="groupSlug" />
         </div>
     </div>
 

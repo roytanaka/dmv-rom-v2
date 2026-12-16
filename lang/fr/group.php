@@ -243,6 +243,10 @@ return [
         'shift_kind_label' => 'Type de quart des visites de groupe',
         'none' => 'Aucun',
         'label_label' => 'Nom de l’horaire des visites de groupe',
+        // La liste dans le formulaire des paramètres s’enregistre au fur et à mesure (#1076).
+        'saves_as_you_go' => 'Les modifications aux types de réservation s’enregistrent au fur et à mesure.',
+        'show_retired' => '{1} Afficher :count type retiré|[2,*] Afficher :count types retirés',
+        'hide_retired' => 'Masquer les types retirés',
     ],
 
     // Bookings (#795, ADR-0032 §1, §4, §5) — on screen always "Visites de groupe", never "Réservations".
