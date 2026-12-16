@@ -29,3 +29,18 @@ export function objectPickerRows<T extends PickerOption>(options: T[], held: Hel
         return { ...option, disabled: takenAt !== null, reason: takenAt !== null ? 'taken' : null, takenAt };
     });
 }
+
+/**
+ * The chosen Objects as the picker's removable chips, A to Z. A chip comes from the options, or,
+ * on an owner's edit, from the Objects the seat already carries (`kept`): one since made Archived
+ * is no longer an option, yet the seat keeps it (ADR-0039 §3a), so it still shows, with its
+ * status, and the owner can remove it.
+ */
+export function objectPickerChips<T extends PickerOption>(options: T[], kept: PickerOption[], selectedIds: number[]): PickerOption[] {
+    const byId = new Map<number, PickerOption>([...kept, ...options].map((option) => [option.id, option]));
+
+    return selectedIds
+        .map((id) => byId.get(id))
+        .filter((option): option is PickerOption => option !== undefined)
+        .sort((a, b) => a.name.localeCompare(b.name));
+}

@@ -845,8 +845,9 @@ export interface ShiftSignUp {
     last_name: string;
     photo: string | null;
     // The Objects this seat reserves (#586, ADR-0026 §3) — listed under the Member on the card,
-    // visible to every reader. Absent on a Group with no Objects.
-    objects?: ObjectOption[];
+    // visible to every reader, with its status so an owner's edit can show a kept Archived one.
+    // Absent on a Group with no Objects.
+    objects?: ObjectPickerOption[];
     // The Tour this seat gives (#790, ADR-0033 §2), named on the card for every reader. Null on a
     // seat that records none.
     tour: string | null;

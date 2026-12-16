@@ -628,7 +628,7 @@ it('refuses a take or a placement of an Unavailable or Archived Object', functio
     expect(SignUp::count())->toBe(0);
 });
 
-it('still names an Archived Object on an old seat', function () {
+it('still names an Archived Object on an old seat, with its status for the owner\'s edit', function () {
     $group = objectsGroup();
     $schedule = objectsSchedule($group);
     $station = objectsStation($group);
@@ -642,7 +642,8 @@ it('still names an Archived Object on an old seat', function () {
     $this->actingAs($owner)
         ->get(route('groups.scheduling.show', ['group' => $group->slug, 'schedule' => $schedule->id]))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('scheduling.open.shifts.0.signups.0.objects.0.name', 'Owl Skull'));
+            ->where('scheduling.open.shifts.0.signups.0.objects.0.name', 'Owl Skull')
+            ->where('scheduling.open.shifts.0.signups.0.objects.0.status', 'archived'));
 });
 
 it('ships Available and Unavailable Objects to the picker A to Z, with their status, and leaves out Archived ones', function () {

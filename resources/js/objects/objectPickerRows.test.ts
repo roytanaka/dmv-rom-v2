@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { objectPickerRows } from './objectPickerRows.ts';
+import { objectPickerChips, objectPickerRows } from './objectPickerRows.ts';
 
 const options = [
     { id: 1, name: 'Amber with insect', status: 'available' as const },
@@ -52,4 +52,34 @@ test('keeps the order and the names', () => {
         objectPickerRows(options, []).map((row) => row.name),
         ['Amber with insect', 'Drum', 'Owl skull'],
     );
+});
+
+// --- The chosen Objects as chips (spec #1057): an owner's edit keeps what the seat carries ---
+
+test('a chip comes from the options, A to Z, whatever order they were picked in', () => {
+    assert.deepEqual(
+        objectPickerChips(options, [], [3, 1]).map((chip) => [chip.id, chip.name, chip.status]),
+        [
+            [1, 'Amber with insect', 'available'],
+            [3, 'Owl skull', 'available'],
+        ],
+    );
+});
+
+test('an Archived Object the seat keeps still shows as a chip, with its status', () => {
+    const kept = [{ id: 9, name: 'Mammoth tooth', status: 'archived' as const }];
+
+    assert.deepEqual(
+        objectPickerChips(options, kept, [9, 2]).map((chip) => [chip.id, chip.name, chip.status]),
+        [
+            [2, 'Drum', 'unavailable'],
+            [9, 'Mammoth tooth', 'archived'],
+        ],
+    );
+});
+
+test('a kept Object the owner removed is no chip, and an unknown id is dropped', () => {
+    const kept = [{ id: 9, name: 'Mammoth tooth', status: 'archived' as const }];
+
+    assert.deepEqual(objectPickerChips(options, kept, [42]), []);
 });

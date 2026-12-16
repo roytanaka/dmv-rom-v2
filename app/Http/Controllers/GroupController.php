@@ -1464,9 +1464,10 @@ class GroupController extends Controller
                     // The Objects this seat reserves (#586, ADR-0026 §3) — named under the Member
                     // on the card, visible to every reader like the seat itself. An Archived or
                     // Unavailable Object still names its old seat, so the list carries the name
-                    // as-authored regardless of status.
+                    // as-authored regardless of status, and the status, so the owner's edit can show
+                    // a kept Archived Object as a chip (it is no longer a picker option).
                     $seat['objects'] = $signUp->objects
-                        ->map(fn (HandlingObject $object) => ['id' => $object->id, 'name' => $object->name])
+                        ->map(fn (HandlingObject $object) => ['id' => $object->id, 'name' => $object->name, 'status' => $object->status->value])
                         ->all();
 
                     // The Tour this seat gives (#790, ADR-0033 §2) — named on the seat for every

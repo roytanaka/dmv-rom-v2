@@ -81,6 +81,7 @@ import { deriveEndsAt } from '@/scheduling/selfServeShift';
 import { seededChosenGroups, shiftAudienceOptions } from '@/scheduling/shiftAudience';
 import { defaultShiftDate, endsAfterStart, splitShiftInstants, toShiftInstants, type ShiftDayTimes } from '@/scheduling/shiftTimes';
 import {
+    type ObjectPickerOption,
     type ScheduleDetail,
     type ScheduleListItem,
     type Scheduling,
@@ -220,7 +221,11 @@ const hasObjects = computed(() => listedObjects.value.length > 0);
 
 // A seat's reserved Object ids, for pre-filling the owner's edit — the only seat on a self-serve
 // Shift is theirs, so its Objects are the ones the edit round-trips.
-const seatObjectIds = (shift: ShiftAgendaItem): number[] => shift.signups[0]?.objects?.map((object) => object.id) ?? [];
+const seatObjects = (shift: ShiftAgendaItem): ObjectPickerOption[] => shift.signups[0]?.objects ?? [];
+
+// The Objects the owner's seat carries while they edit it, so the picker can still show one since
+// made Archived (no longer an option) as a removable chip. Empty while writing a new Shift.
+const writeKept = ref<ObjectPickerOption[]>([]);
 
 // The link back to the list from a Schedule opened by permalink — the bare section
 // URL, which always lists. Localised so a French reader stays on `/fr/…/horaire` (ADR-0008).
@@ -865,6 +870,7 @@ const openSelfServeCreate = () => {
     writeShiftForm.reset();
     writeShiftForm.clearErrors();
     writeShiftForm.starts_at = nextQuarterHourLocal();
+    writeKept.value = [];
     selfServeMode.value = 'create';
 };
 
@@ -875,7 +881,8 @@ const openSelfServeEdit = (shift: ShiftAgendaItem) => {
     const span = (new Date(shift.ends_at).getTime() - new Date(shift.starts_at).getTime()) / (props.selfServeUnitMinutes * 60 * 1000);
     writeShiftForm.units = Math.max(1, Math.round(span));
     // The Objects are replaced whole (#586), so the edit round-trips the seat's current ones.
-    writeShiftForm.objects = seatObjectIds(shift);
+    writeKept.value = seatObjects(shift);
+    writeShiftForm.objects = writeKept.value.map((object) => object.id);
     writeShiftForm.clearErrors();
     selfServeMode.value = shift.id;
 };
@@ -1770,6 +1777,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                             v-model="writeShiftForm.objects"
                             :options="listedObjects"
                             :held="writeHeld"
+                            :kept="writeKept"
                             :search-placeholder="trans('group.scheduling_panel.objects.search')"
                             :no-matches="trans('group.scheduling_panel.objects.no_matches')"
                         />

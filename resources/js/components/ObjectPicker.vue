@@ -11,7 +11,7 @@
 // removable chips above. The server re-checks required, Available, and the double-booking block on
 // every write regardless of what this offers.
 import { Badge } from '@/components/ui/badge';
-import { objectPickerRows } from '@/objects/objectPickerRows';
+import { objectPickerChips, objectPickerRows } from '@/objects/objectPickerRows';
 import type { HeldObject, ObjectPickerOption, SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
 import { PhCheck, PhX } from '@phosphor-icons/vue';
@@ -23,6 +23,9 @@ const props = defineProps<{
     options: ObjectPickerOption[];
     // The Objects already held at the dialog's time; empty until the dialog knows the time.
     held?: HeldObject[];
+    // On an owner's edit, the Objects the seat already carries. One since made Archived is no
+    // longer an option, yet the seat keeps it, so it still shows as a chip the owner can remove.
+    kept?: ObjectPickerOption[];
     // The picker's field labels, passed in so the same component reads correctly on every flow.
     searchPlaceholder: string;
     noMatches: string;
@@ -58,8 +61,9 @@ const takenAt = (iso: string) =>
         timeZone: page.props.timezone,
     }).format(new Date(iso));
 
-// The chosen Objects, A to Z, so the chips read stably as the search narrows.
-const selected = computed(() => props.options.filter((option) => model.value.includes(option.id)));
+// The chosen Objects, A to Z, so the chips read stably as the search narrows. A chip not
+// Available names its status.
+const selected = computed(() => objectPickerChips(props.options, props.kept ?? [], model.value));
 
 const removeObject = (id: number) => {
     model.value = model.value.filter((selectedId) => selectedId !== id);
@@ -79,6 +83,9 @@ const removeObject = (id: number) => {
         <div v-if="selected.length" class="flex flex-wrap gap-1.5">
             <Badge v-for="option in selected" :key="option.id" variant="secondary" class="gap-1 font-normal">
                 {{ option.name }}
+                <span v-if="option.status !== 'available'" class="text-muted-foreground">
+                    · {{ trans(`group.scheduling_panel.objects.status.${option.status}`) }}
+                </span>
                 <button
                     type="button"
                     class="hover:text-destructive -mr-0.5 rounded-full transition-colors"
