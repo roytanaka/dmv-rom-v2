@@ -352,6 +352,12 @@
         return clickAndSettle(pageButtonLabelled(/^bulk shifts$/i));
     }
 
+    // The Bulk shifts dialog's outline Change kind button (#1097) switches the dialog into its
+    // Change kind mode: New kind shows, and one Change kind button runs. Nothing runs here.
+    function revealNewKind() {
+        return clickAndSettle(dialogButtonLabelled(/^change kind$/i));
+    }
+
     // A card on the Group Settings tab still outside the one form (Tours, Tour rules), found by its
     // title.
     function cardTitled(pattern) {
@@ -1458,6 +1464,7 @@
         openNewScheduleDialog,
         openNewShiftDialog,
         openBulkShiftsDialog,
+        revealNewKind,
         showShiftReminders,
         showEmptyDeskAlert,
         showShiftKinds,

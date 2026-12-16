@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\ShiftAudience;
 use App\Http\Requests\BulkDeleteShiftRequest;
 use App\Http\Requests\BulkStoreShiftRequest;
+use App\Http\Requests\BulkUpdateShiftRequest;
 use App\Http\Requests\DeleteShiftRequest;
 use App\Http\Requests\StoreShiftRequest;
 use App\Http\Requests\UpdateShiftRequest;
 use App\Models\Schedule;
 use App\Models\Shift;
+use App\Support\Scheduling\BulkShiftMatch;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
@@ -144,60 +146,20 @@ class ShiftController extends Controller
 
     /**
      * Bulk-delete the Shifts matching the same filter that created them (#362, ADR-0021 §2)
-     * — legacy's skip-dates job without a field. A Shift matches when its weekday, capacity
-     * and kind match the filter, its wall-clock times equal one of the start / end pairs
-     * (#734), and it falls in the range. Each match
-     * honours the zero-Sign-ups delete rule per row: one with Members on it is skipped and
-     * named, and the batch removes the rest.
+     * — legacy's skip-dates job without a field. {@see BulkShiftMatch} decides which Shifts
+     * match. Each match honours the zero-Sign-ups delete rule per row: one with Members on it
+     * is skipped and named, and the batch removes the rest.
      */
     public function bulkDestroy(BulkDeleteShiftRequest $request, Schedule $schedule): RedirectResponse
     {
-        $data = $request->validated();
-        $days = $data['days_of_week'];
-        $capacity = $data['capacity'] ?? 1;
-        $kindId = $data['shift_kind_id'] ?? null;
-        $times = collect($data['times']);
-        $zone = config('app.org_timezone');
-
-        // The filter is read on the same wall clock that wrote it: the range bounds are
-        // org-local days converted to instants for the query, and each candidate's weekday
-        // and time are read org-local before they are compared. Comparing the stored UTC
-        // representation instead would match nothing for any Group whose Shifts cross the
-        // UTC day boundary — the museum's whole evening.
-        $from = CarbonImmutable::parse($data['from_date'], $zone)->startOfDay()->utc();
-        $to = CarbonImmutable::parse($data['to_date'], $zone)->endOfDay()->utc();
-
-        $matches = $schedule->shifts()
-            ->whereBetween('starts_at', [$from, $to])
-            // A Booking's Shift goes with its Booking (#795), never in a bulk run.
-            ->whereDoesntHave('booking')
-            ->orderBy('starts_at')
-            ->get()
-            ->filter(function (Shift $shift) use ($days, $times, $capacity, $kindId, $zone): bool {
-                $startsAt = $shift->starts_at->setTimezone($zone);
-                $endsAt = $shift->ends_at->setTimezone($zone);
-
-                return in_array($startsAt->dayOfWeek, $days, true)
-                    && $times->contains(fn (array $time): bool => $time['starts_time'] === $startsAt->format('H:i')
-                        && $time['ends_time'] === $endsAt->format('H:i'))
-                    && $shift->capacity === $capacity
-                    && $shift->shift_kind_id === $kindId;
-            });
+        $matches = BulkShiftMatch::in($schedule, $request->validated());
 
         $deleted = 0;
         $skipped = [];
 
         foreach ($matches as $shift) {
             if ($shift->signUps()->exists()) {
-                // Named by its museum date and start time too, so a Scheduler running
-                // several times a day can tell which kept Shift is which (#734).
-                $startsAt = $shift->starts_at->setTimezone($zone);
-                $skipped[] = [
-                    'shift_id' => $shift->id,
-                    'date' => $startsAt->toDateString(),
-                    'time' => $startsAt->format('H:i'),
-                    'reason' => 'group.scheduling_panel.bulk.skipped_has_sign_ups',
-                ];
+                $skipped[] = $this->skippedShift($shift, 'group.scheduling_panel.bulk.skipped_has_sign_ups');
 
                 continue;
             }
@@ -207,5 +169,59 @@ class ShiftController extends Controller
         }
 
         return back()->with('shiftsBulk', ['deleted' => $deleted, 'skipped' => $skipped]);
+    }
+
+    /**
+     * Bulk Change kind (#1097, ADR-0021 §5): the Shifts bulk Delete would match, by the same
+     * {@see BulkShiftMatch}, have only their kind changed in place — identity, times, capacity
+     * and audience stay. Per row, a Shift with any Sign-up is skipped (a Member is never moved to
+     * a tour they did not sign up for), as is one that has already started (its history stays).
+     * Each skip is named, and the batch changes the rest.
+     */
+    public function bulkUpdate(BulkUpdateShiftRequest $request, Schedule $schedule): RedirectResponse
+    {
+        $data = $request->validated();
+        $matches = BulkShiftMatch::in($schedule, $data);
+
+        $changed = 0;
+        $skipped = [];
+
+        foreach ($matches as $shift) {
+            // Started first: a started Shift is history whether or not anyone signed up.
+            $reason = match (true) {
+                $shift->hasStarted() => 'group.scheduling_panel.bulk.skipped_started',
+                $shift->signUps()->exists() => 'group.scheduling_panel.bulk.skipped_has_sign_ups',
+                default => null,
+            };
+
+            if ($reason !== null) {
+                $skipped[] = $this->skippedShift($shift, $reason);
+
+                continue;
+            }
+
+            $shift->update(['shift_kind_id' => $data['new_shift_kind_id']]);
+            $changed++;
+        }
+
+        return back()->with('shiftsBulk', ['changed' => $changed, 'skipped' => $skipped]);
+    }
+
+    /**
+     * One skipped row of a bulk report, named by its museum date and start time so a
+     * Scheduler running several Shifts a day can tell which kept Shift is which (#734).
+     *
+     * @return array{shift_id: int, date: string, time: string, reason: string}
+     */
+    private function skippedShift(Shift $shift, string $reason): array
+    {
+        $startsAt = $shift->starts_at->setTimezone(config('app.org_timezone'));
+
+        return [
+            'shift_id' => $shift->id,
+            'date' => $startsAt->toDateString(),
+            'time' => $startsAt->format('H:i'),
+            'reason' => $reason,
+        ];
     }
 }

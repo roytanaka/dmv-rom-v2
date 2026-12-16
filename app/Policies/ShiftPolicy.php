@@ -68,6 +68,16 @@ class ShiftPolicy
     }
 
     /**
+     * Who may bulk-change the kind of Shifts on a Schedule (#1097, ADR-0021 §5): the same
+     * schedule-admin gate as {@see deleteAny}. The per-row rules (no Sign-ups, not started)
+     * are skipped and reported in the controller, not refused here.
+     */
+    public function updateAny(Member $actor, Schedule $schedule): bool
+    {
+        return $this->administersSchedulingFor($actor, $schedule->group);
+    }
+
+    /**
      * Who may author their own Shift on a Schedule in a self-serve Group (#585, ADR-0026 §1)
      * — the Member-side write that the Scheduler-only {@see create} above is not. Distinct from a
      * Scheduler adding a slot: this is a Member writing a record about themselves, and it

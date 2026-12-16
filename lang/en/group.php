@@ -676,25 +676,32 @@ return [
             // capacity and the one-seat rule per row, skipping and naming what it cannot write.
             'skipped_full' => 'Skipped — this shift is already full.',
             'skipped_already_signed_up' => 'Skipped — this member already has a seat on this shift.',
+            // Bulk Change kind (#1097, ADR-0021 §5): a started Shift keeps its kind, so its
+            // history stays as it was.
+            'skipped_started' => 'Skipped — this shift has already started.',
+            'same_kind_refused' => 'Choose a new kind different from the current one.',
             // Bulk-create / bulk-delete Shifts form (#362 front end, ADR-0021 §2) — the
             // labour-saver that makes a month one form run. No interval: a Shift lands on
             // every matching weekday in the range. Delete matches the same filter and
             // confirms before firing, since it removes many rows at once.
             'open' => 'Bulk shifts',
             'title' => 'Bulk-create shifts',
-            'description' => 'Create a shift at each time on every chosen weekday across a date range. Delete removes every shift matching the same filter.',
+            'description' => 'Create a shift at each time on every chosen weekday across a date range. Delete or Change kind acts on every matching shift.',
             'create' => 'Create shifts',
             'delete' => 'Delete matching',
+            'change' => 'Change kind',
             // One run takes one or more start / end pairs (#734).
             'add_time' => 'Add time',
             'remove_time' => 'Remove time',
             'confirm_delete' => 'Delete every shift matching this filter? Shifts with members signed up are kept. This cannot be undone.',
+            'confirm_change' => 'Change the kind of every shift matching this filter? Shifts with members signed up and shifts that have started are kept as they are.',
             'field' => [
                 'starts_time' => 'Start time',
                 'ends_time' => 'End time',
                 'capacity' => 'Capacity',
                 'kind' => 'Kind',
                 'kind_none' => 'No kind',
+                'new_kind' => 'New kind',
                 'weekdays' => 'Days of the week',
                 'all_days' => 'All days',
                 'from_date' => 'From date',
@@ -705,6 +712,7 @@ return [
             'report' => [
                 'created' => '{0} No shifts created.|{1} :count shift created.|[2,*] :count shifts created.',
                 'deleted' => '{0} No shifts removed.|{1} :count shift removed.|[2,*] :count shifts removed.',
+                'changed' => '{0} No shifts changed.|{1} :count shift changed.|[2,*] :count shifts changed.',
                 'skipped_heading' => '{1} :count skipped:|[2,*] :count skipped:',
                 'dismiss' => 'Dismiss',
             ],

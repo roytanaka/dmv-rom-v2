@@ -446,6 +446,28 @@ it('leaves a Booking Shift out of a bulk delete', function () {
     expect(Booking::count())->toBe(1)->and($schedule->shifts()->count())->toBe(1);
 });
 
+it('leaves a Booking Shift out of a bulk Change kind (#1097)', function () {
+    $this->travelTo('2026-10-01 09:00:00');
+    [$group, $tour, $type] = addBookingGroup();
+    $schedule = bookedSchedule($group, $tour, $type);
+    $other = ShiftKind::factory()->create(['group_id' => $group->id]);
+
+    $this->actingAs(addBookingMember($group, Role::Scheduler))
+        ->patch(route('shifts.bulk-update', ['schedule' => $schedule]), [
+            'times' => [['starts_time' => '15:00', 'ends_time' => '16:30']],
+            'capacity' => 2,
+            'shift_kind_id' => $group->group_tour_shift_kind_id,
+            'new_shift_kind_id' => $other->id,
+            'days_of_week' => [0, 1, 2, 3, 4, 5, 6],
+            'from_date' => '2026-11-01',
+            'to_date' => '2026-11-30',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('shiftsBulk', fn ($report) => $report['changed'] === 0 && $report['skipped'] === []);
+
+    expect($schedule->shifts()->sole()->shift_kind_id)->toBe($group->group_tour_shift_kind_id);
+});
+
 it('refuses deleting a Tour a Booking names', function () {
     [$group, $tour, $type] = addBookingGroup();
     bookedSchedule($group, $tour, $type);

@@ -653,25 +653,32 @@ return [
             // en ignorant et nommant ce qu’elle ne peut inscrire.
             'skipped_full' => 'Ignoré — ce créneau est déjà complet.',
             'skipped_already_signed_up' => 'Ignoré — cette·ce membre a déjà une place sur ce créneau.',
+            // Changement de type en lot (#1097, ADR-0021 §5) : un créneau commencé garde son
+            // type, pour que son historique reste tel quel.
+            'skipped_started' => 'Ignoré — ce créneau a déjà commencé.',
+            'same_kind_refused' => 'Choisissez un nouveau type différent du type actuel.',
             // Formulaire de création / suppression en lot des créneaux (#362 front end,
             // ADR-0021 §2) — l’outil qui fait d’un mois une seule exécution. Aucun
             // intervalle : un créneau tombe sur chaque jour de semaine correspondant de la
             // plage. La suppression cible le même filtre et se confirme avant de s’exécuter.
             'open' => 'Créneaux en lot',
             'title' => 'Créer des créneaux en lot',
-            'description' => 'Créez un créneau à chaque heure, sur chaque jour de semaine choisi d’une plage de dates. La suppression retire tous les créneaux correspondant au même filtre.',
+            'description' => 'Créez un créneau à chaque heure, sur chaque jour de semaine choisi d’une plage de dates. Supprimer ou Changer le type agit sur tous les créneaux correspondants.',
             'create' => 'Créer les créneaux',
             'delete' => 'Supprimer les correspondants',
+            'change' => 'Changer le type',
             // Une exécution prend une ou plusieurs paires début / fin (#734).
             'add_time' => 'Ajouter une heure',
             'remove_time' => 'Retirer l’heure',
             'confirm_delete' => 'Supprimer tous les créneaux correspondant à ce filtre ? Les créneaux comptant des membres inscrits sont conservés. Cette action est irréversible.',
+            'confirm_change' => 'Changer le type de tous les créneaux correspondant à ce filtre ? Les créneaux comptant des membres inscrits et les créneaux déjà commencés restent tels quels.',
             'field' => [
                 'starts_time' => 'Heure de début',
                 'ends_time' => 'Heure de fin',
                 'capacity' => 'Capacité',
                 'kind' => 'Type',
                 'kind_none' => 'Aucun type',
+                'new_kind' => 'Nouveau type',
                 'weekdays' => 'Jours de la semaine',
                 'all_days' => 'Tous les jours',
                 'from_date' => 'Date de début',
@@ -682,6 +689,7 @@ return [
             'report' => [
                 'created' => '{0} Aucun créneau créé.|{1} :count créneau créé.|[2,*] :count créneaux créés.',
                 'deleted' => '{0} Aucun créneau retiré.|{1} :count créneau retiré.|[2,*] :count créneaux retirés.',
+                'changed' => '{0} Aucun créneau modifié.|{1} :count créneau modifié.|[2,*] :count créneaux modifiés.',
                 'skipped_heading' => '{1} :count ignoré :|[2,*] :count ignorés :',
                 'dismiss' => 'Fermer',
             ],
