@@ -18,7 +18,6 @@ return [
     'profile' => [
         'title' => 'Profile settings',
         'heading' => 'Profile information',
-        'description' => 'Update your name and email address',
         'first_name' => 'First name',
         'last_name' => 'Last name',
         'email' => 'Email address',
@@ -52,7 +51,12 @@ return [
         'photo_public' => 'Show my photo to other Members',
         'current_password' => 'Current password',
         'current_password_hint' => 'Confirm your current password to change your email address.',
-        'save' => 'Save',
+        // The section index and Save bar (#1080).
+        'sections' => 'Sections',
+        'has_problem' => 'Has a problem',
+        'save_changes' => 'Save changes',
+        'discard' => 'Discard',
+        'problems' => '{1} :count problem to fix before you save|[2,*] :count problems to fix before you save',
         'saved' => 'Saved.',
     ],
 
