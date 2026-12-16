@@ -2,7 +2,7 @@
 // Step 2 of the Renewal (#940, ADR-0038 §9): the renewal form, pre-filled from the Member record,
 // or in edit mode from what the Member saved for the year. Lean form: labels, controls, errors.
 // A past ROM expiry warns but does not block the save.
-import DmvSettingsSection from '@/components/DmvSettingsSection.vue';
+import FormSection from '@/components/FormSection.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -116,7 +116,7 @@ const submit = () => form.post(route('renew.form.store'));
             </div>
 
             <form class="flex flex-col gap-6" @submit.prevent="submit">
-                <DmvSettingsSection id="rom" :title="trans('renewal.form.section.rom')" layout="grid gap-4 sm:grid-cols-2">
+                <FormSection id="rom" :title="trans('renewal.form.section.rom')" layout="grid gap-4 sm:grid-cols-2">
                     <div class="grid gap-2">
                         <Label for="membership_number">{{ trans('records.field.membership_number') }}</Label>
                         <Input id="membership_number" v-model="form.membership_number" required />
@@ -139,9 +139,9 @@ const submit = () => form.post(route('renew.form.store'));
                         <Checkbox id="membership_lifetime" :checked="form.membership_lifetime" @update:checked="toggleLifetime" />
                         <Label for="membership_lifetime">{{ trans('records.field.membership_lifetime') }}</Label>
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection
+                <FormSection
                     v-for="section in sections"
                     :id="section.key"
                     :key="section.key"
@@ -158,9 +158,9 @@ const submit = () => form.post(route('renew.form.store'));
                         />
                         <InputError :message="errors[field]" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="placements" :title="trans('renewal.form.section.placements')">
+                <FormSection id="placements" :title="trans('renewal.form.section.placements')">
                     <p v-if="placements.length === 0" class="text-muted-foreground text-sm">{{ trans('renewal.form.no_placements') }}</p>
                     <div v-for="(item, index) in placements" :key="index" class="flex items-center gap-2">
                         <Checkbox
@@ -171,9 +171,9 @@ const submit = () => form.post(route('renew.form.store'));
                         <Label :for="`placement-${index}`">{{ item.name }} ({{ item.position }})</Label>
                     </div>
                     <InputError :message="errors.placements" />
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="other" :title="trans('renewal.form.section.other')" layout="grid gap-4 sm:grid-cols-2">
+                <FormSection id="other" :title="trans('renewal.form.section.other')" layout="grid gap-4 sm:grid-cols-2">
                     <template v-for="(row, index) in form.other" :key="index">
                         <div class="grid gap-2">
                             <Label :for="`other-group-${index}`">{{ trans('renewal.form.other_group', { number: String(index + 1) }) }}</Label>
@@ -202,9 +202,9 @@ const submit = () => form.post(route('renew.form.store'));
                         <Input :id="`other-text-${index}`" v-model="form.other_texts[index]" />
                         <InputError :message="errors[`other_texts.${index}`]" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="emergency" :title="trans('renewal.form.section.emergency')" layout="grid gap-4 sm:grid-cols-2">
+                <FormSection id="emergency" :title="trans('renewal.form.section.emergency')" layout="grid gap-4 sm:grid-cols-2">
                     <div class="grid gap-2">
                         <Label for="emergency_contact">{{ trans('records.field.emergency_contact') }}</Label>
                         <Input id="emergency_contact" v-model="form.emergency_contact" />
@@ -222,9 +222,9 @@ const submit = () => form.post(route('renew.form.store'));
                         </div>
                         <InputError :message="errors.emergency_verified" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
-                <DmvSettingsSection id="category" :title="trans('renewal.form.section.category')">
+                <FormSection id="category" :title="trans('renewal.form.section.category')">
                     <div class="grid gap-2">
                         <Label for="category">{{ trans('renewal.form.category') }}</Label>
                         <NativeSelect id="category" v-model="form.category" required>
@@ -236,7 +236,7 @@ const submit = () => form.post(route('renew.form.store'));
                         </NativeSelect>
                         <InputError :message="errors.category" />
                     </div>
-                </DmvSettingsSection>
+                </FormSection>
 
                 <Button type="submit" class="self-end" :loading="form.processing">{{ trans('renewal.form.save') }}</Button>
             </form>

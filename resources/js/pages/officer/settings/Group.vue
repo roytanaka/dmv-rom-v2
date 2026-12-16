@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // DMV Settings › one Group (#843, ADR-0036 §5; restyled in #848): the structure form. One form,
-// one PATCH, one Save; each field group is a DmvSettingsSection card with an id, and from `lg` a
+// one PATCH, one Save; each field group is a FormSection card with an id, and from `lg` a
 // section index on the left links to them and marks the ones with a validation error. A save bar
 // sticks to the bottom of the form with the last-changed line, the error count, Discard and Save
 // changes. The Group's public address (localized, from the server) sits under the h1 as muted
@@ -16,7 +16,8 @@
 // listing visibility (#958), and the Archive card (#887); every
 // other card stays super-tier only.
 import DmvSettingsFlagRow from '@/components/DmvSettingsFlagRow.vue';
-import DmvSettingsSection from '@/components/DmvSettingsSection.vue';
+import FormSaveBar from '@/components/FormSaveBar.vue';
+import FormSection from '@/components/FormSection.vue';
 import DmvSettingsTabs from '@/components/DmvSettingsTabs.vue';
 import InputError from '@/components/InputError.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -262,7 +263,7 @@ const countLine = (flag: Capability): string | null => {
                     </Alert>
 
                     <fieldset class="flex flex-col gap-6" :disabled="group.archived">
-                        <DmvSettingsSection id="identity" :title="sectionTitle(SECTIONS[0])">
+                        <FormSection id="identity" :title="sectionTitle(SECTIONS[0])">
                             <div class="grid gap-2">
                                 <Label for="group-name">{{ trans('dmv_settings.field.name') }}</Label>
                                 <Input id="group-name" v-model="form.name" required maxlength="255" />
@@ -323,9 +324,9 @@ const countLine = (flag: Capability): string | null => {
                                     </div>
                                 </div>
                             </div>
-                        </DmvSettingsSection>
+                        </FormSection>
 
-                        <DmvSettingsSection v-if="can.administerGroups" id="listing" :title="sectionTitle(SECTIONS[1])">
+                        <FormSection v-if="can.administerGroups" id="listing" :title="sectionTitle(SECTIONS[1])">
                             <div class="grid gap-2">
                                 <Label for="group-visibility">{{ trans('dmv_settings.field.visibility') }}</Label>
                                 <NativeSelect id="group-visibility" v-model="form.listing_visibility" required>
@@ -348,9 +349,9 @@ const countLine = (flag: Capability): string | null => {
                                 </NativeSelect>
                                 <InputError :message="errors.logo_key" />
                             </div>
-                        </DmvSettingsSection>
+                        </FormSection>
 
-                        <DmvSettingsSection v-if="can.administerGroups" id="dates" :title="sectionTitle(SECTIONS[2])">
+                        <FormSection v-if="can.administerGroups" id="dates" :title="sectionTitle(SECTIONS[2])">
                             <DmvSettingsFlagRow
                                 id="group-time-boxed"
                                 v-model="form.time_boxed"
@@ -371,9 +372,9 @@ const countLine = (flag: Capability): string | null => {
                                     <InputError :message="errors.end_date" />
                                 </div>
                             </div>
-                        </DmvSettingsSection>
+                        </FormSection>
 
-                        <DmvSettingsSection
+                        <FormSection
                             v-if="can.administerGroups"
                             id="capabilities"
                             :title="sectionTitle(SECTIONS[3])"
@@ -389,9 +390,9 @@ const countLine = (flag: Capability): string | null => {
                                 :note="countLine(flag)"
                                 :error="errors[flag]"
                             />
-                        </DmvSettingsSection>
+                        </FormSection>
 
-                        <DmvSettingsSection
+                        <FormSection
                             v-if="can.administerGroups"
                             id="visitor-figures"
                             :title="sectionTitle(SECTIONS[4])"
@@ -406,9 +407,9 @@ const countLine = (flag: Capability): string | null => {
                                 :description="trans(`dmv_settings.collection_help.${flag}`)"
                                 :error="errors[flag]"
                             />
-                        </DmvSettingsSection>
+                        </FormSection>
 
-                        <DmvSettingsSection v-if="can.administerGroups" id="hours" :title="sectionTitle(SECTIONS[5])">
+                        <FormSection v-if="can.administerGroups" id="hours" :title="sectionTitle(SECTIONS[5])">
                             <div class="grid gap-2">
                                 <Label for="group-hours-multiplier">{{ trans('dmv_settings.field.hours_multiplier') }}</Label>
                                 <Input
@@ -422,17 +423,12 @@ const countLine = (flag: Capability): string | null => {
                                 />
                                 <InputError :message="errors.hours_multiplier" />
                             </div>
-                        </DmvSettingsSection>
+                        </FormSection>
                     </fieldset>
 
                     <!-- The Archive section (#845) sits outside the disabled fieldset; an archived
                          Group has the banner's Unarchive instead. -->
-                    <DmvSettingsSection
-                        v-if="!group.archived"
-                        id="archive"
-                        :title="sectionTitle(SECTIONS[6])"
-                        layout="flex flex-col items-start gap-3"
-                    >
+                    <FormSection v-if="!group.archived" id="archive" :title="sectionTitle(SECTIONS[6])" layout="flex flex-col items-start gap-3">
                         <p class="text-sm">{{ trans('dmv_settings.group.archive_note') }}</p>
                         <Button
                             type="button"
@@ -444,36 +440,32 @@ const countLine = (flag: Capability): string | null => {
                             {{ trans('dmv_settings.archive.button') }}
                         </Button>
                         <InputError :message="archiveError" />
-                    </DmvSettingsSection>
+                    </FormSection>
 
-                    <!-- The save bar: sticks to the bottom of the content while the form is in view. -->
-                    <div
+                    <FormSaveBar
                         v-if="!group.archived"
-                        class="bg-background sticky bottom-0 z-10 flex flex-col gap-3 border-t py-3 sm:flex-row sm:items-center"
+                        :save-label="trans('dmv_settings.group.save_changes')"
+                        :discard-label="trans('dmv_settings.group.discard')"
+                        :processing="form.processing"
+                        :last-changed="
+                            lastChanged
+                                ? trans('dmv_settings.last_changed', {
+                                      name: lastChanged.name,
+                                      date: formatDateOnly(lastChanged.date, page.props.locale),
+                                  })
+                                : null
+                        "
+                        @discard="discard"
                     >
-                        <p v-if="lastChanged" class="text-muted-foreground text-sm">
-                            {{
-                                trans('dmv_settings.last_changed', {
-                                    name: lastChanged.name,
-                                    date: formatDateOnly(lastChanged.date, page.props.locale),
-                                })
-                            }}
-                        </p>
-                        <div class="flex flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center sm:gap-4">
+                        <template #status>
                             <div v-if="errorCount > 0" class="flex flex-col gap-1" role="status">
                                 <p class="text-destructive text-sm font-medium">
                                     {{ transChoice('dmv_settings.group.problems', errorCount, { count: String(errorCount) }) }}
                                 </p>
                                 <InputError :message="groupError" />
                             </div>
-                            <div class="grid grid-cols-2 gap-2 sm:flex">
-                                <Button type="button" variant="outline" :disabled="form.processing" @click="discard">
-                                    {{ trans('dmv_settings.group.discard') }}
-                                </Button>
-                                <Button type="submit" :disabled="form.processing">{{ trans('dmv_settings.group.save_changes') }}</Button>
-                            </div>
-                        </div>
-                    </div>
+                        </template>
+                    </FormSaveBar>
                 </form>
             </div>
 
