@@ -5,6 +5,8 @@ date: 2026-05-16
 
 # Development, staging, and deploy strategy
 
+> **Amendment (2026-12-16, [ADR-0042](0042-releases-versions-and-feature-flags.md)).** The two-branch model below is replaced by a single trunk. Every pull request merges into `main`, a push to `main` deploys to staging, and the `staging` branch is retired. Production deploys from a tagged **Release** on `main`, still behind the `production` approval gate. `main` is protected: pull request, green CI and a type label, with no bypass.
+
 > **Amendment (2026-10-25, [ADR-0035](0035-beta-and-cutover.md)).** Staging never holds real data, which closes the "staging refresh-from-prod" open question. The production deploy workflow is no longer deferred to after v1: **Beta** is the production install at `beta.dmv-rom.ca`, and it deploys from `main` through the production path of `scripts/deploy.sh`, so the workflow must exist before Beta starts.
 
 ## Context
