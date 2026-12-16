@@ -207,6 +207,26 @@ it('skips and names a Shift that has already started', function () {
     expect(Shift::where('shift_kind_id', $old->id)->count())->toBe(2);
 });
 
+it('names a started Shift with a Sign-up as started', function () {
+    [$group, $old, $new] = changeKindGroup();
+    $schedule = changeKindSchedule($group);
+    $scheduler = changeKindMember($group, Role::Scheduler);
+    seedMondays($scheduler, $schedule, $old);
+    $first = Shift::orderBy('starts_at')->first();
+    SignUp::factory()->create(['shift_id' => $first->id, 'member_id' => changeKindMember($group)->id]);
+
+    $this->travelTo(CarbonImmutable::parse('2026-08-04 09:00', config('app.org_timezone')));
+
+    $this->actingAs($scheduler)
+        ->patch(route('shifts.bulk-update', $schedule), changeKindFilter($old, ['new_shift_kind_id' => $new->id]))
+        ->assertSessionHas('shiftsBulk', fn ($report) => $report['changed'] === 4
+            && count($report['skipped']) === 1
+            && $report['skipped'][0]['shift_id'] === $first->id
+            && $report['skipped'][0]['reason'] === 'group.scheduling_panel.bulk.skipped_started');
+
+    expect($first->fresh()->shift_kind_id)->toBe($old->id);
+});
+
 it('refuses a new kind that is not an active kind of the Schedule\'s Group', function (Closure $kind) {
     [$group, $old] = changeKindGroup();
     $schedule = changeKindSchedule($group);

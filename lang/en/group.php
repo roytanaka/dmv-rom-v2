@@ -686,7 +686,7 @@ return [
             // confirms before firing, since it removes many rows at once.
             'open' => 'Bulk shifts',
             'title' => 'Bulk-create shifts',
-            'description' => 'Create a shift at each time on every chosen weekday across a date range. Delete removes every shift matching the same filter; Change kind gives them a new kind.',
+            'description' => 'Create a shift at each time on every chosen weekday across a date range. Delete or Change kind acts on every matching shift.',
             'create' => 'Create shifts',
             'delete' => 'Delete matching',
             'change' => 'Change kind',

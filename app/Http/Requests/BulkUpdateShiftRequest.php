@@ -21,7 +21,7 @@ use Illuminate\Validation\Rule;
  * Authorization is the schedule-admin gate ({@see ShiftPolicy::updateAny}); the per-row rules
  * (no Sign-ups, not started) are skipped and reported ({@see ShiftController::bulkUpdate}).
  */
-class BulkUpdateShiftRequest extends BulkDeleteShiftRequest
+class BulkUpdateShiftRequest extends BulkShiftFilterRequest
 {
     use RefusesGroupTourKind;
 

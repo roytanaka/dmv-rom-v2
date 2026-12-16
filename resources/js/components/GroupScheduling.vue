@@ -994,8 +994,9 @@ const bulkForm = useForm<{
     audience_group_ids: [],
 }).transform((data) => ({ ...data, times: data.times.map(({ starts_time, ends_time }) => ({ starts_time, ends_time })) }));
 
-// Change kind (#1097) needs one more field, the new kind; it appears only once the Scheduler
-// picks Change kind, so Create and Delete keep their short form.
+// Change kind (#1097) is its own mode of the dialog: picking it swaps the create-only fields and
+// the Create / Delete buttons for the new-kind picker, so the dialog only ever offers one action.
+// Closing or cancelling the dialog leaves the mode.
 const changingKind = ref(false);
 
 const openBulk = () => {
@@ -1054,11 +1055,9 @@ const runBulk = (action: 'create' | 'delete' | 'change') => {
     if (action === 'create') {
         bulkForm.post(route('shifts.bulk-store', { schedule }), { preserveScroll: true, onSuccess });
     } else if (action === 'change') {
-        // The first press reveals the new-kind picker; the next one runs, after a confirm, since
-        // it rewrites many rows at once. The filter's kind names the Shifts' current kind.
-        if (!changingKind.value) {
-            changingKind.value = true;
-        } else if (window.confirm(trans('group.scheduling_panel.bulk.confirm_change'))) {
+        // Rewrites many rows at once, so it confirms first. The filter's kind names the Shifts'
+        // current kind.
+        if (window.confirm(trans('group.scheduling_panel.bulk.confirm_change'))) {
             bulkForm.patch(route('shifts.bulk-update', { schedule }), { preserveScroll: true, onSuccess });
         }
     } else if (window.confirm(trans('group.scheduling_panel.bulk.confirm_delete'))) {
@@ -1833,7 +1832,9 @@ const runBulkAssign = (action: 'place' | 'remove') => {
              takes a kind, one or more start / end times (#734), a capacity, a set of weekdays and a date
              range — no interval (ADR-0021 §2): a Shift lands on every matching weekday.
              "Create shifts" fans out; "Delete matching" removes every Shift on the same
-             filter and confirms first, since it clears many rows at once. Server rejections
+             filter and confirms first, since it clears many rows at once. "Change kind" switches
+             the dialog into its own mode: the audience fields and the other two verbs give way to
+             the new-kind picker, and Change kind becomes the one action. Server rejections
              surface per field; the run's report renders on the page above, not here. -->
         <Dialog v-model:open="bulkDialogOpen">
             <DialogContent>
@@ -1841,7 +1842,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                     <DialogTitle>{{ trans('group.scheduling_panel.bulk.title') }}</DialogTitle>
                 </DialogHeader>
                 <p class="text-muted-foreground text-sm">{{ trans('group.scheduling_panel.bulk.description') }}</p>
-                <form class="flex flex-col gap-4" @submit.prevent="runBulk('create')">
+                <form class="flex flex-col gap-4" @submit.prevent="runBulk(changingKind ? 'change' : 'create')">
                     <fieldset class="grid gap-2">
                         <legend class="mb-1 text-sm leading-none font-medium">{{ trans('group.scheduling_panel.bulk.field.weekdays') }}</legend>
                         <!-- All days (#1002): the usual select-all over the seven weekdays below. -->
@@ -1936,7 +1937,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                         </NativeSelect>
                         <InputError :message="bulkForm.errors.new_shift_kind_id" />
                     </div>
-                    <template v-if="audienceChoices">
+                    <template v-if="audienceChoices && !changingKind">
                         <div class="grid gap-2">
                             <Label for="bulk-audience">{{ trans('group.scheduling_panel.shift_field.audience') }}</Label>
                             <NativeSelect id="bulk-audience" v-model="bulkForm.audience">
@@ -1956,20 +1957,25 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                     </template>
 
                     <div class="flex flex-wrap gap-2">
-                        <Button type="submit" size="sm" :disabled="bulkForm.processing">{{ trans('group.scheduling_panel.bulk.create') }}</Button>
-                        <Button type="button" variant="destructive" size="sm" :disabled="bulkForm.processing" @click="runBulk('delete')">
-                            {{ trans('group.scheduling_panel.bulk.delete') }}
-                        </Button>
-                        <Button
-                            v-if="scheduling.shift_kinds.length"
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            :disabled="bulkForm.processing"
-                            @click="runBulk('change')"
-                        >
+                        <Button v-if="changingKind" type="submit" size="sm" :disabled="bulkForm.processing">
                             {{ trans('group.scheduling_panel.bulk.change') }}
                         </Button>
+                        <template v-else>
+                            <Button type="submit" size="sm" :disabled="bulkForm.processing">{{ trans('group.scheduling_panel.bulk.create') }}</Button>
+                            <Button type="button" variant="destructive" size="sm" :disabled="bulkForm.processing" @click="runBulk('delete')">
+                                {{ trans('group.scheduling_panel.bulk.delete') }}
+                            </Button>
+                            <Button
+                                v-if="scheduling.shift_kinds.length"
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                :disabled="bulkForm.processing"
+                                @click="changingKind = true"
+                            >
+                                {{ trans('group.scheduling_panel.bulk.change') }}
+                            </Button>
+                        </template>
                         <Button type="button" variant="ghost" size="sm" :disabled="bulkForm.processing" @click="closeBulk">
                             {{ trans('group.scheduling_panel.cancel') }}
                         </Button>

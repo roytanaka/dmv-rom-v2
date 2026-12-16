@@ -152,7 +152,6 @@ class ShiftController extends Controller
      */
     public function bulkDestroy(BulkDeleteShiftRequest $request, Schedule $schedule): RedirectResponse
     {
-        $zone = config('app.org_timezone');
         $matches = BulkShiftMatch::in($schedule, $request->validated());
 
         $deleted = 0;
@@ -160,15 +159,7 @@ class ShiftController extends Controller
 
         foreach ($matches as $shift) {
             if ($shift->signUps()->exists()) {
-                // Named by its museum date and start time too, so a Scheduler running
-                // several times a day can tell which kept Shift is which (#734).
-                $startsAt = $shift->starts_at->setTimezone($zone);
-                $skipped[] = [
-                    'shift_id' => $shift->id,
-                    'date' => $startsAt->toDateString(),
-                    'time' => $startsAt->format('H:i'),
-                    'reason' => 'group.scheduling_panel.bulk.skipped_has_sign_ups',
-                ];
+                $skipped[] = $this->skippedShift($shift, 'group.scheduling_panel.bulk.skipped_has_sign_ups');
 
                 continue;
             }
@@ -189,7 +180,6 @@ class ShiftController extends Controller
      */
     public function bulkUpdate(BulkUpdateShiftRequest $request, Schedule $schedule): RedirectResponse
     {
-        $zone = config('app.org_timezone');
         $data = $request->validated();
         $matches = BulkShiftMatch::in($schedule, $data);
 
@@ -197,20 +187,15 @@ class ShiftController extends Controller
         $skipped = [];
 
         foreach ($matches as $shift) {
+            // Started first: a started Shift is history whether or not anyone signed up.
             $reason = match (true) {
-                $shift->signUps()->exists() => 'group.scheduling_panel.bulk.skipped_has_sign_ups',
                 $shift->hasStarted() => 'group.scheduling_panel.bulk.skipped_started',
+                $shift->signUps()->exists() => 'group.scheduling_panel.bulk.skipped_has_sign_ups',
                 default => null,
             };
 
             if ($reason !== null) {
-                $startsAt = $shift->starts_at->setTimezone($zone);
-                $skipped[] = [
-                    'shift_id' => $shift->id,
-                    'date' => $startsAt->toDateString(),
-                    'time' => $startsAt->format('H:i'),
-                    'reason' => $reason,
-                ];
+                $skipped[] = $this->skippedShift($shift, $reason);
 
                 continue;
             }
@@ -220,5 +205,23 @@ class ShiftController extends Controller
         }
 
         return back()->with('shiftsBulk', ['changed' => $changed, 'skipped' => $skipped]);
+    }
+
+    /**
+     * One skipped row of a bulk report, named by its museum date and start time so a
+     * Scheduler running several Shifts a day can tell which kept Shift is which (#734).
+     *
+     * @return array{shift_id: int, date: string, time: string, reason: string}
+     */
+    private function skippedShift(Shift $shift, string $reason): array
+    {
+        $startsAt = $shift->starts_at->setTimezone(config('app.org_timezone'));
+
+        return [
+            'shift_id' => $shift->id,
+            'date' => $startsAt->toDateString(),
+            'time' => $startsAt->format('H:i'),
+            'reason' => $reason,
+        ];
     }
 }
