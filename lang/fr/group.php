@@ -662,6 +662,7 @@ return [
             // plage. La suppression cible le même filtre et se confirme avant de s’exécuter.
             'open' => 'Créneaux en lot',
             'title' => 'Créer des créneaux en lot',
+            'change_title' => 'Changer le type des créneaux',
             'description' => 'Créez un créneau à chaque heure, sur chaque jour de semaine choisi d’une plage de dates. Supprimer ou Changer le type agit sur tous les créneaux correspondants.',
             'create' => 'Créer les créneaux',
             'delete' => 'Supprimer les correspondants',
