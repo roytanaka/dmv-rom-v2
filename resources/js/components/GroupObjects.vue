@@ -67,7 +67,13 @@ watch(
                 <PhPlus class="size-5" aria-hidden="true" />
                 {{ trans('group.objects_page.add.open') }}
             </Button>
-            <ObjectAddDialog v-model:open="addOpen" :group-slug="groupSlug" :folders="objects.folders ?? []" :object-href="objectHref" />
+            <ObjectAddDialog
+                v-model:open="addOpen"
+                :group-slug="groupSlug"
+                :folders="objects.folders ?? []"
+                :archived="objects.archived ?? []"
+                :object-href="objectHref"
+            />
         </template>
     </div>
 
@@ -106,11 +112,12 @@ watch(
                             preserve-state
                             preserve-scroll
                             :aria-current="objects.selected?.id === object.id ? 'true' : undefined"
-                            class="hover:bg-muted focus-visible:ring-ring flex min-h-13 items-center justify-between gap-2 px-4 py-3 text-base focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
-                            :class="{
-                                'bg-foreground text-background hover:bg-foreground [&_mark]:text-foreground font-bold':
-                                    objects.selected?.id === object.id,
-                            }"
+                            class="focus-visible:ring-ring flex min-h-13 items-center justify-between gap-2 px-4 py-3 text-base focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                            :class="
+                                objects.selected?.id === object.id
+                                    ? 'bg-foreground text-background [&_mark]:text-foreground font-bold'
+                                    : 'hover:bg-muted'
+                            "
                         >
                             <span><MatchHighlight :text="object.name" :query="search" /></span>
                             <Badge v-if="object.status === 'unavailable'" variant="outline" class="bg-background text-foreground shrink-0">
@@ -135,11 +142,11 @@ watch(
                             preserve-state
                             preserve-scroll
                             :aria-current="objects.selected?.id === object.id ? 'true' : undefined"
-                            class="hover:bg-muted focus-visible:ring-ring flex min-h-13 items-center px-4 py-3 text-base focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                            class="focus-visible:ring-ring flex min-h-13 items-center px-4 py-3 text-base focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
                             :class="
                                 objects.selected?.id === object.id
-                                    ? 'bg-foreground text-background hover:bg-foreground font-bold'
-                                    : 'text-muted-foreground'
+                                    ? 'bg-foreground text-background font-bold'
+                                    : 'text-muted-foreground hover:bg-muted'
                             "
                         >
                             {{ object.name }}
