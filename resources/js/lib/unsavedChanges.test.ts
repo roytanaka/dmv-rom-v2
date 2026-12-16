@@ -23,3 +23,31 @@ test('a list counts as one change, whatever its order', () => {
 test('a field changed and changed back is not a change', () => {
     assert.equal(countUnsavedChanges(saved, { ...saved, days: 3 }), 0);
 });
+
+test('a list of rows compares each row by its values, whatever the order', () => {
+    const rows = {
+        languages: [
+            { language_code: 'en', speaks: true },
+            { language_code: 'fr', speaks: false },
+        ],
+    };
+
+    assert.equal(
+        countUnsavedChanges(rows, {
+            languages: [
+                { speaks: false, language_code: 'fr' },
+                { language_code: 'en', speaks: true },
+            ],
+        }),
+        0,
+    );
+    assert.equal(
+        countUnsavedChanges(rows, {
+            languages: [
+                { language_code: 'en', speaks: true },
+                { language_code: 'fr', speaks: true },
+            ],
+        }),
+        1,
+    );
+});
