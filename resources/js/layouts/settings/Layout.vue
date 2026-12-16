@@ -5,6 +5,10 @@
 // Section dropdown.
 import AccountSettingsTabs from '@/components/AccountSettingsTabs.vue';
 import { trans } from 'laravel-vue-i18n';
+
+// Profile (#1080) is a long form with a section index, so it takes the full width; Password and
+// Skills keep the narrow column.
+defineProps<{ wide?: boolean }>();
 </script>
 
 <template>
@@ -16,7 +20,7 @@ import { trans } from 'laravel-vue-i18n';
 
         <AccountSettingsTabs />
 
-        <section class="max-w-xl space-y-12">
+        <section :class="wide ? 'min-w-0' : 'max-w-xl space-y-12'">
             <slot />
         </section>
     </div>

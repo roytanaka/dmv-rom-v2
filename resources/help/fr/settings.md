@@ -6,7 +6,7 @@ Les paramètres sont l'endroit où vous gérez votre propre compte. Sélectionne
 
 ## Profil
 
-La page Profil contient votre nom, votre courriel, vos coordonnées et votre photo. C'est ce que voient les autres membres et les dirigeants de vos groupes.
+La page Profil contient votre nom, votre courriel, vos coordonnées et votre photo, en sections avec un seul bouton **Enregistrer** au bas de la page. C'est ce que voient les autres membres et les dirigeants de vos groupes.
 
 ## Mot de passe
 

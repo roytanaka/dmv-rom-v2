@@ -18,7 +18,6 @@ return [
     'profile' => [
         'title' => 'Paramètres du profil',
         'heading' => 'Renseignements du profil',
-        'description' => 'Mettez à jour votre nom et votre adresse courriel',
         'first_name' => 'Prénom',
         'last_name' => 'Nom',
         'email' => 'Adresse courriel',
@@ -52,7 +51,13 @@ return [
         'photo_public' => 'Montrer ma photo aux autres membres',
         'current_password' => 'Mot de passe actuel',
         'current_password_hint' => 'Confirmez votre mot de passe actuel pour changer votre adresse courriel.',
-        'save' => 'Enregistrer',
+        // L’index des sections et la barre d’enregistrement (#1080).
+        'sections' => 'Sections',
+        'has_problem' => 'Contient un problème',
+        // Courts : les deux boutons tiennent sur une ligne de téléphone.
+        'save_changes' => 'Enregistrer',
+        'discard' => 'Annuler',
+        'problems' => '{1} :count problème à corriger avant d’enregistrer|[2,*] :count problèmes à corriger avant d’enregistrer',
         'saved' => 'Enregistré.',
     ],
 

@@ -6,7 +6,7 @@ Settings is where you manage your own account. Select your initials or photo in 
 
 ## Profile
 
-The Profile page holds your name, email, contact details, and photo. This is what other Members and your Group officers see.
+The Profile page holds your name, email, contact details, and photo, in sections with one **Save changes** at the bottom. This is what other Members and your Group officers see.
 
 ## Password
 
