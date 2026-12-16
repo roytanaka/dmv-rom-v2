@@ -50,10 +50,7 @@ defineProps<{ rows: Row[]; issuesUrl: string }>();
                                 <span v-else class="text-muted-foreground">{{ trans('flag_status.no_one') }}</span>
                             </TableCell>
                             <TableCell>
-                                <a
-                                    v-if="row.cleanupIssue"
-                                    :href="`${issuesUrl}/${row.cleanupIssue}`"
-                                    class="underline underline-offset-4"
+                                <a v-if="row.cleanupIssue" :href="`${issuesUrl}/${row.cleanupIssue}`" class="underline underline-offset-4"
                                     >#{{ row.cleanupIssue }}</a
                                 >
                                 <span v-else class="text-destructive">{{ trans('flag_status.no_issue') }}</span>
