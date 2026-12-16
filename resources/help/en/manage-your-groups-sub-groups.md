@@ -8,9 +8,9 @@ A sub-group is any Group below yours, at any depth. You cannot rename, move or a
 
 1. Open your Group from the Left Side Bar.
 2. Select the **Settings** tab.
-3. Under **Sub-groups**, select **Manage sub-groups**.
+3. In the **Sub-groups** section at the end of the page, select **Manage sub-groups**.
 
-    ![The Settings tab with the Sub-groups card and its Manage sub-groups link on top](01.png)
+    ![The Settings tab's Sub-groups section, last in the list on the left, with its Manage sub-groups link](01.png)
 
 **DMV Settings** opens on your Group. You can also open it from **DMV Settings** under Officer Tools in the Left Side Bar.
 

@@ -4,39 +4,43 @@ Tenez à jour la liste des types de quart offerts par votre groupe. Vous devez a
 
 Un type de quart est l'étiquette d'un quart, comme « Faits saillants du Musée » ou « Comptoir ».
 
+Les changements aux types de quart s'enregistrent au fur et à mesure. Ils n'ont pas besoin du bouton **Enregistrer** de la barre du bas, et ils gardent vos autres changements non enregistrés.
+
 ## Ajouter un type de quart
 
 1. Ouvrez l'onglet **Paramètres** de votre groupe.
-2. Trouvez la carte **Types de quart**.
+2. Trouvez la section **Types de quart**.
 
-    ![La carte Types de quart : chaque type avec Renommer et Retirer, et la boîte Ajouter un type de quart](01.png)
+    ![La section Types de quart : chaque type avec ses flèches vers le haut et vers le bas et Modifier, et le bouton Ajouter un type de quart](01.png)
 
-3. Saisissez le nouveau nom sous **Ajouter un type de quart**.
-4. Sélectionnez **Ajouter**.
+3. Sélectionnez **Ajouter un type de quart**.
+4. Saisissez le nom.
+5. Sélectionnez **Enregistrer**.
 
 Le nouveau type s'ajoute à la fin de la liste. Chaque nom est unique dans votre groupe.
 
 ## Renommer un type de quart
 
-1. Sélectionnez **Renommer** à côté du type.
-2. Modifiez le nom dans la boîte.
+1. Sélectionnez **Modifier** à côté du type.
+2. Changez le nom.
 3. Sélectionnez **Enregistrer**.
 
 Les quarts qui utilisent déjà le type affichent le nouveau nom.
 
 ## Retirer ou réactiver un type de quart
 
-1. Sélectionnez **Retirer** à côté d'un type que vous n'offrez plus.
-2. Sélectionnez **Réactiver** pour l'offrir de nouveau.
+1. Sélectionnez **Modifier** à côté d'un type que vous n'offrez plus.
+2. Sélectionnez **Retirer**.
 
 Un type retiré n'est pas offert aux nouveaux quarts. Ses quarts passés gardent le nom.
+
+Les types retirés sont repliés. Pour en offrir un de nouveau, sélectionnez **Afficher … retirés** sous la liste, sélectionnez **Modifier** à côté du type, puis **Réactiver**.
 
 > **Note :** Il n'y a pas de suppression. Vous retirez plutôt un type, pour que ses anciens quarts gardent leur étiquette.
 
 ## Réordonner les types de quart
 
-1. Sélectionnez la flèche vers le haut ou vers le bas à côté d'un type.
-2. L'ordre détermine l'affichage des types dans le sélecteur de quart.
+Sélectionnez la flèche vers le haut ou vers le bas à côté d'un type. L'ordre détermine l'affichage des types dans le sélecteur de quart.
 
 ## Et ensuite
 

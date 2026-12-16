@@ -12,8 +12,8 @@
 persona margaret.chen@dmv.test
 start /groups/gallery-interpreters/settings
 
-act showSelfServeSettings 01        # the Self-serve shifts card: the toggle and Minutes per unit
-act showOffSiteStation 02           # the Shift kinds card: the CNE station with Off-site checked
+act showSelfServeSettings 01        # the Sign-ups section: Self-serve shifts On, Minutes per unit
+act showOffSiteStation 02           # the Edit CNE window: Off-site checked
 nav /groups/gallery-interpreters/scheduling    # back to the Scheduling tab (no shot)
 act openCurrentMonthSchedule        # open the GI month (no shot)
 act openNewShiftDialog              # open the New shift dialog (no shot)

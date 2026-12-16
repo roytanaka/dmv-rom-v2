@@ -8,7 +8,7 @@
 persona margaret.chen@dmv.test
 start /groups/visitor-wayfinders/settings
 
-act showChooseWhoCanSignUp 01       # the Choose who can sign up card, its box ticked
+act showChooseWhoCanSignUp 01       # the Sign-ups section: Choose who can sign up On
 nav /groups/visitor-wayfinders/scheduling
 act openWayfindingSchedule          # open this month's Wayfinding Schedule
 act openNewShiftDialog              # the New shift dialog

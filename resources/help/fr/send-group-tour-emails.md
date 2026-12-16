@@ -25,7 +25,7 @@ Une courte ligne confirme que le courriel est en file d’envoi. Il part en quel
 
 ## Copier chaque courriel à une adresse
 
-Votre groupe peut copier chaque courriel de visite de groupe à une adresse, comme celle d’un contact du personnel. Réglez-la sous **Copier chaque courriel de visite de groupe à**, sur la carte **Visites de groupe** de l’onglet **Paramètres**.
+Votre groupe peut copier chaque courriel de visite de groupe à une adresse, comme celle d’un contact du personnel. Réglez-la sous **Copier chaque courriel de visite de groupe à**, dans la section **Visites de groupe** de l’onglet **Paramètres**, puis sélectionnez **Enregistrer**.
 
 ## Et ensuite
 

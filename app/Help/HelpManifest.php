@@ -298,8 +298,9 @@ final class HelpManifest
             new HelpArticle('record-a-meeting', HelpSection::Groups, requires: ['secretary', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),
             new HelpArticle('edit-your-groups-about-us-and-banner', HelpSection::Groups, requires: ['secretary', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),
             // Group Settings tab (#608, ADR-0027) — the officers-only tab that holds a Group's settings.
-            // Today every configuration right is a schedule admin's, so the badge reads Scheduler or Chair.
-            new HelpArticle('group-settings', HelpSection::Groups, requires: ['scheduler', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),
+            // The tab's sections belong to a schedule admin or, for Group tours, a Booker (#1078), so the
+            // badge reads Scheduler, Booker or Chair.
+            new HelpArticle('group-settings', HelpSection::Groups, requires: ['scheduler', 'booker', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),
             // Tours and qualifications (#788, spec #786, ADR-0033) — the Vetting officer's Tour list
             // and kind mapping on the Settings tab, and the by-Tour and by-Member qualification
             // screens (#789), the Tours tab every Member of the Group reads (#792), signing up for a

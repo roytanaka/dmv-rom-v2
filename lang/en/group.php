@@ -205,7 +205,7 @@ return [
         'problems' => '{1} :count problem to fix before you save|[2,*] :count problems to fix before you save',
         'last_changed' => 'Last changed by :name on :date.',
     ],
-    // The Settings tab's Sub-groups card (#888, ADR-0036 §11): a link to DMV Settings, for the
+    // The Settings tab's Sub-groups section (#888, #1078, ADR-0036 §11): a link to DMV Settings, for the
     // Group's Chair or Secretary.
     'settings_sub_groups' => [
         'heading' => 'Sub-groups',
@@ -505,7 +505,6 @@ return [
         'reminders' => [
             'heading' => 'Shift reminders',
             'description' => 'Email members a reminder a few days before each shift they have signed up for.',
-            'enabled_label' => 'Send shift reminders',
             'lead_days_label' => 'Days before the shift',
         ],
         // Empty-desk settings (#487, ADR-0024 §7) — the schedule-admin's on/off switch,
@@ -513,7 +512,6 @@ return [
         'empty_desk' => [
             'heading' => 'Empty-desk alert',
             'description' => 'Every third day of the month, email members which watched shifts still have no one signed up.',
-            'enabled_label' => 'Send the empty-desk alert',
             'days_ahead_label' => 'Days ahead to check',
             'watched_label' => 'Shift kinds to watch',
             'no_kinds' => 'This group has no shift kinds to watch yet.',
@@ -522,7 +520,6 @@ return [
         'chosen_audiences' => [
             'heading' => 'Choose who can sign up',
             'description' => 'Let schedulers offer a shift to the groups they choose, or to a saved list of groups such as MIS.',
-            'enabled_label' => 'Let schedulers choose which groups can sign up',
             'private_note' => 'This group is private. Members of other groups cannot see its schedules, so they cannot sign up.',
         ],
         // Self-serve settings (#582, ADR-0026 §1 and §2) — the schedule-admin's self-serve on/off
@@ -530,7 +527,6 @@ return [
         'self_serve' => [
             'heading' => 'Self-serve shifts',
             'description' => 'Let members write their own shifts on this group\'s published schedules. Each shift signs them up in the same step.',
-            'enabled_label' => 'Let members write their own shifts',
             'unit_minutes_label' => 'Minutes per unit',
             // Sign up for a shift (#585, ADR-0026 §1, §2) — the member-facing create / edit / delete
             // dialog and its validation, on a published schedule of a self-serve group.
