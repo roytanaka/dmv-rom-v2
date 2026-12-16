@@ -562,17 +562,20 @@ return [
         // content (ADR-0004); everything here is translated chrome around it.
         'shift_kinds' => [
             'heading' => 'Shift kinds',
-            'description' => 'Name the kinds of shift this group runs. Retire a kind to keep it off new shifts. Its past shifts keep the name. Mark a kind off-site to hold its objects from the day before to the day after. Use it for events such as the CNE.',
+            'saves_as_you_go' => 'Changes here save as you make them.',
             'empty' => 'This group has no shift kinds yet.',
             'add_label' => 'Add a shift kind',
-            'add' => 'Add',
-            'rename' => 'Rename',
+            'name_label' => 'Name',
+            'edit' => 'Edit',
+            'edit_title' => 'Edit :name',
             'retire' => 'Retire',
             'reinstate' => 'Reinstate',
-            'retired_badge' => 'Retired',
             'off_site' => 'Off-site',
-            'move_up' => 'Move up',
-            'move_down' => 'Move down',
+            'off_site_note' => 'Off-site: objects held a day either side',
+            'show_retired' => 'Show :count retired kind|Show :count retired kinds',
+            'hide_retired' => 'Hide retired kinds',
+            'move_up_named' => 'Move :name up',
+            'move_down_named' => 'Move :name down',
         ],
         // The Tour a Member gives on a sign-up (#790, ADR-0033 §2) — the take dialog's picker.
         'tour' => [

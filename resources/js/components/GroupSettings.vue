@@ -9,8 +9,9 @@
 // or more), and one FormSaveBar. Each on/off setting is an OnOffSetting whose details show only
 // while it is on. One Save sends every switch section the viewer may edit to the combined
 // endpoint, which saves all or nothing. A section joins the form with an entry in SECTIONS and its
-// fields in `savedValues`. The cards below the form are still saved on their own (until #1075,
-// #1076, #1077 move them in).
+// fields in `savedValues`; a save-as-you-go list section (Shift kinds, #1077) has its own component
+// and visits that preserve state, so the unsaved switches survive. The cards below the form are
+// still saved on their own (until #1076 moves them in).
 import GroupBookingTypesCard, { type SettingsBookings } from '@/components/GroupBookingTypesCard.vue';
 import GroupTourRulesCard, { type SettingsTourRules } from '@/components/GroupTourRulesCard.vue';
 import GroupToursCard, { type SettingsTour } from '@/components/GroupToursCard.vue';
@@ -19,9 +20,8 @@ import FormSection from '@/components/FormSection.vue';
 import FormSectionIndex from '@/components/FormSectionIndex.vue';
 import InputError from '@/components/InputError.vue';
 import OnOffSetting from '@/components/OnOffSetting.vue';
+import ShiftKindsSection, { type SettingsShiftKind } from '@/components/ShiftKindsSection.vue';
 import TextLink from '@/components/TextLink.vue';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -30,8 +30,7 @@ import { formatDateOnly } from '@/lib/dates';
 import { showsSectionIndex } from '@/lib/formSectionIndex';
 import { countUnsavedChanges } from '@/lib/unsavedChanges';
 import { type SharedData } from '@/types';
-import { router, useForm, usePage } from '@inertiajs/vue3';
-import { PhArrowDown, PhArrowUp } from '@phosphor-icons/vue';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
@@ -54,7 +53,7 @@ const props = defineProps<{
     // The Group's shift kinds (#567) — the full list in picker order, retired kinds included.
     // Resolved only with `canManageShiftKinds`.
     // Each kind also names its mapped Tours, read-only (#788).
-    shiftKinds: { id: number; name: string; active: boolean; offSite: boolean; sortOrder: number; tours: string[] }[] | null;
+    shiftKinds: SettingsShiftKind[] | null;
     canManageShiftKinds: boolean;
     // The Group's Tour list and the kinds to map onto (#788, ADR-0033 §1). Resolved only with
     // `canManageTours`, on a Group that runs vetting.
@@ -131,6 +130,8 @@ interface Section {
     id: string;
     titleKey: string;
     settings: readonly SettingGroup[];
+    // A save-as-you-go list section (#1077): shown behind its own hint, no switch fields.
+    list?: () => boolean;
 }
 const SECTIONS: readonly Section[] = [
     {
@@ -149,10 +150,12 @@ const SECTIONS: readonly Section[] = [
             { shown: () => showAudiences.value, fields: ['chosen_audiences'] },
         ],
     },
+    // Shift kinds (#1077): a list that saves as you go, so it carries no switch fields.
+    { id: 'shift-kinds', titleKey: 'group.scheduling_panel.shift_kinds.heading', settings: [], list: () => showShiftKinds.value },
 ];
 
 const sectionFields = (section: Section): Field[] => section.settings.filter((setting) => setting.shown()).flatMap((setting) => [...setting.fields]);
-const formSections = computed(() => SECTIONS.filter((section) => sectionFields(section).length > 0));
+const formSections = computed(() => SECTIONS.filter((section) => sectionFields(section).length > 0 || section.list?.() === true));
 const formFields = computed(() => formSections.value.flatMap(sectionFields));
 const pick = (values: SettingsFields): Partial<SettingsFields> =>
     Object.fromEntries(formFields.value.map((field) => [field, values[field]])) as Partial<SettingsFields>;
@@ -217,66 +220,6 @@ const audiencesDescription = computed(() =>
         .filter(Boolean)
         .join(' '),
 );
-
-// --- Shift-kind maintenance (#567, ADR-0021 §3) — the schedule-admin adds, renames, retires,
-// reinstates and reorders the Group's kinds, gated by `canManageShiftKinds`. There is no delete.
-// Each action hits its own endpoint and the server re-checks the gate; the page reloads with the
-// fresh list, so no local list state is kept.
-
-// Add a kind: name only. A new kind lands at the end of the order and is active.
-const addKindForm = useForm<{ name: string }>({ name: '' });
-const addKind = () =>
-    addKindForm.post(route('groups.shift-kinds.store', { group: props.groupSlug }), {
-        preserveScroll: true,
-        onSuccess: () => addKindForm.reset('name'),
-    });
-
-// The name being edited inline, keyed by kind id, with its own error slot for a rejected rename.
-const kindNameDrafts = ref<Record<number, string>>({});
-const renameError = ref<string | undefined>(undefined);
-
-const startRename = (id: number, name: string) => {
-    renameError.value = undefined;
-    kindNameDrafts.value = { ...kindNameDrafts.value, [id]: name };
-};
-
-const cancelRename = (id: number) => {
-    const rest = { ...kindNameDrafts.value };
-    delete rest[id];
-    kindNameDrafts.value = rest;
-};
-
-const saveRename = (id: number) => {
-    router.patch(
-        route('shift-kinds.update', { shiftKind: id }),
-        { name: kindNameDrafts.value[id] },
-        {
-            preserveScroll: true,
-            onSuccess: () => cancelRename(id),
-            onError: (errors) => (renameError.value = errors.name),
-        },
-    );
-};
-
-// Retire (active → false) or reinstate (false → true). One PATCH carrying the flag.
-const setKindActive = (id: number, active: boolean) =>
-    router.patch(route('shift-kinds.update', { shiftKind: id }), { active }, { preserveScroll: true });
-
-// Set or clear the off-site flag (#587, ADR-0026 §4) — it widens the kind's Object hold a day
-// either side. One PATCH carrying the flag, the same seam as retire / reinstate.
-const setKindOffSite = (id: number, offSite: boolean) =>
-    router.patch(route('shift-kinds.update', { shiftKind: id }), { off_site: offSite }, { preserveScroll: true });
-
-// Reorder by swapping a kind with its neighbour, then sending the whole id list in the new order.
-const moveKind = (index: number, delta: number) => {
-    const ids = (props.shiftKinds ?? []).map((kind) => kind.id);
-    const target = index + delta;
-    if (target < 0 || target >= ids.length) {
-        return;
-    }
-    [ids[index], ids[target]] = [ids[target], ids[index]];
-    router.patch(route('groups.shift-kinds.reorder', { group: props.groupSlug }), { ids }, { preserveScroll: true });
-};
 </script>
 
 <template>
@@ -407,7 +350,11 @@ const moveKind = (index: number, delta: number) => {
                     />
                 </FormSection>
 
+                <!-- Shift kinds (#567, #1077): a list that saves as you go; the Save bar ignores it. -->
+                <ShiftKindsSection v-if="showShiftKinds && shiftKinds" :shift-kinds="shiftKinds" :group-slug="groupSlug" />
+
                 <FormSaveBar
+                    v-if="formFields.length > 0"
                     :save-label="trans('group.settings_form.save_changes')"
                     :discard-label="trans('group.settings_form.discard')"
                     :processing="form.processing"
@@ -436,99 +383,6 @@ const moveKind = (index: number, delta: number) => {
                 </CardHeader>
                 <CardContent>
                     <TextLink :href="subGroupsHref">{{ trans('group.settings_sub_groups.link') }}</TextLink>
-                </CardContent>
-            </Card>
-
-            <!-- Shift-kind maintenance (#567, ADR-0021 §3) — the schedule-admin adds, renames, retires,
-                 reinstates and reorders the Group's kinds. Shown only to a Scheduler / Chair
-                 (`canManageShiftKinds`) of a scheduling Group; the server re-checks on every write. There
-                 is no delete: a kind is retired, not removed, so its old Shifts keep their name. The
-                 `shiftKinds` test narrows the prop's type for the rows below. -->
-            <Card v-if="showShiftKinds && shiftKinds">
-                <CardHeader>
-                    <CardTitle>{{ trans('group.scheduling_panel.shift_kinds.heading') }}</CardTitle>
-                </CardHeader>
-                <CardContent class="flex flex-col gap-4">
-                    <p class="text-muted-foreground text-sm">{{ trans('group.scheduling_panel.shift_kinds.description') }}</p>
-
-                    <p v-if="shiftKinds.length === 0" class="text-muted-foreground text-sm">
-                        {{ trans('group.scheduling_panel.shift_kinds.empty') }}
-                    </p>
-                    <ul v-else class="flex flex-col gap-2">
-                        <li v-for="(kind, index) in shiftKinds" :key="kind.id" class="flex flex-wrap items-center gap-2">
-                            <div class="flex flex-col">
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    class="size-6"
-                                    :disabled="index === 0"
-                                    :aria-label="trans('group.scheduling_panel.shift_kinds.move_up')"
-                                    @click="moveKind(index, -1)"
-                                >
-                                    <PhArrowUp class="size-4" />
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    class="size-6"
-                                    :disabled="index === shiftKinds.length - 1"
-                                    :aria-label="trans('group.scheduling_panel.shift_kinds.move_down')"
-                                    @click="moveKind(index, 1)"
-                                >
-                                    <PhArrowDown class="size-4" />
-                                </Button>
-                            </div>
-
-                            <!-- Inline rename: the name shows as text until the admin edits it. -->
-                            <template v-if="kindNameDrafts[kind.id] !== undefined">
-                                <Input v-model="kindNameDrafts[kind.id]" class="h-8 w-48" @keyup.enter="saveRename(kind.id)" />
-                                <Button type="button" size="sm" @click="saveRename(kind.id)">
-                                    {{ trans('group.scheduling_panel.save') }}
-                                </Button>
-                                <Button type="button" size="sm" variant="ghost" @click="cancelRename(kind.id)">
-                                    {{ trans('group.scheduling_panel.cancel') }}
-                                </Button>
-                            </template>
-                            <template v-else>
-                                <span class="text-sm" :class="{ 'text-muted-foreground line-through': !kind.active }">{{ kind.name }}</span>
-                                <Badge v-if="!kind.active" variant="secondary">{{ trans('group.scheduling_panel.shift_kinds.retired_badge') }}</Badge>
-                                <!-- The Tours this kind maps to (#788), read-only; a Vetting officer maps them. -->
-                                <span v-if="kind.tours.length > 0" class="text-muted-foreground basis-full pl-8 text-xs">
-                                    {{ trans('group.tours.kind_tours', { tours: kind.tours.join(', ') }) }}
-                                </span>
-                                <Button type="button" size="sm" variant="ghost" @click="startRename(kind.id, kind.name)">
-                                    {{ trans('group.scheduling_panel.shift_kinds.rename') }}
-                                </Button>
-                                <Button v-if="kind.active" type="button" size="sm" variant="ghost" @click="setKindActive(kind.id, false)">
-                                    {{ trans('group.scheduling_panel.shift_kinds.retire') }}
-                                </Button>
-                                <Button v-else type="button" size="sm" variant="ghost" @click="setKindActive(kind.id, true)">
-                                    {{ trans('group.scheduling_panel.shift_kinds.reinstate') }}
-                                </Button>
-                                <!-- Off-site (#587, ADR-0026 §4): flag an event station so its Objects are held a day
-                                     either side. -->
-                                <label class="text-muted-foreground ml-auto flex items-center gap-1.5 text-sm">
-                                    <Checkbox :checked="kind.offSite" @update:checked="(on: boolean) => setKindOffSite(kind.id, on)" />
-                                    {{ trans('group.scheduling_panel.shift_kinds.off_site') }}
-                                </label>
-                            </template>
-                        </li>
-                    </ul>
-                    <InputError :message="renameError" />
-
-                    <!-- Add a kind: name only. -->
-                    <div class="flex flex-col gap-1.5">
-                        <Label for="new-shift-kind">{{ trans('group.scheduling_panel.shift_kinds.add_label') }}</Label>
-                        <div class="flex flex-wrap items-start gap-2">
-                            <Input id="new-shift-kind" v-model="addKindForm.name" class="h-8 w-48" @keyup.enter="addKind" />
-                            <Button type="button" size="sm" :disabled="addKindForm.processing" @click="addKind">
-                                {{ trans('group.scheduling_panel.shift_kinds.add') }}
-                            </Button>
-                        </div>
-                        <InputError :message="addKindForm.errors.name" />
-                    </div>
                 </CardContent>
             </Card>
 
