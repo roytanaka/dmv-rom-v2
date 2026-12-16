@@ -524,7 +524,6 @@ return [
         // l'habillage traduit.
         'shift_kinds' => [
             'heading' => 'Types de quart',
-            'saves_as_you_go' => 'Les changements ici sont enregistrés au fur et à mesure.',
             'empty' => 'Ce groupe n’a pas encore de types de quart.',
             'add_label' => 'Ajouter un type de quart',
             'name_label' => 'Nom',
