@@ -27,11 +27,9 @@ use App\Http\Controllers\FavouriteController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackTriageController;
 use App\Http\Controllers\FeedbackUnfollowController;
-use App\Http\Controllers\GroupAudienceSettingsController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\GroupListController;
 use App\Http\Controllers\GroupMemberController;
-use App\Http\Controllers\GroupSelfServeSettingsController;
 use App\Http\Controllers\GroupSettingsController;
 use App\Http\Controllers\GroupTourRulesController;
 use App\Http\Controllers\GuestController;
@@ -764,22 +762,6 @@ Route::delete('schedules/{schedule}', [ScheduleController::class, 'destroy'])
 Route::patch('groups/{group}/settings', [GroupSettingsController::class, 'update'])
     ->middleware(['auth'])
     ->name('groups.settings.update');
-
-// Group self-serve settings (#582, PRD #576, ADR-0026 §1 and §2). The Scheduling section's
-// self-serve card — self-serve shifts on/off and the unit length in minutes — edited by a
-// Scheduler or Chair. One dedicated endpoint, bound to the Group by slug, structurally authorized
-// in UpdateSelfServeSettingsRequest, which delegates to the SchedulePolicy's `updateSelfServe`
-// gate (scheduling on, actor a schedule admin). A plain member is refused before the write.
-Route::patch('groups/{group}/self-serve-settings', [GroupSelfServeSettingsController::class, 'update'])
-    ->middleware(['auth'])
-    ->name('groups.self-serve.update');
-
-// Group "Choose who can sign up" setting (#1012, ADR-0021 §4). The Settings tab's card that lets
-// the Group's Shift forms offer a third audience, `chosen`. Edited by a Scheduler or Chair,
-// authorized in UpdateAudienceSettingsRequest on the SchedulePolicy's `updateAudiences` gate.
-Route::patch('groups/{group}/audience-settings', [GroupAudienceSettingsController::class, 'update'])
-    ->middleware(['auth'])
-    ->name('groups.audience-settings.update');
 
 // Shift-kind maintenance (#567, ADR-0021 §3). The Scheduling section's shift-kind block — add,
 // rename, retire, reinstate and reorder a Group's kinds — edited by a Scheduler or Chair. There

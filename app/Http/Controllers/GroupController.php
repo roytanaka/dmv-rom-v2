@@ -345,10 +345,10 @@ class GroupController extends Controller
                 'manageEmptyDesk' => $canManageEmptyDesk,
                 // `manageSelfServe` drives the Settings tab's Self-serve shifts card (#582,
                 // ADR-0026 §1 and §2) — the same Scheduler/Chair gate. UI hint only;
-                // UpdateSelfServeSettingsRequest re-checks the gate on PATCH.
+                // UpdateGroupSettingsRequest re-checks the gate on PATCH.
                 'manageSelfServe' => $canManageSelfServe,
                 // `manageAudiences` drives the Settings tab's "Choose who can sign up" card (#1012)
-                // — the same Scheduler/Chair gate. UI hint only; UpdateAudienceSettingsRequest
+                // — the same Scheduler/Chair gate. UI hint only; UpdateGroupSettingsRequest
                 // re-checks the gate on PATCH.
                 'manageAudiences' => $canManageAudiences,
                 // `manageShiftKinds` drives the Settings tab's Shift kinds card (#567, ADR-0021 §3)
