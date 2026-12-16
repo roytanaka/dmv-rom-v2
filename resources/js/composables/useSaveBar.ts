@@ -63,6 +63,12 @@ export function useSaveBar<T extends Values>(form: SaveBarForm<T>, options: Save
         form.clearErrors();
     };
 
+    // A field the server moved on its own (activation sets the next award year): its new value is
+    // saved, so it never counts as unsaved; the page's other edits stay as they are.
+    const adopt = (values: Partial<T>): void => {
+        baseline.value = { ...baseline.value, ...values };
+    };
+
     // After a successful save: once the page has re-rendered with the server's fresh props, they
     // are the new baseline (the server may have trimmed or normalized a value). Pass as onSuccess.
     const saved = (): Promise<void> =>
@@ -71,5 +77,5 @@ export function useSaveBar<T extends Values>(form: SaveBarForm<T>, options: Save
             discard();
         });
 
-    return { unsavedCount, errorCount, fieldHasError, fieldError, sectionHasError, discard, saved };
+    return { unsavedCount, errorCount, fieldHasError, fieldError, sectionHasError, discard, saved, adopt };
 }

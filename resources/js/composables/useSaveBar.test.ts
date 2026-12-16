@@ -113,3 +113,17 @@ test('only the fields the page sends count as unsaved', () => {
     form.name = 'Guides';
     assert.equal(unsavedCount.value, 1);
 });
+
+test('a field the server moved on its own takes its new value as saved, and other edits stay unsaved', () => {
+    const form = fakeForm({ name: 'Docents', days: 3, kinds: [1, 2] });
+    const { unsavedCount, adopt, discard } = useSaveBar(form, { saved: () => ({ name: 'Docents', days: 3, kinds: [1, 2] }) });
+    form.name = 'Guides';
+
+    form.days = 5;
+    adopt({ days: 5 });
+
+    assert.equal(unsavedCount.value, 1);
+
+    discard();
+    assert.deepEqual(form.data(), { name: 'Docents', days: 5, kinds: [1, 2] });
+});
