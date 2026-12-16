@@ -40,6 +40,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { type ParentOption, useParentPicker } from '@/composables/useParentPicker';
+import { useSaveBar } from '@/composables/useSaveBar';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateOnly } from '@/lib/dates';
 import { showsSectionIndex } from '@/lib/formSectionIndex';
@@ -103,7 +104,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: props.group.name, href: '#' },
 ]);
 
-const form = useForm({
+const savedValues = () => ({
     name: props.group.name,
     parent_id: props.group.parent_id,
     kind: props.group.kind,
@@ -116,6 +117,7 @@ const form = useForm({
     ...(Object.fromEntries([...CAPABILITIES, ...COLLECTIONS].map((flag) => [flag, props.group[flag]])) as Record<Flag, boolean>),
     hours_multiplier: Number(props.group.hours_multiplier),
 });
+const form = useForm(savedValues());
 
 // Section, then parent (#850): the section is read off the parent, so it opens on the current
 // pair, and Discard puts both back.
@@ -127,7 +129,6 @@ const errors = computed(() => form.errors as Partial<Record<Field | 'group', str
 
 // The form's own `group` error (archived, root or Container): not a field of the form's data.
 const groupError = computed(() => errors.value.group);
-const errorCount = computed(() => Object.keys(form.errors).length);
 
 function save(): void {
     form.transform((data) =>
@@ -139,11 +140,6 @@ function save(): void {
               }
             : { name: data.name, parent_id: data.parent_id, listing_visibility: data.listing_visibility },
     ).patch(route('dmv-settings.groups.update', { group: props.group.slug }), { preserveScroll: true });
-}
-
-function discard(): void {
-    form.reset();
-    form.clearErrors();
 }
 
 // Archive and unarchive (#845, ADR-0036 §2): no fields; the route says which way. The stewardship
@@ -186,8 +182,16 @@ const sectionTitle = (section: Section): string => trans(`dmv_settings.group.${s
 // A parent officer's Visibility sits in Identity (#958), so its error marks that entry.
 const sectionFields = (section: Section): readonly Field[] =>
     section.id === 'identity' && !props.can.administerGroups ? [...section.fields, 'listing_visibility'] : section.fields;
-const sectionHasError = (section: Section): boolean =>
-    section.id === 'archive' ? archiveError.value !== undefined : sectionFields(section).some((field) => errors.value[field] !== undefined);
+// The Save bar (#1101): the error count, Discard and each section's error dot.
+const {
+    errorCount,
+    discard,
+    sectionHasError: fieldsHaveError,
+} = useSaveBar(form, {
+    saved: savedValues,
+    sections: () => sections.value.map((section) => ({ id: section.id, fields: sectionFields(section) })),
+});
+const sectionHasError = (section: Section): boolean => (section.id === 'archive' ? archiveError.value !== undefined : fieldsHaveError(section.id));
 const indexedSections = computed(() =>
     sections.value.map((section) => ({ id: section.id, title: sectionTitle(section), hasError: sectionHasError(section) })),
 );

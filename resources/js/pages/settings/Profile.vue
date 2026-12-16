@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocalizedHref } from '@/composables/useLocalizedHref';
+import { useSaveBar } from '@/composables/useSaveBar';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { showsSectionIndex } from '@/lib/formSectionIndex';
@@ -56,7 +57,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
 const page = usePage<SharedData>();
 const user = page.props.auth.user as User;
 
-const form = useForm({
+const savedValues = () => ({
     first_name: user.first_name,
     last_name: user.last_name,
     email: user.email,
@@ -78,6 +79,7 @@ const form = useForm({
     photo_public: props.photoPublic,
     current_password: '',
 });
+const form = useForm(savedValues());
 
 // PRD #228: mirror the server's email-change gate so the field only appears when needed.
 const emailIsChanging = computed(() => form.email !== user.email);
@@ -148,12 +150,6 @@ const submit = () => {
     });
 };
 
-function discard(): void {
-    form.reset();
-    form.clearErrors();
-    clearSelectedPreview();
-}
-
 // The section cards, with the fields whose errors mark each in the index.
 type Field = keyof ReturnType<typeof form.data>;
 const SECTIONS: readonly { id: string; heading: string; fields: readonly Field[] }[] = [
@@ -167,12 +163,21 @@ const SECTIONS: readonly { id: string; heading: string; fields: readonly Field[]
     { id: 'membership', heading: 'membership_heading', fields: ['membership_expiry', 'membership_lifetime'] },
 ];
 const errors = computed(() => form.errors as Partial<Record<Field, string>>);
-const errorCount = computed(() => Object.keys(form.errors).length);
+
+// The Save bar (#1101): the error count, Discard and each section's error dot.
+const saveBar = useSaveBar(form, { saved: savedValues, sections: () => SECTIONS });
+const { errorCount } = saveBar;
+
+function discard(): void {
+    saveBar.discard();
+    clearSelectedPreview();
+}
+
 const indexedSections = computed(() =>
     SECTIONS.map((section) => ({
         id: section.id,
         title: trans(`settings.profile.${section.heading}`),
-        hasError: section.fields.some((field) => errors.value[field] !== undefined),
+        hasError: saveBar.sectionHasError(section.id),
     })),
 );
 const sectionTitle = (id: string): string => indexedSections.value.find((section) => section.id === id)?.title ?? '';

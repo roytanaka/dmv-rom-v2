@@ -2,7 +2,8 @@
 // value differs from the saved one. A list of ids is one field, compared as a set, so ticking
 // boxes in another order is no change.
 
-type Value = string | number | boolean | null | readonly (string | number)[];
+// A picked file is one field, changed while it is picked.
+export type Value = string | number | boolean | null | File | readonly (string | number)[];
 
 const sameValue = (a: Value | undefined, b: Value | undefined): boolean => {
     if (Array.isArray(a) && Array.isArray(b)) {
