@@ -10,6 +10,7 @@ use App\Http\Requests\StoreShiftRequest;
 use App\Http\Requests\UpdateShiftRequest;
 use App\Models\Schedule;
 use App\Models\Shift;
+use App\Support\Scheduling\BulkShiftMatch;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
@@ -144,45 +145,14 @@ class ShiftController extends Controller
 
     /**
      * Bulk-delete the Shifts matching the same filter that created them (#362, ADR-0021 §2)
-     * — legacy's skip-dates job without a field. A Shift matches when its weekday, capacity
-     * and kind match the filter, its wall-clock times equal one of the start / end pairs
-     * (#734), and it falls in the range. Each match
-     * honours the zero-Sign-ups delete rule per row: one with Members on it is skipped and
-     * named, and the batch removes the rest.
+     * — legacy's skip-dates job without a field. {@see BulkShiftMatch} decides which Shifts
+     * match. Each match honours the zero-Sign-ups delete rule per row: one with Members on it
+     * is skipped and named, and the batch removes the rest.
      */
     public function bulkDestroy(BulkDeleteShiftRequest $request, Schedule $schedule): RedirectResponse
     {
-        $data = $request->validated();
-        $days = $data['days_of_week'];
-        $capacity = $data['capacity'] ?? 1;
-        $kindId = $data['shift_kind_id'] ?? null;
-        $times = collect($data['times']);
         $zone = config('app.org_timezone');
-
-        // The filter is read on the same wall clock that wrote it: the range bounds are
-        // org-local days converted to instants for the query, and each candidate's weekday
-        // and time are read org-local before they are compared. Comparing the stored UTC
-        // representation instead would match nothing for any Group whose Shifts cross the
-        // UTC day boundary — the museum's whole evening.
-        $from = CarbonImmutable::parse($data['from_date'], $zone)->startOfDay()->utc();
-        $to = CarbonImmutable::parse($data['to_date'], $zone)->endOfDay()->utc();
-
-        $matches = $schedule->shifts()
-            ->whereBetween('starts_at', [$from, $to])
-            // A Booking's Shift goes with its Booking (#795), never in a bulk run.
-            ->whereDoesntHave('booking')
-            ->orderBy('starts_at')
-            ->get()
-            ->filter(function (Shift $shift) use ($days, $times, $capacity, $kindId, $zone): bool {
-                $startsAt = $shift->starts_at->setTimezone($zone);
-                $endsAt = $shift->ends_at->setTimezone($zone);
-
-                return in_array($startsAt->dayOfWeek, $days, true)
-                    && $times->contains(fn (array $time): bool => $time['starts_time'] === $startsAt->format('H:i')
-                        && $time['ends_time'] === $endsAt->format('H:i'))
-                    && $shift->capacity === $capacity
-                    && $shift->shift_kind_id === $kindId;
-            });
+        $matches = BulkShiftMatch::in($schedule, $request->validated());
 
         $deleted = 0;
         $skipped = [];
