@@ -2,7 +2,10 @@
 
 use App\Actions\SwitchFlag;
 use App\Enums\FlagSwitchChannel;
+use App\Enums\MembershipStatus;
 use App\Features\FlagStatusPage;
+use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\Member;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -13,9 +16,17 @@ use Inertia\Testing\AssertableInertia as Assert;
  * MCP tool share.
  */
 
-function switchFlag(bool $on, array $emails = []): void
+function switchFlag(bool $on, array $emails = [], array $groups = []): void
 {
-    app(SwitchFlag::class)->handle('flag-status-page', $on, $emails, actor: 'test', channel: FlagSwitchChannel::Command);
+    app(SwitchFlag::class)->handle('flag-status-page', $on, $emails, actor: 'test', channel: FlagSwitchChannel::Command, groups: $groups);
+}
+
+function memberOf(Group $group, MembershipStatus $status = MembershipStatus::Full): Member
+{
+    $member = Member::factory()->superTier()->create();
+    GroupMember::factory()->status($status)->create(['group_id' => $group->id, 'member_id' => $member->id]);
+
+    return $member;
 }
 
 it('answers 404 and leaves the flag out of props when it is off for the Member', function () {
@@ -97,4 +108,67 @@ it('lists the flags with their state on the page', function () {
         ->where('rows.0.name', 'flag-status-page')
         ->where('rows.0.cleanupIssue', FlagStatusPage::CLEANUP_ISSUE)
         ->where('rows.0.everyone', true));
+});
+
+it('opens the page for the Members of a Group it is on for, and no one else', function () {
+    $officers = Group::factory()->create(['name' => 'Officers']);
+    $other = Group::factory()->create(['name' => 'Wayfinders']);
+    $officer = memberOf($officers);
+    $outsider = memberOf($other);
+    switchFlag(true, groups: ['Officers']);
+
+    $this->actingAs($officer);
+    $this->get('/flag-status')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('flags', ['flag-status-page']));
+
+    $this->actingAs($outsider);
+    $this->get('/flag-status')->assertNotFound();
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flags', []));
+});
+
+it('is on for a Member of any one of the listed Groups', function () {
+    Group::factory()->create(['name' => 'Officers']);
+    $wayfinders = Group::factory()->create(['name' => 'Wayfinders']);
+    switchFlag(true, groups: ['Officers', 'Wayfinders']);
+
+    $this->actingAs(memberOf($wayfinders));
+    $this->get('/flag-status')->assertOk();
+});
+
+it('follows the Group membership rules: on leave is in, departed is out', function (MembershipStatus $status, bool $on) {
+    $officers = Group::factory()->create(['name' => 'Officers']);
+    switchFlag(true, groups: ['Officers']);
+
+    $this->actingAs(memberOf($officers, $status));
+    $on ? $this->get('/flag-status')->assertOk() : $this->get('/flag-status')->assertNotFound();
+})->with([
+    'full' => [MembershipStatus::Full, true],
+    'on leave' => [MembershipStatus::Loa, true],
+    'resigned' => [MembershipStatus::Resigned, false],
+    'deceased' => [MembershipStatus::Deceased, false],
+]);
+
+it('turns off for a Group when switched off for it, and for all when off for everyone', function () {
+    $officers = Group::factory()->create(['name' => 'Officers']);
+    $officer = memberOf($officers);
+
+    switchFlag(true, groups: ['Officers']);
+    switchFlag(false, groups: ['Officers']);
+    $this->actingAs($officer);
+    $this->get('/flag-status')->assertNotFound();
+
+    switchFlag(true, groups: ['Officers']);
+    switchFlag(false);
+    $this->get('/flag-status')->assertNotFound();
+});
+
+it('lists the Groups a flag is on for on the page', function () {
+    $officers = Group::factory()->create(['name' => 'Officers']);
+    switchFlag(true, groups: ['Officers']);
+    $this->actingAs(memberOf($officers));
+
+    $this->get('/flag-status')->assertInertia(fn (Assert $page) => $page
+        ->where('rows.0.everyone', false)
+        ->where('rows.0.groups', ['Officers']));
 });

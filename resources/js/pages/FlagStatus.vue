@@ -12,6 +12,7 @@ interface Row {
     cleanupIssue: number | null;
     everyone: boolean;
     members: string[];
+    groups: string[];
 }
 
 defineProps<{ rows: Row[] }>();
@@ -41,7 +42,10 @@ defineProps<{ rows: Row[] }>();
                             <TableCell class="font-mono">{{ row.name }}</TableCell>
                             <TableCell>
                                 <Badge v-if="row.everyone" variant="success">Everyone</Badge>
-                                <span v-else-if="row.members.length" class="wrap-anywhere">{{ row.members.join(', ') }}</span>
+                                <div v-else-if="row.members.length || row.groups.length" class="flex flex-col gap-1">
+                                    <span v-if="row.groups.length">Groups: {{ row.groups.join(', ') }}</span>
+                                    <span v-if="row.members.length" class="wrap-anywhere">{{ row.members.join(', ') }}</span>
+                                </div>
                                 <span v-else class="text-muted-foreground">No one</span>
                             </TableCell>
                             <TableCell>

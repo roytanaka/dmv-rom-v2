@@ -21,8 +21,11 @@ class ListFlags extends Command
             $flag['name'],
             match (true) {
                 $flag['everyone'] => 'Everyone',
-                $flag['members'] !== [] => implode(', ', $flag['members']),
-                default => 'No one',
+                $flag['members'] === [] && $flag['groups'] === [] => 'No one',
+                default => implode(', ', [
+                    ...array_map(fn (string $group) => "Group: {$group}", $flag['groups']),
+                    ...$flag['members'],
+                ]),
             },
             $flag['cleanupIssue'] ? "#{$flag['cleanupIssue']}" : 'None',
         ], Flags::states()));
