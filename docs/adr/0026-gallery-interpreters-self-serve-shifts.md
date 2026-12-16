@@ -50,7 +50,7 @@ The setting is on the **Group**, not the Schedule. GI is self-serve as a Group, 
 
 **Entity `Object`, group-scoped, with a name, an active flag and a sort order** — the same three columns and the same maintenance screen shape as `ShiftKind`, under the same schedule-admin gate as #567. **A Sign-up carries zero or more Objects.** This is [ADR-0015](0015-scheduling-model.md)'s object-reservation strategy, landing where that ADR said it would: on the Sign-up, because several volunteers may share one Shift and each reserves their own.
 
-**When the Group has any active Object, a self-serve Sign-up must carry at least one.** Legacy's desk refuses to submit without an object, and one row in 820 lacks one. A Group with no Objects never sees the field. _(Amended 2026-11-05, [ADR-0039](0039-objects-tab-and-capability.md): Objects have their own capability, `has_objects`, and their own tab. The rule applies when `has_objects` is on and the Group has an active Object. The gate is `ObjectPolicy`, not the schedule admin.)_
+**When the Group has any active Object, a self-serve Sign-up must carry at least one.** Legacy's desk refuses to submit without an object, and one row in 820 lacks one. A Group with no Objects never sees the field. _(Amended 2026-11-05, [ADR-0039](0039-objects-tab-and-capability.md): Objects have their own capability, `has_objects`, and their own tab. The rule applies when `has_objects` is on and the Group has an active Object. The gate is `ObjectPolicy`, not the schedule admin. Amended again 2026-12-15: "active" now means an Object whose status is Available; see ADR-0039 §3a.)_
 
 **Object clash is a hard block, on the server.** A Sign-up may not carry an Object that another Sign-up carries on a Shift whose time range overlaps, on any Shift in the Group, regular or event, excluding the row being edited. Legacy runs the same check three ways in the browser and once more against events; one overlap query replaces all four, and it runs where legacy's does not, which is the security half of the faithful-port rule.
 
@@ -87,7 +87,7 @@ The alternatives were to accept a 25% drop in every GI's reported number, or to 
 - **The weekly template** (`giweeklySchedule`) and the **month-close prune**. The first only ever supplied start times (§2); the second deletes rows this model never creates.
 - **The station categories** (General Museum, Natural History, World Cultures, Special Exhibition, Special Events). The picker sorts by category then name in legacy; ours is a flat, searchable list. A column for grouping is #567's call if 95 names prove too many to scan.
 - **The sign-in page's network gate.** Dead in legacy, and the kiosk is closed (ADR-0023).
-- **Photos, comments and the rest of `giArtefact`.** Content catalog, not scheduling (§3).
+- **Photos and the rest of `giArtefact`.** Content catalog, not scheduling (§3). _(Amended 2026-12-15: the `Comment` of a `hasObject = 1` row is now ported, as the Object's comment; [ADR-0039 §3a](0039-objects-tab-and-capability.md).)_
 - **Legacy's three ObjectID string searches and the `override` flag.** Replaced by §3 and §5.
 
 ### 10. Import mapping
@@ -95,7 +95,7 @@ The alternatives were to accept a 25% drop in every GI's reported number, or to 
 Recorded here because the shape was chosen partly to make it trivial; the legacy migration plan owns the work.
 
 - Every **filled** `gischeduledTours` row → one Shift (`shift_kind_id` from `TourID`, `starts_at` from `Date` + `Time`, `ends_at` = start + 45 × `Count`, `capacity` 1) and one Sign-up (`visitor_count` from `Visitors` when `Confirmed`).
-- The row's `ObjectID` list → the Sign-up's Objects; `giArtefact` rows with `hasObject = 1` → the Object list.
+- The row's `ObjectID` list → the Sign-up's Objects; `giArtefact` rows with `hasObject = 1` → the Object list, each with status Available and its `Comment` as the Object's comment (amended 2026-12-15, ADR-0039 §3a).
 - **Empty rows are dropped.** Closed months hold none; the open month's are the template, which is not ported.
 - `gitour` → `shift_kinds`, all categories, with `off_site` set on category 5 and on _Off site_. `giEvent` → nothing; its rows are already the event Shifts.
 - The credit history in `giHistory` and `MemberActivity` imports as ADR-0022 says, and the 4/3 multiplier makes recalculated months agree with it.
