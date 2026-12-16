@@ -6,10 +6,13 @@
 # once slice 3 lands) over SSH, after the workflow has already rsync'd the
 # build artifact into the environment's project root.
 #
-# Usage:  scripts/deploy.sh <environment> <commit-sha> <deployed-at>
+# Usage:  scripts/deploy.sh <environment> <commit-sha> <deployed-at> <version>
 # Where:  <environment> is "staging" or "production".
 #         <commit-sha> is the deployed git commit (the workflow's github.sha).
 #         <deployed-at> is the deploy instant, ISO 8601 UTC.
+#         <version> is the Version, such as 0.4.1 (ADR-0042 §15): the Release's tag on
+#         production, the last `v*` tag on staging (0.0.0 before the first). The app adds
+#         the short commit on staging (App\Support\AppVersion).
 #
 # This script is the single source of truth for the deploy procedure. The
 # six steps below match issue #6 / ADR-0007.
@@ -23,6 +26,7 @@ set -euo pipefail
 ENVIRONMENT="${1:-}"
 COMMIT_SHA="${2:-}"
 DEPLOYED_AT="${3:-}"
+VERSION="${4:-}"
 
 if [[ "$ENVIRONMENT" != "staging" && "$ENVIRONMENT" != "production" ]]; then
     echo "Error: environment must be 'staging' or 'production' (got: '$ENVIRONMENT')" >&2
@@ -31,6 +35,11 @@ fi
 
 if [[ ! "$COMMIT_SHA" =~ ^[0-9a-f]{7,40}$ || ! "$DEPLOYED_AT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
     echo "Error: pass the commit SHA and the deploy time (got: '$COMMIT_SHA' '$DEPLOYED_AT')" >&2
+    exit 2
+fi
+
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Error: pass the Version as MAJOR.MINOR.PATCH, such as 0.4.1 (got: '$VERSION')" >&2
     exit 2
 fi
 
@@ -161,11 +170,12 @@ else
     fi
 fi
 
-# The footer shows the deployed version (#673). config/app.php reads this file,
-# so write it before config:cache bakes it in. The rsync --delete drops the
-# previous deploy's copy (it is not in the bundle); this writes the new one.
-echo "==> Step 4a: write version.json ($COMMIT_SHA, $DEPLOYED_AT)"
-printf '{"commit":"%s","deployed_at":"%s"}\n' "$COMMIT_SHA" "$DEPLOYED_AT" > version.json
+# The footer and each Feedback item show the deployed version (#673, #1089).
+# config/app.php reads this file, so write it before config:cache bakes it in.
+# The rsync --delete drops the previous deploy's copy (it is not in the bundle);
+# this writes the new one.
+echo "==> Step 4a: write version.json ($VERSION, $COMMIT_SHA, $DEPLOYED_AT)"
+printf '{"version":"%s","commit":"%s","deployed_at":"%s"}\n' "$VERSION" "$COMMIT_SHA" "$DEPLOYED_AT" > version.json
 
 echo "==> Step 5: framework caches"
 $ARTISAN config:cache

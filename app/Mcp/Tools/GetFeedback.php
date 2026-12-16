@@ -26,7 +26,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
  * ({@see FeedbackController::show()}).
  */
 #[Name('get_feedback')]
-#[Description('Open one Feedback item by number: its message, captured context (page, page name, language, browser, screen size, logged-in Member, impersonator, app version), status, flagged (a Tester commented after it was closed), every comment oldest first, and every image from its screenshots and comments.')]
+#[Description('Open one Feedback item by number: its message, captured context (page, page name, language, browser, screen size, logged-in Member, impersonator, app version, feature flags on for that Member), status, flagged (a Tester commented after it was closed), every comment oldest first, and every image from its screenshots and comments.')]
 #[IsReadOnly]
 class GetFeedback extends Tool
 {
@@ -70,6 +70,7 @@ class GetFeedback extends Tool
                 'member_email' => $item->member_email,
                 'impersonator_name' => $item->impersonator_name,
                 'app_version' => $item->app_version,
+                'feature_flags' => $item->feature_flags,
                 'created_at' => $item->created_at->toIso8601String(),
             ],
             'comments' => $comments->map(fn (FeedbackComment $comment) => [
