@@ -5,9 +5,7 @@
 return [
     'title' => 'Member record',
     'members' => 'Members',
-    'last_updated' => 'Last updated by :name on :date',
     'save' => 'Save',
-    'saved' => 'Saved.',
     'none' => 'None',
 
     // The Member lists (#919, ADR-0038 §5).

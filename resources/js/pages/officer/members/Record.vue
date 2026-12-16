@@ -8,6 +8,8 @@
 import BoardPositionsEditor from '@/components/BoardPositionsEditor.vue';
 import FormSaveBar from '@/components/FormSaveBar.vue';
 import FormSection from '@/components/FormSection.vue';
+import FormSectionIndex from '@/components/FormSectionIndex.vue';
+import { useSaveBar } from '@/composables/useSaveBar';
 import InputError from '@/components/InputError.vue';
 import MemberLanguagesEditor, { type MemberLanguage } from '@/components/MemberLanguagesEditor.vue';
 import StandingBadge from '@/components/StandingBadge.vue';
@@ -22,10 +24,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateOnly } from '@/lib/dates';
+import { showsSectionIndex } from '@/lib/formSectionIndex';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { PhX } from '@phosphor-icons/vue';
-import { trans } from 'laravel-vue-i18n';
+import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 
 const LINES = {
@@ -38,6 +41,24 @@ const AWARD_YEARS = ['entry_year', 'last_award_year', 'next_award_year'] as cons
 const RENEWAL_YEARS = ['code_of_conduct_year', 'renewal_year'] as const;
 const RENEWAL_TEXTS = ['renewal_placements', 'renewal_other', 'record_form_placements', 'record_form_other'] as const;
 const BACKGROUND_TEXTS = ['volunteer_experience', 'past_experience', 'education'] as const;
+
+// Every section in page order, each with the fields whose errors put a dot on its index entry.
+// Standing and Groups are read only; Category history, Languages and Board positions save as you
+// go, outside the main form.
+const SECTIONS: readonly { id: string; titleKey: string; fields: readonly string[] }[] = [
+    { id: 'standing', titleKey: 'records.section.standing', fields: [] },
+    { id: 'category-history', titleKey: 'records.history.title', fields: [] },
+    ...Object.entries(LINES).map(([id, fields]) => ({ id, titleKey: `records.section.${id}`, fields })),
+    { id: 'rom', titleKey: 'records.section.rom', fields: ['membership_number', 'membership_expiry', 'membership_lifetime', 'newsletter_opt_in'] },
+    { id: 'dues', titleKey: 'records.section.dues', fields: ['amount_paid', 'paid_through_year', 'fee_category'] },
+    { id: 'awards', titleKey: 'records.section.awards', fields: [...AWARD_YEARS, 'service_awards', 'other_awards'] },
+    { id: 'renewal', titleKey: 'records.section.renewal', fields: [...RENEWAL_YEARS, 'renewal_status', ...RENEWAL_TEXTS] },
+    { id: 'background', titleKey: 'records.section.background', fields: ['mentor_name', ...BACKGROUND_TEXTS] },
+    { id: 'languages', titleKey: 'records.section.languages', fields: [] },
+    { id: 'notes', titleKey: 'records.section.notes', fields: ['new_note'] },
+    { id: 'groups', titleKey: 'records.section.groups', fields: [] },
+    { id: 'board', titleKey: 'records.section.board', fields: [] },
+];
 
 interface RecordMember {
     id: number;
@@ -105,7 +126,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: fullName.value, href: '#' },
 ]);
 
-const form = useForm({
+// The record as the server holds it, in the form's shape: the form's start and the Save bar's baseline.
+const savedValues = () => ({
     first_name: props.member.first_name,
     last_name: props.member.last_name,
     email: props.member.email ?? '',
@@ -145,6 +167,8 @@ const form = useForm({
     new_note: '',
 });
 
+const form = useForm(savedValues());
+
 // An instant, read in the org timezone like every other instant in the app.
 const lastSignIn = computed(() =>
     props.member.last_sign_in_at
@@ -182,17 +206,19 @@ const removeAward = (code: string) => {
     form.service_awards = form.service_awards.filter((held) => held !== code);
 };
 
-// As the Legacy app's helper, a new last award year plans the next one, live. The server applies
-// the same rule, so the next year is sent only once the admin has typed over it.
+// As the Legacy app's helper, a last award year the admin types plans the next one, live. The server
+// applies the same rule, so the next year is sent only once the admin has typed over it. Only
+// typing plans it: Discard and a save put both years back as stored, whatever their gap.
 const nextAwardOverridden = ref(false);
-watch(
-    () => form.last_award_year,
-    (year) => {
-        if (year !== '' && !nextAwardOverridden.value) {
-            form.next_award_year = Number(year) + 5;
-        }
-    },
-);
+const onAwardYearInput = (field: (typeof AWARD_YEARS)[number], event: Event) => {
+    if (field === 'next_award_year') {
+        nextAwardOverridden.value = true;
+    }
+    const year = (event.target as HTMLInputElement).value;
+    if (field === 'last_award_year' && year !== '' && !nextAwardOverridden.value) {
+        form.next_award_year = Number(year) + 5;
+    }
+};
 form.transform(({ next_award_year, ...fields }) => (nextAwardOverridden.value ? { ...fields, next_award_year } : fields));
 
 // The yearly update, as the Legacy app's helper: a blank year stays blank.
@@ -203,6 +229,9 @@ const addPaidYear = () => {
 };
 
 // A new Category history entry (#920): its own form and POST, so the record's Save is untouched.
+// Like Languages and Board positions, every history visit keeps page state, so unsaved edits
+// elsewhere on the record survive (#1102); the Standing card reads the fresh props.
+const stayOnPage = { preserveScroll: true, preserveState: true };
 const entry = useForm({ category: '', date: '', departure_reason: '' });
 const needsReason = computed(() => entry.category === 'resigned' || entry.category === 'withdrawn');
 
@@ -210,29 +239,58 @@ const addEntry = () => {
     entry
         .transform((data) => ({ ...data, departure_reason: needsReason.value ? data.departure_reason : null }))
         .post(route('members.category-changes.store', { member: props.member.id }), {
-            preserveScroll: true,
-            onSuccess: () => {
-                entry.reset();
-                // Activation may have set the next award year; take it so a later Save keeps it.
-                form.next_award_year = props.member.next_award_year ?? '';
-                form.defaults('next_award_year', form.next_award_year);
-            },
+            ...stayOnPage,
+            onSuccess: () => entry.reset(),
         });
 };
 
 const removeEntry = (id: number) => {
-    router.delete(route('members.category-changes.destroy', { member: props.member.id, categoryChange: id }), { preserveScroll: true });
+    router.delete(route('members.category-changes.destroy', { member: props.member.id, categoryChange: id }), stayOnPage);
 };
+
+// Activation may set the next award year on the server. Take it, and move its baseline with it, so
+// a later Save keeps it and it never counts as an unsaved change.
+watch(
+    () => props.member.next_award_year,
+    (year) => {
+        form.next_award_year = year ?? '';
+        saveBar.adopt({ next_award_year: form.next_award_year });
+    },
+);
 
 // The Reinstate marker is history only; every other entry is a Category.
 const historyLabel = (category: string) => (category === 'reinstate' ? trans('records.history.reinstate') : trans(`member.standing.${category}`));
 
+// The Save bar (#1103, spec #1100): the unsaved count over the main form's fields (a typed note is
+// one), Discard, the error count and each section's error dot. The save-as-you-go lists are not
+// fields of the form, so they never count.
+const saveBar = useSaveBar(form, { baseline: savedValues, sections: () => SECTIONS });
+const { errorCount, unsavedCount } = saveBar;
+
+// Back to the saved values, the next award year planned again from the last.
+const discard = () => {
+    saveBar.discard();
+    nextAwardOverridden.value = false;
+};
+
+const indexedSections = computed(() =>
+    SECTIONS.map((section) => ({ id: section.id, title: trans(section.titleKey), hasError: saveBar.sectionHasError(section.id) })),
+);
+
+const lastChangedLine = computed(() =>
+    props.lastUpdated
+        ? trans('forms.last_changed', { name: props.lastUpdated.name, date: formatDateOnly(props.lastUpdated.date, page.props.locale) })
+        : null,
+);
+
 const save = () => {
     form.patch(route('members.record.update', { member: props.member.id }), {
         preserveScroll: true,
+        preserveState: true,
+        // The baseline is what the server now holds; the note box empties with it.
         onSuccess: () => {
-            form.reset('new_note');
             nextAwardOverridden.value = false;
+            saveBar.saved();
         },
     });
 };
@@ -248,281 +306,298 @@ const save = () => {
                 <h1 class="text-rom-ink text-2xl font-semibold">{{ fullName }}</h1>
             </header>
 
-            <div class="flex max-w-3xl flex-col gap-6">
-                <FormSection id="standing" :title="trans('records.section.standing')">
-                    <dl class="grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-2 text-sm">
-                        <dt class="text-muted-foreground">{{ trans('records.field.category') }}</dt>
-                        <dd><StandingBadge :standing="member.standing" /></dd>
-                        <template v-if="member.status_date">
-                            <dt class="text-muted-foreground">{{ trans('records.field.status_date') }}</dt>
-                            <dd>{{ formatDateOnly(member.status_date, page.props.locale) }}</dd>
-                        </template>
-                        <template v-if="member.last_sign_in_at">
-                            <dt class="text-muted-foreground">{{ trans('records.field.last_sign_in_at') }}</dt>
-                            <dd>{{ lastSignIn }}</dd>
-                        </template>
-                        <dt class="text-muted-foreground">{{ trans('records.field.sign_ins_count') }}</dt>
-                        <dd>{{ signInsCount }}</dd>
-                        <template v-if="member.departure_reason">
-                            <dt class="text-muted-foreground">{{ trans('records.history.departure_reason') }}</dt>
-                            <dd>{{ trans(`member.departure_reason.${member.departure_reason}`) }}</dd>
-                        </template>
-                    </dl>
-                </FormSection>
+            <div :class="{ 'lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8': showsSectionIndex(indexedSections.length) }">
+                <FormSectionIndex :sections="indexedSections" :label="trans('forms.sections')" :error-label="trans('forms.has_problem')" />
 
-                <FormSection id="category-history" :title="trans('records.history.title')">
-                    <form class="grid gap-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end" @submit.prevent="addEntry">
-                        <div class="grid gap-2">
-                            <Label for="history_category">{{ trans('records.history.category') }}</Label>
-                            <NativeSelect id="history_category" v-model="entry.category">
-                                <option value="" disabled>{{ trans('records.history.choose') }}</option>
-                                <option v-for="category in categories" :key="category" :value="category">
-                                    {{ trans(`member.standing.${category}`) }}
-                                </option>
-                            </NativeSelect>
-                            <InputError :message="entry.errors.category" />
-                        </div>
-                        <div class="grid gap-2">
-                            <Label for="history_date">{{ trans('records.history.date') }}</Label>
-                            <Input id="history_date" v-model="entry.date" type="date" />
-                            <InputError :message="entry.errors.date" />
-                        </div>
-                        <div class="grid gap-2">
-                            <template v-if="needsReason">
-                                <Label for="history_reason">{{ trans('records.history.departure_reason') }}</Label>
-                                <NativeSelect id="history_reason" v-model="entry.departure_reason">
+                <div class="flex max-w-3xl min-w-0 flex-col gap-6">
+                    <FormSection id="standing" :title="trans('records.section.standing')">
+                        <dl class="grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-2 text-sm">
+                            <dt class="text-muted-foreground">{{ trans('records.field.category') }}</dt>
+                            <dd><StandingBadge :standing="member.standing" /></dd>
+                            <template v-if="member.status_date">
+                                <dt class="text-muted-foreground">{{ trans('records.field.status_date') }}</dt>
+                                <dd>{{ formatDateOnly(member.status_date, page.props.locale) }}</dd>
+                            </template>
+                            <template v-if="member.last_sign_in_at">
+                                <dt class="text-muted-foreground">{{ trans('records.field.last_sign_in_at') }}</dt>
+                                <dd>{{ lastSignIn }}</dd>
+                            </template>
+                            <dt class="text-muted-foreground">{{ trans('records.field.sign_ins_count') }}</dt>
+                            <dd>{{ signInsCount }}</dd>
+                            <template v-if="member.departure_reason">
+                                <dt class="text-muted-foreground">{{ trans('records.history.departure_reason') }}</dt>
+                                <dd>{{ trans(`member.departure_reason.${member.departure_reason}`) }}</dd>
+                            </template>
+                        </dl>
+                    </FormSection>
+
+                    <FormSection id="category-history" :title="trans('records.history.title')">
+                        <p class="text-muted-foreground text-sm">{{ trans('forms.saves_as_you_go') }}</p>
+                        <form class="grid gap-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end" @submit.prevent="addEntry">
+                            <div class="grid gap-2">
+                                <Label for="history_category">{{ trans('records.history.category') }}</Label>
+                                <NativeSelect id="history_category" v-model="entry.category">
                                     <option value="" disabled>{{ trans('records.history.choose') }}</option>
-                                    <option v-for="reason in departureReasons" :key="reason" :value="reason">
-                                        {{ trans(`member.departure_reason.${reason}`) }}
+                                    <option v-for="category in categories" :key="category" :value="category">
+                                        {{ trans(`member.standing.${category}`) }}
                                     </option>
                                 </NativeSelect>
-                                <InputError :message="entry.errors.departure_reason" />
-                            </template>
-                        </div>
-                        <Button type="submit" variant="outline" :disabled="entry.processing">{{ trans('records.history.add') }}</Button>
-                    </form>
-
-                    <Table v-if="categoryHistory.length">
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>{{ trans('records.history.category') }}</TableHead>
-                                <TableHead>{{ trans('records.history.date') }}</TableHead>
-                                <TableHead class="hidden sm:table-cell">{{ trans('records.history.departure_reason') }}</TableHead>
-                                <TableHead class="w-12"
-                                    ><span class="sr-only">{{ trans('records.history.remove') }}</span></TableHead
-                                >
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            <TableRow v-for="change in categoryHistory" :key="change.id">
-                                <TableCell>{{ historyLabel(change.category) }}</TableCell>
-                                <TableCell>{{ formatDateOnly(change.date, page.props.locale) }}</TableCell>
-                                <TableCell class="hidden sm:table-cell">
-                                    {{ change.departure_reason ? trans(`member.departure_reason.${change.departure_reason}`) : '' }}
-                                </TableCell>
-                                <TableCell class="text-right">
-                                    <Button variant="ghost" size="icon" :aria-label="trans('records.history.remove')" @click="removeEntry(change.id)">
-                                        <PhX aria-hidden="true" />
-                                    </Button>
-                                </TableCell>
-                            </TableRow>
-                        </TableBody>
-                    </Table>
-                    <p v-else class="text-muted-foreground text-sm">{{ trans('records.history.empty') }}</p>
-                </FormSection>
-            </div>
-
-            <form class="flex max-w-3xl flex-col gap-6" @submit.prevent="save">
-                <FormSection
-                    v-for="(fields, section) in LINES"
-                    :id="section"
-                    :key="section"
-                    :title="trans(`records.section.${section}`)"
-                    layout="grid gap-4 sm:grid-cols-2"
-                >
-                    <div v-for="field in fields" :key="field" class="grid gap-2">
-                        <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
-                        <Input :id="field" v-model="form[field]" :type="field === 'email' ? 'email' : 'text'" />
-                        <InputError :message="form.errors[field]" />
-                    </div>
-                </FormSection>
-
-                <FormSection id="rom" :title="trans('records.section.rom')" layout="grid gap-4 sm:grid-cols-2">
-                    <div class="grid gap-2">
-                        <Label for="membership_number">{{ trans('records.field.membership_number') }}</Label>
-                        <Input id="membership_number" v-model="form.membership_number" />
-                        <InputError :message="form.errors.membership_number" />
-                    </div>
-                    <div class="grid gap-2">
-                        <Label for="membership_expiry">{{ trans('records.field.membership_expiry') }}</Label>
-                        <Input id="membership_expiry" v-model="form.membership_expiry" type="date" :disabled="form.membership_lifetime" />
-                        <InputError :message="form.errors.membership_expiry" />
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <Checkbox id="membership_lifetime" :checked="form.membership_lifetime" @update:checked="toggleLifetime" />
-                        <Label for="membership_lifetime">{{ trans('records.field.membership_lifetime') }}</Label>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <Checkbox
-                            id="newsletter_opt_in"
-                            :checked="form.newsletter_opt_in"
-                            @update:checked="(checked: boolean) => (form.newsletter_opt_in = checked)"
-                        />
-                        <Label for="newsletter_opt_in">{{ trans('records.field.newsletter_opt_in') }}</Label>
-                    </div>
-                </FormSection>
-
-                <FormSection id="dues" :title="trans('records.section.dues')" layout="grid gap-4 sm:grid-cols-2">
-                    <div class="grid gap-2">
-                        <Label for="amount_paid">{{ trans('records.field.amount_paid') }}</Label>
-                        <Input id="amount_paid" v-model="form.amount_paid" type="number" step="0.01" min="0" />
-                        <InputError :message="form.errors.amount_paid" />
-                    </div>
-                    <div class="grid gap-2">
-                        <Label for="paid_through_year">{{ trans('records.field.paid_through_year') }}</Label>
-                        <div class="flex gap-2">
-                            <Input id="paid_through_year" v-model="form.paid_through_year" type="number" />
-                            <Button
-                                type="button"
-                                variant="outline"
-                                :aria-label="trans('records.paid_through_add_year')"
-                                :disabled="form.paid_through_year === ''"
-                                @click="addPaidYear"
-                            >
-                                +1
-                            </Button>
-                        </div>
-                        <InputError :message="form.errors.paid_through_year" />
-                    </div>
-                    <div class="grid gap-2">
-                        <Label for="fee_category">{{ trans('records.field.fee_category') }}</Label>
-                        <NativeSelect id="fee_category" v-model="form.fee_category">
-                            <option value="">{{ trans('records.none') }}</option>
-                            <option v-for="fee in feeCategories" :key="fee.code" :value="fee.code">{{ fee.name }}</option>
-                        </NativeSelect>
-                        <InputError :message="form.errors.fee_category" />
-                    </div>
-                </FormSection>
-
-                <FormSection id="awards" :title="trans('records.section.awards')" layout="grid gap-4 sm:grid-cols-3">
-                    <div v-for="field in AWARD_YEARS" :key="field" class="grid gap-2">
-                        <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
-                        <Input
-                            :id="field"
-                            v-model="form[field]"
-                            type="number"
-                            @input="nextAwardOverridden = nextAwardOverridden || field === 'next_award_year'"
-                        />
-                        <InputError :message="form.errors[field]" />
-                    </div>
-                    <div class="grid gap-2 sm:col-span-3">
-                        <p class="text-sm font-medium">{{ trans('records.field.service_awards') }}</p>
-                        <ul v-if="form.service_awards.length" class="flex flex-wrap gap-2">
-                            <li v-for="code in form.service_awards" :key="code">
-                                <Badge variant="secondary" class="gap-1">
-                                    {{ awardLabel(code) }}
-                                    <button
-                                        type="button"
-                                        :aria-label="trans('records.remove_award', { award: awardLabel(code) })"
-                                        @click="removeAward(code)"
-                                    >
-                                        <PhX class="size-3" aria-hidden="true" />
-                                    </button>
-                                </Badge>
-                            </li>
-                        </ul>
-                        <p v-else class="text-muted-foreground text-sm">{{ trans('records.no_awards') }}</p>
-                        <InputError :message="form.errors.service_awards" />
-                    </div>
-                    <div class="grid gap-2">
-                        <Label for="new_award">{{ trans('records.add_award') }}</Label>
-                        <NativeSelect id="new_award" v-model="awardToAdd">
-                            <option value="">{{ trans('records.none') }}</option>
-                            <option v-for="award in awardsToOffer" :key="award.code" :value="award.code">{{ awardLabel(award.code) }}</option>
-                        </NativeSelect>
-                    </div>
-                    <div class="grid gap-2 sm:col-span-3">
-                        <Label for="other_awards">{{ trans('records.field.other_awards') }}</Label>
-                        <Input id="other_awards" v-model="form.other_awards" />
-                        <InputError :message="form.errors.other_awards" />
-                    </div>
-                </FormSection>
-
-                <FormSection id="renewal" :title="trans('records.section.renewal')" layout="grid gap-4 sm:grid-cols-3">
-                    <div v-for="field in RENEWAL_YEARS" :key="field" class="grid gap-2">
-                        <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
-                        <Input :id="field" v-model="form[field]" type="number" />
-                        <InputError :message="form.errors[field]" />
-                    </div>
-                    <div class="grid gap-2">
-                        <Label for="renewal_status">{{ trans('records.field.renewal_status') }}</Label>
-                        <Input id="renewal_status" v-model="form.renewal_status" />
-                        <InputError :message="form.errors.renewal_status" />
-                    </div>
-                    <div v-for="field in RENEWAL_TEXTS" :key="field" class="grid gap-2 sm:col-span-3">
-                        <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
-                        <Textarea :id="field" v-model="form[field]" rows="2" />
-                        <InputError :message="form.errors[field]" />
-                    </div>
-                </FormSection>
-
-                <FormSection id="background" :title="trans('records.section.background')">
-                    <div class="grid gap-2">
-                        <Label for="mentor_name">{{ trans('records.field.mentor_name') }}</Label>
-                        <Input id="mentor_name" v-model="form.mentor_name" />
-                        <InputError :message="form.errors.mentor_name" />
-                    </div>
-                    <div v-for="field in BACKGROUND_TEXTS" :key="field" class="grid gap-2">
-                        <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
-                        <Textarea :id="field" v-model="form[field]" rows="3" />
-                        <InputError :message="form.errors[field]" />
-                    </div>
-                </FormSection>
-
-                <FormSection id="languages" :title="trans('records.section.languages')">
-                    <MemberLanguagesEditor :member-id="member.id" :languages="member.languages" />
-                </FormSection>
-
-                <FormSection id="notes" :title="trans('records.section.notes')">
-                    <div class="grid gap-2">
-                        <Label for="new_note">{{ trans('records.field.new_note') }}</Label>
-                        <Textarea id="new_note" v-model="form.new_note" rows="2" />
-                        <InputError :message="form.errors.new_note" />
-                    </div>
-                    <p v-if="member.notes" class="text-sm whitespace-pre-wrap">{{ member.notes }}</p>
-                    <p v-else class="text-muted-foreground text-sm">{{ trans('records.no_notes') }}</p>
-                </FormSection>
-
-                <FormSection id="groups" :title="trans('records.section.groups')">
-                    <ul v-if="member.groups.length" class="flex flex-col gap-3 text-sm">
-                        <li v-for="group in member.groups" :key="group.slug" class="flex flex-col gap-1.5">
-                            <TextLink :href="route('groups.show', { group: group.slug })" class="font-medium">{{ group.name }}</TextLink>
-                            <div v-if="group.roles.length" class="flex flex-wrap gap-1.5">
-                                <Badge v-for="role in group.roles" :key="role" variant="secondary">{{ role }}</Badge>
+                                <InputError :message="entry.errors.category" />
                             </div>
-                        </li>
-                    </ul>
-                    <p v-else class="text-muted-foreground text-sm">{{ trans('member.no_groups') }}</p>
-                </FormSection>
+                            <div class="grid gap-2">
+                                <Label for="history_date">{{ trans('records.history.date') }}</Label>
+                                <Input id="history_date" v-model="entry.date" type="date" />
+                                <InputError :message="entry.errors.date" />
+                            </div>
+                            <div class="grid gap-2">
+                                <template v-if="needsReason">
+                                    <Label for="history_reason">{{ trans('records.history.departure_reason') }}</Label>
+                                    <NativeSelect id="history_reason" v-model="entry.departure_reason">
+                                        <option value="" disabled>{{ trans('records.history.choose') }}</option>
+                                        <option v-for="reason in departureReasons" :key="reason" :value="reason">
+                                            {{ trans(`member.departure_reason.${reason}`) }}
+                                        </option>
+                                    </NativeSelect>
+                                    <InputError :message="entry.errors.departure_reason" />
+                                </template>
+                            </div>
+                            <Button type="submit" variant="outline" :disabled="entry.processing">{{ trans('records.history.add') }}</Button>
+                        </form>
 
-                <FormSection id="board" :title="trans('records.section.board')">
-                    <BoardPositionsEditor :member-id="member.id" :positions="member.board_positions" :suggestions="boardPositionSuggestions" />
-                </FormSection>
+                        <Table v-if="categoryHistory.length">
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>{{ trans('records.history.category') }}</TableHead>
+                                    <TableHead>{{ trans('records.history.date') }}</TableHead>
+                                    <TableHead class="hidden sm:table-cell">{{ trans('records.history.departure_reason') }}</TableHead>
+                                    <TableHead class="w-12"
+                                        ><span class="sr-only">{{ trans('records.history.remove') }}</span></TableHead
+                                    >
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                <TableRow v-for="change in categoryHistory" :key="change.id">
+                                    <TableCell>{{ historyLabel(change.category) }}</TableCell>
+                                    <TableCell>{{ formatDateOnly(change.date, page.props.locale) }}</TableCell>
+                                    <TableCell class="hidden sm:table-cell">
+                                        {{ change.departure_reason ? trans(`member.departure_reason.${change.departure_reason}`) : '' }}
+                                    </TableCell>
+                                    <TableCell class="text-right">
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            :aria-label="trans('records.history.remove')"
+                                            @click="removeEntry(change.id)"
+                                        >
+                                            <PhX aria-hidden="true" />
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            </TableBody>
+                        </Table>
+                        <p v-else class="text-muted-foreground text-sm">{{ trans('records.history.empty') }}</p>
+                    </FormSection>
 
-                <FormSaveBar
-                    :save-label="trans('records.save')"
-                    :processing="form.processing"
-                    :last-changed="
-                        lastUpdated
-                            ? trans('records.last_updated', { name: lastUpdated.name, date: formatDateOnly(lastUpdated.date, page.props.locale) })
-                            : null
-                    "
-                >
-                    <template #status>
-                        <p v-if="form.recentlySuccessful" class="text-muted-foreground text-sm">{{ trans('records.saved') }}</p>
-                    </template>
-                </FormSaveBar>
-            </form>
+                    <form class="flex flex-col gap-6" @submit.prevent="save">
+                        <FormSection
+                            v-for="(fields, section) in LINES"
+                            :id="section"
+                            :key="section"
+                            :title="trans(`records.section.${section}`)"
+                            layout="grid gap-4 sm:grid-cols-2"
+                        >
+                            <div v-for="field in fields" :key="field" class="grid gap-2">
+                                <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
+                                <Input :id="field" v-model="form[field]" :type="field === 'email' ? 'email' : 'text'" />
+                                <InputError :message="form.errors[field]" />
+                            </div>
+                        </FormSection>
+
+                        <FormSection id="rom" :title="trans('records.section.rom')" layout="grid gap-4 sm:grid-cols-2">
+                            <div class="grid gap-2">
+                                <Label for="membership_number">{{ trans('records.field.membership_number') }}</Label>
+                                <Input id="membership_number" v-model="form.membership_number" />
+                                <InputError :message="form.errors.membership_number" />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="membership_expiry">{{ trans('records.field.membership_expiry') }}</Label>
+                                <Input id="membership_expiry" v-model="form.membership_expiry" type="date" :disabled="form.membership_lifetime" />
+                                <InputError :message="form.errors.membership_expiry" />
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <Checkbox id="membership_lifetime" :checked="form.membership_lifetime" @update:checked="toggleLifetime" />
+                                <Label for="membership_lifetime">{{ trans('records.field.membership_lifetime') }}</Label>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <Checkbox
+                                    id="newsletter_opt_in"
+                                    :checked="form.newsletter_opt_in"
+                                    @update:checked="(checked: boolean) => (form.newsletter_opt_in = checked)"
+                                />
+                                <Label for="newsletter_opt_in">{{ trans('records.field.newsletter_opt_in') }}</Label>
+                            </div>
+                        </FormSection>
+
+                        <FormSection id="dues" :title="trans('records.section.dues')" layout="grid gap-4 sm:grid-cols-2">
+                            <div class="grid gap-2">
+                                <Label for="amount_paid">{{ trans('records.field.amount_paid') }}</Label>
+                                <Input id="amount_paid" v-model="form.amount_paid" type="number" step="0.01" min="0" />
+                                <InputError :message="form.errors.amount_paid" />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="paid_through_year">{{ trans('records.field.paid_through_year') }}</Label>
+                                <div class="flex gap-2">
+                                    <Input id="paid_through_year" v-model="form.paid_through_year" type="number" />
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        :aria-label="trans('records.paid_through_add_year')"
+                                        :disabled="form.paid_through_year === ''"
+                                        @click="addPaidYear"
+                                    >
+                                        +1
+                                    </Button>
+                                </div>
+                                <InputError :message="form.errors.paid_through_year" />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="fee_category">{{ trans('records.field.fee_category') }}</Label>
+                                <NativeSelect id="fee_category" v-model="form.fee_category">
+                                    <option value="">{{ trans('records.none') }}</option>
+                                    <option v-for="fee in feeCategories" :key="fee.code" :value="fee.code">{{ fee.name }}</option>
+                                </NativeSelect>
+                                <InputError :message="form.errors.fee_category" />
+                            </div>
+                        </FormSection>
+
+                        <FormSection id="awards" :title="trans('records.section.awards')" layout="grid gap-4 sm:grid-cols-3">
+                            <div v-for="field in AWARD_YEARS" :key="field" class="grid gap-2">
+                                <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
+                                <Input :id="field" v-model="form[field]" type="number" @input="onAwardYearInput(field, $event)" />
+                                <InputError :message="form.errors[field]" />
+                            </div>
+                            <div class="grid gap-2 sm:col-span-3">
+                                <p class="text-sm font-medium">{{ trans('records.field.service_awards') }}</p>
+                                <ul v-if="form.service_awards.length" class="flex flex-wrap gap-2">
+                                    <li v-for="code in form.service_awards" :key="code">
+                                        <Badge variant="secondary" class="gap-1">
+                                            {{ awardLabel(code) }}
+                                            <button
+                                                type="button"
+                                                :aria-label="trans('records.remove_award', { award: awardLabel(code) })"
+                                                @click="removeAward(code)"
+                                            >
+                                                <PhX class="size-3" aria-hidden="true" />
+                                            </button>
+                                        </Badge>
+                                    </li>
+                                </ul>
+                                <p v-else class="text-muted-foreground text-sm">{{ trans('records.no_awards') }}</p>
+                                <InputError :message="form.errors.service_awards" />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="new_award">{{ trans('records.add_award') }}</Label>
+                                <NativeSelect id="new_award" v-model="awardToAdd">
+                                    <option value="">{{ trans('records.none') }}</option>
+                                    <option v-for="award in awardsToOffer" :key="award.code" :value="award.code">{{ awardLabel(award.code) }}</option>
+                                </NativeSelect>
+                            </div>
+                            <div class="grid gap-2 sm:col-span-3">
+                                <Label for="other_awards">{{ trans('records.field.other_awards') }}</Label>
+                                <Input id="other_awards" v-model="form.other_awards" />
+                                <InputError :message="form.errors.other_awards" />
+                            </div>
+                        </FormSection>
+
+                        <FormSection id="renewal" :title="trans('records.section.renewal')" layout="grid gap-4 sm:grid-cols-3">
+                            <div v-for="field in RENEWAL_YEARS" :key="field" class="grid gap-2">
+                                <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
+                                <Input :id="field" v-model="form[field]" type="number" />
+                                <InputError :message="form.errors[field]" />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="renewal_status">{{ trans('records.field.renewal_status') }}</Label>
+                                <Input id="renewal_status" v-model="form.renewal_status" />
+                                <InputError :message="form.errors.renewal_status" />
+                            </div>
+                            <div v-for="field in RENEWAL_TEXTS" :key="field" class="grid gap-2 sm:col-span-3">
+                                <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
+                                <Textarea :id="field" v-model="form[field]" rows="2" />
+                                <InputError :message="form.errors[field]" />
+                            </div>
+                        </FormSection>
+
+                        <FormSection id="background" :title="trans('records.section.background')">
+                            <div class="grid gap-2">
+                                <Label for="mentor_name">{{ trans('records.field.mentor_name') }}</Label>
+                                <Input id="mentor_name" v-model="form.mentor_name" />
+                                <InputError :message="form.errors.mentor_name" />
+                            </div>
+                            <div v-for="field in BACKGROUND_TEXTS" :key="field" class="grid gap-2">
+                                <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
+                                <Textarea :id="field" v-model="form[field]" rows="3" />
+                                <InputError :message="form.errors[field]" />
+                            </div>
+                        </FormSection>
+
+                        <FormSection id="languages" :title="trans('records.section.languages')">
+                            <p class="text-muted-foreground text-sm">{{ trans('forms.saves_as_you_go') }}</p>
+                            <MemberLanguagesEditor :member-id="member.id" :languages="member.languages" />
+                        </FormSection>
+
+                        <FormSection id="notes" :title="trans('records.section.notes')">
+                            <div class="grid gap-2">
+                                <Label for="new_note">{{ trans('records.field.new_note') }}</Label>
+                                <Textarea id="new_note" v-model="form.new_note" rows="2" />
+                                <InputError :message="form.errors.new_note" />
+                            </div>
+                            <p v-if="member.notes" class="text-sm whitespace-pre-wrap">{{ member.notes }}</p>
+                            <p v-else class="text-muted-foreground text-sm">{{ trans('records.no_notes') }}</p>
+                        </FormSection>
+
+                        <FormSection id="groups" :title="trans('records.section.groups')">
+                            <ul v-if="member.groups.length" class="flex flex-col gap-3 text-sm">
+                                <li v-for="group in member.groups" :key="group.slug" class="flex flex-col gap-1.5">
+                                    <TextLink :href="route('groups.show', { group: group.slug })" class="font-medium">{{ group.name }}</TextLink>
+                                    <div v-if="group.roles.length" class="flex flex-wrap gap-1.5">
+                                        <Badge v-for="role in group.roles" :key="role" variant="secondary">{{ role }}</Badge>
+                                    </div>
+                                </li>
+                            </ul>
+                            <p v-else class="text-muted-foreground text-sm">{{ trans('member.no_groups') }}</p>
+                        </FormSection>
+
+                        <FormSection id="board" :title="trans('records.section.board')">
+                            <p class="text-muted-foreground text-sm">{{ trans('forms.saves_as_you_go') }}</p>
+                            <BoardPositionsEditor
+                                :member-id="member.id"
+                                :positions="member.board_positions"
+                                :suggestions="boardPositionSuggestions"
+                            />
+                        </FormSection>
+
+                        <FormSaveBar
+                            :save-label="trans('forms.save_changes')"
+                            :discard-label="trans('forms.discard')"
+                            :processing="form.processing"
+                            :last-changed="lastChangedLine"
+                            @discard="discard"
+                        >
+                            <template #status>
+                                <p v-if="errorCount > 0" class="text-destructive text-sm font-medium" role="status">
+                                    {{ transChoice('forms.problems', errorCount, { count: String(errorCount) }) }}
+                                </p>
+                                <p v-else-if="unsavedCount > 0" class="text-sm font-semibold" role="status">
+                                    {{ transChoice('forms.unsaved', unsavedCount, { count: String(unsavedCount) }) }}
+                                </p>
+                                <p v-else-if="form.recentlySuccessful" class="text-muted-foreground text-sm" role="status">
+                                    {{ trans('forms.saved') }}
+                                </p>
+                            </template>
+                        </FormSaveBar>
+                    </form>
+                </div>
+            </div>
         </div>
     </AppLayout>
 </template>

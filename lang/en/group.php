@@ -552,7 +552,6 @@ return [
         // content (ADR-0004); everything here is translated chrome around it.
         'shift_kinds' => [
             'heading' => 'Shift kinds',
-            'saves_as_you_go' => 'Changes here save as you make them.',
             'empty' => 'This group has no shift kinds yet.',
             'add_label' => 'Add a shift kind',
             'name_label' => 'Name',

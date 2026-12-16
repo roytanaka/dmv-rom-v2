@@ -27,13 +27,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import { useSaveBar } from '@/composables/useSaveBar';
 import { formatDateOnly } from '@/lib/dates';
 import { showsSectionIndex } from '@/lib/formSectionIndex';
-import { countUnsavedChanges } from '@/lib/unsavedChanges';
 import { type SharedData } from '@/types';
 import { useForm, usePage } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
-import { computed, nextTick, ref } from 'vue';
+import { computed } from 'vue';
 
 const props = defineProps<{
     // Whether the Group runs scheduling — the scheduling cards render only while it does.
@@ -111,8 +111,6 @@ type SettingsFields = ReturnType<typeof savedValues>;
 type Field = keyof SettingsFields;
 
 const form = useForm(savedValues());
-// The values as last saved, for the unsaved-change count and Discard.
-const saved = ref<SettingsFields>(savedValues());
 
 // Each form section: its id (the index anchor), its title key, and its settings, each shown
 // behind its own `can` hint and carrying its own fields.
@@ -165,22 +163,20 @@ const showAnyCard = computed(() => formSections.value.length > 0 || showTours.va
 const pick = (values: SettingsFields): Partial<SettingsFields> =>
     Object.fromEntries(formFields.value.map((field) => [field, values[field]])) as Partial<SettingsFields>;
 
-// An error keyed `watched_shift_kinds.0` belongs to `watched_shift_kinds`.
-const errorKeys = computed(() => Object.keys(form.errors));
-const fieldHasError = (field: Field): boolean => errorKeys.value.some((key) => key === field || key.startsWith(`${field}.`));
-const fieldError = (field: Field): string | undefined => {
-    const key = errorKeys.value.find((candidate) => candidate === field || candidate.startsWith(`${field}.`));
-
-    return key === undefined ? undefined : (form.errors as Record<string, string>)[key];
-};
-const errorCount = computed(() => errorKeys.value.length);
-const unsavedCount = computed(() => countUnsavedChanges(pick(saved.value), pick(form.data())));
+// The Save bar (#1101): the unsaved count over the fields sent, Discard, the error count, and each
+// section's error dot (an error keyed `watched_shift_kinds.0` belongs to `watched_shift_kinds`).
+const saveBar = useSaveBar(form, {
+    baseline: savedValues,
+    fields: () => formFields.value,
+    sections: () => formSections.value.map((section) => ({ id: section.id, fields: sectionFields(section) })),
+});
+const { fieldHasError, fieldError, errorCount, unsavedCount, discard } = saveBar;
 
 const indexedSections = computed(() =>
     formSections.value.map((section) => ({
         id: section.id,
         title: trans(section.titleKey),
-        hasError: sectionFields(section).some(fieldHasError),
+        hasError: saveBar.sectionHasError(section.id),
     })),
 );
 
@@ -190,21 +186,9 @@ const save = () =>
         .patch(route('groups.settings.update', { group: props.groupSlug }), {
             preserveScroll: true,
             preserveState: true,
-            // The baseline is what the server now holds (its fresh props, once the page has
-            // re-rendered), not what was sent: the server may have trimmed or normalized a value.
-            onSuccess: () =>
-                nextTick(() => {
-                    saved.value = savedValues();
-                    form.defaults({ ...saved.value });
-                    form.reset();
-                }),
+            // The baseline is what the server now holds, not what was sent.
+            onSuccess: () => saveBar.saved(),
         });
-
-const discard = () => {
-    form.defaults({ ...saved.value });
-    form.reset();
-    form.clearErrors();
-};
 
 const lastChangedLine = computed(() =>
     props.lastChanged
