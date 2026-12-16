@@ -5,11 +5,13 @@
 //
 // Laid out as option C's "list and detail": the list is the left column, and the selected
 // Object's detail (#1060) takes the space on the right. The selection lives in the address
-// (`?object=<id>`), so Back, refresh and shared links keep it. Below lg the list and the detail
-// are two screens: selecting shows the detail alone, with a Back link to the list.
+// (`?object=<id>`), so Back, refresh and shared links keep it. From lg the list and the detail sit
+// side by side; from md to lg the list stacks above the detail; on a phone (below md) they are two
+// screens: selecting shows the detail alone, with a Back link to the list.
 //
-// A manager (#1061) also gets Add Object, and a closed Archived (n) line under the list whose
-// Objects open in the detail, where they can be restored. Members see neither.
+// The header row carries the Objects | Favourites switch (the `header` slot) and, for a manager
+// (#1061), Add Object. A manager also gets a closed Archived (n) line under the list whose Objects
+// open in the detail, where they can be restored. Members see neither.
 import GroupObjectDetail from '@/components/GroupObjectDetail.vue';
 import MatchHighlight from '@/components/MatchHighlight.vue';
 import ObjectAddDialog from '@/components/ObjectAddDialog.vue';
@@ -19,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import { searchObjects } from '@/objects/objectsSearch';
 import type { ObjectsTab } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { PhArrowLeft, PhMagnifyingGlass, PhPlus } from '@phosphor-icons/vue';
+import { PhArrowLeft, PhCaretRight, PhMagnifyingGlass, PhPlus } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
@@ -40,16 +42,19 @@ const addOpen = ref(false);
 </script>
 
 <template>
-    <div v-if="objects.can.manage" class="flex justify-end">
-        <Button @click="addOpen = true">
-            <PhPlus class="size-5" aria-hidden="true" />
-            {{ trans('group.objects_page.add.open') }}
-        </Button>
-        <ObjectAddDialog v-model:open="addOpen" :group-slug="groupSlug" :folders="objects.folders ?? []" :object-href="objectHref" />
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <slot name="header" />
+        <template v-if="objects.can.manage">
+            <Button @click="addOpen = true">
+                <PhPlus class="size-5" aria-hidden="true" />
+                {{ trans('group.objects_page.add.open') }}
+            </Button>
+            <ObjectAddDialog v-model:open="addOpen" :group-slug="groupSlug" :folders="objects.folders ?? []" :object-href="objectHref" />
+        </template>
     </div>
 
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
-        <div class="w-full flex-col gap-3 lg:flex lg:max-w-sm lg:shrink-0" :class="objects.selected ? 'hidden' : 'flex'">
+        <div class="w-full flex-col gap-3 md:flex lg:max-w-sm lg:shrink-0" :class="objects.selected ? 'hidden' : 'flex'">
             <p v-if="objects.list.length === 0" class="text-muted-foreground py-12 text-center text-base">{{ trans('group.objects_page.empty') }}</p>
 
             <template v-else>
@@ -98,8 +103,11 @@ const addOpen = ref(false);
                 </ul>
             </template>
 
-            <details v-if="objects.archived && objects.archived.length > 0" class="pt-2" :open="objects.selected?.status === 'archived'">
-                <summary class="text-muted-foreground flex min-h-11 cursor-pointer items-center text-base">
+            <details v-if="objects.archived && objects.archived.length > 0" class="group pt-2" :open="objects.selected?.status === 'archived'">
+                <summary
+                    class="text-muted-foreground focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center gap-2 text-base focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden"
+                >
+                    <PhCaretRight class="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
                     {{ trans('group.objects_page.archived', { count: String(objects.archived.length) }) }}
                 </summary>
                 <ul class="divide-border border-border bg-card divide-y border">
@@ -123,12 +131,12 @@ const addOpen = ref(false);
             </details>
         </div>
 
-        <div class="min-w-0 flex-1 flex-col gap-4 lg:flex" :class="objects.selected ? 'flex' : 'hidden'">
+        <div class="min-w-0 flex-1 flex-col gap-4" :class="objects.selected ? 'flex' : 'hidden lg:flex'">
             <template v-if="objects.selected">
                 <Link
                     :href="listHref"
                     preserve-state
-                    class="text-primary inline-flex min-h-11 items-center gap-2 self-start text-base underline-offset-4 hover:underline lg:hidden"
+                    class="text-primary inline-flex min-h-11 items-center gap-2 self-start text-base underline-offset-4 hover:underline md:hidden"
                 >
                     <PhArrowLeft class="size-4" aria-hidden="true" />
                     {{ trans('group.objects_page.back') }}

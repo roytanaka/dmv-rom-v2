@@ -670,15 +670,17 @@ const pickBanner = (key: string | null) => {
                 <!-- Objects (#1059, ADR-0039 §3) — the Group's Available and Unavailable Objects, A to Z,
                      for Members of a Group that keeps Objects. -->
                 <div v-else-if="section === 'objects'" class="flex flex-col gap-6">
-                    <!-- The Objects | Favourites switch (#1062), kept in the address as ?view=favourites. -->
-                    <ObjectsViewSwitch :view="favourites.view" :favourite-count="favourites.list.length" />
-                    <GroupFavourites
-                        v-if="favourites.view === 'favourites'"
-                        :favourites="favourites"
-                        :objects="objects.list"
-                        :group-slug="group.slug"
-                    />
-                    <GroupObjects v-else :objects="objects" :group-slug="group.slug" />
+                    <!-- The Objects | Favourites switch (#1062), kept in the address as ?view=favourites. On
+                         the Objects view it shares the header row with Add Object. -->
+                    <template v-if="favourites.view === 'favourites'">
+                        <ObjectsViewSwitch :view="favourites.view" :favourite-count="favourites.list.length" />
+                        <GroupFavourites :favourites="favourites" :objects="objects.list" :group-slug="group.slug" />
+                    </template>
+                    <GroupObjects v-else :objects="objects" :group-slug="group.slug">
+                        <template #header>
+                            <ObjectsViewSwitch :view="favourites.view" :favourite-count="favourites.list.length" />
+                        </template>
+                    </GroupObjects>
                 </div>
 
                 <!-- The capability stubs fill in later slices. -->
