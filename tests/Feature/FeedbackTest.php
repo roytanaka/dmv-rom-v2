@@ -10,6 +10,7 @@ use App\Models\FeedbackCommentImage;
 use App\Models\FeedbackItem;
 use App\Models\FeedbackScreenshot;
 use App\Models\Member;
+use App\Support\Flags\FlagTarget;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Routing\RouteCollection;
@@ -85,7 +86,7 @@ it('stores a Feedback item on the feedback connection with the server-captured c
 // ADR-0042 §15: the item stores which Feature flags were on for the submitting Member.
 it('stores the names of the Feature flags on for the submitting Member', function () {
     $member = Member::factory()->create(['email' => 'tester@dmv.test']);
-    app(SwitchFlag::class)->handle('flag-status-page', true, ['tester@dmv.test'], actor: 'test', channel: FlagSwitchChannel::Command);
+    app(SwitchFlag::class)->handle('flag-status-page', true, FlagTarget::members(['tester@dmv.test']), actor: 'test', channel: FlagSwitchChannel::Command);
 
     $this->actingAs($member)
         ->post('/feedback', feedbackPayload())

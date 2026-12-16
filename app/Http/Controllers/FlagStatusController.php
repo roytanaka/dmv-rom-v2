@@ -13,7 +13,7 @@ use Inertia\Response;
  * switched by the command or the MCP tool, never here.
  *
  * Behind the `flag-status-page` flag (404 while off), then super-tier only via the
- * `view-flag-status` gate. English-only and non-localized, like the Help ledger.
+ * `view-flag-status` gate. Its chrome comes from the `flag_status` lang file.
  */
 class FlagStatusController extends Controller
 {
@@ -23,6 +23,7 @@ class FlagStatusController extends Controller
 
         return Inertia::render('FlagStatus', [
             'rows' => Flags::states(),
+            'issuesUrl' => config('app.issues_url'),
         ]);
     }
 }

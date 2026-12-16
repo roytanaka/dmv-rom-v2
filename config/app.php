@@ -101,6 +101,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Issue Tracker
+    |--------------------------------------------------------------------------
+    |
+    | The base URL of the project's issues. The Flag status page links each
+    | flag's cleanup issue as this URL plus "/{number}" (ADR-0042 §10).
+    |
+    */
+
+    'issues_url' => env('APP_ISSUES_URL', 'https://github.com/roytanaka/dmv-rom-v2/issues'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

@@ -3,8 +3,8 @@
 namespace App\Mcp\Servers;
 
 use App\Http\Middleware\AuthenticateFlagsToken;
-use App\Mcp\Tools\ListFlags;
-use App\Mcp\Tools\SwitchFlag;
+use App\Mcp\Tools\ListFeatureFlags;
+use App\Mcp\Tools\SwitchFeatureFlag;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
@@ -26,7 +26,7 @@ class FlagsServer extends Server
     public const ABILITY = 'flags';
 
     protected array $tools = [
-        ListFlags::class,
-        SwitchFlag::class,
+        ListFeatureFlags::class,
+        SwitchFeatureFlag::class,
     ];
 }

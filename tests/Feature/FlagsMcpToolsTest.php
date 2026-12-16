@@ -1,8 +1,8 @@
 <?php
 
 use App\Mcp\Servers\FlagsServer;
-use App\Mcp\Tools\ListFlags;
-use App\Mcp\Tools\SwitchFlag;
+use App\Mcp\Tools\ListFeatureFlags;
+use App\Mcp\Tools\SwitchFeatureFlag;
 use App\Models\FlagSwitch;
 use App\Models\Group;
 use App\Models\Member;
@@ -25,7 +25,7 @@ function listedStatusPageFlag(): array
     $flags = null;
 
     FlagsServer::actingAs(test()->operator)
-        ->tool(ListFlags::class)
+        ->tool(ListFeatureFlags::class)
         ->assertOk()
         ->assertStructuredContent(function ($json) use (&$flags) {
             $flags = $json->toArray()['flags'];
@@ -47,7 +47,7 @@ it('lists each flag and who it is on for', function () {
 
 it('switches a flag on for everyone and logs it with channel mcp', function () {
     FlagsServer::actingAs($this->operator)
-        ->tool(SwitchFlag::class, ['flag' => 'flag-status-page', 'state' => 'on', 'everyone' => true])
+        ->tool(SwitchFeatureFlag::class, ['flag' => 'flag-status-page', 'state' => 'on', 'everyone' => true])
         ->assertOk()
         ->assertHasNoErrors()
         ->assertSee('flag-status-page is now on for everyone.');
@@ -67,10 +67,10 @@ it('switches a flag on and off for Members by email', function () {
     Member::factory()->create(['email' => 'b@example.test']);
 
     FlagsServer::actingAs($this->operator)
-        ->tool(SwitchFlag::class, ['flag' => 'flag-status-page', 'state' => 'on', 'members' => ['a@example.test', 'b@example.test']])
+        ->tool(SwitchFeatureFlag::class, ['flag' => 'flag-status-page', 'state' => 'on', 'members' => ['a@example.test', 'b@example.test']])
         ->assertHasNoErrors();
     FlagsServer::actingAs($this->operator)
-        ->tool(SwitchFlag::class, ['flag' => 'flag-status-page', 'state' => 'off', 'members' => ['a@example.test']])
+        ->tool(SwitchFeatureFlag::class, ['flag' => 'flag-status-page', 'state' => 'off', 'members' => ['a@example.test']])
         ->assertHasNoErrors();
 
     expect(listedStatusPageFlag()['members'])->toBe(['b@example.test']);
@@ -87,7 +87,7 @@ it('switches a flag on for Groups by name', function () {
     Group::factory()->create(['name' => 'Officers']);
 
     FlagsServer::actingAs($this->operator)
-        ->tool(SwitchFlag::class, ['flag' => 'flag-status-page', 'state' => 'on', 'groups' => ['Officers']])
+        ->tool(SwitchFeatureFlag::class, ['flag' => 'flag-status-page', 'state' => 'on', 'groups' => ['Officers']])
         ->assertHasNoErrors()
         ->assertSee('flag-status-page is now on for the Groups Officers.');
 
@@ -100,7 +100,7 @@ it('switches a flag on for Groups by name', function () {
 
 it('refuses an unknown flag, an unknown email or an unknown Group, and switches nothing', function (array $arguments, string $message) {
     FlagsServer::actingAs($this->operator)
-        ->tool(SwitchFlag::class, $arguments)
+        ->tool(SwitchFeatureFlag::class, $arguments)
         ->assertHasErrors([$message]);
 
     expect(FlagSwitch::count())->toBe(0);
@@ -112,7 +112,7 @@ it('refuses an unknown flag, an unknown email or an unknown Group, and switches 
 
 it('needs exactly one target, so a forgotten list never switches everyone', function (array $target) {
     FlagsServer::actingAs($this->operator)
-        ->tool(SwitchFlag::class, ['flag' => 'flag-status-page', 'state' => 'on', ...$target])
+        ->tool(SwitchFeatureFlag::class, ['flag' => 'flag-status-page', 'state' => 'on', ...$target])
         ->assertHasErrors(['Give exactly one of everyone']);
 
     expect(FlagSwitch::count())->toBe(0);

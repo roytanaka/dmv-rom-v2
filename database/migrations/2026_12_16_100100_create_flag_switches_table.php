@@ -15,9 +15,11 @@ return new class extends Migration
         Schema::create('flag_switches', function (Blueprint $table) {
             $table->id();
             $table->string('flag');
-            // `everyone` or `members`; `emails` lists the Members for the latter.
+            // `everyone`, `members` or `groups` (App\Enums\FlagScope). `emails` lists the
+            // Members for `members`, `groups` the Group names for `groups`: snapshots, no keys.
             $table->string('scope');
             $table->json('emails')->nullable();
+            $table->json('groups')->nullable();
             $table->boolean('on');
             $table->json('before');
             $table->json('after');

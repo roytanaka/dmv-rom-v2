@@ -19,7 +19,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('list_flags')]
 #[Description('List the Feature flags. Each entry has the flag name, its cleanup issue number, and who it is on for: everyone (true or false), members (emails) and groups (Group names).')]
 #[IsReadOnly]
-class ListFlags extends Tool
+class ListFeatureFlags extends Tool
 {
     public function handle(Request $request): Response|ResponseFactory
     {

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Actions\SwitchFlag;
 use App\Enums\FlagSwitchChannel;
+use App\Support\Flags\FlagTarget;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 
@@ -29,9 +30,6 @@ class SwitchFlagCommand extends Command
     {
         $flag = (string) $this->argument('flag');
         $state = (string) $this->argument('state');
-        $emails = array_values($this->argument('emails'));
-        $groups = array_values($this->option('group'));
-        $everyone = (bool) $this->option('everyone');
 
         if (! in_array($state, ['on', 'off'], true)) {
             $this->error("The state must be \"on\" or \"off\", not \"{$state}\".");
@@ -39,25 +37,20 @@ class SwitchFlagCommand extends Command
             return self::FAILURE;
         }
 
-        if (count(array_filter([$everyone, $emails !== [], $groups !== []])) !== 1) {
-            $this->error('Give exactly one of --everyone, one or more Member emails, or one or more --group names.');
-
-            return self::FAILURE;
-        }
-
         try {
-            $switchFlag->handle($flag, $state === 'on', $emails, $this->actor(), FlagSwitchChannel::Command, $groups);
+            $target = FlagTarget::exactlyOne(
+                (bool) $this->option('everyone'),
+                array_values($this->argument('emails')),
+                array_values($this->option('group')),
+            );
+            $switchFlag->handle($flag, $state === 'on', $target, $this->actor(), FlagSwitchChannel::Command);
         } catch (InvalidArgumentException $e) {
             $this->error($e->getMessage());
 
             return self::FAILURE;
         }
 
-        $this->info("{$flag} is now {$state} for ".match (true) {
-            $everyone => 'everyone',
-            $groups !== [] => 'the Groups '.implode(', ', $groups),
-            default => implode(', ', $emails),
-        }.'.');
+        $this->info("{$flag} is now {$state} for {$target->describe()}.");
 
         return self::SUCCESS;
     }
