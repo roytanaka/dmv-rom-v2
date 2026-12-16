@@ -203,6 +203,9 @@ const addPaidYear = () => {
 };
 
 // A new Category history entry (#920): its own form and POST, so the record's Save is untouched.
+// Like Languages and Board positions, every history visit keeps page state, so unsaved edits
+// elsewhere on the record survive (#1102); the Standing card reads the fresh props.
+const stayOnPage = { preserveScroll: true, preserveState: true };
 const entry = useForm({ category: '', date: '', departure_reason: '' });
 const needsReason = computed(() => entry.category === 'resigned' || entry.category === 'withdrawn');
 
@@ -210,19 +213,24 @@ const addEntry = () => {
     entry
         .transform((data) => ({ ...data, departure_reason: needsReason.value ? data.departure_reason : null }))
         .post(route('members.category-changes.store', { member: props.member.id }), {
-            preserveScroll: true,
-            onSuccess: () => {
-                entry.reset();
-                // Activation may have set the next award year; take it so a later Save keeps it.
-                form.next_award_year = props.member.next_award_year ?? '';
-                form.defaults('next_award_year', form.next_award_year);
-            },
+            ...stayOnPage,
+            onSuccess: () => entry.reset(),
         });
 };
 
 const removeEntry = (id: number) => {
-    router.delete(route('members.category-changes.destroy', { member: props.member.id, categoryChange: id }), { preserveScroll: true });
+    router.delete(route('members.category-changes.destroy', { member: props.member.id, categoryChange: id }), stayOnPage);
 };
+
+// Activation may set the next award year on the server. Take it, and move its baseline with it, so
+// a later Save keeps it and it never counts as an unsaved change.
+watch(
+    () => props.member.next_award_year,
+    (year) => {
+        form.next_award_year = year ?? '';
+        form.defaults('next_award_year', form.next_award_year);
+    },
+);
 
 // The Reinstate marker is history only; every other entry is a Category.
 const historyLabel = (category: string) => (category === 'reinstate' ? trans('records.history.reinstate') : trans(`member.standing.${category}`));
@@ -271,6 +279,7 @@ const save = () => {
                 </FormSection>
 
                 <FormSection id="category-history" :title="trans('records.history.title')">
+                    <p class="text-muted-foreground text-sm">{{ trans('forms.saves_as_you_go') }}</p>
                     <form class="grid gap-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end" @submit.prevent="addEntry">
                         <div class="grid gap-2">
                             <Label for="history_category">{{ trans('records.history.category') }}</Label>
@@ -480,6 +489,7 @@ const save = () => {
                 </FormSection>
 
                 <FormSection id="languages" :title="trans('records.section.languages')">
+                    <p class="text-muted-foreground text-sm">{{ trans('forms.saves_as_you_go') }}</p>
                     <MemberLanguagesEditor :member-id="member.id" :languages="member.languages" />
                 </FormSection>
 
@@ -506,6 +516,7 @@ const save = () => {
                 </FormSection>
 
                 <FormSection id="board" :title="trans('records.section.board')">
+                    <p class="text-muted-foreground text-sm">{{ trans('forms.saves_as_you_go') }}</p>
                     <BoardPositionsEditor :member-id="member.id" :positions="member.board_positions" :suggestions="boardPositionSuggestions" />
                 </FormSection>
 

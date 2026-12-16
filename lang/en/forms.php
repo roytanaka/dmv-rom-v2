@@ -14,4 +14,6 @@ return [
     'unsaved' => '{1} :count unsaved change|[2,*] :count unsaved changes',
     'problems' => '{1} :count problem to fix before you save|[2,*] :count problems to fix before you save',
     'last_changed' => 'Last changed by :name on :date.',
+    // The line on a list inside a long form that saves on each change, outside the Save bar.
+    'saves_as_you_go' => 'Changes here save as you make them.',
 ];

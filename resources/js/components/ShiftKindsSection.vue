@@ -68,7 +68,7 @@ const saveKind = () => {
 <template>
     <FormSection id="shift-kinds" :title="trans('group.scheduling_panel.shift_kinds.heading')">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="text-muted-foreground text-base">{{ trans('group.scheduling_panel.shift_kinds.saves_as_you_go') }}</p>
+            <p class="text-muted-foreground text-base">{{ trans('forms.saves_as_you_go') }}</p>
             <Button type="button" class="min-h-11 text-base" @click="openAdd">{{ trans('group.scheduling_panel.shift_kinds.add_label') }}</Button>
         </div>
 

@@ -16,4 +16,6 @@ return [
     'unsaved' => '{1} :count modification non enregistrée|[2,*] :count modifications non enregistrées',
     'problems' => '{1} :count problème à corriger avant d’enregistrer|[2,*] :count problèmes à corriger avant d’enregistrer',
     'last_changed' => 'Dernière modification par :name le :date.',
+    // La ligne d’une liste d’un long formulaire qui s’enregistre à chaque changement, hors de la barre.
+    'saves_as_you_go' => 'Les changements ici sont enregistrés au fur et à mesure.',
 ];
