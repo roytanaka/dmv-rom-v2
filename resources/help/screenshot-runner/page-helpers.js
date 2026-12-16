@@ -352,6 +352,12 @@
         return clickAndSettle(pageButtonLabelled(/^bulk shifts$/i));
     }
 
+    // The Bulk shifts dialog's first Change kind press (#1097) only reveals the New kind field;
+    // the second press runs. Press it once, so the shot shows the field and never runs.
+    function revealNewKind() {
+        return clickAndSettle(dialogButtonLabelled(/^change kind$/i));
+    }
+
     // A card on the Group Settings tab still outside the one form (Tours, Tour rules), found by its
     // title.
     function cardTitled(pattern) {
@@ -1458,6 +1464,7 @@
         openNewScheduleDialog,
         openNewShiftDialog,
         openBulkShiftsDialog,
+        revealNewKind,
         showShiftReminders,
         showEmptyDeskAlert,
         showShiftKinds,
