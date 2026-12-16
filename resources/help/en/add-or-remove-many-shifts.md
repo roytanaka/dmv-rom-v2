@@ -42,7 +42,7 @@ Give a batch of Shifts a new kind in one run. Their dates, times and capacity st
 2. Under **Kind**, select the kind the Shifts have now.
 3. Select **Change kind**. The **New kind** field appears.
 
-    ![The Bulk-create shifts dialog in Change kind mode: the New kind field below Kind, and one Change kind button](03.png)
+    ![The Change the kind of shifts dialog: the New kind field below Kind, and one Change kind button](03.png)
 
 4. Under **New kind**, select the kind to give the Shifts.
 5. Select **Change kind** again.

@@ -142,6 +142,16 @@ if (mineOpenGroup !== props.groupSlug) {
 // locale. Parsed as local midnight to avoid a UTC-shift landing on the day before.
 const formatDate = (date: string) => new Intl.DateTimeFormat(page.props.locale, { dateStyle: 'long' }).format(new Date(`${date}T00:00:00`));
 
+// A bulk report row's wall-clock time (`HH:MM`, museum time) in the active locale's short
+// style, so the report reads "12:00 PM" like the rest of the page. Read as a UTC instant and
+// formatted back in UTC, so no zone shift touches the minutes.
+const formatWallTime = (time: string) =>
+    new Intl.DateTimeFormat(page.props.locale, { timeStyle: 'short', timeZone: 'UTC' }).format(new Date(`1970-01-01T${time}:00Z`));
+
+// A skipped row's date, plus its time when it has one, as one string so the space between
+// them survives template whitespace handling.
+const reportWhen = (date: string, time?: string) => (time ? `${formatDate(date)} ${formatWallTime(time)}` : formatDate(date));
+
 const dateRange = (starts: string, ends: string) => trans('group.scheduling_panel.date_range', { start: formatDate(starts), end: formatDate(ends) });
 
 // --- Agenda (#355) — the opened Schedule's Shifts, grouped by day -------------
@@ -1387,9 +1397,7 @@ const runBulkAssign = (action: 'place' | 'remove') => {
                     </p>
                     <ul class="text-muted-foreground flex flex-col gap-0.5 text-sm">
                         <li v-for="(row, index) in shiftsReport.skipped" :key="index">
-                            <span v-if="row.date" class="text-rom-ink font-medium"
-                                >{{ formatDate(row.date) }}<template v-if="row.time"> {{ row.time }}</template> —
-                            </span>
+                            <span v-if="row.date" class="text-rom-ink font-medium">{{ reportWhen(row.date, row.time) }} — </span>
                             {{ trans(row.reason) }}
                         </li>
                     </ul>
@@ -1839,7 +1847,9 @@ const runBulkAssign = (action: 'place' | 'remove') => {
         <Dialog v-model:open="bulkDialogOpen">
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{{ trans('group.scheduling_panel.bulk.title') }}</DialogTitle>
+                    <DialogTitle>{{
+                        trans(changingKind ? 'group.scheduling_panel.bulk.change_title' : 'group.scheduling_panel.bulk.title')
+                    }}</DialogTitle>
                 </DialogHeader>
                 <p class="text-muted-foreground text-sm">{{ trans('group.scheduling_panel.bulk.description') }}</p>
                 <form class="flex flex-col gap-4" @submit.prevent="runBulk(changingKind ? 'change' : 'create')">
