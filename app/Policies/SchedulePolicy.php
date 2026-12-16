@@ -148,7 +148,7 @@ class SchedulePolicy
     /**
      * Who may edit a Group's self-serve settings (#582, ADR-0026 §1 and §2): a schedule admin of
      * the Group — the same Scheduler / Chair gate, with the scheduling-capability guard folded in.
-     * The switch and the unit length move through one endpoint (UpdateSelfServeSettingsRequest), so
+     * The switch and the unit length move through one section of UpdateGroupSettingsRequest, so
      * the one gate covers both; turning self-serve on when the Group runs no scheduling is refused
      * here, before the write. Reached on a Group, so the caller resolves the policy by the class
      * name.

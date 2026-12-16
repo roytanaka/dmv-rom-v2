@@ -34,12 +34,12 @@ it('lets a Scheduler turn the setting on and off', function () {
     $scheduler = audienceSettingsMemberOf($group, Role::Scheduler);
 
     $this->actingAs($scheduler)
-        ->patch(route('groups.audience-settings.update', ['group' => $group]), ['chosen_audiences' => true])
+        ->patch(route('groups.settings.update', ['group' => $group]), ['chosen_audiences' => true])
         ->assertRedirect();
     expect($group->refresh()->chosen_audiences)->toBeTrue();
 
     $this->actingAs($scheduler)
-        ->patch(route('groups.audience-settings.update', ['group' => $group]), ['chosen_audiences' => false])
+        ->patch(route('groups.settings.update', ['group' => $group]), ['chosen_audiences' => false])
         ->assertRedirect();
     expect($group->refresh()->chosen_audiences)->toBeFalse();
 });
@@ -48,7 +48,7 @@ it('lets a Chair turn the setting on', function () {
     $group = Group::factory()->program()->create();
 
     $this->actingAs(audienceSettingsMemberOf($group, Role::Chair))
-        ->patch(route('groups.audience-settings.update', ['group' => $group]), ['chosen_audiences' => true])
+        ->patch(route('groups.settings.update', ['group' => $group]), ['chosen_audiences' => true])
         ->assertRedirect();
 
     expect($group->refresh()->chosen_audiences)->toBeTrue();
@@ -60,7 +60,7 @@ it('forbids a plain member and an admin of another Group', function () {
 
     foreach ([audienceSettingsMemberOf($group), audienceSettingsMemberOf($other, Role::Scheduler)] as $actor) {
         $this->actingAs($actor)
-            ->patch(route('groups.audience-settings.update', ['group' => $group]), ['chosen_audiences' => true])
+            ->patch(route('groups.settings.update', ['group' => $group]), ['chosen_audiences' => true])
             ->assertForbidden();
     }
 
@@ -71,7 +71,7 @@ it('forbids the setting on a Group that runs no scheduling', function () {
     $group = Group::factory()->create(['has_scheduling' => false]);
 
     $this->actingAs(audienceSettingsMemberOf($group, Role::Chair))
-        ->patch(route('groups.audience-settings.update', ['group' => $group]), ['chosen_audiences' => true])
+        ->patch(route('groups.settings.update', ['group' => $group]), ['chosen_audiences' => true])
         ->assertForbidden();
 });
 

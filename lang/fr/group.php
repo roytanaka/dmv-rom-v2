@@ -172,6 +172,7 @@ return [
         'sections' => 'Sections des paramètres',
         'has_problem' => 'Contient un problème',
         'emails' => 'Courriels aux membres',
+        'sign_ups' => 'Inscriptions',
         'on' => 'Activé',
         'off' => 'Désactivé',
         // Courts, pour tenir sur une ligne au téléphone.

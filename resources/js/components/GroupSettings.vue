@@ -10,8 +10,8 @@
 // while it is on. One Save sends every switch section the viewer may edit to the combined
 // endpoint, which saves all or nothing. A section joins the form with an entry in SECTIONS and its
 // fields in `savedValues`. Lists inside the form (Booking types, #1076) save as you go and keep
-// the form's unsaved state. The cards below the form are still saved on their own (until #1075 and
-// #1077 move them in).
+// the form's unsaved state. The cards below the form are still saved on their own (until #1077
+// moves them in).
 import GroupBookingTypesList, { type SettingsBookings } from '@/components/GroupBookingTypesList.vue';
 import GroupTourRulesCard, { type SettingsTourRules } from '@/components/GroupTourRulesCard.vue';
 import GroupToursCard, { type SettingsTour } from '@/components/GroupToursCard.vue';
@@ -110,6 +110,11 @@ const savedValues = () => ({
     empty_desk_alert_enabled: props.emptyDesk?.enabled ?? false,
     empty_desk_days_ahead: props.emptyDesk?.daysAhead ?? 0,
     watched_shift_kinds: props.emptyDesk?.shiftKinds.filter((kind) => kind.watched).map((kind) => kind.id) ?? [],
+    // Sign-ups: Self-serve shifts (#582, ADR-0026 §1, §2) and Choose who can sign up (#1012,
+    // ADR-0021 §4), #1075.
+    self_serve_shifts: props.selfServe?.enabled ?? false,
+    self_serve_unit_minutes: props.selfServe?.unitMinutes ?? 0,
+    chosen_audiences: props.audiences?.enabled ?? false,
     // Group tours (#1076, ADR-0032 §1, §4, §9): the booked-tour shift kind, the Schedule name and
     // the copy address. A blank address clears it.
     group_tour_shift_kind_id: props.bookings?.shiftKindId ?? null,
@@ -141,6 +146,14 @@ const SECTIONS: readonly Section[] = [
         settings: [
             { shown: () => showReminders.value, fields: ['reminders_enabled', 'reminder_lead_days'] },
             { shown: () => showEmptyDesk.value, fields: ['empty_desk_alert_enabled', 'empty_desk_days_ahead', 'watched_shift_kinds'] },
+        ],
+    },
+    {
+        id: 'sign-ups',
+        titleKey: 'group.settings_form.sign_ups',
+        settings: [
+            { shown: () => showSelfServe.value, fields: ['self_serve_shifts', 'self_serve_unit_minutes'] },
+            { shown: () => showAudiences.value, fields: ['chosen_audiences'] },
         ],
     },
     {
@@ -206,21 +219,16 @@ const toggleWatchedKind = (id: number, on: boolean) => {
     form.watched_shift_kinds = on ? [...form.watched_shift_kinds, id] : form.watched_shift_kinds.filter((kindId) => kindId !== id);
 };
 
-// --- Self-serve settings (#582, ADR-0026 §1 and §2) — the schedule-admin's self-serve on/off
-// switch and the unit length in minutes, gated by `canManageSelfServe`. One PATCH to the dedicated
-// endpoint; the server re-checks the gate. The form seeds from the Group's current settings.
-const selfServeForm = useForm<{ self_serve_shifts: boolean; self_serve_unit_minutes: number }>({
-    self_serve_shifts: props.selfServe?.enabled ?? false,
-    self_serve_unit_minutes: props.selfServe?.unitMinutes ?? 0,
-});
-
-const saveSelfServe = () => selfServeForm.patch(route('groups.self-serve.update', { group: props.groupSlug }), { preserveScroll: true });
-
-// --- Choose who can sign up (#1012, ADR-0021 §4) — the schedule-admin's switch that lets the
-// Group's Shift forms offer chosen Groups. One PATCH; the server re-checks the gate.
-const audiencesForm = useForm<{ chosen_audiences: boolean }>({ chosen_audiences: props.audiences?.enabled ?? false });
-
-const saveAudiences = () => audiencesForm.patch(route('groups.audience-settings.update', { group: props.groupSlug }), { preserveScroll: true });
+// Choose who can sign up has no details; a Private Group's note joins its description so it shows
+// whether the setting is on or off.
+const audiencesDescription = computed(() =>
+    [
+        trans('group.scheduling_panel.chosen_audiences.description'),
+        props.audiences?.private ? trans('group.scheduling_panel.chosen_audiences.private_note') : null,
+    ]
+        .filter(Boolean)
+        .join(' '),
+);
 
 // --- Shift-kind maintenance (#567, ADR-0021 §3) — the schedule-admin adds, renames, retires,
 // reinstates and reorders the Group's kinds, gated by `canManageShiftKinds`. There is no delete.
@@ -368,6 +376,49 @@ const moveKind = (index: number, delta: number) => {
                     </OnOffSetting>
                 </FormSection>
 
+                <!-- Sign-ups (#1075): Self-serve shifts (#582, ADR-0026 §1, §2) and Choose who can
+                     sign up (#1012, ADR-0021 §4). -->
+                <FormSection
+                    v-if="formSections.some((section) => section.id === 'sign-ups')"
+                    id="sign-ups"
+                    :title="trans('group.settings_form.sign_ups')"
+                    layout="flex flex-col gap-6"
+                >
+                    <OnOffSetting
+                        v-if="showSelfServe"
+                        id="self-serve-shifts"
+                        v-model="form.self_serve_shifts"
+                        :title="trans('group.scheduling_panel.self_serve.heading')"
+                        :description="trans('group.scheduling_panel.self_serve.description')"
+                        :error="fieldError('self_serve_shifts')"
+                        :details-have-error="fieldHasError('self_serve_unit_minutes')"
+                    >
+                        <div class="grid gap-2">
+                            <Label for="self-serve-unit-minutes" class="text-base">{{
+                                trans('group.scheduling_panel.self_serve.unit_minutes_label')
+                            }}</Label>
+                            <Input
+                                id="self-serve-unit-minutes"
+                                v-model.number="form.self_serve_unit_minutes"
+                                type="number"
+                                min="15"
+                                max="240"
+                                class="h-11 w-24"
+                            />
+                            <InputError :message="fieldError('self_serve_unit_minutes')" />
+                        </div>
+                    </OnOffSetting>
+
+                    <OnOffSetting
+                        v-if="showAudiences"
+                        id="chosen-audiences"
+                        v-model="form.chosen_audiences"
+                        :title="trans('group.scheduling_panel.chosen_audiences.heading')"
+                        :description="audiencesDescription"
+                        :error="fieldError('chosen_audiences')"
+                    />
+                </FormSection>
+
                 <!-- Group tours (#1076, ADR-0032 §1, §4, §6, §9): the booked-tour fields join the one
                      Save; the Booking types list below them saves as you go. For a Booker or Chair
                      of a Group that runs bookings. -->
@@ -430,66 +481,6 @@ const moveKind = (index: number, delta: number) => {
                 </CardHeader>
                 <CardContent>
                     <TextLink :href="subGroupsHref">{{ trans('group.settings_sub_groups.link') }}</TextLink>
-                </CardContent>
-            </Card>
-
-            <!-- Self-serve settings (#582, ADR-0026 §1 and §2) — the schedule-admin's self-serve
-                 on/off switch and the unit length in minutes. Shown only to a Scheduler / Chair
-                 (`canManageSelfServe`) of a scheduling Group; the server re-checks on save. -->
-            <Card v-if="showSelfServe">
-                <CardHeader>
-                    <CardTitle>{{ trans('group.scheduling_panel.self_serve.heading') }}</CardTitle>
-                </CardHeader>
-                <CardContent class="flex flex-col gap-4">
-                    <p class="text-muted-foreground text-sm">{{ trans('group.scheduling_panel.self_serve.description') }}</p>
-                    <label class="flex items-center gap-2 text-sm">
-                        <Checkbox
-                            :checked="selfServeForm.self_serve_shifts"
-                            @update:checked="(on: boolean) => (selfServeForm.self_serve_shifts = on)"
-                        />
-                        {{ trans('group.scheduling_panel.self_serve.enabled_label') }}
-                    </label>
-                    <div class="flex flex-col gap-1.5">
-                        <Label for="self-serve-unit-minutes">{{ trans('group.scheduling_panel.self_serve.unit_minutes_label') }}</Label>
-                        <Input
-                            id="self-serve-unit-minutes"
-                            v-model.number="selfServeForm.self_serve_unit_minutes"
-                            type="number"
-                            min="15"
-                            max="240"
-                            class="w-24"
-                        />
-                        <InputError :message="selfServeForm.errors.self_serve_unit_minutes" />
-                    </div>
-                    <div class="flex justify-end">
-                        <Button type="button" size="sm" :disabled="selfServeForm.processing" @click="saveSelfServe">
-                            {{ trans('group.scheduling_panel.save') }}
-                        </Button>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <!-- Choose who can sign up (#1012, ADR-0021 §4) — the switch for the chosen-Groups
-                 audience. A Private Group's card says other Groups cannot see its Schedules. -->
-            <Card v-if="showAudiences">
-                <CardHeader>
-                    <CardTitle>{{ trans('group.scheduling_panel.chosen_audiences.heading') }}</CardTitle>
-                </CardHeader>
-                <CardContent class="flex flex-col gap-4">
-                    <p class="text-muted-foreground text-sm">{{ trans('group.scheduling_panel.chosen_audiences.description') }}</p>
-                    <p v-if="audiences?.private" class="text-sm">{{ trans('group.scheduling_panel.chosen_audiences.private_note') }}</p>
-                    <label class="flex items-center gap-2 text-sm">
-                        <Checkbox
-                            :checked="audiencesForm.chosen_audiences"
-                            @update:checked="(on: boolean) => (audiencesForm.chosen_audiences = on)"
-                        />
-                        {{ trans('group.scheduling_panel.chosen_audiences.enabled_label') }}
-                    </label>
-                    <div class="flex justify-end">
-                        <Button type="button" size="sm" :disabled="audiencesForm.processing" @click="saveAudiences">
-                            {{ trans('group.scheduling_panel.save') }}
-                        </Button>
-                    </div>
                 </CardContent>
             </Card>
 
