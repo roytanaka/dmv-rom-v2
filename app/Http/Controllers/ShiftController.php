@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ShiftAudience;
 use App\Http\Requests\BulkDeleteShiftRequest;
 use App\Http\Requests\BulkStoreShiftRequest;
+use App\Http\Requests\BulkUpdateShiftRequest;
 use App\Http\Requests\DeleteShiftRequest;
 use App\Http\Requests\StoreShiftRequest;
 use App\Http\Requests\UpdateShiftRequest;
@@ -177,5 +178,47 @@ class ShiftController extends Controller
         }
 
         return back()->with('shiftsBulk', ['deleted' => $deleted, 'skipped' => $skipped]);
+    }
+
+    /**
+     * Bulk Change kind (#1097, ADR-0021 §5): the Shifts bulk Delete would match, by the same
+     * {@see BulkShiftMatch}, have only their kind changed in place — identity, times, capacity
+     * and audience stay. Per row, a Shift with any Sign-up is skipped (a Member is never moved to
+     * a tour they did not sign up for), as is one that has already started (its history stays).
+     * Each skip is named, and the batch changes the rest.
+     */
+    public function bulkUpdate(BulkUpdateShiftRequest $request, Schedule $schedule): RedirectResponse
+    {
+        $zone = config('app.org_timezone');
+        $data = $request->validated();
+        $matches = BulkShiftMatch::in($schedule, $data);
+
+        $changed = 0;
+        $skipped = [];
+
+        foreach ($matches as $shift) {
+            $reason = match (true) {
+                $shift->signUps()->exists() => 'group.scheduling_panel.bulk.skipped_has_sign_ups',
+                $shift->hasStarted() => 'group.scheduling_panel.bulk.skipped_started',
+                default => null,
+            };
+
+            if ($reason !== null) {
+                $startsAt = $shift->starts_at->setTimezone($zone);
+                $skipped[] = [
+                    'shift_id' => $shift->id,
+                    'date' => $startsAt->toDateString(),
+                    'time' => $startsAt->format('H:i'),
+                    'reason' => $reason,
+                ];
+
+                continue;
+            }
+
+            $shift->update(['shift_kind_id' => $data['new_shift_kind_id']]);
+            $changed++;
+        }
+
+        return back()->with('shiftsBulk', ['changed' => $changed, 'skipped' => $skipped]);
     }
 }

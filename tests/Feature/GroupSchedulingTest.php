@@ -718,6 +718,34 @@ it('carries the bulk-create report into the page props via the shared flash prop
             ->where('flash.shiftsBulk.skipped.0.reason', 'group.scheduling_panel.bulk.skipped_outside_range'));
 });
 
+it('carries the bulk Change kind report into the page props (#1097)', function () {
+    $this->travelTo('2026-07-15 09:00:00');
+    $group = schedulingGroup();
+    $old = ShiftKind::factory()->create(['group_id' => $group->id]);
+    $new = ShiftKind::factory()->create(['group_id' => $group->id]);
+    $schedule = Schedule::factory()->published()->create([
+        'group_id' => $group->id,
+        'starts_on' => '2026-08-01',
+        'ends_on' => '2026-08-31',
+    ]);
+    $scheduler = schedulingMemberOf($group, Role::Scheduler);
+    $filter = [
+        'times' => [['starts_time' => '10:00', 'ends_time' => '13:00']],
+        'days_of_week' => [1],
+        'from_date' => '2026-08-01',
+        'to_date' => '2026-08-31',
+        'shift_kind_id' => $old->id,
+    ];
+    $this->actingAs($scheduler)->post(route('shifts.bulk-store', $schedule), $filter);
+    $this->actingAs($scheduler)->patch(route('shifts.bulk-update', $schedule), [...$filter, 'new_shift_kind_id' => $new->id]);
+
+    $this->actingAs($scheduler)
+        ->get(route('groups.scheduling.show', ['group' => $group, 'schedule' => $schedule->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('flash.shiftsBulk.changed', 5)
+            ->has('flash.shiftsBulk.skipped', 0));
+});
+
 it('leaves the flash prop empty when no bulk run has happened', function () {
     $group = schedulingGroup();
     $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
