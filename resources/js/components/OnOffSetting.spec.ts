@@ -6,7 +6,7 @@ import OnOffSetting from './OnOffSetting.vue';
 
 vi.mock('laravel-vue-i18n', () => ({ trans: (key: string) => (key.endsWith('.on') ? 'On' : 'Off') }));
 
-const mountSetting = (props: Record<string, unknown>) =>
+const mountSetting = (props: { modelValue: boolean; detailsHaveError?: boolean }) =>
     mount(OnOffSetting, {
         props: { id: 'reminders', title: 'Shift reminders', ...props },
         slots: { default: '<p class="details">Days before the shift</p>' },

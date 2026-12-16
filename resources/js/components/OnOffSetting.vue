@@ -16,7 +16,7 @@ const on = defineModel<boolean>({ required: true });
     <div class="flex flex-col gap-4 border-b pb-6 last:border-b-0 last:pb-0">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="flex max-w-xl min-w-0 flex-col gap-1">
-                <h3 :id="`${id}-title`" class="text-rom-ink text-lg font-semibold">{{ title }}</h3>
+                <h3 :id="`${id}-title`" class="text-rom-ink text-base font-semibold">{{ title }}</h3>
                 <p v-if="description" :id="`${id}-description`" class="text-muted-foreground text-base">{{ description }}</p>
             </div>
             <Button
