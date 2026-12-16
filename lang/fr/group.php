@@ -183,7 +183,7 @@ return [
         'problems' => '{1} :count problème à corriger avant d’enregistrer|[2,*] :count problèmes à corriger avant d’enregistrer',
         'last_changed' => 'Dernière modification par :name le :date.',
     ],
-    // La carte Sous-groupes de l’onglet Paramètres (#888, ADR-0036 §11) : un lien vers les
+    // La section Sous-groupes de l’onglet Paramètres (#888, #1078, ADR-0036 §11) : un lien vers les
     // paramètres du DMV, pour la présidence ou le secrétariat du groupe.
     'settings_sub_groups' => [
         'heading' => 'Sous-groupes',
@@ -478,7 +478,6 @@ return [
         'reminders' => [
             'heading' => 'Rappels de quart',
             'description' => 'Envoyer aux membres un rappel par courriel quelques jours avant chaque quart auquel ils sont inscrits.',
-            'enabled_label' => 'Envoyer les rappels de quart',
             'lead_days_label' => 'Jours avant le quart',
         ],
         // Réglages de l'alerte de poste vacant (#487, ADR-0024 §7) — l'interrupteur, le délai et
@@ -486,7 +485,6 @@ return [
         'empty_desk' => [
             'heading' => 'Alerte de poste vacant',
             'description' => 'Tous les trois jours du mois, indiquer par courriel aux membres quels quarts surveillés n’ont toujours personne d’inscrit.',
-            'enabled_label' => 'Envoyer l’alerte de poste vacant',
             'days_ahead_label' => 'Nombre de jours à vérifier',
             'watched_label' => 'Types de quart à surveiller',
             'no_kinds' => 'Ce groupe n’a pas encore de types de quart à surveiller.',
@@ -495,7 +493,6 @@ return [
         'chosen_audiences' => [
             'heading' => 'Choisir qui peut s’inscrire',
             'description' => 'Permettre aux planificateurs d’offrir un créneau aux groupes de leur choix, ou à une liste enregistrée de groupes comme MIS.',
-            'enabled_label' => 'Permettre aux planificateurs de choisir les groupes qui peuvent s’inscrire',
             'private_note' => 'Ce groupe est privé. Les membres des autres groupes ne voient pas ses horaires et ne peuvent donc pas s’inscrire.',
         ],
         // Réglages du libre-service (#582, ADR-0026 §1 et §2) — l'interrupteur marche/arrêt du
@@ -503,7 +500,6 @@ return [
         'self_serve' => [
             'heading' => 'Quarts en libre-service',
             'description' => 'Permettre aux membres de créer leurs propres quarts sur les horaires publiés de ce groupe. Chaque quart les inscrit du même coup.',
-            'enabled_label' => 'Permettre aux membres de créer leurs propres quarts',
             'unit_minutes_label' => 'Minutes par unité',
             // M’inscrire à un quart (#585, ADR-0026 §1, §2) — la boîte de dialogue créer / modifier /
             // supprimer côté membre et sa validation, sur un horaire publié d'un groupe en libre-service.

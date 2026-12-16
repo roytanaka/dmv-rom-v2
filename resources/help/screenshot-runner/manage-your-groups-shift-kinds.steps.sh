@@ -8,4 +8,4 @@
 persona james.tremblay@dmv.test
 start /groups/docents/settings
 
-act showShiftKinds 01           # the Shift kinds card: the list of kinds and the add box
+act showShiftKinds 01           # the Shift kinds section: rows with arrows and Edit, the Add a shift kind button

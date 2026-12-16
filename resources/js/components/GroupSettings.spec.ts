@@ -55,7 +55,7 @@ const kinds = [
     { id: 3, name: 'School tour', active: true, offSite: false, sortOrder: 2, tours: [] },
 ];
 
-const mountSettings = () =>
+const mountSettings = (overrides: Record<string, unknown> = {}) =>
     mount(GroupSettings, {
         attachTo: document.body,
         props: {
@@ -79,6 +79,7 @@ const mountSettings = () =>
             subGroupsHref: null,
             lastChanged: null,
             groupSlug: 'docents',
+            ...overrides,
         },
     });
 
@@ -173,6 +174,33 @@ describe('Group Settings › Shift kinds', () => {
                 options: expect.objectContaining({ preserveState: true }),
             }),
         ]);
+        wrapper.unmount();
+    });
+});
+
+describe('Group Settings › Sub-groups', () => {
+    afterEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('is the last section, in the index, linking to DMV Settings', () => {
+        const wrapper = mountSettings({ subGroupsHref: '/dmv-settings?group=docents' });
+
+        const sections = [...document.querySelectorAll('[id="emails-to-members"], [id="shift-kinds"], [id="sub-groups"]')].map((el) => el.id);
+        expect(sections).toEqual(['emails-to-members', 'shift-kinds', 'sub-groups']);
+        expect(document.getElementById('sub-groups')?.querySelector('a')?.getAttribute('href')).toBe('/dmv-settings?group=docents');
+
+        const index = [...document.querySelectorAll('nav a')].map((a) => a.getAttribute('href'));
+        expect(index).toEqual(['#emails-to-members', '#shift-kinds', '#sub-groups']);
+        wrapper.unmount();
+    });
+
+    it('is the only section for a Chair of a Group that does not run scheduling', () => {
+        const wrapper = mountSettings({ runsScheduling: false, subGroupsHref: '/dmv-settings?group=docents' });
+
+        expect(document.getElementById('sub-groups')).not.toBeNull();
+        expect(document.querySelectorAll('nav a')).toHaveLength(0);
+        expect(wrapper.text()).not.toContain('group.settings_form.save_changes');
         wrapper.unmount();
     });
 });

@@ -6,13 +6,13 @@ Set up self-serve scheduling for your Group. You turn it on and mark the station
 
 1. Open your Group from the Left Side Bar.
 2. Select the **Settings** tab.
-3. Find the **Self-serve shifts** card.
+3. Find **Self-serve shifts** in the **Sign-ups** section.
 
-    ![The Self-serve shifts card: Let members write their own shifts and Minutes per unit](01.png)
+    ![The Sign-ups section: Self-serve shifts switched On, with Minutes per unit](01.png)
 
-4. Turn on **Let members write their own shifts**.
+4. Select **Off** to switch it **On**.
 5. Set the **Minutes per unit**. Gallery Interpreters use 45.
-6. Select **Save**.
+6. Select **Save changes** in the bar at the bottom of the page.
 
 Members can now write their own shifts on your published Schedules.
 
@@ -26,10 +26,13 @@ Your Group's Objects live on their own **Objects** tab. Read [Look after your Gr
 
 An off-site station holds its Objects for a day either side of the shift. Use it for events such as the CNE.
 
-1. Find the station on the **Shift kinds** card.
-2. Turn on **Off-site**.
+1. Find the station in the **Shift kinds** section.
+2. Select **Edit** beside it.
+3. Check **Off-site**.
 
-    ![The Shift kinds card: the CNE station with Off-site checked](02.png)
+    ![The Edit CNE window: its name, and Off-site checked](02.png)
+
+4. Select **Save**. It saves at once, without **Save changes**.
 
 The hold now runs from the day before to the day after each shift on that station.
 

@@ -10,7 +10,9 @@
 // while it is on. One Save sends every switch section the viewer may edit to the combined
 // endpoint, which saves all or nothing. A section joins the form with an entry in SECTIONS and its
 // fields in `savedValues`; a save-as-you-go list (Shift kinds, #1077; Booking types inside Group
-// tours, #1076) uses visits that preserve state, so the unsaved switches survive.
+// tours, #1076) uses visits that preserve state, so the unsaved switches survive. Sub-groups is
+// the last section, a link to DMV Settings (#1078). The Tours and Tour rules cards still sit below
+// the form until they move to their own tab (ADR-0039).
 import GroupBookingTypesList, { type SettingsBookings } from '@/components/GroupBookingTypesList.vue';
 import GroupTourRulesCard, { type SettingsTourRules } from '@/components/GroupTourRulesCard.vue';
 import GroupToursCard, { type SettingsTour } from '@/components/GroupToursCard.vue';
@@ -21,7 +23,6 @@ import InputError from '@/components/InputError.vue';
 import OnOffSetting from '@/components/OnOffSetting.vue';
 import ShiftKindsSection, { type SettingsShiftKind } from '@/components/ShiftKindsSection.vue';
 import TextLink from '@/components/TextLink.vue';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -135,8 +136,9 @@ interface Section {
     id: string;
     titleKey: string;
     settings: readonly SettingGroup[];
-    // A save-as-you-go list section (#1077): shown behind its own hint, no switch fields.
-    list?: () => boolean;
+    // A section with no switch fields (a save-as-you-go list, #1077, or the Sub-groups link,
+    // #1078): shown behind its own hint.
+    withoutFields?: () => boolean;
 }
 const SECTIONS: readonly Section[] = [
     {
@@ -156,16 +158,18 @@ const SECTIONS: readonly Section[] = [
         ],
     },
     // Shift kinds (#1077): a list that saves as you go, so it carries no switch fields.
-    { id: 'shift-kinds', titleKey: 'group.scheduling_panel.shift_kinds.heading', settings: [], list: () => showShiftKinds.value },
+    { id: 'shift-kinds', titleKey: 'group.scheduling_panel.shift_kinds.heading', settings: [], withoutFields: () => showShiftKinds.value },
     {
         id: 'group-tours',
         titleKey: 'group.booking_types.heading',
         settings: [{ shown: () => showBookings.value, fields: ['group_tour_shift_kind_id', 'group_tour_label', 'booking_copy_email'] }],
     },
+    // Sub-groups (#888, #1078): a link to DMV Settings, for the Group's Chair or Secretary.
+    { id: 'sub-groups', titleKey: 'group.settings_sub_groups.heading', settings: [], withoutFields: () => props.subGroupsHref !== null },
 ];
 
 const sectionFields = (section: Section): Field[] => section.settings.filter((setting) => setting.shown()).flatMap((setting) => [...setting.fields]);
-const formSections = computed(() => SECTIONS.filter((section) => sectionFields(section).length > 0 || section.list?.() === true));
+const formSections = computed(() => SECTIONS.filter((section) => sectionFields(section).length > 0 || section.withoutFields?.() === true));
 const formFields = computed(() => formSections.value.flatMap(sectionFields));
 const pick = (values: SettingsFields): Partial<SettingsFields> =>
     Object.fromEntries(formFields.value.map((field) => [field, values[field]])) as Partial<SettingsFields>;
@@ -396,6 +400,12 @@ const audiencesDescription = computed(() =>
                     <GroupBookingTypesList :types="bookings.types" :group-slug="groupSlug" />
                 </FormSection>
 
+                <!-- Sub-groups (#888, ADR-0036 §11), the last section: the feature lives in DMV
+                     Settings; this section only points there, for the Group's Chair or Secretary. -->
+                <FormSection v-if="subGroupsHref" id="sub-groups" :title="trans('group.settings_sub_groups.heading')">
+                    <TextLink :href="subGroupsHref" class="text-base">{{ trans('group.settings_sub_groups.link') }}</TextLink>
+                </FormSection>
+
                 <FormSaveBar
                     v-if="formFields.length > 0"
                     :save-label="trans('group.settings_form.save_changes')"
@@ -417,17 +427,6 @@ const audiencesDescription = computed(() =>
                     </template>
                 </FormSaveBar>
             </form>
-
-            <!-- Sub-groups (#888, ADR-0036 §11): the feature lives in DMV Settings; this card only
-                 points there, for the Group's Chair or Secretary. -->
-            <Card v-if="subGroupsHref">
-                <CardHeader>
-                    <CardTitle>{{ trans('group.settings_sub_groups.heading') }}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <TextLink :href="subGroupsHref">{{ trans('group.settings_sub_groups.link') }}</TextLink>
-                </CardContent>
-            </Card>
 
             <!-- Tours (#788, ADR-0033 §1, §4) — the Group's Tour list and kind mapping, for a Vetting
                  officer or Chair of a vetting Group. -->

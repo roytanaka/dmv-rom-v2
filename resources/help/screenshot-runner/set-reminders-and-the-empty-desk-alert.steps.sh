@@ -8,5 +8,5 @@
 persona james.tremblay@dmv.test
 start /groups/docents/settings
 
-act showShiftReminders 01           # the Shift reminders card: its checkbox and the days before a shift
-act showEmptyDeskAlert 02           # the Empty-desk alert card: its checkbox, days ahead, and the kinds to watch
+act showShiftReminders 01           # Emails to members: Shift reminders On, with the days before a shift
+act showEmptyDeskAlert 02           # the Empty-desk alert On: days ahead, and the kinds to watch

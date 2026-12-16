@@ -13,7 +13,7 @@ use App\Models\ShiftKind;
  * their own Group, through the same schedule-admin gate every scheduling write uses
  * (SchedulePolicy `manageShiftKinds`). There is no delete: a kind is retired and reinstated,
  * never removed, so the Shifts already carrying it keep their name. Prior art:
- * EmptyDeskSettingsTest.
+ * GroupSettingsSaveTest.
  */
 
 /** A Member of $group carrying an optional role. */

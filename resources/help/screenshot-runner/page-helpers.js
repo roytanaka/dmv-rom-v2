@@ -352,8 +352,8 @@
         return clickAndSettle(pageButtonLabelled(/^bulk shifts$/i));
     }
 
-    // A settings card on the Group Settings tab (ADR-0027 §2), found by its title. The tab and
-    // its cards show only to a schedule admin.
+    // A card on the Group Settings tab still outside the one form (Tours, Tour rules), found by its
+    // title.
     function cardTitled(pattern) {
         return Array.from(document.querySelectorAll('[data-slot="card"]')).find((element) => pattern.test(element.textContent.trim())) ?? null;
     }
@@ -365,16 +365,34 @@
         return settle();
     }
 
-    function showShiftReminders() {
-        return showCardTitled(/^shift reminders/i);
+    // A section of the Group Settings form (#1071), found by its id: emails-to-members, sign-ups,
+    // shift-kinds, group-tours or sub-groups.
+    function showSettingsSection(id) {
+        const section = document.getElementById(id);
+        if (!section) return false;
+        scrollUnderStickyStrip(section, 16);
+        return settle();
     }
 
-    function showEmptyDeskAlert() {
-        return showCardTitled(/^empty-desk alert/i);
+    // Emails to members, topped by Shift reminders (#486).
+    function showShiftReminders() {
+        return showSettingsSection('emails-to-members');
+    }
+
+    // The Empty-desk alert setting (#487), framed from its own title under Shift reminders. The demo
+    // seeds it off, so switch it on (never saved) to show its details.
+    async function showEmptyDeskAlert() {
+        const title = document.getElementById('empty-desk-enabled-title');
+        const toggle = document.getElementById('empty-desk-enabled');
+        if (!title || !toggle) return false;
+        if (toggle.getAttribute('aria-pressed') !== 'true') toggle.click();
+        await settle();
+        scrollUnderStickyStrip(title, 16);
+        return settle();
     }
 
     function showShiftKinds() {
-        return showCardTitled(/^shift kinds/i);
+        return showSettingsSection('shift-kinds');
     }
 
     // The Tours card on the Group Settings tab (#788, ADR-0033 §1): the Tour list and kind mapping.
@@ -390,7 +408,7 @@
     // The Group tours card on the Group Settings tab (#794, ADR-0032 §6): the group-tour settings
     // and the booking types.
     function showGroupTours() {
-        return showCardTitled(/^group tours/i);
+        return showSettingsSection('group-tours');
     }
 
     // The Group tours card's Add dialog: a booking type's name and both rates.
@@ -463,20 +481,17 @@
         return followLink(link);
     }
 
-    // The self-serve settings card on the Group Settings tab (#590, ADR-0026 §1). Shows only
-    // to a schedule admin: the on/off switch and the minutes-per-unit field.
+    // The Sign-ups section on the Group Settings tab (#1075), topped by Self-serve shifts (#590,
+    // ADR-0026 §1): its On/Off switch and the minutes-per-unit field.
     function showSelfServeSettings() {
-        return showCardTitled(/^self-serve shifts/i);
+        return showSettingsSection('sign-ups');
     }
 
-    // The off-site station on the Shift kinds card (#587, ADR-0026 §4): the row whose Off-site box
-    // is checked. It sits last in the GI list, below the fold, so centre it in the shot.
+    // The off-site station's Edit window (#587, #1077, ADR-0026 §4): the GI demo's event station
+    // (DemoSeeder::GI_OFF_SITE_STATION), its Off-site box checked. Opened, never saved.
     function showOffSiteStation() {
-        const box = cardTitled(/^shift kinds/i)?.querySelector('li button[role="checkbox"][data-state="checked"]');
-        const row = box?.closest('li');
-        if (!row) return false;
-        row.scrollIntoView({ block: 'center' });
-        return settle();
+        const button = document.querySelector('#shift-kinds button[aria-label="Edit CNE"]');
+        return clickAndWaitFor(button, () => openDialog());
     }
 
     // Choose the off-site station as the Kind in the open New shift dialog. The dialog does not
@@ -491,9 +506,9 @@
         return settle();
     }
 
-    // The "Choose who can sign up" card on the Group Settings tab (#1012).
+    // The Sign-ups section on the Group Settings tab (#1075), holding Choose who can sign up (#1012).
     function showChooseWhoCanSignUp() {
-        return showCardTitled(/^choose who can sign up/i);
+        return showSettingsSection('sign-ups');
     }
 
     // In the open New shift dialog, set Audience to Chosen groups, then add the seeded MIS list
@@ -1048,9 +1063,9 @@
 
     // ── Sub-groups for parent officers (#889, ADR-0036 §11) ─────────────────
 
-    // The Settings tab's Sub-groups card, with its Manage sub-groups link.
-    function showSubGroupsCard() {
-        return showCardTitled(/^sub-groups/i);
+    // The Settings tab's Sub-groups section (#1078), the last one, with its Manage sub-groups link.
+    function showSubGroupsSection() {
+        return showSettingsSection('sub-groups');
     }
 
     // The scoped Create a sub-group dialog (Radix, so a DOM click()). Fill a name and pick the
@@ -1516,7 +1531,7 @@
         showCapabilities,
         showArchiveSection,
         openArchiveConfirm,
-        showSubGroupsCard,
+        showSubGroupsSection,
         openCreateSubGroupDialog,
         showDuesSection,
         acceptCodeOfConduct,

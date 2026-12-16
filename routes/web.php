@@ -756,14 +756,15 @@ Route::delete('schedules/{schedule}', [ScheduleController::class, 'destroy'])
 
 // Group Settings combined save (#1074, spec #1071, ADR-0027 §3). The Settings tab's one Save:
 // any subset of the switch sections (Emails to members: Shift reminders and the Empty-desk alert;
-// Group tours: the booked-tour fields, #1076) in one PATCH, bound to the Group by slug.
+// Sign-ups: Self-serve shifts and Choose who can sign up, #1075; Group tours: the booked-tour
+// fields, #1076) in one PATCH, bound to the Group by slug.
 // UpdateGroupSettingsRequest checks each submitted section against its own policy gate and refuses
 // the whole request if one fails; one invalid field saves nothing.
 Route::patch('groups/{group}/settings', [GroupSettingsController::class, 'update'])
     ->middleware(['auth'])
     ->name('groups.settings.update');
 
-// Shift-kind maintenance (#567, ADR-0021 §3). The Scheduling section's shift-kind block — add,
+// Shift-kind maintenance (#567, ADR-0021 §3). The Settings tab's Shift kinds list (#1077) — add,
 // rename, retire, reinstate and reorder a Group's kinds — edited by a Scheduler or Chair. There
 // is no delete: a kind is retired and reinstated, never removed. Add and reorder nest under the
 // Group (bound by slug); rename / retire / reinstate bind the kind by id. Each is structurally

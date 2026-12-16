@@ -405,7 +405,7 @@ The rail's bottom cluster of **org-wide** administration: Members, Communication
 _Avoid_: reading "officer" here as a Group's **Officer**; the two senses are unrelated. Do not put a Group's tools in the rail.
 
 **Group Settings** (the Settings tab):
-The last section tab on a **Group** page, shown only to a Member with at least one configuration right on that Group. Holds the Group's **settings**: reminders, empty-desk alert, self-serve shifts, **Shift kinds**, **Objects**. A setting is a value an **Officer** sets once and the app reads later. See [ADR-0027](docs/adr/0027-group-settings-tab.md).
+The last section tab on a **Group** page, shown only to a Member with at least one configuration right on that Group. Holds the Group's **settings** in five sections: Emails to members (Shift reminders, Empty-desk alert), Sign-ups (Self-serve shifts, Choose who can sign up), **Shift kinds**, Group tours (the booked-tour settings and **Booking types**) and Sub-groups (a link to **DMV Settings**). A setting is a value an **Officer** sets once and the app reads later. The on/off settings save together with one Save; the lists save as you change them. **Objects** and Tours have their own tabs ([ADR-0039](docs/adr/0039-objects-tab-and-capability.md)). See [ADR-0027](docs/adr/0027-group-settings-tab.md).
 _Avoid_: putting **records** or content work here. A **Schedule**, a **Shift**, a **Sign-up**, a **Meeting**, a roster line, the About text or the banner is edited inline on the tab where it is read. "Settings" names three scopes in the app: Account settings (the user menu), Group Settings (this tab), DMV Settings (**Officer Tools**).
 
 **How to join**:

@@ -41,7 +41,7 @@ La nouvelle visite s'ajoute à la fin de la liste. Chaque nom est unique dans vo
 2. Cochez chaque type qui comporte la visite.
 3. Sélectionnez **Enregistrer**.
 
-Un type sans visite fonctionne comme avant. Les responsables horaire voient les visites de chaque type sur la carte **Types de quart**. Les membres ne peuvent pas créer leur propre quart libre-service sur un type qui a des visites actives.
+Un type sans visite fonctionne comme avant. Les responsables horaire voient les visites de chaque type dans la section **Types de quart**. Les membres ne peuvent pas créer leur propre quart libre-service sur un type qui a des visites actives.
 
 ## Ouvrir une visite à tous
 

@@ -41,7 +41,7 @@ The new Tour joins the end of the list. Each name is unique within your Group.
 2. Tick each kind that carries the Tour.
 3. Select **Save**.
 
-A kind with no Tours works as before. Schedulers see each kind's Tours on the **Shift kinds** card. Members cannot write their own self-serve shift on a kind that has active Tours.
+A kind with no Tours works as before. Schedulers see each kind's Tours in the **Shift kinds** section. Members cannot write their own self-serve shift on a kind that has active Tours.
 
 ## Open a Tour to all
 

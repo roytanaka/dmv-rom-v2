@@ -7,4 +7,4 @@
 persona james.tremblay@dmv.test
 start /groups/docents/settings
 
-nav /groups/docents/settings 01     # the Settings tab, last in the strip, with its first cards
+nav /groups/docents/settings 01     # the Settings tab: the section index, Emails to members on top
