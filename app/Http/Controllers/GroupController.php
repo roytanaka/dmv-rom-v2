@@ -34,6 +34,7 @@ use App\Support\Audiences\AudienceContext;
 use App\Support\Audiences\AudienceResolver;
 use App\Support\Bookings\BookingPayloads;
 use App\Support\DocumentLibrary;
+use App\Support\Objects\FavouritePayloads;
 use App\Support\Objects\ObjectPayloads;
 use App\Support\OrgTime;
 use App\Support\Posts\PostAudiences;
@@ -448,6 +449,11 @@ class GroupController extends Controller
             // The Objects tab's payload (#1059, ADR-0039 §3), resolved only on that tab and past its
             // members-only gate above.
             'objects' => $section === 'objects' && ! $joinNotice ? ObjectPayloads::tab($group) : ObjectPayloads::empty(),
+            // The tab's Favourites view (#1062, ADR-0039 §3, §8) and its `?view=` switch, past the
+            // same gate.
+            'favourites' => $section === 'objects' && ! $joinNotice
+                ? FavouritePayloads::tab($group, $request->user(), $request->query('view'))
+                : FavouritePayloads::empty(),
             'settings' => [
                 ...($section === 'settings'
                     ? $this->settings($group, $canManageReminders, $canManageEmptyDesk, $canManageSelfServe, $canManageAudiences, $canManageShiftKinds, $canManageObjects, $canManageTours, $canManageTourRules, $canManageBookings)

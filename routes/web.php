@@ -23,6 +23,7 @@ use App\Http\Controllers\DocumentFolderController;
 use App\Http\Controllers\DownloadDocumentController;
 use App\Http\Controllers\DownloadFeedbackCommentImageController;
 use App\Http\Controllers\DownloadFeedbackScreenshotController;
+use App\Http\Controllers\FavouriteController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackTriageController;
 use App\Http\Controllers\FeedbackUnfollowController;
@@ -914,6 +915,22 @@ Route::post('groups/{group}/objects', [ObjectController::class, 'store'])
 Route::patch('objects/{object}', [ObjectController::class, 'update'])
     ->middleware(['auth'])
     ->name('objects.update');
+
+// Favourites (#1062, ADR-0039 §8) on the Objects tab's Favourites view. Post nests under the Group
+// (bound by slug); like, change and remove bind the Favourite by id. Each is authorized in its Form
+// Request through the FavouritePolicy, and 404s while the Group keeps no Objects.
+Route::post('groups/{group}/favourites', [FavouriteController::class, 'store'])
+    ->middleware(['auth'])
+    ->name('groups.favourites.store');
+Route::patch('favourites/{favourite}', [FavouriteController::class, 'update'])
+    ->middleware(['auth'])
+    ->name('favourites.update');
+Route::post('favourites/{favourite}/likes', [FavouriteController::class, 'like'])
+    ->middleware(['auth'])
+    ->name('favourites.like');
+Route::delete('favourites/{favourite}', [FavouriteController::class, 'destroy'])
+    ->middleware(['auth'])
+    ->name('favourites.destroy');
 
 // Shift authoring (#356, PRD #352, ADR-0021 §2). The Scheduler's write seam for the
 // Shifts on a Schedule: add a Shift (times, capacity, optional kind, audience), edit it

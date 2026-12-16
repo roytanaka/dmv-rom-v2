@@ -11,6 +11,7 @@
 // (#191) — inline About Us and banner selection — render only behind the server's
 // `can.update` hint; the GroupPolicy enforces every mutation regardless.
 import GroupDocuments from '@/components/GroupDocuments.vue';
+import GroupFavourites from '@/components/GroupFavourites.vue';
 import GroupHours from '@/components/GroupHours.vue';
 import GroupJoinNotice from '@/components/GroupJoinNotice.vue';
 import GroupMeetings from '@/components/GroupMeetings.vue';
@@ -18,6 +19,7 @@ import GroupObjects from '@/components/GroupObjects.vue';
 import GroupQualifications, { type QualificationScreen } from '@/components/GroupQualifications.vue';
 import GroupRoster from '@/components/GroupRoster.vue';
 import GroupScheduling from '@/components/GroupScheduling.vue';
+import ObjectsViewSwitch from '@/components/ObjectsViewSwitch.vue';
 import GroupSettings from '@/components/GroupSettings.vue';
 import type { SettingsBookings } from '@/components/GroupBookingTypesCard.vue';
 import type { SettingsTourRules } from '@/components/GroupTourRulesCard.vue';
@@ -42,6 +44,7 @@ import {
     type GroupHours as GroupHoursData,
     type GroupLibrary,
     type Meeting,
+    type ObjectsFavourites,
     type ObjectsTab,
     type RosterMember,
     type RosterMeta,
@@ -166,6 +169,8 @@ const props = defineProps<{
     tours: ToursPageTour[];
     // The Objects tab's payload (#1059), resolved only on that tab.
     objects: ObjectsTab;
+    // The Objects tab's Favourites view and its `?view=` switch (#1062), resolved only on that tab.
+    favourites: ObjectsFavourites;
     // The Settings tab's payload (ADR-0027), resolved only on that tab. Each card's values ride
     // only with that card's right: the Reminders card (#486) reads `reminders`, the Empty-desk
     // alert card (#487) `emptyDesk`, the Self-serve shifts card (#582) `selfServe`, the Shift kinds
@@ -670,7 +675,17 @@ const pickBanner = (key: string | null) => {
 
                 <!-- Objects (#1059, ADR-0039 §3) — the Group's Available and Unavailable Objects, A to Z,
                      for Members of a Group that keeps Objects. -->
-                <GroupObjects v-else-if="section === 'objects'" :objects="objects" />
+                <div v-else-if="section === 'objects'" class="flex flex-col gap-6">
+                    <!-- The Objects | Favourites switch (#1062), kept in the address as ?view=favourites. -->
+                    <ObjectsViewSwitch :view="favourites.view" :favourite-count="favourites.list.length" />
+                    <GroupFavourites
+                        v-if="favourites.view === 'favourites'"
+                        :favourites="favourites"
+                        :objects="objects.list"
+                        :group-slug="group.slug"
+                    />
+                    <GroupObjects v-else :objects="objects" />
+                </div>
 
                 <!-- The capability stubs fill in later slices. -->
                 <p v-else class="text-muted-foreground py-12 text-center text-base">{{ trans('group.coming_soon') }}</p>
