@@ -169,6 +169,8 @@ Two entry points, not one form with a mode toggle: they take different inputs an
 
 **Bulk-place is a Scheduler action in the first pass.** Member-initiated bulk sign-up is a permission widening, not a redesign; deferred, not rejected.
 
+> **Amendment (2026-12-16, [#1094](https://github.com/roytanaka/dmv-rom-v2/issues/1094), from [Feedback item 113](https://staging.dmv-rom.ca/feedback/113)).** A third bulk write on Shifts: **Change kind**. It takes bulk-delete's filter plus a new kind, one of the Group's active shift kinds, and changes the kind of each matching Shift in place. Nothing else on the Shift changes. Its rules are this section's: skip and report, per row. It skips a Shift with any Sign-up, so no Member is moved to a tour they did not take or may not be qualified for. It skips a Shift that has already started, so history and hours stay as they were. It never matches a Booking's Shift. It needs no undo of its own, because running it again with the two kinds swapped puts the Shifts back. It works on draft and published Schedules, so an exhibition tour can join months that are already out. Legacy has no equivalent: there, a Scheduler deletes the Shifts and adds them again.
+
 **This is what retires Reception's fortnight.** The red/blue two-week pattern is an _assignment_ carrier, not a shift pattern — confirmed by schema, not only by testimony: `Colour` appears in exactly the two Groups that name a person on a pattern row (`receptionweeklySchedule.commID`, `vgweeklySchedule.VgID`) and nowhere else. It was scaffolding for a capability legacy lacked. Reception's month is now two form runs.
 
 ### 6. One surface, and how a reader gets to a Schedule
