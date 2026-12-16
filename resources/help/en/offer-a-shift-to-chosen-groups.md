@@ -7,9 +7,9 @@ Pick which Groups can sign up for a Shift, beyond your own Group's Members. You 
 1. Open your Group's **Settings** tab.
 2. Find **Choose who can sign up** in the **Sign-ups** section.
 
-    ![The Sign-ups section: Choose who can sign up switched On](01.png)
+    ![The Sign-ups section: Choose who can sign up switched on](01.png)
 
-3. Select **Off** to switch it **On**.
+3. Select its switch to turn it on.
 4. Select **Save changes** in the bar at the bottom of the page.
 
 > **Note:** If your Group is private, Members of other Groups cannot see its Schedules. They cannot sign up, even when you choose their Group.
@@ -34,7 +34,7 @@ The Shift card shows its Chosen groups to you and the other Schedulers. Members 
 
 ## Turn it off again
 
-Switch **Choose who can sign up** to **Off** and select **Save changes**. Shifts already offered to Chosen groups keep working. To edit one of them, set its Audience to **Group members** or **Open to all**.
+Turn off **Choose who can sign up** and select **Save changes**. Shifts already offered to Chosen groups keep working. To edit one of them, set its Audience to **Group members** or **Open to all**.
 
 ## What next
 

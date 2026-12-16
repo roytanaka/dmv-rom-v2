@@ -8,9 +8,9 @@ Set up self-serve scheduling for your Group. You turn it on and mark the station
 2. Select the **Settings** tab.
 3. Find **Self-serve shifts** in the **Sign-ups** section.
 
-    ![The Sign-ups section: Self-serve shifts switched On, with Minutes per unit](01.png)
+    ![The Sign-ups section: Self-serve shifts switched on, with Minutes per unit](01.png)
 
-4. Select **Off** to switch it **On**.
+4. Select its switch to turn it on.
 5. Set the **Minutes per unit**. Gallery Interpreters use 45.
 6. Select **Save changes** in the bar at the bottom of the page.
 

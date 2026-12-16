@@ -119,7 +119,7 @@ describe('Group Settings › Shift kinds', () => {
 
         reminders()?.click();
         await flushPromises();
-        expect(reminders()?.getAttribute('aria-pressed')).toBe('true');
+        expect(reminders()?.getAttribute('aria-checked')).toBe('true');
 
         (shiftKindsSection()?.querySelectorAll('button') ?? []).forEach((b) => {
             if (b.getAttribute('aria-label') === 'group.scheduling_panel.shift_kinds.edit_title:Gallery tour') b.click();
@@ -141,7 +141,7 @@ describe('Group Settings › Shift kinds', () => {
                 options: expect.objectContaining({ preserveState: true }),
             }),
         ]);
-        expect(reminders()?.getAttribute('aria-pressed')).toBe('true');
+        expect(reminders()?.getAttribute('aria-checked')).toBe('true');
         wrapper.unmount();
     });
 
@@ -259,7 +259,7 @@ describe('Group Settings › Save and Group tours', () => {
 
         reminders()?.click();
         await flushPromises();
-        expect(reminders()?.getAttribute('aria-pressed')).toBe('true');
+        expect(reminders()?.getAttribute('aria-checked')).toBe('true');
 
         (document.getElementById('group-tours')?.querySelectorAll('button') ?? []).forEach((b) => {
             if (b.getAttribute('aria-label') === 'group.booking_types.move_down_named:Tour Free') b.click();
@@ -273,7 +273,7 @@ describe('Group Settings › Save and Group tours', () => {
                 options: expect.objectContaining({ preserveState: true }),
             }),
         ]);
-        expect(reminders()?.getAttribute('aria-pressed')).toBe('true');
+        expect(reminders()?.getAttribute('aria-checked')).toBe('true');
         expect(wrapper.text()).toContain('forms.unsaved:1');
         wrapper.unmount();
     });
