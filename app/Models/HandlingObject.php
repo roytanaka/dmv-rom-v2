@@ -116,7 +116,7 @@ class HandlingObject extends Model
      */
     public function scopeListed(Builder $query): void
     {
-        $query->whereIn('status', [ObjectStatus::Available, ObjectStatus::Unavailable]);
+        $query->whereIn('status', ObjectStatus::listed());
     }
 
     /**

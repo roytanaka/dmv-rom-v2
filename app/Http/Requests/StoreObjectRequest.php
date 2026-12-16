@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\ObjectStatus;
+use App\Http\Requests\Concerns\ChoosesObjectFolder;
 use App\Models\HandlingObject;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -25,6 +26,8 @@ use Illuminate\Validation\Validator;
  */
 class StoreObjectRequest extends FormRequest
 {
+    use ChoosesObjectFolder;
+
     /**
      * Authorize against the HandlingObjectPolicy on the route-bound Group; the policy is resolved
      * by the class name passed alongside it.
@@ -56,7 +59,7 @@ class StoreObjectRequest extends FormRequest
                     ->whereNot('status', ObjectStatus::Archived->value),
             ],
             'comment' => ['nullable', 'string', 'max:255'],
-            'folder_id' => ['nullable', 'integer', Rule::exists('document_folders', 'id')->where('group_id', $this->route('group')->getKey())],
+            'folder_id' => ['nullable', 'integer', $this->folderOfGroup($this->route('group')->getKey())],
         ];
     }
 
@@ -79,7 +82,7 @@ class StoreObjectRequest extends FormRequest
                 ->first();
 
             if ($archived !== null) {
-                $validator->errors()->add('name', trans('group.objects_page.add.archived_clash', ['name' => $archived->name]));
+                $validator->errors()->add('name', __('group.objects_page.add.archived_clash', ['name' => $archived->name]));
                 $validator->errors()->add('archived', (string) $archived->id);
             }
         }];

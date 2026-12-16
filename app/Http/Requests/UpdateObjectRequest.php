@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\ObjectStatus;
+use App\Http\Requests\Concerns\ChoosesObjectFolder;
 use App\Models\HandlingObject;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,6 +23,8 @@ use Illuminate\Validation\Rule;
  */
 class UpdateObjectRequest extends FormRequest
 {
+    use ChoosesObjectFolder;
+
     /**
      * Authorize against the HandlingObjectPolicy on the route-bound Object's Group; the policy is
      * resolved by the class name passed alongside it.
@@ -57,7 +60,7 @@ class UpdateObjectRequest extends FormRequest
             ],
             'comment' => ['sometimes', 'nullable', 'string', 'max:255'],
             'status' => ['sometimes', 'required', Rule::enum(ObjectStatus::class)],
-            'folder_id' => ['sometimes', 'nullable', 'integer', Rule::exists('document_folders', 'id')->where('group_id', $object->group_id)],
+            'folder_id' => ['sometimes', 'nullable', 'integer', $this->folderOfGroup($object->group_id)],
         ];
     }
 }

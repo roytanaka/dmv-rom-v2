@@ -117,7 +117,7 @@ class UpdateSelfServeShiftRequest extends FormRequest
                 'shift_kind_id' => $this->input('shift_kind_id'),
             ]);
 
-            $ownSignUp = $shift->signUps()->where('member_id', $this->user()->getKey())->first();
+            $ownSignUp = $shift->seatOf($this->user());
 
             $this->addObjectClashErrors($validator, $candidate, $ownSignUp?->getKey());
             $this->addStationClashError($validator, $candidate, $shift->getKey());
@@ -168,8 +168,6 @@ class UpdateSelfServeShiftRequest extends FormRequest
      */
     private function keptObjectIds(): array
     {
-        $ownSignUp = $this->route('shift')->signUps()->where('member_id', $this->user()->getKey())->first();
-
-        return $ownSignUp?->objects()->pluck('objects.id')->map(fn ($id) => (int) $id)->all() ?? [];
+        return $this->route('shift')->seatOf($this->user())?->objects()->pluck('objects.id')->map(fn ($id) => (int) $id)->all() ?? [];
     }
 }

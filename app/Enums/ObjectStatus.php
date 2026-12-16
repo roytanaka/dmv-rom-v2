@@ -18,4 +18,14 @@ enum ObjectStatus: string
     case Available = 'available';
     case Unavailable = 'unavailable';
     case Archived = 'archived';
+
+    /**
+     * The statuses Members see listed on the Objects tab and in the picker: every one but Archived.
+     *
+     * @return list<self>
+     */
+    public static function listed(): array
+    {
+        return [self::Available, self::Unavailable];
+    }
 }

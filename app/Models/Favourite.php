@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ObjectStatus;
 use Database\Factories\FavouriteFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -58,5 +59,15 @@ class Favourite extends Model
     public function likers(): BelongsToMany
     {
         return $this->belongsToMany(Member::class, 'favourite_likes')->withTimestamps();
+    }
+
+    /**
+     * Whether the Favourite shows on its Group's tab: the Group keeps Objects and the Object is not
+     * Archived (its Favourites come back on Restore). Liking and changing one that is hidden 404.
+     */
+    public function isShown(): bool
+    {
+        return $this->object->group->has_objects
+            && $this->object->status !== ObjectStatus::Archived;
     }
 }

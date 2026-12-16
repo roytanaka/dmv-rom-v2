@@ -172,13 +172,11 @@ class ObjectPayloads
     private static function comingUp(HandlingObject $object): array
     {
         return $object->signUps()
-            ->select('sign_ups.*')
-            ->join('shifts', 'shifts.id', '=', 'sign_ups.shift_id')
-            ->where('shifts.starts_at', '>', CarbonImmutable::now()->utc())
-            ->orderBy('shifts.starts_at')
-            ->orderBy('sign_ups.id')
+            ->upcoming()
             ->with(['shift.kind', 'member'])
             ->get()
+            ->sortBy(fn (SignUp $signUp): array => [$signUp->shift->starts_at->getTimestamp(), $signUp->id])
+            ->values()
             ->map(fn (SignUp $signUp): array => [
                 'id' => $signUp->id,
                 'startsAt' => $signUp->shift->starts_at->toIso8601String(),

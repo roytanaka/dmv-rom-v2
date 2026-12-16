@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\ObjectStatus;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -20,7 +19,7 @@ class LikeFavouriteRequest extends FormRequest
     public function authorize(): bool
     {
         $favourite = $this->route('favourite');
-        abort_unless($favourite->object->group->has_objects && $favourite->object->status !== ObjectStatus::Archived, 404);
+        abort_unless($favourite->isShown(), 404);
 
         return $this->user()->can('like', $favourite);
     }

@@ -40,7 +40,7 @@ class StoreFavouriteRequest extends FormRequest
                 'integer',
                 Rule::exists('objects', 'id')
                     ->where('group_id', $this->route('group')->getKey())
-                    ->whereIn('status', [ObjectStatus::Available->value, ObjectStatus::Unavailable->value]),
+                    ->whereIn('status', array_map(fn (ObjectStatus $status) => $status->value, ObjectStatus::listed())),
                 Rule::unique('favourites', 'object_id')->where('member_id', $this->user()->getKey()),
             ],
             'why' => ['required', 'string', 'max:255'],
