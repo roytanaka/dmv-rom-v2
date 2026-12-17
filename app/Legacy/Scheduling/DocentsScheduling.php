@@ -3,6 +3,7 @@
 namespace App\Legacy\Scheduling;
 
 use App\Enums\ScheduleState;
+use App\Legacy\Importers\TourImporter;
 use App\Legacy\Run;
 use Carbon\CarbonImmutable;
 
@@ -27,7 +28,7 @@ use Carbon\CarbonImmutable;
  * | `DocentID` | the Sign-up's Member, through the `docent` roster row it names |
  * | `Visitors` | the Sign-up's visitor count. Null stays null |
  * | `Interactions` | the Sign-up's extra interaction count. Null where `Visitors` is null: the column cannot be null in Legacy, so its 0 says nothing until the docent signed out |
- * | `TourID` | the Sign-up's Tour, once Tours import (#1135) |
+ * | `TourID` | the Sign-up's Tour (#1135). 0, NULL or a Tour Legacy deleted: none |
  *
  * Not imported: `Count` (always 1: one tour), `Confirmed` (v2 records no attendance,
  * ADR-0023 §1), `Day`, `PostedTour` (empty), `IsVet`, `VetText` and `DocentNOTQualified` (the
@@ -83,6 +84,7 @@ final class DocentsScheduling implements GroupScheduling
                 member: $member ?: null,
                 lostHolder: $member === 0 && $rosterId > 0 ? "DocentID {$rosterId}" : null,
                 record: [
+                    'tour_id' => TourImporter::tourId($run, $this->symbol(), (int) $row->TourID),
                     'visitor_count' => $signedOut ? (int) round((float) $row->Visitors) : null,
                     'extra_interaction_count' => $signedOut ? (int) $row->Interactions : null,
                 ],

@@ -6,6 +6,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Fixtures\Scheduling\BookingsTables;
 use Tests\Fixtures\Scheduling\DocentsTables;
 use Tests\Fixtures\Scheduling\GalleryInterpretersTables;
 use Tests\Fixtures\Scheduling\GdrTables;
@@ -51,6 +52,7 @@ final class LegacyFixture
         ReceptionTables::class,
         WayfindersTables::class,
         GalleryInterpretersTables::class,
+        BookingsTables::class,
     ];
 
     /**

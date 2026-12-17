@@ -102,7 +102,7 @@ it('imports a day of tours, folding the tours of one slot at one time into a Shi
     ]);
 });
 
-it('imports each month\'s daily-tour row, and leaves its group-tour row and the placeholder to others', function () {
+it('imports each month\'s daily-tour row, and leaves its group-tour row to the Bookings import, and the placeholder alone', function () {
     DocentsTables::schedule('202702', ['status' => 'signup']);
     DocentsTables::schedule('202702', ['status' => 'group', 'notes' => '']);
     DocentsTables::schedule('202612', ['status' => 'freeze']);
@@ -112,7 +112,7 @@ it('imports each month\'s daily-tour row, and leaves its group-tour row and the 
 
     $this->artisan('legacy:import')->assertSuccessful();
 
-    $states = Schedule::orderBy('starts_on')->get()->mapWithKeys(fn (Schedule $schedule) => [$schedule->name => $schedule->state])->all();
+    $states = Schedule::whereNull('group_tour_month')->orderBy('starts_on')->get()->mapWithKeys(fn (Schedule $schedule) => [$schedule->name => $schedule->state])->all();
 
     expect($states)->toBe([
         'August, 2011' => ScheduleState::Published,

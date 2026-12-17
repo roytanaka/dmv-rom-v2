@@ -119,7 +119,7 @@ it('imports what the guide recorded: the visitors, where they came from, and the
     ]);
 });
 
-it('imports a month the Scheduler is building as a draft, and leaves the group-tour month to the Bookings', function () {
+it('imports a month the Scheduler is building as a draft, and leaves the group-tour month to the Bookings import', function () {
     // Legacy keeps a second row per month for its group tours, often written first.
     GdrTables::schedule('202702', ['status' => 'group', 'MONTH_YEAR' => 'February, 2027']);
     GdrTables::schedule('202702', ['status' => 'edit', 'MONTH_YEAR' => 'Fevrier, 2027']);
@@ -130,7 +130,7 @@ it('imports a month the Scheduler is building as a draft, and leaves the group-t
 
     $this->artisan('legacy:import')->assertSuccessful();
 
-    $states = Schedule::orderBy('starts_on')->get()->mapWithKeys(fn (Schedule $schedule) => [$schedule->name => $schedule->state])->all();
+    $states = Schedule::whereNull('group_tour_month')->orderBy('starts_on')->get()->mapWithKeys(fn (Schedule $schedule) => [$schedule->name => $schedule->state])->all();
 
     expect($states)->toBe([
         'November, 2026' => ScheduleState::Published,
