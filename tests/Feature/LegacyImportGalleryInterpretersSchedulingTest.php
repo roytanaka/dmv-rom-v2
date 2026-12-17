@@ -136,6 +136,8 @@ it('imports a catalogue row Legacy deleted as an Archived Object, named as a row
     GalleryInterpretersTables::seat('2026-12-14', '11:00:00', $ada + ['TourID' => 27, 'ObjectID' => ',76,', 'ObjectText' => 'Trilobite']);
     GalleryInterpretersTables::seat('2026-12-16', '11:00:00', $ada + ['TourID' => 27, 'ObjectID' => ',76,', 'ObjectText' => ' Hadrosaur Egg ']);
     GalleryInterpretersTables::seat('2026-12-15', '11:00:00', $grace + ['TourID' => 27, 'ObjectID' => ",76,{$egg},", 'ObjectText' => 'Hadrosaur Egg<br>Trilobite']);
+    // A live row chosen alone keeps its catalogue name, whatever the copy says.
+    GalleryInterpretersTables::seat('2026-12-18', '11:00:00', $grace + ['TourID' => 27, 'ObjectID' => ",{$egg},", 'ObjectText' => 'Dinosaur Egg']);
     // Artefact 268 only ever came with others: which name is its, Legacy cannot say.
     $listed = GalleryInterpretersTables::seat('2026-12-17', '11:00:00', $grace + ['TourID' => 27, 'ObjectID' => ",268,{$egg},", 'ObjectText' => 'Hadrosaur Egg<br>Lacquer Box']);
 
@@ -148,6 +150,7 @@ it('imports a catalogue row Legacy deleted as an Archived Object, named as a row
     ])->and(objectsOn('Byron', '2026-12-14'))->toBe(['Hadrosaur Egg (76)'])
         ->and(objectsOn('Hopper', '2026-12-15'))->toBe(['Hadrosaur Egg', 'Hadrosaur Egg (76)'])
         ->and(objectsOn('Hopper', '2026-12-17'))->toBe(['Hadrosaur Egg'])
+        ->and(objectsOn('Hopper', '2026-12-18'))->toBe(['Hadrosaur Egg'])
         ->and(ImportedSchedules::problems('warning', 'object_sign_up'))->toBe([
             "1 gischeduledTours row names catalogue rows Legacy deleted and no longer names (ID {$listed}; giArtefact ID 268): imported without them.",
         ]);

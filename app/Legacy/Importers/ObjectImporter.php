@@ -82,9 +82,11 @@ final class ObjectImporter implements Importer
 
         $live = [];
         $retired = [];
+        $catalogue = [];
 
         foreach ($rows as $row) {
             $object = ['id' => (int) $row->ID, 'name' => trim((string) $row->Name), 'comment' => trim((string) $row->Comment) ?: null];
+            $catalogue[$object['id']] = true;
 
             if ((int) $row->hasObject === 1 && (int) $row->Original === 0) {
                 $live[] = $object + ['status' => ObjectStatus::Available];
@@ -99,7 +101,7 @@ final class ObjectImporter implements Importer
         foreach ($named as $id) {
             if (isset($retired[$id])) {
                 $archived[] = $retired[$id];
-            } elseif (isset($deletedNames[$id])) {
+            } elseif (! isset($catalogue[$id]) && isset($deletedNames[$id])) {
                 $archived[] = ['id' => $id, 'name' => $deletedNames[$id], 'comment' => null, 'status' => ObjectStatus::Archived];
             }
         }
@@ -148,8 +150,8 @@ final class ObjectImporter implements Importer
     }
 
     /**
-     * The giArtefact IDs a Favourite or a GI Sign-up names, in ID order, and for those Legacy
-     * deleted, the name Legacy still holds: its own copy (`ObjectText`) on the latest GI row
+     * The giArtefact IDs a Favourite or a GI Sign-up names, in ID order, and for each the name
+     * Legacy last copied (`ObjectText`, read only for a row Legacy deleted) on the latest GI row
      * that chose that artefact alone. A row that chose several holds their names in another
      * order, so it cannot say which is which.
      *
