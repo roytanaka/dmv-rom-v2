@@ -47,6 +47,13 @@ class Group extends Model
      */
     public const EXECUTIVE_SLUG = 'executive';
 
+    /**
+     * The slug of Visitor Wayfinders, whose Schedules are its events (Legacy `special`). Named so
+     * the Wayfinders activity org report (#1152) resolves the Group without hard-coding the
+     * string, exactly as {@see ROOT_SLUG} single-sources the root.
+     */
+    public const WAYFINDERS_SLUG = 'visitor-wayfinders';
+
     /** The six capability flags: each switches a feature on for the Group (ADR-0010; announcements retired by ADR-0040; Objects added by ADR-0039 §1). */
     public const CAPABILITY_FLAGS = [
         'has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_bookings', 'has_objects',

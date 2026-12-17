@@ -706,6 +706,20 @@ export interface DmvZeroHours {
     members: { id: number; name: string }[];
 }
 
+// Wayfinders activity (#1152) — for one month, each Member beside each Visitor Wayfinders
+// Schedule they held a Sign-up on. `value` is the `?month=YYYY-MM` query value; `month` is the
+// first-of-month ISO date the page spells. Names render as-authored.
+export interface DmvWayfindersMonth {
+    value: string;
+    month: string;
+}
+
+export interface DmvWayfindersActivity {
+    month: DmvWayfindersMonth;
+    months: DmvWayfindersMonth[];
+    rows: { member: string; schedule: string }[];
+}
+
 // Summary Visitor Interactions (#451, ADR-0023 §6) — the department's headline visitor number,
 // Groups × twelve months over a fiscal year. Unlike the six reports above it is open to any
 // signed-in Member; `canViewOrgReports` tells the page whether the viewer may also reach the

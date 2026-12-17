@@ -179,6 +179,10 @@ return [
     'hours.zero-hours.csv' => 'officer/reports/zero-hours.csv',
     'hours.zero-shift-hours.csv' => 'officer/reports/zero-shift-hours.csv',
     'hours.zero-extra-hours.csv' => 'officer/reports/zero-extra-hours.csv',
+    // Wayfinders activity (#1152) — Legacy's Project Activity Report, one month at a time. New,
+    // so it has no old hours/<segment> path to redirect from.
+    'hours.wayfinders-activity' => 'officer/reports/wayfinders-activity',
+    'hours.wayfinders-activity.csv' => 'officer/reports/wayfinders-activity.csv',
 
     // Settings → Profile / Password (#229, PRD #228). The self-service account
     // surface, brought into the localized group so each page has a French twin.

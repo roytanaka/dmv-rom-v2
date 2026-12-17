@@ -5,6 +5,7 @@ namespace App\Personas;
 use App\Enums\Category;
 use App\Enums\MembershipStatus;
 use App\Enums\Role;
+use App\Models\Group;
 use Database\Seeders\DemoSeeder;
 
 /**
@@ -45,7 +46,7 @@ final class PersonaCatalogue
 
     private const VISITOR_GUIDES = 'visitor-guides';
 
-    private const VISITOR_WAYFINDERS = 'visitor-wayfinders';
+    private const VISITOR_WAYFINDERS = Group::WAYFINDERS_SLUG;
 
     private const ROMWALKS = 'romwalks';
 

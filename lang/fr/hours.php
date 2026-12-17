@@ -171,6 +171,7 @@ return [
             'zero_hours' => 'Zéro heure',
             'zero_shift' => 'Zéro heure de quart',
             'zero_extra' => 'Zéro heure supplémentaire',
+            'wayfinders' => 'Activité Wayfinders',
         ],
         'pick_year' => 'Année financière',
         'fiscal_year' => 'Exercice :year',
@@ -249,6 +250,19 @@ return [
             'hours' => ['title' => 'Membres avec zéro heure'],
             'shift' => ['title' => 'Membres avec zéro heure de quart'],
             'extra' => ['title' => 'Membres avec zéro heure supplémentaire'],
+        ],
+
+        // Activité Wayfinders (#1152) — le Project Activity Report de Legacy : qui s'est inscrit à
+        // quel horaire de Visitor Wayfinders durant un mois.
+        'wayfinders' => [
+            'title' => 'Activité Wayfinders',
+            'lead' => 'Chaque membre à côté de chaque horaire de Visitor Wayfinders auquel il s\'est inscrit durant le mois.',
+            'pick_month' => 'Mois',
+            'empty' => 'Personne ne s\'est inscrit à un horaire de Visitor Wayfinders ce mois-ci.',
+            'column' => [
+                'member' => 'Membre',
+                'schedule' => 'Horaire',
+            ],
         ],
     ],
     // Sommaire et détail des visites (#800, ADR-0032 §12) : les visites de groupe par type (et

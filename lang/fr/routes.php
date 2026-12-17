@@ -164,6 +164,9 @@ return [
     'hours.zero-hours.csv' => 'officier/rapports/zero-heure.csv',
     'hours.zero-shift-hours.csv' => 'officier/rapports/zero-heure-quart.csv',
     'hours.zero-extra-hours.csv' => 'officier/rapports/zero-heure-supplementaire.csv',
+    // Activité Wayfinders (#1152) — le Project Activity Report de Legacy, un mois à la fois.
+    'hours.wayfinders-activity' => 'officier/rapports/activite-wayfinders',
+    'hours.wayfinders-activity.csv' => 'officier/rapports/activite-wayfinders.csv',
 
     // Paramètres → Profil / Mot de passe (#229, PRD #228). « settings » →
     // « parametres » (sans accent dans l'URL, comme officer.settings).

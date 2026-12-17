@@ -10,7 +10,7 @@ Read the hours reports that cover every Group in DMV. You need the super-tier gr
 
 2. Use the links across the top to move to another report.
 
-Every report covers one fiscal year. Set the year under **Fiscal year**.
+Every hours report covers one fiscal year. Set the year under **Fiscal year**.
 
 ## What each report shows
 
@@ -21,6 +21,7 @@ Every report covers one fiscal year. Set the year under **Fiscal year**.
 - **Zero hours** lists Members with no hours at all this year.
 - **Zero shift hours** lists Members with no scheduled hours.
 - **Zero extra hours** lists Members with no extra hours.
+- **Wayfinders activity** lists who signed up for which Visitor Wayfinders event in one month. Read [Read Wayfinders activity](read-wayfinders-activity).
 
 ![Active Members Ranked Hours: Members by total hours, most first](02.png)
 

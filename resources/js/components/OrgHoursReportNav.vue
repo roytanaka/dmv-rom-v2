@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The nav linking the DMV-wide reports (#413, PRD #406, ADR-0022 §8). Each is its own
+// The nav linking the DMV-wide reports (#413, PRD #406, ADR-0022 §8; Wayfinders activity last, #1152). Each is its own
 // addressable route. Most destinations require viewOrgReports (§4); the visitors report is
 // the named exception — open to any signed-in Member — but this nav is only rendered for
 // officers (canViewOrgReports in each page), so every link here resolves for its viewer.
@@ -10,7 +10,7 @@ import { Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 
 defineProps<{
-    active: 'summary' | 'detailed' | 'visitors' | 'ranked' | 'zero_hours' | 'zero_shift' | 'zero_extra';
+    active: 'summary' | 'detailed' | 'visitors' | 'ranked' | 'zero_hours' | 'zero_shift' | 'zero_extra' | 'wayfinders';
 }>();
 
 const links = [
@@ -21,6 +21,7 @@ const links = [
     { key: 'zero_hours', route: 'hours.zero-hours' },
     { key: 'zero_shift', route: 'hours.zero-shift-hours' },
     { key: 'zero_extra', route: 'hours.zero-extra-hours' },
+    { key: 'wayfinders', route: 'hours.wayfinders-activity' },
 ] as const;
 </script>
 
