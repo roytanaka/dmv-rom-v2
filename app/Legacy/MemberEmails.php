@@ -43,6 +43,72 @@ final class MemberEmails
     }
 
     /**
+     * Whether rows that share an address are one person with several Legacy records (a Member
+     * who is also a Donor), not a household: they have the same first name.
+     *
+     * @param  list<object>  $rows
+     */
+    public static function samePerson(array $rows): bool
+    {
+        return count(array_unique(array_map(fn (object $row) => strtolower(trim((string) $row->First_Name)), $rows))) <= 1;
+    }
+
+    /**
+     * The address each row imports with: v2 allows an address once. Keyed by MemberID.
+     *
+     * - No address, or a `@noemail.com` placeholder: none.
+     * - An address only one row has: that row's.
+     * - A shared address goes to the highest-ranked row (C > A > S > N, then the past groups; in
+     *   one group, the lowest MemberID), the row Legacy's own sign-in picks. The others import
+     *   with none. So a sign-in row keeps the address it shares with a Donor or a past row.
+     * - Two sign-in rows of different people on one address (a household): the import does not
+     *   guess. Every row on that address imports with none, and the address is in `conflicts`
+     *   with its sign-in rows' MemberIDs, for the run to report as an error.
+     *
+     * @param  iterable<object>  $rows
+     * @return array{emails: array<int, ?string>, conflicts: array<string, list<int>>}
+     */
+    public static function assign(iterable $rows): array
+    {
+        $emails = [];
+        $byAddress = [];
+
+        foreach ($rows as $row) {
+            $email = self::normalize($row->EMail);
+            $emails[(int) $row->MemberID] = null;
+
+            if ($email !== null && ! self::isPlaceholder($email)) {
+                $byAddress[$email][] = $row;
+            }
+        }
+
+        $conflicts = [];
+
+        foreach ($byAddress as $email => $sharers) {
+            $signIn = array_values(array_filter($sharers, self::isSignIn(...)));
+
+            if (count($signIn) > 1 && ! self::samePerson($signIn)) {
+                $conflicts[$email] = array_map(fn (object $row) => (int) $row->MemberID, $signIn);
+
+                continue;
+            }
+
+            usort($sharers, fn (object $a, object $b) => [self::rank($a), $a->MemberID] <=> [self::rank($b), $b->MemberID]);
+            $emails[(int) $sharers[0]->MemberID] = $email;
+        }
+
+        return ['emails' => $emails, 'conflicts' => $conflicts];
+    }
+
+    /** A row's claim on a shared address: lower wins. */
+    private static function rank(object $row): int
+    {
+        $rank = array_search(strtoupper(trim((string) $row->Category_Group)), [...self::SIGN_IN_GROUPS, 'N'], true);
+
+        return $rank === false ? 4 : $rank;
+    }
+
+    /**
      * What still blocks sign-in among the sign-in rows, each list in MemberID order:
      * - `shared`: an address shared by sign-in rows with different first names (a household),
      *   grouped by address. The import's rules settle a same-person duplicate, not these.
@@ -75,8 +141,7 @@ final class MemberEmails
 
         ksort($byAddress);
         foreach ($byAddress as $sharers) {
-            $firstNames = array_unique(array_map(fn (object $row) => strtolower(trim((string) $row->First_Name)), $sharers));
-            if (count($firstNames) > 1) {
+            if (! self::samePerson($sharers)) {
                 array_push($lists['shared'], ...$sharers);
             }
         }

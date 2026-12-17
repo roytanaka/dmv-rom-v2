@@ -4,6 +4,7 @@ namespace App\Legacy;
 
 use App\Enums\LegacyImportStatus;
 use App\Legacy\Importers\GroupImporter;
+use App\Legacy\Importers\MemberImporter;
 use App\Mail\LegacyImportReport;
 use App\Models\LegacyImportRun;
 use App\Models\Member;
@@ -31,6 +32,7 @@ final class Import
      */
     public const IMPORTERS = [
         GroupImporter::class,
+        MemberImporter::class,
     ];
 
     public function run(bool $final = false, bool $allowMassDelete = false): LegacyImportRun

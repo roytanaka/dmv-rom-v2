@@ -23,7 +23,10 @@ use Illuminate\Support\Facades\Schema;
 final class LegacyFixture
 {
     /** Every fixture table, for {@see dropTables()}. */
-    private const TABLES = ['Committee', 'subCommittee', 'Members'];
+    private const TABLES = [
+        'Committee', 'subCommittee', 'Members', 'MembersCategoryHistory', 'MembersBoardPositions',
+        'MembersCategoryFees', 'MembersServiceAwards', 'MembersSkills', 'MembersSkillsCategory',
+    ];
 
     /**
      * Create every Legacy table the import reads, empty. A run reads them all, so a test of one
@@ -87,11 +90,18 @@ final class LegacyFixture
 
     /**
      * `Members`: one row per person and per Legacy record, Donors and past Members included.
-     * `Category_Group` is C (Current), A (Admin), S (Security), N (Donor), R, X or D.
+     * `Category_Group` is C (Current), A (Admin), S (Security), N (Donor), R, X or D. With it, the
+     * tables that hang off a Member (Category history, board positions) and the reference lists
+     * the import only compares with v2's (fee categories, Service awards, skills).
+     *
+     * Legacy declares many of these columns NOT NULL with no default and relies on its permissive
+     * SQL mode. Here they default to '', so a test inserts only the columns it is about.
      */
     private static function createMemberTables(): void
     {
-        Schema::connection('legacy')->create('Members', function (Blueprint $table) {
+        $schema = Schema::connection('legacy');
+
+        $schema->create('Members', function (Blueprint $table) {
             $table->charset('latin1');
             $table->integer('MemberID', true);
             $table->char('First_Name', 64)->nullable();
@@ -110,22 +120,160 @@ final class LegacyFixture
             $table->char('Expiry_Date', 24)->default('');
             $table->char('Category', 32)->nullable();
             $table->char('Category_Group', 1)->default('C');
+            $table->decimal('Amount_Paid', 20, 2)->nullable();
             $table->char('Fees_Year', 4)->default('');
+            $table->char('Mentor', 30)->nullable();
             $table->char('Entry_Year', 10)->nullable();
+            $table->char('Service_Awards', 255)->nullable();
+            $table->char('Last_Award', 24)->nullable();
+            $table->char('Next_Svc_Award', 10)->nullable();
+            $table->char('Other_Awards', 255)->nullable();
+            $table->mediumText('Education')->nullable();
+            $table->mediumText('Current_Paid_Experience')->nullable();
+            $table->mediumText('Current_Volunteer_Experience')->nullable();
+            $table->mediumText('Past_Paid_Experience')->default('');
+            $table->mediumText('Past_Volunteer_Experience')->default('');
+            $table->char('Skills_Code', 255)->default('');
+            $table->char('First_Language', 63)->nullable();
+            $table->char('Other_Languages_Spoken', 255)->nullable();
+            $table->string('Emergency_Contact', 255)->default('');
+            $table->string('Emergency_Contact_Number', 255)->default('');
+            $table->string('Fees_Category', 64)->nullable();
+            $table->char('Email_1st_Magnitude', 4)->default('Yes');
+            $table->mediumText('Comments')->default('');
+            $table->timestamp('Last_Update')->useCurrent();
+            $table->char('Status_Date', 10)->default('');
             $table->char('Full_Name', 64)->default('');
+            $table->char('CodeOfConduct_Year', 4)->default('');
+            $table->char('Renewal_Year', 4)->default('');
+            $table->string('Renewal_Status', 16)->default('');
+            $table->mediumText('Renewal_Committees')->default('');
+            $table->mediumText('Renewal_Other')->default('');
+            $table->mediumText('RecordForm_Committees')->default('');
+            $table->mediumText('RecordForm_Other')->default('');
             $table->char('PhotoFilename', 255)->nullable();
             $table->tinyInteger('PhotoPublic')->default(0);
+        });
+
+        $schema->create('MembersCategoryHistory', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->integer('MemberID');
+            $table->string('CategoryCode', 25);
+            $table->date('YYYYMMDD')->default('2013-07-01');
+        });
+
+        $schema->create('MembersBoardPositions', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('PositionID', true);
+            $table->integer('MemberID')->nullable();
+            $table->char('Position', 100)->nullable();
+            $table->char('Years', 50)->nullable();
+        });
+
+        $schema->create('MembersCategoryFees', function (Blueprint $table) {
+            $table->integer('ID', true);
+            $table->string('Code', 12);
+            $table->string('Name', 24);
+            $table->string('Extra', 36);
+            $table->integer('Fee');
+            $table->tinyInteger('Active')->default(1);
+        });
+
+        $schema->create('MembersServiceAwards', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Code', 10);
+            $table->string('Name', 50);
+            $table->tinyInteger('Active')->default(1);
+        });
+
+        $schema->create('MembersSkills', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('CategoryCode', 10);
+            $table->string('Code', 10);
+            $table->string('Name', 255)->charset('utf8mb3');
+            $table->string('Description', 255)->charset('utf8mb3')->default('');
+            $table->tinyInteger('Active')->default(1);
+        });
+
+        $schema->create('MembersSkillsCategory', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Code', 10);
+            $table->string('Name', 50);
+            $table->tinyInteger('Active')->default(1);
         });
     }
 
     /**
-     * Insert one `Members` row and return its MemberID.
+     * Insert one `Members` row and return its MemberID. A row is an Active Member unless it says
+     * otherwise: Legacy's column has no default, and no Legacy row is without a Category.
      *
      * @param  array<string, mixed>  $row
      */
     public static function member(array $row): int
     {
-        return self::table('Members')->insertGetId($row, 'MemberID');
+        return self::table('Members')->insertGetId($row + ['Category' => 'Active'], 'MemberID');
+    }
+
+    /**
+     * Insert one `MembersCategoryHistory` row and return its ID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function categoryHistory(array $row): int
+    {
+        return self::table('MembersCategoryHistory')->insertGetId($row, 'ID');
+    }
+
+    /**
+     * Insert one `MembersBoardPositions` row and return its PositionID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function boardPosition(array $row): int
+    {
+        return self::table('MembersBoardPositions')->insertGetId($row, 'PositionID');
+    }
+
+    /**
+     * Insert one `MembersSkills` row, and its `MembersSkillsCategory` row when it is new.
+     */
+    public static function skill(string $code, string $name, string $category = 'Communications'): void
+    {
+        $categoryCode = strtoupper(substr($category, 0, 4));
+
+        if (! self::table('MembersSkillsCategory')->where('Code', $categoryCode)->exists()) {
+            self::table('MembersSkillsCategory')->insert(['Code' => $categoryCode, 'Name' => $category]);
+        }
+
+        self::table('MembersSkills')->insert(['CategoryCode' => $categoryCode, 'Code' => $code, 'Name' => $name]);
+    }
+
+    /**
+     * Legacy's fee categories and Service awards, as the 16 December 2026 dump has them. They
+     * equal the lists v2's migration seeds, so a run reports no difference.
+     */
+    public static function seedReferenceLists(): void
+    {
+        $board = 'with DMV Board approval';
+
+        self::table('MembersCategoryFees')->insert([
+            ['ID' => 1, 'Code' => 'Active', 'Name' => 'Active', 'Extra' => '', 'Fee' => 25, 'Active' => 1],
+            ['ID' => 3, 'Code' => 'Active-SR', 'Name' => 'Active Senior 65+', 'Extra' => '', 'Fee' => 25, 'Active' => 1],
+            ['ID' => 5, 'Code' => 'Active-ST', 'Name' => 'Active Student', 'Extra' => '', 'Fee' => 20, 'Active' => 1],
+            ['ID' => 2, 'Code' => 'Sust', 'Name' => 'Sustaining', 'Extra' => $board, 'Fee' => 25, 'Active' => 1],
+            ['ID' => 4, 'Code' => 'Sust-SR', 'Name' => 'Sustaining Senior 65+', 'Extra' => $board, 'Fee' => 25, 'Active' => 1],
+            ['ID' => 6, 'Code' => 'LOA', 'Name' => 'Leave of Absence', 'Extra' => $board, 'Fee' => 0, 'Active' => 1],
+            ['ID' => 7, 'Code' => 'Hon', 'Name' => 'Honorary', 'Extra' => $board, 'Fee' => 0, 'Active' => 0],
+        ]);
+
+        self::table('MembersServiceAwards')->insert(array_map(
+            fn (int $years) => ['Code' => "{$years} yr", 'Name' => "{$years} years", 'Active' => 1],
+            range(5, 60, 5),
+        ));
     }
 
     /**
@@ -154,10 +302,13 @@ final class LegacyFixture
     /**
      * A small copy of the real org: every Legacy committee, with its real ID and symbol, and
      * eleven sub-committees. It imports as 36 Groups (22 committees, 3 sections, 11
-     * sub-groups), so one deletion stays under the 5% brake and two trip it.
+     * sub-groups), so one deletion stays under the 5% brake and two trip it. With it, the
+     * reference lists as Legacy has them, so a run over this org is clean.
      */
     public static function seedOrg(): void
     {
+        self::seedReferenceLists();
+
         $committees = [
             [1, 'Members', 'DMV', 'DMV', 4, 1, 0],
             [2, 'docent', 'Docents', 'Docents', 8, 1, 1],

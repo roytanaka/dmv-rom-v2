@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Legacy;
+
+/**
+ * Legacy's date-like free text (spec #1114). Legacy keeps dates and years in text columns, so
+ * next to `2027-03-31` there is `Feb 28, 2025`, `jan 31/2028`, `Life`, `n/a` and
+ * `probably Sept 21, 2019`. These parse the shapes that say one thing only. Anything else is not
+ * guessed at: the importer leaves the field empty and lists the text as a warning.
+ */
+final class DateText
+{
+    private const MONTHS = [
+        'january', 'february', 'march', 'april', 'may', 'june',
+        'july', 'august', 'september', 'october', 'november', 'december',
+    ];
+
+    /** Whether the text says "no date": empty, a zero-date, or `n/a`. */
+    public static function isBlank(?string $text): bool
+    {
+        $text = strtolower(trim((string) $text));
+
+        return in_array($text, ['', 'n/a', 'na', 'none'], true) || str_starts_with($text, '0000-00-00');
+    }
+
+    /**
+     * The date the text names, as `Y-m-d`, or null when it is not one of the known shapes:
+     * `2027-03-31` (also `2027-3-31`), a month name or its abbreviation with a day and a year
+     * (`Feb 28, 2025`, `october 31, 2023`, `jan 31/2028`, `mar31 2027`), or a year alone, which
+     * is its last day (an expiry of `2100`).
+     */
+    public static function date(?string $text): ?string
+    {
+        $text = strtolower(trim((string) $text));
+
+        if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $text, $parts) === 1) {
+            return self::ymd((int) $parts[1], (int) $parts[2], (int) $parts[3]);
+        }
+
+        if (preg_match('/^(\d{4})$/', $text, $parts) === 1) {
+            return self::ymd((int) $parts[1], 12, 31);
+        }
+
+        if (preg_match('/^([a-z]{3,9})\.?\s*(\d{1,2})[\s,\/]+(\d{4})$/', $text, $parts) === 1) {
+            $month = self::month($parts[1]);
+
+            return $month === null ? null : self::ymd((int) $parts[3], $month, (int) $parts[2]);
+        }
+
+        return null;
+    }
+
+    /**
+     * The year the text names, or null when it is not a four-digit year. A list of years
+     * (`1996; 2001` in "last award") is its latest.
+     */
+    public static function year(?string $text): ?int
+    {
+        $years = preg_split('/[;,\s]+/', trim((string) $text), flags: PREG_SPLIT_NO_EMPTY) ?: [];
+
+        foreach ($years as $year) {
+            if (preg_match('/^\d{4}$/', $year) !== 1) {
+                return null;
+            }
+        }
+
+        return $years === [] ? null : (int) max($years);
+    }
+
+    /** A month's number from its English name or an abbreviation of it (`feb`, `sept`). */
+    private static function month(string $name): ?int
+    {
+        foreach (self::MONTHS as $index => $month) {
+            if (str_starts_with($month, $name)) {
+                return $index + 1;
+            }
+        }
+
+        return null;
+    }
+
+    private static function ymd(int $year, int $month, int $day): ?string
+    {
+        return $year > 0 && checkdate($month, $day, $year) ? sprintf('%04d-%02d-%02d', $year, $month, $day) : null;
+    }
+}
