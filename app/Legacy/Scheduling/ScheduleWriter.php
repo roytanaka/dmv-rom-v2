@@ -93,7 +93,7 @@ final class ScheduleWriter
     /**
      * The Shifts so far, by seat table and Shift key.
      *
-     * @var array<string, array<string, array{owned: array<string, mixed>, capacity: int, holders: array<int, array{int, array<string, mixed>}>, groups: list<int>}>>
+     * @var array<string, array<string, array{owned: array<string, mixed>, capacity: int, holders: array<int, array{int, array<string, mixed>, list<int|string>}>, groups: list<int>}>>
      */
     private array $shifts = [];
 
@@ -108,6 +108,12 @@ final class ScheduleWriter
 
     /** Whether the Group has any scheduling in Legacy at all. */
     private bool $given = false;
+
+    /** @var array<string, array<int|string, int>> seat table => seat row id => the v2 id of the Sign-up it became */
+    private array $signUps = [];
+
+    /** @var list<callable(): void> */
+    private array $afterWrite = [];
 
     /**
      * @param  string  $symbol  the Group's committee symbol in Legacy
@@ -136,9 +142,12 @@ final class ScheduleWriter
 
     /**
      * One of the Group's shift kinds. `$source` is the Legacy table and `$key` its id there;
-     * seats name the kind by that key. A new kind takes the next place in the Group's order.
+     * seats name the kind by that key. A new kind takes the next place in the Group's order, and
+     * `$onInsert` (columns that are v2's from then on, such as `off_site`).
+     *
+     * @param  array<string, mixed>  $onInsert
      */
-    public function kind(string $source, int|string $key, string $name, bool $active = true): void
+    public function kind(string $source, int|string $key, string $name, bool $active = true, array $onInsert = []): void
     {
         if ($this->hasNoGroup()) {
             return;
@@ -146,7 +155,7 @@ final class ScheduleWriter
 
         $this->kinds[(string) $key] = $this->kindSync->put($source, $key,
             owned: ['group_id' => $this->groupId, 'name' => $name, 'active' => $active],
-            onInsert: ['sort_order' => count($this->kinds) + 1],
+            onInsert: ['sort_order' => count($this->kinds) + 1] + $onInsert,
         );
     }
 
@@ -265,11 +274,12 @@ final class ScheduleWriter
             return;
         }
 
-        $held = $this->shifts[$source][$key]['holders'][$seat->member][1] ?? null;
+        $held = $this->shifts[$source][$key]['holders'][$seat->member] ?? null;
 
         $this->shifts[$source][$key]['holders'][$seat->member] = [
             $memberId,
-            $held === null ? $seat->record + self::NO_RECORD : self::addUp($held, $seat->record),
+            $held === null ? $seat->record + self::NO_RECORD : self::addUp($held[1], $seat->record),
+            [...$held[2] ?? [], $seat->id],
         ];
     }
 
@@ -278,7 +288,8 @@ final class ScheduleWriter
     {
         $date = DateText::date($seat->date);
 
-        if ($date === null || preg_match('/^(\d{1,2}):(\d{2})(:\d{2})?$/', trim((string) $seat->time), $time) !== 1) {
+        // Legacy's TIME column holds hours past 23 too ("30:00:00"): no time of day.
+        if ($date === null || preg_match('/^([01]?\d|2[0-3]):([0-5]\d)(:\d{2})?$/', trim((string) $seat->time), $time) !== 1) {
             return null;
         }
 
@@ -324,8 +335,12 @@ final class ScheduleWriter
                 $shiftId = $this->shiftSync->put($source, $key, $shift['owned'] + ['capacity' => $shift['capacity']]);
                 $audienceGroups[$shiftId] = $shift['groups'];
 
-                foreach ($shift['holders'] as $legacyMemberId => [$memberId, $record]) {
-                    $this->signUp($source, "{$key}|{$legacyMemberId}", ['shift_id' => $shiftId, 'member_id' => $memberId] + $record, $mayHoldOthers);
+                foreach ($shift['holders'] as $legacyMemberId => [$memberId, $record, $seats]) {
+                    $signUpId = $this->signUp($source, "{$key}|{$legacyMemberId}", ['shift_id' => $shiftId, 'member_id' => $memberId] + $record, $mayHoldOthers);
+
+                    foreach ($seats as $seatId) {
+                        $this->signUps[$source][$seatId] = $signUpId;
+                    }
                 }
             }
         }
@@ -334,6 +349,27 @@ final class ScheduleWriter
 
         $this->writeAudienceGroups($audienceGroups);
         $this->report();
+
+        foreach ($this->afterWrite as $callback) {
+            $callback();
+        }
+    }
+
+    /**
+     * Run this at the end of {@see write()}, once every Sign-up has its v2 id: for what a Group
+     * hangs off its Sign-ups (Gallery Interpreters' Objects).
+     *
+     * @param  callable(): void  $callback
+     */
+    public function afterWrite(callable $callback): void
+    {
+        $this->afterWrite[] = $callback;
+    }
+
+    /** The v2 id of the Sign-up a seat row became, or null when it became none. Ask after {@see write()}. */
+    public function signUpOf(string $source, int|string $seatId): ?int
+    {
+        return $this->signUps[$source][$seatId] ?? null;
     }
 
     /**
@@ -389,19 +425,17 @@ final class ScheduleWriter
      *
      * @param  array<string, mixed>  $owned
      */
-    private function signUp(string $source, string $key, array $owned, bool $shiftMayHoldOthers): void
+    private function signUp(string $source, string $key, array $owned, bool $shiftMayHoldOthers): int
     {
         if ($shiftMayHoldOthers && ! $this->signUpSync->has($source, $key)) {
             $made = SignUp::where('shift_id', $owned['shift_id'])->where('member_id', $owned['member_id'])->value('id');
 
             if ($made !== null && ! $this->signUpSync->isKeyed($made)) {
-                $this->signUpSync->adopt($source, $key, $made, $owned);
-
-                return;
+                return $this->signUpSync->adopt($source, $key, $made, $owned);
             }
         }
 
-        $this->signUpSync->put($source, $key, $owned);
+        return $this->signUpSync->put($source, $key, $owned);
     }
 
     /** Note that the Group has scheduling in Legacy, and say whether there is no Group to write it to. */
@@ -447,7 +481,7 @@ final class ScheduleWriter
      *
      * @param  list<int|string>  $ids
      */
-    private static function ids(array $ids): string
+    public static function ids(array $ids): string
     {
         sort($ids);
         $more = count($ids) - 10;

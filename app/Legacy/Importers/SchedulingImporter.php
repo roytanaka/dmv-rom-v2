@@ -8,6 +8,7 @@ use App\Legacy\Scheduling\DocentsScheduling;
 use App\Legacy\Scheduling\FriendsOfEarthAndSpaceScheduling;
 use App\Legacy\Scheduling\FriendsOfPalaeontologyScheduling;
 use App\Legacy\Scheduling\FriendsOfTextilesAndCostumeScheduling;
+use App\Legacy\Scheduling\GalleryInterpretersScheduling;
 use App\Legacy\Scheduling\GdrScheduling;
 use App\Legacy\Scheduling\GroupScheduling;
 use App\Legacy\Scheduling\ReceptionScheduling;
@@ -40,6 +41,7 @@ final class SchedulingImporter implements Importer
         FriendsOfEarthAndSpaceScheduling::class,
         FriendsOfPalaeontologyScheduling::class,
         FriendsOfTextilesAndCostumeScheduling::class,
+        GalleryInterpretersScheduling::class,
     ];
 
     public function import(Run $run): void
