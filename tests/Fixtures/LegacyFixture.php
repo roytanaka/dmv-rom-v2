@@ -24,7 +24,7 @@ final class LegacyFixture
 {
     /** Every fixture table, for {@see dropTables()}. */
     private const TABLES = [
-        'Committee', 'subCommittee',
+        'Committee', 'subCommittee', 'Members',
         'InfoCategory', 'InfoSubject', 'InfoSheet',
         'docentCategory', 'docentsection', 'docenttour', 'docentFactsheet', 'walkerWalk', 'walkerFactsheet',
     ];
@@ -37,6 +37,7 @@ final class LegacyFixture
     {
         self::createGroupTables();
         self::createDocumentTables();
+        self::createMemberTables();
     }
 
     /** Drop the fixture tables. Only MariaDB needs it: SQLite's tables die with the test. */
@@ -203,6 +204,39 @@ final class LegacyFixture
     }
 
     /**
+     * `Members`: one row per person and per Legacy record, Donors and past Members included.
+     * `Category_Group` is C (Current), A (Admin), S (Security), N (Donor), R, X or D.
+     */
+    private static function createMemberTables(): void
+    {
+        Schema::connection('legacy')->create('Members', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('MemberID', true);
+            $table->char('First_Name', 64)->nullable();
+            $table->char('Last_Name', 64)->nullable();
+            $table->char('Street', 255)->nullable();
+            $table->char('City', 64)->nullable();
+            $table->char('Prov_State', 10)->nullable()->default('ON');
+            $table->char('Postal_Zip_Code', 10)->nullable();
+            $table->char('Country', 15)->nullable()->default('Canada');
+            $table->char('Primary_Phone', 50)->default('');
+            $table->char('Alternate_Phone', 24)->nullable();
+            $table->char('Bus_Phone', 50)->nullable();
+            $table->char('EMail', 50)->nullable();
+            $table->string('PWD', 30)->default('');
+            $table->char('Museum_ID', 32)->default('');
+            $table->char('Expiry_Date', 24)->default('');
+            $table->char('Category', 32)->nullable();
+            $table->char('Category_Group', 1)->default('C');
+            $table->char('Fees_Year', 4)->default('');
+            $table->char('Entry_Year', 10)->nullable();
+            $table->char('Full_Name', 64)->default('');
+            $table->char('PhotoFilename', 255)->nullable();
+            $table->tinyInteger('PhotoPublic')->default(0);
+        });
+    }
+
+    /**
      * Insert one row into a Legacy table and return its ID. For the tables with no helper of
      * their own: the columns given, and the table's defaults for the rest.
      *
@@ -227,6 +261,16 @@ final class LegacyFixture
         }
 
         file_put_contents($full, $contents);
+    }
+
+    /**
+     * Insert one `Members` row and return its MemberID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function member(array $row): int
+    {
+        return self::table('Members')->insertGetId($row, 'MemberID');
     }
 
     /**
