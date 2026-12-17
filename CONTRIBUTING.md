@@ -29,7 +29,7 @@ The project runs on version control, code review, and explicit scope. The aim is
 1. Pick up an issue from the project board, or open one for discussion before writing code.
 2. Branch from `main`: `git checkout -b feature/short-description` or `fix/short-description`.
 3. Write the change. If using Claude Code, follow the rules in `CLAUDE.md` and the docs it references.
-4. Run tests locally: `pnpm sail vendor/bin/sail php artisan test`.
+4. Run `pnpm typecheck` and the test files that cover your change: `pnpm sail test tests/Feature/GroupSchedulingTest.php`. CI runs the full suite on the pull request, so you do not need to run it locally.
 5. Open a pull request. Describe what changed and why. Link the issue. Add exactly one type label: `feature`, `fix` or `chore`. The `label-check` check blocks the merge without one, and the label sorts the pull request into the release notes.
 6. Self-review the diff before requesting review from others.
 7. Merge after approval and passing CI.

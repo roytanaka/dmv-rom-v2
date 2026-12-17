@@ -85,5 +85,5 @@ if [ "$own_sail" = 1 ]; then
 fi
 
 echo
-echo "Ready. Run Pest through the main checkout's Sail container:"
-echo "  $sail exec -T -w $container_dir laravel.test php vendor/bin/pest"
+echo "Ready. Run the test files you need through the main checkout's Sail container (CI runs the full suite):"
+echo "  $sail exec -T -w $container_dir laravel.test php vendor/bin/pest tests/Feature/GroupSchedulingTest.php"
