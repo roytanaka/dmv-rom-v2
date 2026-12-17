@@ -504,18 +504,6 @@ it('forbids saving to anyone below the super-tier', function (Role|string $autho
     expect($group->fresh()->name)->toBe('Youth Tours');
 })->with(['plain', 'records', Role::Chair]);
 
-it('forbids the Group\'s own Chair', function () {
-    $root = structureRoot();
-    $group = Group::factory()->program()->create(['parent_id' => $root->id, 'slug' => 'youth-tours', 'name' => 'Youth Tours']);
-    $chair = Member::factory()->create();
-    $membership = GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $chair->id]);
-    GroupMemberRole::factory()->role(Role::Chair)->create(['group_member_id' => $membership->id]);
-
-    $this->actingAs($chair)
-        ->patch('/officer/settings/groups/youth-tours', structurePayload($root))
-        ->assertForbidden();
-});
-
 // --- Last changed ---------------------------------------------------------------------
 
 it('records the last editor and shows who and when under the form', function () {

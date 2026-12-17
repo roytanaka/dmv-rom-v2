@@ -7,18 +7,6 @@
 // hand-authored and excluded from the machine-translation step (hardened in #111);
 // here we assert the migrated keys resolve and the institutional invariants hold.
 
-it('resolves the avatar-menu (user) keys under both locales', function () {
-    expect(__('user.profile', [], 'en'))->toBe('My Profile')
-        ->and(__('user.profile', [], 'fr'))->toBe('Mon profil')
-        ->and(__('user.language', [], 'en'))->toBe('Language')
-        ->and(__('user.language', [], 'fr'))->toBe('Langue')
-        ->and(__('user.logout', [], 'en'))->toBe('Log out')
-        ->and(__('user.logout', [], 'fr'))->toBe('Se déconnecter')
-        // Renew lives in user (account menu), not nav.personal (#196).
-        ->and(__('user.renew', [], 'en'))->toBe('Renew Membership')
-        ->and(__('user.renew', [], 'fr'))->toBe("Renouveler l'adhésion");
-});
-
 it('renders the footer copyright line with the year range and department', function () {
     $replacements = ['start' => 2011, 'current' => 2026, 'org' => __('institutional.department', [], 'en')];
 

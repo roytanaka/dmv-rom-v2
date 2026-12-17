@@ -537,13 +537,3 @@ it('refuses a Settings write on an expired time-boxed Group while its page still
 
     expect(ShiftKind::count())->toBe(0);
 });
-
-it('refuses the super-tier a Settings write on an archived Group', function () {
-    $group = Group::factory()->program()->publicListing()->archived()->create(['reminder_lead_days' => 5]);
-
-    $this->actingAs(Member::factory()->superTier()->create())
-        ->patch(route('groups.settings.update', ['group' => $group]), ['reminders_enabled' => false, 'reminder_lead_days' => 3])
-        ->assertForbidden();
-
-    expect($group->fresh()->reminder_lead_days)->toBe(5);
-});

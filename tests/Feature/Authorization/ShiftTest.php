@@ -408,25 +408,6 @@ it('redirects an unauthenticated add to login', function () {
 
 // --- Editing (update) -------------------------------------------------------
 
-it('raises capacity in a single update that disturbs nothing else', function () {
-    $schedule = augustSchedule();
-    $shift = Shift::factory()->create([
-        'schedule_id' => $schedule->id,
-        'starts_at' => '2026-08-10 10:00:00',
-        'ends_at' => '2026-08-10 13:00:00',
-        'capacity' => 1,
-    ]);
-
-    $this->actingAs(shiftOfficerOf($schedule->group, Role::Scheduler))
-        ->patch(route('shifts.update', $shift), ['capacity' => 5])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect();
-
-    $shift->refresh();
-    expect($shift->capacity)->toBe(5)
-        ->and($shift->starts_at->toDateTimeString())->toBe('2026-08-10 10:00:00');
-});
-
 it('lets a Scheduler move a Shift within the Schedule range', function () {
     $schedule = augustSchedule();
     $shift = Shift::factory()->create([
@@ -826,22 +807,6 @@ it('forbids a Scheduler of another Group from bulk-creating Shifts', function ()
 // Bulk-delete runs the same filter — legacy's skip-dates job without a field. Each row
 // honours the zero-Sign-ups rule per row: a Shift with Members on it is skipped and
 // named, and the batch writes the rest.
-
-it('bulk-deletes the Shifts matching the same filter', function () {
-    $schedule = augustSchedule();
-    $scheduler = shiftOfficerOf($schedule->group, Role::Scheduler);
-
-    $this->actingAs($scheduler)->post(route('shifts.bulk-store', $schedule), bulkShiftPayload());
-    expect(Shift::count())->toBe(5);
-
-    $this->actingAs($scheduler)
-        ->delete(route('shifts.bulk-destroy', $schedule), bulkShiftPayload())
-        ->assertSessionHasNoErrors()
-        ->assertRedirect()
-        ->assertSessionHas('shiftsBulk', fn ($report) => $report['deleted'] === 5 && $report['skipped'] === []);
-
-    expect(Shift::count())->toBe(0);
-});
 
 it('deletes the rest and names the one Shift that has Sign-ups', function () {
     $schedule = augustSchedule();

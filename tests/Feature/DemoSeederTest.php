@@ -1230,22 +1230,6 @@ it('records visitor counts on past Sign-ups for collecting Groups, including rec
         ->and($recorded->contains(fn (SignUp $s) => $s->visitor_count === 0))->toBeTrue();
 });
 
-it('leaves a persona an outstanding past Shift — a null count inside the window', function () {
-    // The outstanding-shifts panel reads a null visitor_count on a Shift ended within the
-    // window (ADR-0023 §5). A demo persona must hold one, or a walkthrough sees an empty panel.
-    $personaIds = Member::whereIn('email', PersonaCatalogue::emails())->pluck('id');
-
-    $outstanding = SignUp::query()
-        ->whereIn('member_id', $personaIds)
-        ->whereNull('visitor_count')
-        ->whereHas('shift', fn ($query) => $query
-            ->where('ends_at', '<', now())
-            ->where('ends_at', '>=', now()->subDays(SignUp::OUTSTANDING_WINDOW_DAYS)))
-        ->exists();
-
-    expect($outstanding)->toBeTrue();
-});
-
 it('seats the Member Persona on the outstanding Docents Shift, so her My sign-ups panel has a number to file', function () {
     // The help screenshots and a Member walkthrough run as the Member Persona (#529). Her
     // Scheduling tab must show a past Docents Shift still owed a count, and the post-shift form

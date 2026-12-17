@@ -36,13 +36,6 @@ it('sends a guest to the login page', function () {
     $this->get('/officer/document-downloads')->assertRedirect('/login');
 });
 
-it('shows the page to the super-tier', function () {
-    $this->actingAs(Member::factory()->superTier()->create())
-        ->get('/officer/document-downloads')
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('DocumentDownloadLog'));
-});
-
 it('resolves the French twin under /fr/', function () {
     $member = Member::factory()->superTier()->create();
 

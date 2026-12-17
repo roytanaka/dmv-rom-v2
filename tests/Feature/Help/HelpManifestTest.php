@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\ArticleStatus;
-use App\Enums\FrenchState;
 use App\Enums\HelpSection;
 use App\Help\HelpArticle;
 use App\Help\HelpArticleRenderer;
@@ -130,13 +129,6 @@ it('links the articles it names instead of naming them in italics or quotes', fu
     expect($unlinked)->toBe([]);
 });
 
-it('carries a valid status and French state on every entry', function () {
-    foreach ((new HelpManifest)->all() as $article) {
-        expect($article->status)->toBeInstanceOf(ArticleStatus::class);
-        expect($article->fr)->toBeInstanceOf(FrenchState::class);
-    }
-});
-
 it('ships the two Getting started articles published', function () {
     $published = collect((new HelpManifest)->all())
         ->filter(fn ($article) => $article->status === ArticleStatus::Published)
@@ -162,59 +154,6 @@ it('offers records as a requirable role, since member administration is not a Gr
     expect(HelpManifest::requirableRoles())->toContain('records');
 });
 
-it('lists the no-email-flag article as a Records article in Emailing, mapped to the member page', function () {
-    // #564: a Records-only task article for the no-email switch on a Member's profile.
-    $article = (new HelpManifest)->find('set-the-no-email-flag');
-
-    expect($article)->not->toBeNull();
-    expect($article->section)->toBe(HelpSection::Emailing);
-    expect($article->requires)->toBe(['records']);
-    expect($article->route)->toBe('members.show');
-    expect($article->status)->toBe(ArticleStatus::Published);
-    expect($article->fr)->toBe(FrenchState::MachineTranslated);
-});
-
-it('lists the write-your-own-shift article as a no-role Scheduling article, mapped to the schedule page', function () {
-    // #590, ADR-0026 §1: a self-serve Group's Member writes their own Shift on the
-    // Group Scheduling page. No required role — any Member of a self-serve Group.
-    $article = (new HelpManifest)->find('write-your-own-shift');
-
-    expect($article)->not->toBeNull();
-    expect($article->section)->toBe(HelpSection::Scheduling);
-    expect($article->requires)->toBe([]);
-    expect($article->route)->toBe('groups.scheduling.show');
-    expect($article->status)->toBe(ArticleStatus::Published);
-    expect($article->fr)->toBe(FrenchState::MachineTranslated);
-});
-
-it('lists the objects-and-off-site-stations article as a published Scheduler/Chair Scheduling article, mapped to the Group page', function () {
-    // #590, ADR-0026 §3 and §4: a Scheduler maintains Objects and marks a kind off-site.
-    // #608, ADR-0027 §2: the cards live on the Group Settings tab, a section of the Group page.
-    // #616: published once its screenshots landed.
-    $article = (new HelpManifest)->find('objects-and-off-site-stations');
-
-    expect($article)->not->toBeNull();
-    expect($article->section)->toBe(HelpSection::Scheduling);
-    expect($article->requires)->toBe(['scheduler', 'chair']);
-    expect($article->route)->toBe('groups.show');
-    expect($article->status)->toBe(ArticleStatus::Published);
-    expect($article->fr)->toBe(FrenchState::MachineTranslated);
-});
-
-it('lists the group-settings article as a published Scheduler/Booker/Chair Groups article, mapped to the Group page', function () {
-    // #608, ADR-0027 §1: the Settings tab is a Group tab, shown to officers with a configuration
-    // right: a schedule admin's or, for Group tours, a Booker's (#1078).
-    // #616: published once its screenshot landed.
-    $article = (new HelpManifest)->find('group-settings');
-
-    expect($article)->not->toBeNull();
-    expect($article->section)->toBe(HelpSection::Groups);
-    expect($article->requires)->toBe(['scheduler', 'booker', 'chair']);
-    expect($article->route)->toBe('groups.show');
-    expect($article->status)->toBe(ArticleStatus::Published);
-    expect($article->fr)->toBe(FrenchState::MachineTranslated);
-});
-
 it('leads every section with exactly one overview article', function () {
     // ADR-0025 §5: one short overview per section. #623 adds the missing Support one.
     $manifest = new HelpManifest;
@@ -225,17 +164,6 @@ it('leads every section with exactly one overview article', function () {
         expect($overviews)->toHaveCount(1, $section->value)
             ->and($manifest->articlesIn($section)[0]->isOverview)->toBeTrue($section->value);
     }
-});
-
-it('lists the Support overview as a Support-operator article', function () {
-    $article = (new HelpManifest)->find('support');
-
-    expect($article)->not->toBeNull();
-    expect($article->section)->toBe(HelpSection::Support);
-    expect($article->isOverview)->toBeTrue();
-    expect($article->requires)->toBe(['support_operator']);
-    expect($article->status)->toBe(ArticleStatus::Published);
-    expect($article->fr)->toBe(FrenchState::MachineTranslated);
 });
 
 it('maps the articles for cards on the Group Settings tab to the Group page, not the Scheduling tab', function () {

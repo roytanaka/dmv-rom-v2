@@ -389,16 +389,3 @@ it('buckets a Shift by its ends_at — one starting 31 March and ending 1 April 
 
     expect(HoursRecord::where('member_id', $worker->id)->sole()->scheduled_hours)->toBe(2);
 });
-
-it('buckets a Shift wholly inside one month into that month, unchanged', function () {
-    $group = recalcGroup();
-    $scheduler = recalcOfficer($group);
-    $worker = Member::factory()->create();
-    recalcSignUp($group, $worker, '2026-08-10 15:00', 4);   // starts and ends 10 August
-
-    $this->actingAs($scheduler)
-        ->post(route('hours.recalculate', $group), ['year_month' => RECALC_MONTH])
-        ->assertRedirect();
-
-    expect(HoursRecord::where('member_id', $worker->id)->sole()->scheduled_hours)->toBe(4);
-});

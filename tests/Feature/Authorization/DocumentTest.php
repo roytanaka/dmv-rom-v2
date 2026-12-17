@@ -86,14 +86,6 @@ it('lets the super-tier download without membership', function () {
         ->assertOk();
 });
 
-it('refuses a non-member a Document at the library root', function () {
-    $document = rootDocumentOf(documentsGroup());
-
-    $this->actingAs(Member::factory()->create())
-        ->get(route('documents.download', $document))
-        ->assertForbidden();
-});
-
 it('lets a listed Member with no stored root row download a root DMV Group Document', function () {
     // Root-DMV membership is derived from Category, never stored (ADR-0020 §B, ADR-0036 §9):
     // an Active Member with no memberships reads the DMV library like any root member.

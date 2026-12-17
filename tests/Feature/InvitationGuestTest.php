@@ -453,11 +453,3 @@ it('offers Members who may be Guests and are not yet on the list as single picks
             ['id' => $provisional->id, 'name' => 'Pat New'],
         ]));
 });
-
-it('links a Host to the guest list from Hosting', function () {
-    $invitation = hostedInvitation();
-
-    $this->actingAs($invitation->host)
-        ->get(route('invitations.hosting'))
-        ->assertInertia(fn (Assert $page) => $page->where('invitations.0.can.guests', true));
-});

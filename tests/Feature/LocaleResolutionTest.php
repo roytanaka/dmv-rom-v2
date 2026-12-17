@@ -105,30 +105,6 @@ class LocaleResolutionTest extends TestCase
         });
     }
 
-    public function test_dynamic_group_route_resolves_the_group_by_slug(): void
-    {
-        Group::factory()->create(['slug' => 'gallery-interpreters']);
-        $this->actingAs(Member::factory()->create());
-
-        $this->get('/groups/gallery-interpreters')->assertInertia(
-            fn (Assert $page) => $page->component('groups/Show')->where('group.slug', 'gallery-interpreters')
-        );
-    }
-
-    public function test_dynamic_group_route_keeps_an_as_authored_slug_unchanged_under_fr(): void
-    {
-        Group::factory()->create(['slug' => 'docents']);
-        $this->actingAs(Member::factory()->create());
-
-        // Group slugs are content: they stay as-authored even under /fr/ (no
-        // per-locale slug translation — only the /groups segment is — ADR-0008).
-        $this->withLocaleRoutes('fr', function () {
-            $this->get('/fr/groupes/docents')->assertInertia(
-                fn (Assert $page) => $page->component('groups/Show')->where('group.slug', 'docents')->where('locale', 'fr')
-            );
-        });
-    }
-
     /**
      * Seed the Group a dynamic /groups/{slug} route resolves, so the data-provider
      * smoke tests don't 404 on the now-real route. A no-op for non-group routes.

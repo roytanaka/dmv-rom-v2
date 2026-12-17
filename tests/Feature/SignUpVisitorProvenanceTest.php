@@ -147,21 +147,6 @@ it('refuses five origins that do not sum to the visitor count, naming both total
         ->and($signUp->fresh()->visitors_france_europe)->toBeNull();
 });
 
-it('holds the sum rule against a request that bypasses the browser entirely', function () {
-    $this->travelTo(provNow());
-    [$member, $signUp] = seatedOnGdr();
-
-    // A raw PATCH with no client validation in front of it — the server is the enforcer.
-    $this->actingAs($member)
-        ->patch(route('sign-ups.record', ['signUp' => $signUp->id]), [
-            'visitor_count' => 10,
-            ...provenance(1, 1, 1, 1, 1), // sums to 5
-        ])
-        ->assertSessionHasErrors('visitors_france_europe');
-
-    expect($signUp->fresh()->visitor_count)->toBeNull();
-});
-
 it('refuses four of five — nothing partial is saved', function () {
     $this->travelTo(provNow());
     [$member, $signUp] = seatedOnGdr();

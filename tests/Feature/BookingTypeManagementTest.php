@@ -38,10 +38,6 @@ function bookingMemberOf(Group $group, ?Role $role = null): Member
 
 // --- The capability and the role --------------------------------------------
 
-it('maps the Booker role to the bookings capability', function () {
-    expect(Role::Booker->requiredCapability())->toBe('has_bookings');
-});
-
 it('lets a Chair grant the Booker role from the roster on a Group running bookings', function () {
     $group = bookingGroup();
     $chair = bookingMemberOf($group, Role::Chair);

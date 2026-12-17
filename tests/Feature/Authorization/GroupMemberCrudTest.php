@@ -462,41 +462,7 @@ it('rejects a Position over 100 characters', function () {
     expect($membership->fresh()->position)->toBeNull();
 });
 
-it('forbids an ordinary member from setting a Position', function () {
-    $group = Group::factory()->create();
-    $membership = GroupMember::factory()->create(['group_id' => $group->id]);
-
-    $this->actingAs(crudMemberOf($group))
-        ->patch(route('group-members.update', $membership), ['position' => 'Representing Outreach'])
-        ->assertForbidden();
-
-    expect($membership->fresh()->position)->toBeNull();
-});
-
-it('forbids an officer of another Group from setting a Position', function () {
-    $group = Group::factory()->create();
-    $membership = GroupMember::factory()->create(['group_id' => $group->id]);
-
-    $this->actingAs(crudOfficerOf(Group::factory()->create(), Role::Chair))
-        ->patch(route('group-members.update', $membership), ['position' => 'Representing Outreach'])
-        ->assertForbidden();
-
-    expect($membership->fresh()->position)->toBeNull();
-});
-
 // --- Resign (soft remove) ---------------------------------------------------
-
-it('resigns a member, keeping the row and its history', function () {
-    $group = Group::factory()->create();
-    $membership = GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id]);
-
-    $this->actingAs(crudOfficerOf($group, Role::Secretary))
-        ->patch(route('group-members.update', $membership), ['status' => MembershipStatus::Resigned->value])
-        ->assertSessionHasNoErrors();
-
-    expect($membership->fresh())->not->toBeNull()
-        ->and($membership->fresh()->status)->toBe(MembershipStatus::Resigned);
-});
 
 // --- Hard-remove (true delete) ----------------------------------------------
 

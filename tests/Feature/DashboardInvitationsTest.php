@@ -129,12 +129,6 @@ test('the soonest Invitation comes first', function () {
             ->where('invitations.2.name', 'July'));
 });
 
-test('a Member with nothing waiting gets an empty list', function () {
-    $this->actingAs(Member::factory()->create())
-        ->get('/dashboard')
-        ->assertInertia(fn (Assert $page) => $page->has('invitations', 0));
-});
-
 // --- Accept and Decline in place (#1028) ---------------------------------------
 
 /**

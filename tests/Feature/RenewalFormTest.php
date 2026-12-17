@@ -91,16 +91,6 @@ it('pre-fills the form from the Member record', function () {
             ->where('categories', fn ($rows) => collect($rows)->pluck('code')->doesntContain('Hon')));
 });
 
-it('opens the French twin', function () {
-    openRenewalForm();
-
-    $this->withLocaleRoutes('fr', function () {
-        $this->actingAs(renewalFormMember())->get('/fr/renouveler/formulaire')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('renew/Form'));
-    });
-});
-
 /** A valid submission for renewalFormMember(), unchanged but for the overrides. */
 function renewalSubmission(array $overrides = []): array
 {

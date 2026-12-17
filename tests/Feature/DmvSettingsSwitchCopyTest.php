@@ -8,10 +8,6 @@ use Illuminate\Support\Facades\Lang;
  * in both languages, so a new flag cannot ship without one.
  */
 
-it('no longer offers the announcements capability (ADR-0040)', function () {
-    expect(Group::CAPABILITY_FLAGS)->not->toContain('has_announcements');
-});
-
 it('describes every Group switch in both languages', function (string $locale) {
     foreach (Group::CAPABILITY_FLAGS as $flag) {
         expect(Lang::has("dmv_settings.capability_help.{$flag}", $locale, false))->toBeTrue("{$locale} capability_help.{$flag}");

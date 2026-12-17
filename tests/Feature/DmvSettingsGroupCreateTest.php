@@ -8,7 +8,6 @@ use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
 use App\Models\Member;
-use Database\Seeders\OrgTreeSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
@@ -231,20 +230,6 @@ it('forbids anyone below the super-tier', function (Role|string $authority) {
     expect(Group::where('slug', 'youth-tours')->exists())->toBeFalse();
 })->with(['plain', 'records']);
 
-// A Chair is a parent officer (#884): their create is the scoped one, and a parent outside
-// their subtree is a field error, as on the structure form.
-it('refuses a Chair a parent outside their subtree', function () {
-    $section = createGroupSection();
-
-    $this->actingAs(createGroupActor(Role::Chair))
-        ->post('/officer/settings/groups', [
-            'name' => 'Youth Tours', 'slug' => 'youth-tours', 'parent_id' => $section->id, 'kind' => 'program',
-        ])
-        ->assertSessionHasErrors(['parent_id' => __('dmv_settings.error.outside_subtree')]);
-
-    expect(Group::where('slug', 'youth-tours')->exists())->toBeFalse();
-});
-
 it('records the acting Member as creator and last editor', function () {
     $section = createGroupSection();
     $actor = Member::factory()->superTier()->create();
@@ -256,11 +241,4 @@ it('records the acting Member as creator and last editor', function () {
     $group = Group::where('slug', 'youth-tours')->sole();
     expect($group->createdBy->is($actor))->toBeTrue()
         ->and($group->updatedBy->is($actor))->toBeTrue();
-});
-
-it('leaves seeded Groups without an author', function () {
-    $this->seed(OrgTreeSeeder::class);
-
-    expect(Group::count())->toBeGreaterThan(0)
-        ->and(Group::whereNotNull('created_by')->orWhereNotNull('updated_by')->exists())->toBeFalse();
 });

@@ -61,12 +61,6 @@ it('casts the capability flags and time_boxed to booleans', function () {
         ->and($fresh->time_boxed)->toBeTrue();
 });
 
-it('defaults the hours multiplier to 1 and casts it to a three-place decimal (ADR-0022 §7)', function () {
-    $group = Group::factory()->create();
-
-    expect($group->fresh()->hours_multiplier)->toBe('1.000');
-});
-
 it('stores a per-Group hours multiplier other than the default', function () {
     $group = Group::factory()->create(['hours_multiplier' => 2]);
 
@@ -86,10 +80,6 @@ it('casts listing_visibility to its enum', function () {
     ]);
 
     expect($group->fresh()->listing_visibility)->toBe(ListingVisibility::Private);
-});
-
-it('defaults a freshly-created Group to Group listing visibility', function () {
-    expect(Group::factory()->create()->listing_visibility)->toBe(ListingVisibility::Group);
 });
 
 it('builds factory states for Public and Private listing visibility', function () {

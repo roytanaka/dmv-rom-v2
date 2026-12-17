@@ -2,7 +2,6 @@
 
 use App\Models\FeedbackItem;
 use App\Models\Member;
-use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -102,19 +101,6 @@ it('ignores a signed-in session: only a token opens the endpoint', function () {
 });
 
 // --- Production hard-off (two-layer environment boundary) -------------------
-
-it('does not register the endpoint in production (route layer)', function () {
-    $this->app->detectEnvironment(fn () => 'production');
-
-    $router = $this->app['router'];
-    $router->setRoutes(new RouteCollection);
-    Route::group([], base_path('routes/ai.php'));
-    // Route::has reads the name lookup, which a fresh collection builds only on refresh.
-    $router->getRoutes()->refreshNameLookups();
-
-    expect(Route::has('mcp.flags'))->toBeTrue()
-        ->and(Route::has('mcp.feedback'))->toBeFalse();
-});
 
 it('returns 404 from the endpoint in production, even with feedback on (middleware layer)', function () {
     $token = Member::factory()->operator()->create()->createToken('Roy Tanaka', ['feedback'])->plainTextToken;

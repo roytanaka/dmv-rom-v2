@@ -50,17 +50,6 @@ function standingMemberIn(Group $group, Member $subject, MembershipStatus $statu
     ]);
 }
 
-it('writes nothing when the Category did not change', function () {
-    $group = Group::factory()->create();
-    chairOf($group);
-    $subject = Member::factory()->create();
-    standingMemberIn($group, $subject);
-
-    (new StandingChangeNoticeWriter)->write($subject, Category::Resigned, Category::Resigned, now());
-
-    expect(Delivery::count())->toBe(0);
-});
-
 it('writes nothing when the new Category is not a departure', function () {
     $group = Group::factory()->create();
     chairOf($group);

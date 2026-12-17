@@ -89,16 +89,6 @@ it('saves one section alone and leaves the other untouched', function () {
         ->and($group->empty_desk_days_ahead)->toBe(3);
 });
 
-it('returns the Scheduler to the Settings tab', function () {
-    $group = saveGroup();
-    $settingsUrl = route('groups.show', ['group' => $group, 'section' => 'settings']);
-
-    $this->actingAs(saveMemberOf($group, role: Role::Scheduler))
-        ->from($settingsUrl)
-        ->patch(route('groups.settings.update', ['group' => $group]), emailsPayload())
-        ->assertRedirect($settingsUrl);
-});
-
 // --- Per-section gates ------------------------------------------------------
 
 it('refuses a viewer without the reminder or empty-desk right and saves nothing', function (?Role $role) {

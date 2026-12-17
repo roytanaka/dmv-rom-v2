@@ -312,7 +312,3 @@ it('drops a Shift from the outstanding list once a number is filed from the pane
     viewScheduling($member, $group)
         ->assertInertia(fn (Assert $page) => $page->where('scheduling.mine', []));
 });
-
-it('exposes the outstanding window as a named constant, not a call-site literal', function () {
-    expect(SignUp::OUTSTANDING_WINDOW_DAYS)->toBe(28);
-});

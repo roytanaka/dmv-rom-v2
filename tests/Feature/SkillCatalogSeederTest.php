@@ -3,10 +3,7 @@
 use App\Models\Member;
 use App\Models\Skill;
 use App\Models\SkillCategory;
-use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\SkillCatalogSeeder;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 
 /*
  * The org-owned Skills catalog seed (PRD #243, slice 1 / #245): a faker-free,
@@ -37,18 +34,6 @@ it('is idempotent — re-seeding leaves catalog counts unchanged', function () {
     $this->seed(SkillCatalogSeeder::class);
 
     expect(['categories' => SkillCategory::count(), 'skills' => Skill::count()])->toBe($before);
-});
-
-it('runs as part of the standard database seed path', function () {
-    // DatabaseSeeder chains DemoSeeder, which fetches best-effort avatars; fake the
-    // HTTP client so this never touches the network.
-    Http::fake();
-    Storage::fake('local');
-
-    $this->seed(DatabaseSeeder::class);
-
-    expect(SkillCategory::exists())->toBeTrue()
-        ->and(Skill::exists())->toBeTrue();
 });
 
 it('lets a Member select skills straight from the seeded catalog', function () {

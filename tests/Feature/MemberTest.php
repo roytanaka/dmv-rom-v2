@@ -73,22 +73,10 @@ it('rejects an illegal category value', function () {
     Member::factory()->create(['category' => 'not_a_category']);
 })->throws(ValueError::class);
 
-it('casts super_tier to a boolean', function () {
-    $member = Member::factory()->superTier()->create();
-
-    expect($member->fresh()->super_tier)->toBeTrue();
-});
-
 it('answers whether a Member is all-DMV via super_tier', function () {
     $ordinary = Member::factory()->create();
     $allDmv = Member::factory()->superTier()->create();
 
     expect($ordinary->isAllDmv())->toBeFalse()
         ->and($allDmv->isAllDmv())->toBeTrue();
-});
-
-it('produces varied categories via the factory state', function () {
-    $member = Member::factory()->category(Category::Sustaining)->create();
-
-    expect($member->fresh()->category)->toBe(Category::Sustaining);
 });

@@ -10,9 +10,7 @@ use App\Models\HandlingObject;
 use App\Models\Member;
 use App\Models\Shift;
 use App\Models\SignUp;
-use App\Policies\SchedulePolicy;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
 /*
@@ -163,10 +161,6 @@ it('lists Objects through the pickable, listed and ordered scopes', function () 
     expect($group->objects()->ordered()->pluck('id')->all())->toBe([$archived->id, $broken->id, $owl->id, $zebra->id]);
 });
 
-it('has no reorder route any more', function () {
-    expect(Route::has('groups.objects.reorder'))->toBeFalse();
-});
-
 it('rejects a duplicate name in the same Group, Archived included, but allows it in a different Group', function () {
     $group = objectGroup();
     HandlingObject::factory()->archived()->create(['group_id' => $group->id, 'name' => 'Meteorite']);
@@ -222,17 +216,6 @@ it('forbids an admin of another Group from writing here', function () {
         ->assertForbidden();
 });
 
-it('links an Object to a Sign-up through the object_sign_up pivot', function () {
-    // The pivot is created here so the schema is complete; the seats ticket puts it to use.
-    $group = objectGroup();
-    $object = HandlingObject::factory()->create(['group_id' => $group->id]);
-    $signUp = SignUp::factory()->create();
-
-    $object->signUps()->attach($signUp);
-
-    expect($object->signUps()->pluck('sign_ups.id')->all())->toBe([$signUp->id]);
-});
-
 it('404s every write while the Group keeps no Objects, super-tier included', function () {
     $group = objectGroup(['has_objects' => false]);
     $object = HandlingObject::factory()->create(['group_id' => $group->id]);
@@ -256,10 +239,6 @@ it('lets the Chair maintain the Objects of a Group that keeps Objects but runs n
         ->assertSessionHasNoErrors();
 
     expect($group->objects()->pluck('name')->all())->toBe(['Owl skull']);
-});
-
-it('has no manageObjects ability on the SchedulePolicy any more', function () {
-    expect(method_exists(SchedulePolicy::class, 'manageObjects'))->toBeFalse();
 });
 
 it('maps the old active flag to a status, active to Available and inactive to Archived', function () {

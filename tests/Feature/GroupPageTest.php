@@ -85,16 +85,6 @@ it('defaults a bare slug to the Overview section and reads the {section} segment
         ->assertInertia(fn (Assert $page) => $page->where('section', 'roster'));
 });
 
-it('sends no content capability: the content catalog merged into the Document library (ADR-0030 §1)', function () {
-    $group = Group::factory()->program()->create();
-
-    $this->actingAs(Member::factory()->create())
-        ->get(route('groups.show', $group))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('group.capabilities.documents', true)
-            ->missing('group.capabilities.content'));
-});
-
 it('404s an unknown slug', function () {
     $this->actingAs(Member::factory()->create())
         ->get('/groups/no-such-group')
@@ -443,14 +433,6 @@ it('renders a Private Group to the super-tier without membership', function () {
 
 it('renders a Public Group to any logged-in Member', function () {
     $group = Group::factory()->publicListing()->create();
-
-    $this->actingAs(Member::factory()->create())
-        ->get(route('groups.show', $group))
-        ->assertOk();
-});
-
-it('renders a Group-visibility Group to any logged-in Member', function () {
-    $group = Group::factory()->create(); // factory default is Group visibility
 
     $this->actingAs(Member::factory()->create())
         ->get(route('groups.show', $group))

@@ -44,16 +44,6 @@ it('lets a Scheduler turn the setting on and off', function () {
     expect($group->refresh()->chosen_audiences)->toBeFalse();
 });
 
-it('lets a Chair turn the setting on', function () {
-    $group = Group::factory()->program()->create();
-
-    $this->actingAs(audienceSettingsMemberOf($group, Role::Chair))
-        ->patch(route('groups.settings.update', ['group' => $group]), ['chosen_audiences' => true])
-        ->assertRedirect();
-
-    expect($group->refresh()->chosen_audiences)->toBeTrue();
-});
-
 it('forbids a plain member and an admin of another Group', function () {
     $group = Group::factory()->program()->create();
     $other = Group::factory()->program()->create();

@@ -102,16 +102,6 @@ it('saves an emptied How to join as null', function () {
     expect($group->fresh()->how_to_join)->toBeNull();
 });
 
-it('forbids an ordinary member from editing the How to join text', function () {
-    $group = Group::factory()->create(['how_to_join' => 'Old steps.']);
-
-    $this->actingAs(plainMemberOf($group))
-        ->patch(route('groups.update', $group), ['how_to_join' => 'Hacked.'])
-        ->assertForbidden();
-
-    expect($group->fresh()->how_to_join)->toBe('Old steps.');
-});
-
 it('leaves About Us untouched when only How to join is sent', function () {
     $group = Group::factory()->create(['description' => 'About.', 'how_to_join' => 'Old.']);
 

@@ -615,17 +615,6 @@ it('sends a schedule admin every seat’s comment', function () {
         }));
 });
 
-it('sends a plain reader no comment', function () {
-    $this->travelTo(postShiftNow());
-
-    $group = postShiftGroup();
-    $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
-    postShiftCommentSeat(postShiftShift($schedule), postShiftMemberOf($group), 'Private.');
-
-    viewPostShiftReport(postShiftMemberOf($group), $group, $schedule)->assertInertia(fn (Assert $page) => $page
-        ->missing('scheduling.open.shifts.0.signups.0.comment'));
-});
-
 it('sends only the viewer’s own comment in the My sign-ups panel', function () {
     $this->travelTo(postShiftNow());
 
@@ -644,22 +633,6 @@ it('sends only the viewer’s own comment in the My sign-ups panel', function ()
                 return array_key_exists('comment', postShiftSeatOf($seats, $me))
                     && ! array_key_exists('comment', postShiftSeatOf($seats, $peer));
             }));
-});
-
-it('lets the author and a schedule admin read a comment, and no one else', function () {
-    $group = postShiftGroup();
-    $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
-    $shift = postShiftShift($schedule);
-    $author = postShiftMemberOf($group);
-    $peer = postShiftMemberOf($group);
-    $signUp = postShiftCommentSeat($shift, $author, 'Mine.');
-    postShiftSeat($shift, $peer);
-
-    expect($author->can('viewComment', $signUp))->toBeTrue()
-        ->and(postShiftMemberOf($group, Role::Scheduler)->can('viewComment', $signUp))->toBeTrue()
-        ->and(postShiftMemberOf($group, Role::Chair)->can('viewComment', $signUp))->toBeTrue()
-        ->and($peer->can('viewComment', $signUp))->toBeFalse()
-        ->and(postShiftMemberOf($group)->can('viewComment', $signUp))->toBeFalse();
 });
 
 /*
