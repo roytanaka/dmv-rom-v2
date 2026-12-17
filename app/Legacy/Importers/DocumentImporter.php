@@ -42,8 +42,10 @@ use Ramsey\Uuid\Uuid;
  *   by the Group, under copies of their Topic and Sub-topic Folders (ADR-0030 §9).
  * - Meeting files: the agenda, minutes and reports of a shown `Meeting` go in the library of the
  *   meeting's Group (as {@see HoursImporter} places the meeting), in a top-level "Meetings" Folder
- *   read by the Group, one Folder per year. Executive meetings (`SectionID` -2) get their own
- *   "Executive meetings" Folder, laid out the same. A Document is titled with the meeting's date
+ *   read by the Group, one Folder per year. Executive meetings' files (`SectionID` -2) are left
+ *   out with one warning while {@see IMPORT_EXECUTIVE_MEETING_FILES} is off: Legacy listed them to
+ *   the executive only, and v2 has no narrower reader than the Group. Switched on, they go in an
+ *   "Executive meetings" Folder laid out the same. A Document is titled with the meeting's date
  *   and title, then "Agenda", "Minutes" or the report's name; a report Legacy stored as a web
  *   address is a link. A meeting with no date, or of a Group v2 does not have, brings no files:
  *   the meeting import reports it.
@@ -65,6 +67,12 @@ final class DocumentImporter implements Importer
 
     /** The UUID namespace of the disk names made from Legacy paths. Never change it: every file would copy again. */
     private const PATH_NAMESPACE = '0b1f6c8e-5d0a-4f0e-9a51-6c1e2b7d4a10';
+
+    /**
+     * Whether executive meetings' files import. Off: v2 has no executive-only visibility, and the
+     * Group's would widen who reads them. Turn on once it has one.
+     */
+    public const IMPORT_EXECUTIVE_MEETING_FILES = false;
 
     private const ORIGINAL = ':original';
 
@@ -300,6 +308,8 @@ final class DocumentImporter implements Importer
             ->where('ShowHide', 1)
             ->orderBy('ID');
 
+        $executiveFiles = 0;
+
         foreach ($legacy->rows($query) as $row) {
             $section = (int) $row->SectionID;
             $groupId = $section > 0
@@ -321,6 +331,12 @@ final class DocumentImporter implements Importer
                     continue;
                 }
 
+                if ($section === -2 && ! self::IMPORT_EXECUTIVE_MEETING_FILES) {
+                    $executiveFiles++;
+
+                    continue;
+                }
+
                 $folder ??= $this->meetingsFolder($groupId, $section === -2, $heldAt->year);
                 $name = match ($kind) {
                     'agenda' => 'Agenda',
@@ -336,6 +352,10 @@ final class DocumentImporter implements Importer
                     'Update' => $heldAt->utc()->toDateTimeString(),
                 ], $groupId, $folder, str_starts_with(strtolower($target), 'http'));
             }
+        }
+
+        if ($executiveFiles > 0) {
+            $this->run->warn('documents', "{$executiveFiles} executive meeting files not imported: v2 has no executive-only visibility.");
         }
     }
 
