@@ -270,9 +270,9 @@ it('marks a Member of the expired-retired group as personal data removed', funct
 
     $this->artisan('legacy:import')->assertSuccessful();
 
-    // Legacy's clock is the museum's: 20:21 in Toronto in March is 00:21 UTC the next day.
+    // Legacy does not record the day: the row's last update stands in (a TIMESTAMP, read in UTC).
     expect(importedMember('Past')->category)->toBe(Category::Resigned)
-        ->and(importedMember('Past')->personal_data_removed_at->toDateTimeString())->toBe('2024-03-21 00:21:15')
+        ->and(importedMember('Past')->personal_data_removed_at->toDateTimeString())->toBe('2024-03-20 20:21:15')
         ->and(importedMember('Resigned')->personal_data_removed_at)->toBeNull();
 
     $this->artisan('legacy:import')->assertSuccessful();

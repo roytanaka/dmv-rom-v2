@@ -245,7 +245,8 @@ final class MemberImporter implements Importer
     /**
      * When the personal data was removed (ADR-0038 §6): set for Legacy's "expired retired"
      * group, which only Remove personal data ever puts a Member in. Legacy does not record the
-     * day, so the row's last update stands in.
+     * day, so the row's last update stands in. It is a TIMESTAMP, which the connection reads in
+     * UTC.
      */
     private function personalDataRemovedAt(object $row, ?string $statusDate): ?CarbonImmutable
     {
@@ -253,17 +254,15 @@ final class MemberImporter implements Importer
             return null;
         }
 
-        $timezone = config('app.org_timezone');
-
         try {
             if (! DateText::isBlank((string) $row->Last_Update)) {
-                return CarbonImmutable::parse((string) $row->Last_Update, $timezone)->utc();
+                return CarbonImmutable::parse((string) $row->Last_Update, 'UTC');
             }
         } catch (Throwable) {
             // Not a timestamp: fall through to the status date.
         }
 
-        return CarbonImmutable::parse($statusDate ?? '2000-01-01', $timezone)->utc();
+        return CarbonImmutable::parse($statusDate ?? '2000-01-01', 'UTC');
     }
 
     /**
