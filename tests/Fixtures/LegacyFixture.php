@@ -10,17 +10,38 @@ use Illuminate\Support\Facades\Schema;
 /**
  * The fixture Legacy schema (spec #1114): small copies of the Legacy tables on the `legacy`
  * connection, which phpunit.xml points at an in-memory SQLite database. Each test boots a new
- * app and so a new, empty Legacy database: call the `create…Tables()` a test needs from its
- * beforeEach, then seed rows.
+ * app and so a new, empty Legacy database: call {@see createTables()} from beforeEach, then seed
+ * the rows the test needs.
  *
  * Column names, types and defaults copy the Legacy `SHOW CREATE TABLE`. The connection's `dmv_`
  * prefix applies, so `Committee` here is `dmv_Committee` on disk, as in Legacy. The charset
  * lines only matter on MariaDB (the encoding test); SQLite ignores them.
  *
- * One area per method pair: add `create<Area>Tables()` and row helpers for each new importer.
+ * A new importer adds its tables here: a `create<Area>Tables()` method called from
+ * {@see createTables()}, the table names in {@see TABLES}, and a row helper per table.
  */
 final class LegacyFixture
 {
+    /** Every fixture table, for {@see dropTables()}. */
+    private const TABLES = ['Committee', 'subCommittee'];
+
+    /**
+     * Create every Legacy table the import reads, empty. A run reads them all, so a test of one
+     * area still needs the others to exist.
+     */
+    public static function createTables(): void
+    {
+        self::createGroupTables();
+    }
+
+    /** Drop the fixture tables. Only MariaDB needs it: SQLite's tables die with the test. */
+    public static function dropTables(): void
+    {
+        foreach (self::TABLES as $table) {
+            Schema::connection('legacy')->dropIfExists($table);
+        }
+    }
+
     /** A query on one Legacy table, to change or delete fixture rows between two runs. */
     public static function table(string $table): Builder
     {
@@ -28,7 +49,7 @@ final class LegacyFixture
     }
 
     /** `Committee` and `subCommittee`: the Groups importer's source. */
-    public static function createGroupTables(): void
+    private static function createGroupTables(): void
     {
         $schema = Schema::connection('legacy');
 
@@ -61,13 +82,6 @@ final class LegacyFixture
             $table->integer('aboutUsContactID')->default(0);
             $table->boolean('Active')->default(true);
         });
-    }
-
-    /** Drop the tables {@see createGroupTables()} made (MariaDB only: SQLite's die with the test). */
-    public static function dropGroupTables(): void
-    {
-        Schema::connection('legacy')->dropIfExists('Committee');
-        Schema::connection('legacy')->dropIfExists('subCommittee');
     }
 
     /**

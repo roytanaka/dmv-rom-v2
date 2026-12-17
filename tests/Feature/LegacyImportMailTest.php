@@ -14,7 +14,7 @@ use Tests\Fixtures\LegacyFixture;
 
 beforeEach(function () {
     Mail::fake();
-    LegacyFixture::createGroupTables();
+    LegacyFixture::createTables();
     LegacyFixture::seedOrg();
 
     $this->operator = Member::factory()->operator()->create(['email' => 'operator@dmv.test']);

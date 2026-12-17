@@ -32,13 +32,13 @@ beforeEach(function () {
     ] + DB::connection()->getConfig()]);
     DB::purge('legacy');
 
-    LegacyFixture::dropGroupTables();
-    LegacyFixture::createGroupTables();
+    LegacyFixture::dropTables();
+    LegacyFixture::createTables();
 });
 
 afterEach(function () {
     if (DB::connection()->getDriverName() === 'mariadb') {
-        LegacyFixture::dropGroupTables();
+        LegacyFixture::dropTables();
     }
 });
 

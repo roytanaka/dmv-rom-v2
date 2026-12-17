@@ -5,6 +5,7 @@ use App\Enums\LegacyImportStatus;
 use App\Enums\LifecycleState;
 use App\Models\Group;
 use App\Models\LegacyImportRun;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 use Tests\Fixtures\LegacyFixture;
 
@@ -16,7 +17,7 @@ use Tests\Fixtures\LegacyFixture;
  */
 
 beforeEach(function () {
-    LegacyFixture::createGroupTables();
+    LegacyFixture::createTables();
     LegacyFixture::seedOrg();
 });
 
@@ -99,11 +100,11 @@ it('counts what each run did, and a second run changes nothing', function () {
     [$first, $second] = LegacyImportRun::orderBy('id')->get()->all();
 
     expect($first->status)->toBe(LegacyImportStatus::Clean)
-        ->and($first->counts)->toBe(['groups' => ['inserted' => 36, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0]])
+        ->and($first->counts['groups'])->toBe(['inserted' => 36, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0])
         ->and($first->problems)->toBe([])
         ->and($first->finished_at)->not->toBeNull()
         ->and($second->status)->toBe(LegacyImportStatus::Clean)
-        ->and($second->counts)->toBe(['groups' => ['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 36]]);
+        ->and($second->counts['groups'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 36]);
 });
 
 it('finds a Group again by its Legacy key and rewrites only what Legacy owns', function () {
@@ -259,14 +260,14 @@ it('rolls back a run that throws and keeps the previous data', function () {
 it('prints the run report: the counts per table and the problems', function () {
     LegacyFixture::committee(['ID' => 40, 'symbol' => 'newbie', 'Name' => 'New Committee']);
 
-    $this->artisan('legacy:import')
-        ->expectsOutputToContain('Legacy import: warnings')
-        ->expectsTable(
-            ['Table', 'Inserted', 'Updated', 'Deleted', 'Unchanged'],
-            [['groups', 37, 0, 0, 0]],
-        )
-        ->expectsOutputToContain('Warning [groups] Committee "newbie" (ID 40) is not in the Group map')
-        ->assertSuccessful();
+    $exit = Artisan::call('legacy:import');
+    $output = Artisan::output();
+
+    expect($exit)->toBe(0)
+        ->and($output)->toContain('Legacy import: warnings')
+        ->and($output)->toMatch('/\| Table +\| Inserted +\| Updated +\| Deleted +\| Unchanged +\|/')
+        ->and($output)->toMatch('/\| groups +\| 37 +\| 0 +\| 0 +\| 0 +\|/')
+        ->and($output)->toContain('Warning [groups] Committee "newbie" (ID 40) is not in the Group map');
 
     // A committee the map does not know still imports, under the root.
     $run = LegacyImportRun::sole();
