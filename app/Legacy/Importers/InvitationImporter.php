@@ -55,8 +55,6 @@ final class InvitationImporter implements Importer
 
     private const GUEST_OPTION = 'guest_option';
 
-    private const BATCH = 500;
-
     private Run $run;
 
     public function import(Run $run): void
@@ -130,7 +128,7 @@ final class InvitationImporter implements Importer
 
         $ids = [];
 
-        foreach (array_chunk($ended, self::BATCH) as $chunk) {
+        foreach (array_chunk($ended, Run::BATCH) as $chunk) {
             $ids = [...$ids, ...DB::table('legacy_keys')
                 ->where('model_type', (new Invitation)->getMorphClass())
                 ->where('source', self::SOURCE)
@@ -138,7 +136,7 @@ final class InvitationImporter implements Importer
                 ->pluck('model_id')->all()];
         }
 
-        foreach (array_chunk($ids, self::BATCH) as $chunk) {
+        foreach (array_chunk($ids, Run::BATCH) as $chunk) {
             $guests = DB::table('guests')->whereIn('invitation_id', $chunk);
 
             $this->run->counts(self::GUEST_OPTION)->deleted += DB::table(self::GUEST_OPTION)->whereIn('guest_id', (clone $guests)->select('id'))->count();
@@ -164,7 +162,7 @@ final class InvitationImporter implements Importer
         $guests = [];
         $orphans = [];
 
-        foreach (array_chunk(array_keys($imported), self::BATCH) as $events) {
+        foreach (array_chunk(array_keys($imported), Run::BATCH) as $events) {
             $listed = $this->run->legacy->table('invitationGuestList')->whereIn('EventID', $events)->orderBy('EventID')->orderBy('MemberID');
 
             foreach ($this->run->legacy->rows($listed) as $row) {
@@ -272,7 +270,7 @@ final class InvitationImporter implements Importer
             $counts->deleted += count($optionIds);
         }
 
-        foreach (array_chunk(array_values($ticked), self::BATCH) as $rows) {
+        foreach (array_chunk(array_values($ticked), Run::BATCH) as $rows) {
             DB::table(self::GUEST_OPTION)->insert(array_map(fn (array $row) => ['guest_id' => $row[0], 'option_id' => $row[1]], $rows));
         }
 

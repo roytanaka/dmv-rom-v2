@@ -16,6 +16,9 @@ final class Run
     /** The deletion brake: a run that would delete more than this share of a table rolls back. */
     public const BRAKE = 0.05;
 
+    /** How many rows or ids the import writes, deletes or looks up in one query. */
+    public const BATCH = 500;
+
     public readonly LegacyDatabase $legacy;
 
     /** @var array<class-string<Model>, TableSync> in the order the importers first used them */

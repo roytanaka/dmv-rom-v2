@@ -33,8 +33,6 @@ final class SignInImporter implements Importer
     /** Legacy rows read per query. */
     public const CHUNK = 5000;
 
-    private const BATCH = 500;
-
     /** The `user` Legacy writes for a switch between committees, which is not a sign-in. */
     private const SWITCH = 'switch';
 
@@ -131,7 +129,7 @@ final class SignInImporter implements Importer
             ];
         }
 
-        foreach (array_chunk($keys, self::BATCH) as $chunk) {
+        foreach (array_chunk($keys, Run::BATCH) as $chunk) {
             DB::table('legacy_keys')->insert($chunk);
         }
     }
@@ -159,7 +157,7 @@ final class SignInImporter implements Importer
                 throw new DeletionBrake('sign_ins', count($doomed), $total);
             }
 
-            foreach (array_chunk($doomed, self::BATCH, preserve_keys: true) as $chunk) {
+            foreach (array_chunk($doomed, Run::BATCH, preserve_keys: true) as $chunk) {
                 SignIn::query()->toBase()->whereIn('id', array_values($chunk))->delete();
                 $this->keys()->whereIn('id', array_keys($chunk))->delete();
             }

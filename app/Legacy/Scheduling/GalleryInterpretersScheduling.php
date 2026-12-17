@@ -58,8 +58,6 @@ final class GalleryInterpretersScheduling implements GroupScheduling
     /** How long `gischeduledTours.ObjectID` is: a list this long was cut. */
     private const OBJECT_ID_LENGTH = 100;
 
-    private const BATCH = 500;
-
     /** The `gitour.CategoryID` of the off-site events (ADR-0026 §4). */
     private const EVENTS = 5;
 
@@ -217,13 +215,13 @@ final class GalleryInterpretersScheduling implements GroupScheduling
             throw new DeletionBrake(self::LINKS, count($stale), $total);
         }
 
-        foreach (array_chunk($stale, self::BATCH) as $chunk) {
+        foreach (array_chunk($stale, Run::BATCH) as $chunk) {
             DB::table(self::LINKS)->whereIn('id', $chunk)->delete();
         }
 
         $now = now();
 
-        foreach (array_chunk(array_values($links), self::BATCH) as $chunk) {
+        foreach (array_chunk(array_values($links), Run::BATCH) as $chunk) {
             DB::table(self::LINKS)->insert(array_map(fn (array $link) => [
                 'object_id' => $link[0],
                 'sign_up_id' => $link[1],

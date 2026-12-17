@@ -36,8 +36,6 @@ final class MemberDetailImporter implements Importer
 
     private const SKILLS = 'member_skill';
 
-    private const BATCH = 500;
-
     private Run $run;
 
     public function import(Run $run): void
@@ -246,7 +244,7 @@ final class MemberDetailImporter implements Importer
             DB::table(self::SKILLS)->where('member_id', $memberId)->whereIn('skill_id', $skillIds)->delete();
         }
 
-        foreach (array_chunk(array_values($ticked), self::BATCH) as $rows) {
+        foreach (array_chunk(array_values($ticked), Run::BATCH) as $rows) {
             DB::table(self::SKILLS)->insert(array_map(fn (array $row) => ['member_id' => $row[0], 'skill_id' => $row[1]], $rows));
         }
 

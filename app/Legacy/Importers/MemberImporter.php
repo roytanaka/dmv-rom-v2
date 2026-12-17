@@ -52,8 +52,6 @@ final class MemberImporter implements Importer
         'photo_public',
     ];
 
-    private const BATCH = 500;
-
     private Run $run;
 
     /** @var array<string, string> a fee category's lowercase code or name => its v2 code */
@@ -118,7 +116,7 @@ final class MemberImporter implements Importer
             }
         }
 
-        foreach (array_chunk($release, self::BATCH) as $ids) {
+        foreach (array_chunk($release, Run::BATCH) as $ids) {
             Member::query()->toBase()->whereIn('id', $ids)->update(['email' => null]);
         }
     }

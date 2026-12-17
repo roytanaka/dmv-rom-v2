@@ -46,8 +46,6 @@ final class ObjectImporter implements Importer
     /** Between two notes a Member wrote on one Object. */
     private const NOTE_GLUE = ' / ';
 
-    private const BATCH = 500;
-
     private Run $run;
 
     public function import(Run $run): void
@@ -303,13 +301,13 @@ final class ObjectImporter implements Importer
             throw new DeletionBrake(self::LIKES, count($stale), $total);
         }
 
-        foreach (array_chunk($stale, self::BATCH) as $chunk) {
+        foreach (array_chunk($stale, Run::BATCH) as $chunk) {
             DB::table(self::LIKES)->whereIn('id', $chunk)->delete();
         }
 
         $now = now();
 
-        foreach (array_chunk(array_values($likes), self::BATCH) as $rows) {
+        foreach (array_chunk(array_values($likes), Run::BATCH) as $rows) {
             DB::table(self::LIKES)->insert(array_map(fn (array $like) => [
                 'favourite_id' => $like[0],
                 'member_id' => $like[1],
