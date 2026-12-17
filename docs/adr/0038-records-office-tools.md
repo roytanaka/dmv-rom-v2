@@ -2,6 +2,7 @@
 status: accepted
 date: 2026-11-03
 accepted: 2026-11-03
+amended: 2026-12-17
 ---
 
 # Records office tools: member records, applicants and renewal
@@ -123,6 +124,8 @@ The import overwrites Legacy-sourced fields on every run and never touches v2-on
 | board positions, Applicants and their fields, Saved queries, Renewal settings, fee table |                                                               |
 
 The Sign-in log is Legacy-sourced for rows before Cutover and v2-only after. The departure reason comes from the eighteen legacy reason codes. The Past list comes from the legacy "expired retired" group.
+
+_(Amended 2026-12-17, [#1114](https://github.com/roytanaka/dmv-rom-v2/issues/1114): during Beta the import also owns `no_email` and personal data removed at. It sets `no_email` when a Member has no usable email, and personal data removed at for the "expired retired" group, so both move out of the v2-only column. The import also fills `last_sign_in_at` from the Legacy sign-in log. It takes the later of the Member's latest Legacy sign-in and the value v2 already holds, so the value never moves back and a v2 sign-in during Beta survives the next run.)_
 
 ### 14. Deviations from the Legacy app
 
