@@ -6,6 +6,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Fixtures\Scheduling\DocentsTables;
 use Tests\Fixtures\Scheduling\ReceptionTables;
 use Tests\Fixtures\Scheduling\VisitorGuidesTables;
 
@@ -42,6 +43,7 @@ final class LegacyFixture
      */
     private const SCHEDULING = [
         VisitorGuidesTables::class,
+        DocentsTables::class,
         ReceptionTables::class,
     ];
 

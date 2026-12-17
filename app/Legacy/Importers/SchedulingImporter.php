@@ -4,6 +4,7 @@ namespace App\Legacy\Importers;
 
 use App\Legacy\Importer;
 use App\Legacy\Run;
+use App\Legacy\Scheduling\DocentsScheduling;
 use App\Legacy\Scheduling\GroupScheduling;
 use App\Legacy\Scheduling\ReceptionScheduling;
 use App\Legacy\Scheduling\ScheduleWriter;
@@ -27,6 +28,7 @@ final class SchedulingImporter implements Importer
      */
     public const GROUPS = [
         VisitorGuidesScheduling::class,
+        DocentsScheduling::class,
         ReceptionScheduling::class,
     ];
 
