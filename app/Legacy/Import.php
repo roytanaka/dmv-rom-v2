@@ -9,6 +9,7 @@ use App\Legacy\Importers\MemberDetailImporter;
 use App\Legacy\Importers\MemberImporter;
 use App\Legacy\Importers\MembershipImporter;
 use App\Legacy\Importers\ReferenceListCheck;
+use App\Legacy\Importers\SchedulingImporter;
 use App\Mail\LegacyImportReport;
 use App\Models\LegacyImportRun;
 use App\Models\Member;
@@ -41,6 +42,7 @@ final class Import
         MemberImporter::class,
         MemberDetailImporter::class,
         MembershipImporter::class,
+        SchedulingImporter::class,
         DocumentImporter::class,
     ];
 
