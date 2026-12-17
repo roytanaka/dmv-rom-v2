@@ -222,6 +222,12 @@ PHP, JavaScript, TypeScript, Vue, and CSS are auto-formatted on commit. The tool
 - **Pint** (PHP) — Laravel's default rules. Run via `vendor/bin/sail pint` (lint and fix) or `vendor/bin/sail pint --test` (check only, no writes). Sail must be running because there's no host-level PHP.
 - **Prettier** (JS/TS/Vue/CSS/JSON/YAML) — config in `.prettierrc`, ignores in `.prettierignore`. Run via `pnpm format` (writes) or `pnpm format:check` (check only).
 - **ESLint** (JS/TS/Vue) — flat config in `eslint.config.js`. Run via `pnpm lint`.
+- **Typecheck** (TS/Vue): `pnpm typecheck`. It also reports unused imports, variables and parameters. Start a parameter's name with `_` to keep one that nothing reads.
+
+Two unit tests hold repo rules that no linter covers. Each one lists the file and the problem when it fails:
+
+- `tests/Unit/TranslationKeysTest.php`: `lang/en` and `lang/fr` have the same keys, and every key written out in the code exists.
+- `tests/Unit/DatabaseAccessTest.php`: no raw SQL and no `legacy` connection outside migrations and `app/Legacy/`.
 
 A Husky pre-commit hook runs `lint-staged` against staged files only:
 
