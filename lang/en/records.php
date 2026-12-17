@@ -114,6 +114,14 @@ return [
     'no_notes' => 'No notes yet.',
 
     // The Category history (#920, ADR-0038 §4).
+    // Member hours (#1151): the Member's hours in every Group over one fiscal year, read only.
+    'hours' => [
+        'title' => 'Member hours',
+        'fiscal_year' => 'Fiscal year',
+        'year' => 'Fiscal :year',
+        'empty' => 'No hours in this fiscal year.',
+    ],
+
     'history' => [
         'title' => 'Category history',
         'category' => 'Category',
