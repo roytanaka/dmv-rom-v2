@@ -23,8 +23,6 @@ use LogicException;
  */
 final class TableSync
 {
-    private const BATCH = 500;
-
     private readonly Model $model;
 
     private readonly string $type;
@@ -200,7 +198,7 @@ final class TableSync
             $this->delete($doomed);
             $this->counts->deleted += count($doomed);
 
-            foreach (array_chunk($unseenKeys, self::BATCH) as $chunk) {
+            foreach (array_chunk($unseenKeys, Run::BATCH) as $chunk) {
                 $this->keyQuery()->whereIn('id', $chunk)->delete();
             }
         }
@@ -214,7 +212,7 @@ final class TableSync
     private function delete(array $ids): void
     {
         if ($this->parentColumn === null) {
-            foreach (array_chunk($ids, self::BATCH) as $chunk) {
+            foreach (array_chunk($ids, Run::BATCH) as $chunk) {
                 $this->query()->whereKey($chunk)->delete();
             }
 
@@ -290,7 +288,7 @@ final class TableSync
     {
         $this->pending[$id] = $owned;
 
-        if (count($this->pending) >= self::BATCH) {
+        if (count($this->pending) >= Run::BATCH) {
             $this->flush();
         }
     }

@@ -3,15 +3,11 @@
 namespace App\Legacy\Importers;
 
 use App\Enums\ObjectStatus;
-use App\Legacy\DeletionBrake;
 use App\Legacy\Importer;
 use App\Legacy\Run;
-use App\Legacy\TableSync;
+use App\Legacy\UniqueNames;
 use App\Models\Favourite;
 use App\Models\HandlingObject;
-use App\Models\Member;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Gallery Interpreters' Objects and Favourites (spec #1114, #1063, ADR-0039 "Interaction with the
@@ -45,8 +41,6 @@ final class ObjectImporter implements Importer
 
     /** Between two notes a Member wrote on one Object. */
     private const NOTE_GLUE = ' / ';
-
-    private const BATCH = 500;
 
     private Run $run;
 
@@ -87,18 +81,18 @@ final class ObjectImporter implements Importer
 
         foreach ($rows as $row) {
             $name = trim((string) $row->Name);
-            $key = self::nameKey($name);
+            $key = UniqueNames::key($name);
 
             if (isset($names[$key])) {
                 $name = "{$name} ({$row->ID})";
                 $this->run->warn('objects', self::SOURCE." {$row->ID}: the name \"".trim((string) $row->Name)."\" is already an Object's: imported as \"{$name}\".");
-                $key = self::nameKey($name);
+                $key = UniqueNames::key($name);
             }
 
             $names[$key] = ['id' => (int) $row->ID, 'name' => $name, 'comment' => trim((string) $row->Comment) ?: null];
         }
 
-        $existing = $this->releaseNames($sync, $groupId, $names);
+        $existing = UniqueNames::release($sync, 'objects', self::SOURCE, $groupId, $names);
         $ids = [];
 
         foreach ($names as $key => $object) {
@@ -117,50 +111,6 @@ final class ObjectImporter implements Importer
         }
 
         return $ids;
-    }
-
-    /**
-     * Free each name this run gives to another Object: an Object renamed in Legacy may take the
-     * name another one still has until the end of the run. The name is parked (plain query, no
-     * events); the owned columns rewrite it or the run deletes the row. An Object made in v2
-     * keeps its name, so the Legacy row with that name takes it over.
-     *
-     * @param  array<string, array{id: int, name: string, comment: ?string}>  $names
-     * @return array<string, int> name key => id of the Object made in v2 with that name
-     */
-    private function releaseNames(TableSync $sync, int $groupId, array $names): array
-    {
-        $made = [];
-        $parked = [];
-
-        foreach (HandlingObject::where('group_id', $groupId)->toBase()->get(['id', 'name']) as $object) {
-            $key = self::nameKey($object->name);
-            $id = (int) $object->id;
-
-            if (! isset($names[$key])) {
-                continue;
-            }
-
-            $owner = $sync->knownId(self::SOURCE, $names[$key]['id']);
-
-            if ($owner === $id) {
-                continue;
-            }
-
-            if ($owner === null && ! $sync->isKeyed($id)) {
-                $made[$key] = $id;
-
-                continue;
-            }
-
-            $parked[] = $id;
-        }
-
-        foreach ($parked as $id) {
-            DB::table('objects')->where('id', $id)->update(['name' => "legacy-import-parked-{$id}"]);
-        }
-
-        return $made;
     }
 
     /**
@@ -185,7 +135,7 @@ final class ObjectImporter implements Importer
 
         foreach ($this->run->legacy->rows($this->run->legacy->table(self::FAVOURITE)->orderBy('ID')) as $row) {
             $legacyMemberId = $roster[(int) $row->GIID] ?? null;
-            $memberId = $this->memberId($legacyMemberId);
+            $memberId = MemberImporter::memberId($this->run, $legacyMemberId);
 
             if ($memberId === null) {
                 $noPoster[] = (int) $row->GIID;
@@ -242,7 +192,7 @@ final class ObjectImporter implements Importer
             }
         }
 
-        $this->reportMissing('favourites', count($noPoster).' '.self::FAVOURITE, $noPoster, 'a poster');
+        $this->run->missingMembers('favourites', self::FAVOURITE, $noPoster, who: 'a poster', idLabel: 'gi roster IDs');
 
         if ($noObject !== []) {
             $rows = count($noObject);
@@ -251,7 +201,7 @@ final class ObjectImporter implements Importer
 
         $noLiker = [];
 
-        foreach ($this->run->legacy->table('giFavouriteLikes')->orderBy('FavouriteID')->orderBy('GIID')->get() as $row) {
+        foreach ($this->run->legacy->rows($this->run->legacy->table('giFavouriteLikes')->orderBy('FavouriteID')->orderBy('GIID')) as $row) {
             $favouriteId = $byLegacyId[(int) $row->FavouriteID] ?? null;
 
             // A like on a Favourite that is not imported goes with it, already reported.
@@ -259,7 +209,7 @@ final class ObjectImporter implements Importer
                 continue;
             }
 
-            $memberId = $this->memberId($roster[(int) $row->GIID] ?? null);
+            $memberId = MemberImporter::memberId($this->run, $roster[(int) $row->GIID] ?? null);
 
             if ($memberId === null) {
                 $noLiker[] = (int) $row->GIID;
@@ -270,85 +220,10 @@ final class ObjectImporter implements Importer
             $likes["{$favouriteId}|{$memberId}"] = [$favouriteId, $memberId];
         }
 
-        $this->reportMissing(self::LIKES, count($noLiker).' giFavouriteLikes', $noLiker, 'a Member');
-        $this->syncLikes($likes);
-    }
+        $this->run->missingMembers(self::LIKES, 'giFavouriteLikes', $noLiker, who: 'a Member', idLabel: 'gi roster IDs');
 
-    /**
-     * Make `favourite_likes` exactly the likes Legacy has. A like has no Legacy row of its own
-     * (Legacy keeps the pair, sometimes twice), so the table is compared whole, as
-     * `member_skill` is, and a like made in v2 goes like any other v2-born row.
-     *
-     * @param  array<string, array{int, int}>  $likes  "favourite|member" => [favourite id, member id]
-     *
-     * @throws DeletionBrake
-     */
-    private function syncLikes(array $likes): void
-    {
-        $counts = $this->run->counts(self::LIKES);
-        $stale = [];
-
-        foreach (DB::table(self::LIKES)->orderBy('id')->get(['id', 'favourite_id', 'member_id']) as $row) {
-            if (isset($likes["{$row->favourite_id}|{$row->member_id}"])) {
-                unset($likes["{$row->favourite_id}|{$row->member_id}"]);
-                $counts->unchanged++;
-            } else {
-                $stale[] = (int) $row->id;
-            }
-        }
-
-        $total = $counts->unchanged + count($stale);
-
-        if (! $this->run->allowMassDelete && count($stale) > $total * Run::BRAKE) {
-            throw new DeletionBrake(self::LIKES, count($stale), $total);
-        }
-
-        foreach (array_chunk($stale, self::BATCH) as $chunk) {
-            DB::table(self::LIKES)->whereIn('id', $chunk)->delete();
-        }
-
-        $now = now();
-
-        foreach (array_chunk(array_values($likes), self::BATCH) as $rows) {
-            DB::table(self::LIKES)->insert(array_map(fn (array $like) => [
-                'favourite_id' => $like[0],
-                'member_id' => $like[1],
-                'created_at' => $now,
-                'updated_at' => $now,
-            ], $rows));
-        }
-
-        $counts->deleted += count($stale);
-        $counts->inserted += count($likes);
-    }
-
-    /** The v2 Member of a Legacy MemberID, or null when there is none or Legacy no longer has it. */
-    private function memberId(?int $legacyId): ?int
-    {
-        return $legacyId === null || $legacyId === 0 ? null : $this->run->idOf(Member::class, MemberImporter::SOURCE, $legacyId);
-    }
-
-    /**
-     * One error line for the rows whose `gi` roster row names no Member v2 has: Legacy deletes a
-     * Member and leaves what hung off them.
-     *
-     * @param  list<int>  $giIds  one per row
-     */
-    private function reportMissing(string $area, string $rows, array $giIds, string $who): void
-    {
-        if ($giIds === []) {
-            return;
-        }
-
-        $ids = array_unique($giIds);
-        sort($ids);
-
-        $this->run->error($area, $rows.(count($giIds) === 1 ? ' row points' : ' rows point')." at {$who} Legacy does not have (gi roster IDs ".implode(', ', $ids).'): not imported.');
-    }
-
-    /** A name as v2's unique index compares it: no case, no accents, no outer spaces. */
-    private static function nameKey(string $name): string
-    {
-        return Str::lower(Str::ascii(trim($name)));
+        // A like has no Legacy row of its own (Legacy keeps the pair, sometimes twice), so the table is
+        // compared whole: a like made in v2 goes.
+        $this->run->syncPivot(self::LIKES, ['favourite_id', 'member_id'], $likes, timestamps: true);
     }
 }

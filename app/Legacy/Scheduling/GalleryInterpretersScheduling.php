@@ -2,13 +2,9 @@
 
 namespace App\Legacy\Scheduling;
 
-use App\Enums\ScheduleState;
-use App\Legacy\DeletionBrake;
 use App\Legacy\Importers\ObjectImporter;
 use App\Legacy\Run;
 use App\Models\HandlingObject;
-use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Gallery Interpreters' scheduling (spec #1114, #1131), on the Visitor Guides pattern. In GI a
@@ -46,9 +42,6 @@ final class GalleryInterpretersScheduling implements GroupScheduling
 
     private const SEATS = 'gischeduledTours';
 
-    /** The `giSchedules.status` of a month only its Scheduler sees yet. */
-    private const BEING_BUILT = 'edit';
-
     /** How long one of a GI's units is (ADR-0026 §2). */
     private const UNIT_MINUTES = 45;
 
@@ -57,8 +50,6 @@ final class GalleryInterpretersScheduling implements GroupScheduling
 
     /** How long `gischeduledTours.ObjectID` is: a list this long was cut. */
     private const OBJECT_ID_LENGTH = 100;
-
-    private const BATCH = 500;
 
     /** The `gitour.CategoryID` of the off-site events (ADR-0026 §4). */
     private const EVENTS = 5;
@@ -74,7 +65,7 @@ final class GalleryInterpretersScheduling implements GroupScheduling
     public function import(Run $run, ScheduleWriter $to): void
     {
         $this->kinds($run, $to);
-        $months = $this->schedules($run, $to);
+        $months = $to->months(self::SCHEDULES);
 
         $rows = $run->legacy->table(self::SEATS)
             ->where(fn ($row) => $row->where('MemberID', '<>', 0)->orWhere('TourID', '<>', 0))
@@ -186,54 +177,8 @@ final class GalleryInterpretersScheduling implements GroupScheduling
                 .' Legacy cut at '.self::OBJECT_ID_LENGTH.' characters ('.ScheduleWriter::ids($cut).'): imported without the last, cut-off Object.');
         }
 
-        $this->syncLinks($run, $links);
-    }
-
-    /**
-     * Make `object_sign_up` exactly the links Legacy has. A link has no Legacy row of its own, so
-     * the table is compared whole, as `member_skill` is. Only Gallery Interpreters have Objects.
-     *
-     * @param  array<string, array{int, int}>  $links  "object|sign-up" => [object id, Sign-up id]
-     *
-     * @throws DeletionBrake
-     */
-    private function syncLinks(Run $run, array $links): void
-    {
-        $counts = $run->counts(self::LINKS);
-        $stale = [];
-
-        foreach (DB::table(self::LINKS)->orderBy('id')->get(['id', 'object_id', 'sign_up_id']) as $row) {
-            if (isset($links["{$row->object_id}|{$row->sign_up_id}"])) {
-                unset($links["{$row->object_id}|{$row->sign_up_id}"]);
-                $counts->unchanged++;
-            } else {
-                $stale[] = (int) $row->id;
-            }
-        }
-
-        $total = $counts->unchanged + count($stale);
-
-        if (! $run->allowMassDelete && count($stale) > $total * Run::BRAKE) {
-            throw new DeletionBrake(self::LINKS, count($stale), $total);
-        }
-
-        foreach (array_chunk($stale, self::BATCH) as $chunk) {
-            DB::table(self::LINKS)->whereIn('id', $chunk)->delete();
-        }
-
-        $now = now();
-
-        foreach (array_chunk(array_values($links), self::BATCH) as $chunk) {
-            DB::table(self::LINKS)->insert(array_map(fn (array $link) => [
-                'object_id' => $link[0],
-                'sign_up_id' => $link[1],
-                'created_at' => $now,
-                'updated_at' => $now,
-            ], $chunk));
-        }
-
-        $counts->deleted += count($stale);
-        $counts->inserted += count($links);
+        // A link has no Legacy row of its own, so the table is compared whole. Only GI has Objects.
+        $run->syncPivot(self::LINKS, ['object_id', 'sign_up_id'], $links, timestamps: true);
     }
 
     /** `gitour`: the stations. A row names its station by the station's id. */
@@ -247,46 +192,5 @@ final class GalleryInterpretersScheduling implements GroupScheduling
 
             $to->kind(self::KINDS, $row->ID, $name, (int) $row->Active === 1, onInsert: ['off_site' => $offSite]);
         }
-    }
-
-    /**
-     * `giSchedules`: one row per month.
-     *
-     * @return array<string, int> YYYYMM => Legacy ID
-     */
-    private function schedules(Run $run, ScheduleWriter $to): array
-    {
-        $months = [];
-
-        foreach ($run->legacy->rows($run->legacy->table(self::SCHEDULES)->orderBy('ID')) as $row) {
-            $yyyymm = trim((string) $row->YYYYMM);
-
-            if (preg_match('/^\d{4}(0[1-9]|1[0-2])$/', $yyyymm) !== 1) {
-                $run->warn('schedules', self::SCHEDULES." row {$row->ID} names no month (\"{$yyyymm}\"): not imported.");
-
-                continue;
-            }
-
-            // Legacy's screens read the first row of a month.
-            if (isset($months[$yyyymm])) {
-                $run->warn('schedules', self::SCHEDULES." row {$row->ID} is a second row for {$yyyymm}: not imported.");
-
-                continue;
-            }
-
-            $month = CarbonImmutable::createFromFormat('!Ym', $yyyymm);
-
-            $to->schedule(self::SCHEDULES, $row->ID,
-                name: trim((string) $row->MONTH_YEAR) ?: $month->format('F Y'),
-                startsOn: $month->toDateString(),
-                endsOn: $month->endOfMonth()->toDateString(),
-                state: trim((string) $row->status) === self::BEING_BUILT ? ScheduleState::Draft : ScheduleState::Published,
-                description: trim((string) $row->notes) ?: null,
-            );
-
-            $months[$yyyymm] = (int) $row->ID;
-        }
-
-        return $months;
     }
 }

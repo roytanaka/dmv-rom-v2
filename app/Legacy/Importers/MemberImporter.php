@@ -52,8 +52,6 @@ final class MemberImporter implements Importer
         'photo_public',
     ];
 
-    private const BATCH = 500;
-
     private Run $run;
 
     /** @var array<string, string> a fee category's lowercase code or name => its v2 code */
@@ -63,6 +61,18 @@ final class MemberImporter implements Importer
     private array $serviceAwards = [];
 
     private ?string $unusablePassword = null;
+
+    /**
+     * The v2 Member a Legacy MemberID names, for every importer whose rows point at a Member.
+     * Legacy writes 0 (or nothing) for "no Member": that is null and never looked up. A MemberID
+     * this run did not import, because Legacy deleted that Member, is null too.
+     */
+    public static function memberId(Run $run, int|string|null $legacyId): ?int
+    {
+        $legacyId = (int) $legacyId;
+
+        return $legacyId === 0 ? null : $run->idOf(Member::class, self::SOURCE, $legacyId);
+    }
 
     public function import(Run $run): void
     {
@@ -118,7 +128,7 @@ final class MemberImporter implements Importer
             }
         }
 
-        foreach (array_chunk($release, self::BATCH) as $ids) {
+        foreach (array_chunk($release, Run::BATCH) as $ids) {
             Member::query()->toBase()->whereIn('id', $ids)->update(['email' => null]);
         }
     }
@@ -132,6 +142,7 @@ final class MemberImporter implements Importer
     {
         [$category, $reason, $statusDate] = $this->category($row);
         [$expiry, $lifetime] = $this->expiry($row);
+        $warn = fn (string $message) => $this->warn($row, $message);
 
         return [
             'first_name' => trim((string) $row->First_Name),
@@ -155,12 +166,12 @@ final class MemberImporter implements Importer
             'membership_expiry' => $expiry,
             'membership_lifetime' => $lifetime,
             'amount_paid' => $row->Amount_Paid === null ? null : number_format((float) $row->Amount_Paid, 2, '.', ''),
-            'paid_through_year' => $this->year($row, 'Fees_Year'),
+            'paid_through_year' => DateText::yearField($row, 'Fees_Year', $warn),
             'fee_category' => $this->feeCategory($row->Fees_Category),
-            'entry_year' => $this->year($row, 'Entry_Year'),
+            'entry_year' => DateText::yearField($row, 'Entry_Year', $warn),
             'service_awards' => $this->serviceAwards($row),
-            'last_award_year' => $this->year($row, 'Last_Award'),
-            'next_award_year' => $this->year($row, 'Next_Svc_Award'),
+            'last_award_year' => DateText::yearField($row, 'Last_Award', $warn),
+            'next_award_year' => DateText::yearField($row, 'Next_Svc_Award', $warn),
             'other_awards' => self::text($row->Other_Awards),
             'emergency_contact' => self::text($row->Emergency_Contact),
             'emergency_contact_number' => self::text($row->Emergency_Contact_Number),
@@ -169,8 +180,8 @@ final class MemberImporter implements Importer
                 'no' => false,
                 default => null,
             },
-            'code_of_conduct_year' => $this->year($row, 'CodeOfConduct_Year'),
-            'renewal_year' => $this->year($row, 'Renewal_Year'),
+            'code_of_conduct_year' => DateText::yearField($row, 'CodeOfConduct_Year', $warn),
+            'renewal_year' => DateText::yearField($row, 'Renewal_Year', $warn),
             'renewal_status' => self::text($row->Renewal_Status),
             'renewal_placements' => self::text($row->Renewal_Committees),
             'renewal_other' => self::text($row->Renewal_Other),
@@ -198,18 +209,17 @@ final class MemberImporter implements Importer
      */
     private function category(object $row): array
     {
-        $statusDate = $this->date($row, 'Status_Date');
+        $statusDate = DateText::dateField($row, 'Status_Date', fn (string $message) => $this->warn($row, $message));
         $known = MemberMap::category($row->Category);
 
         if ($known !== null) {
             return [...$known, $statusDate];
         }
 
-        $history = $this->run->legacy->table('MembersCategoryHistory')
+        $history = $this->run->legacy->rows($this->run->legacy->table('MembersCategoryHistory')
             ->where('MemberID', $row->MemberID)
             ->orderByDesc('YYYYMMDD')
-            ->orderByDesc('ID')
-            ->get();
+            ->orderByDesc('ID'))->all();
 
         foreach ($history as $entry) {
             $named = MemberMap::category($entry->CategoryCode);
@@ -239,7 +249,7 @@ final class MemberImporter implements Importer
             return [null, true];
         }
 
-        return [$this->date($row, 'Expiry_Date'), false];
+        return [DateText::dateField($row, 'Expiry_Date', fn (string $message) => $this->warn($row, $message)), false];
     }
 
     /**
@@ -310,42 +320,6 @@ final class MemberImporter implements Importer
         ksort($awards);
 
         return $awards === [] ? null : array_values($awards);
-    }
-
-    /** A date field: empty stays empty, a known shape parses, anything else is null and a warning. */
-    private function date(object $row, string $field): ?string
-    {
-        $text = (string) $row->{$field};
-
-        if (DateText::isBlank($text)) {
-            return null;
-        }
-
-        $date = DateText::date($text);
-
-        if ($date === null) {
-            $this->warn($row, "{$field} \"".trim($text).'" is not a date: left empty.');
-        }
-
-        return $date;
-    }
-
-    /** A year field, on the same terms as {@see date()}. */
-    private function year(object $row, string $field): ?int
-    {
-        $text = (string) $row->{$field};
-
-        if (DateText::isBlank($text)) {
-            return null;
-        }
-
-        $year = DateText::year($text);
-
-        if ($year === null) {
-            $this->warn($row, "{$field} \"".trim($text).'" is not a year: left empty.');
-        }
-
-        return $year;
     }
 
     private function warn(object $row, string $message): void

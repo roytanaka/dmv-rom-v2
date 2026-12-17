@@ -2,10 +2,8 @@
 
 namespace App\Legacy\Scheduling;
 
-use App\Enums\ScheduleState;
 use App\Legacy\Importers\TourImporter;
 use App\Legacy\Run;
-use Carbon\CarbonImmutable;
 
 /**
  * Docents' daily tours (spec #1114, #1130), on the Visitor Guides pattern. The group tours in
@@ -45,9 +43,6 @@ final class DocentsScheduling implements GroupScheduling
 
     private const SEATS = 'docentscheduledTours';
 
-    /** The `docentSchedules.status` of a month only its Scheduler sees yet. */
-    private const BEING_BUILT = 'edit';
-
     /** The `docentSchedules.status` values that are not a daily-tour month: group tours, and a placeholder. */
     private const NOT_DAILY = ['group', 'dummy'];
 
@@ -62,7 +57,8 @@ final class DocentsScheduling implements GroupScheduling
     public function import(Run $run, ScheduleWriter $to): void
     {
         $this->kinds($run, $to);
-        $months = $this->schedules($run, $to);
+        $months = $to->months(self::SCHEDULES, $run->legacy->table(self::SCHEDULES)
+            ->where(fn ($query) => $query->whereNull('status')->orWhereNotIn('status', self::NOT_DAILY)));
 
         $tours = $run->legacy->rows($run->legacy->table(self::SEATS)->orderBy('Date')->orderBy('Time')->orderBy('ID'));
 
@@ -110,49 +106,5 @@ final class DocentsScheduling implements GroupScheduling
 
             $to->kind(self::KINDS, $row->ID, $name, (int) $row->Active === 1);
         }
-    }
-
-    /**
-     * `docentSchedules`: the daily-tour row of each month.
-     *
-     * @return array<string, int> YYYYMM => Legacy ID
-     */
-    private function schedules(Run $run, ScheduleWriter $to): array
-    {
-        $months = [];
-        $daily = $run->legacy->table(self::SCHEDULES)
-            ->where(fn ($query) => $query->whereNull('status')->orWhereNotIn('status', self::NOT_DAILY))
-            ->orderBy('ID');
-
-        foreach ($run->legacy->rows($daily) as $row) {
-            $yyyymm = trim((string) $row->YYYYMM);
-
-            if (preg_match('/^\d{4}(0[1-9]|1[0-2])$/', $yyyymm) !== 1) {
-                $run->warn('schedules', self::SCHEDULES." row {$row->ID} names no month (\"{$yyyymm}\"): not imported.");
-
-                continue;
-            }
-
-            // Legacy's screens read the first row of a month.
-            if (isset($months[$yyyymm])) {
-                $run->warn('schedules', self::SCHEDULES." row {$row->ID} is a second row for {$yyyymm}: not imported.");
-
-                continue;
-            }
-
-            $month = CarbonImmutable::createFromFormat('!Ym', $yyyymm);
-
-            $to->schedule(self::SCHEDULES, $row->ID,
-                name: trim((string) $row->MONTH_YEAR) ?: $month->format('F Y'),
-                startsOn: $month->toDateString(),
-                endsOn: $month->endOfMonth()->toDateString(),
-                state: trim((string) $row->status) === self::BEING_BUILT ? ScheduleState::Draft : ScheduleState::Published,
-                description: trim((string) $row->notes) ?: null,
-            );
-
-            $months[$yyyymm] = (int) $row->ID;
-        }
-
-        return $months;
     }
 }

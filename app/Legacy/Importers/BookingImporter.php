@@ -13,13 +13,11 @@ use App\Legacy\TableSync;
 use App\Models\Booking;
 use App\Models\BookingType;
 use App\Models\Group;
-use App\Models\Member;
 use App\Models\Schedule;
 use App\Models\ShiftKind;
 use App\Models\SignUp;
 use App\Support\Scheduling\GroupTourSchedule;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Docents' and GDR's group tours as Bookings (spec #1114, #1135, ADR-0032), and the tour slots'
@@ -109,12 +107,12 @@ final class BookingImporter implements Importer
         }
 
         $kindId = $this->groupTourKind($symbol, $tables['kind'], $group);
-        $rates = $this->run->legacy->table("{$symbol}groupTourType")->get(['ID', 'RatePerVisitor', 'RatePerDocentHour'])->keyBy('ID');
+        $rates = $this->run->legacy->rows($this->run->legacy->table("{$symbol}groupTourType")->select(['ID', 'RatePerVisitor', 'RatePerDocentHour']))->keyBy('ID')->all();
         $link = TourImporter::ROSTER_LINK[$symbol];
         $roster = $this->run->legacy->table($symbol)->pluck('MemberID', 'ID')->map(fn ($id) => (int) $id)->all();
         $givers = [];
 
-        foreach ($this->run->legacy->table($tables['givers'])->orderBy('GroupTourID')->orderBy($link)->get() as $row) {
+        foreach ($this->run->legacy->rows($this->run->legacy->table($tables['givers'])->orderBy('GroupTourID')->orderBy($link)) as $row) {
             $givers[(int) $row->GroupTourID][] = (int) $row->{$link};
         }
 
@@ -168,7 +166,7 @@ final class BookingImporter implements Importer
 
             foreach (array_unique($givers[(int) $row->ID] ?? []) as $rosterId) {
                 $legacyMemberId = $roster[$rosterId] ?? 0;
-                $memberId = $legacyMemberId > 0 ? $this->run->idOf(Member::class, MemberImporter::SOURCE, $legacyMemberId) : null;
+                $memberId = MemberImporter::memberId($this->run, $legacyMemberId);
 
                 if ($memberId === null) {
                     $who = $legacyMemberId > 0 ? "MemberID {$legacyMemberId}" : "{$link} {$rosterId}";
@@ -438,7 +436,7 @@ final class BookingImporter implements Importer
         $pairs = [];
 
         foreach (TourImporter::GROUPS as $symbol) {
-            foreach ($this->run->legacy->table("{$symbol}signupTourToTour")->get() as $row) {
+            foreach ($this->run->legacy->rows("{$symbol}signupTourToTour") as $row) {
                 $kindId = $this->run->idOf(ShiftKind::class, "{$symbol}signupTour", (int) $row->SignUpTourID);
                 $tourId = TourImporter::tourId($this->run, $symbol, (int) $row->TourID);
 
@@ -448,32 +446,6 @@ final class BookingImporter implements Importer
             }
         }
 
-        $counts = $this->run->counts(self::KIND_TOURS);
-        $stale = [];
-
-        foreach (DB::table(self::KIND_TOURS)->get(['id', 'shift_kind_id', 'tour_id']) as $row) {
-            if (isset($pairs["{$row->shift_kind_id}|{$row->tour_id}"])) {
-                unset($pairs["{$row->shift_kind_id}|{$row->tour_id}"]);
-                $counts->unchanged++;
-            } else {
-                $stale[] = (int) $row->id;
-            }
-        }
-
-        $total = $counts->unchanged + count($stale);
-
-        if (! $this->run->allowMassDelete && count($stale) > $total * Run::BRAKE) {
-            throw new DeletionBrake(self::KIND_TOURS, count($stale), $total);
-        }
-
-        DB::table(self::KIND_TOURS)->whereIn('id', $stale)->delete();
-
-        $now = now();
-        DB::table(self::KIND_TOURS)->insert(array_map(fn (array $pair) => [
-            'shift_kind_id' => $pair[0], 'tour_id' => $pair[1], 'created_at' => $now, 'updated_at' => $now,
-        ], array_values($pairs)));
-
-        $counts->deleted += count($stale);
-        $counts->inserted += count($pairs);
+        $this->run->syncPivot(self::KIND_TOURS, ['shift_kind_id', 'tour_id'], $pairs, timestamps: true);
     }
 }

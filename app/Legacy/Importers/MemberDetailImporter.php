@@ -3,7 +3,6 @@
 namespace App\Legacy\Importers;
 
 use App\Legacy\DateText;
-use App\Legacy\DeletionBrake;
 use App\Legacy\Importer;
 use App\Legacy\LanguageText;
 use App\Legacy\Maps\MemberMap;
@@ -11,9 +10,7 @@ use App\Legacy\Maps\SkillMap;
 use App\Legacy\Run;
 use App\Models\BoardPosition;
 use App\Models\CategoryChange;
-use App\Models\Member;
 use App\Models\MemberLanguage;
-use Illuminate\Support\Facades\DB;
 
 /**
  * What hangs off a Member record (spec #1114, #1123): the Category history, the board
@@ -36,8 +33,6 @@ final class MemberDetailImporter implements Importer
 
     private const SKILLS = 'member_skill';
 
-    private const BATCH = 500;
-
     private Run $run;
 
     public function import(Run $run): void
@@ -56,7 +51,7 @@ final class MemberDetailImporter implements Importer
         $orphans = [];
 
         foreach ($this->run->legacy->rows($this->run->legacy->table('MembersCategoryHistory')->orderBy('ID')) as $row) {
-            $memberId = $this->memberId($row->MemberID);
+            $memberId = MemberImporter::memberId($this->run, $row->MemberID);
 
             if ($memberId === null) {
                 $orphans[] = (int) $row->MemberID;
@@ -88,7 +83,7 @@ final class MemberDetailImporter implements Importer
             ]);
         }
 
-        $this->reportOrphans('category_changes', 'MembersCategoryHistory', $orphans);
+        $this->run->missingMembers('category_changes', 'MembersCategoryHistory', $orphans);
     }
 
     /** `MembersBoardPositions`: free text, with free-text years. */
@@ -105,7 +100,7 @@ final class MemberDetailImporter implements Importer
                 continue;
             }
 
-            $memberId = $this->memberId($row->MemberID);
+            $memberId = MemberImporter::memberId($this->run, $row->MemberID);
 
             if ($memberId === null) {
                 $orphans[] = (int) $row->MemberID;
@@ -120,7 +115,7 @@ final class MemberDetailImporter implements Importer
             ]);
         }
 
-        $this->reportOrphans('board_positions', 'MembersBoardPositions', $orphans);
+        $this->run->missingMembers('board_positions', 'MembersBoardPositions', $orphans);
     }
 
     /** The language texts and the skill codes on each `Members` row. */
@@ -144,7 +139,7 @@ final class MemberDetailImporter implements Importer
             ->orderBy('MemberID'));
 
         foreach ($rows as $row) {
-            $memberId = $this->memberId($row->MemberID);
+            $memberId = MemberImporter::memberId($this->run, $row->MemberID);
 
             if ($memberId === null) {
                 continue;
@@ -182,7 +177,8 @@ final class MemberDetailImporter implements Importer
             $this->run->warn(self::SKILLS, "The skill code \"{$code}\"{$name} is not a v2 skill: left out for {$members} ".($members === 1 ? 'Member' : 'Members').'.');
         }
 
-        $this->syncSkills($ticked);
+        // The ticks have no Legacy row of their own, so the table is compared whole: a tick made in v2 goes.
+        $this->run->syncPivot(self::SKILLS, ['member_id', 'skill_id'], $ticked);
     }
 
     /**
@@ -211,71 +207,5 @@ final class MemberDetailImporter implements Importer
         }
 
         return array_values($codes);
-    }
-
-    /**
-     * Make `member_skill` exactly the ticks Legacy has. The pivot has no id, so it cannot have a
-     * Legacy key: it is compared whole, and a tick made in v2 goes like any other v2-born row.
-     *
-     * @param  array<string, array{int, int}>  $ticked  "member|skill" => [member id, skill id]
-     *
-     * @throws DeletionBrake
-     */
-    private function syncSkills(array $ticked): void
-    {
-        $counts = $this->run->counts(self::SKILLS);
-        $stale = [];
-
-        foreach (DB::table(self::SKILLS)->orderBy('member_id')->orderBy('skill_id')->get() as $row) {
-            if (isset($ticked["{$row->member_id}|{$row->skill_id}"])) {
-                unset($ticked["{$row->member_id}|{$row->skill_id}"]);
-                $counts->unchanged++;
-            } else {
-                $stale[(int) $row->member_id][] = (int) $row->skill_id;
-            }
-        }
-
-        $deleted = array_sum(array_map(count(...), $stale));
-        $total = $counts->unchanged + $deleted;
-
-        if (! $this->run->allowMassDelete && $deleted > $total * Run::BRAKE) {
-            throw new DeletionBrake(self::SKILLS, $deleted, $total);
-        }
-
-        foreach ($stale as $memberId => $skillIds) {
-            DB::table(self::SKILLS)->where('member_id', $memberId)->whereIn('skill_id', $skillIds)->delete();
-        }
-
-        foreach (array_chunk(array_values($ticked), self::BATCH) as $rows) {
-            DB::table(self::SKILLS)->insert(array_map(fn (array $row) => ['member_id' => $row[0], 'skill_id' => $row[1]], $rows));
-        }
-
-        $counts->deleted += $deleted;
-        $counts->inserted += count($ticked);
-    }
-
-    /** The v2 Member a Legacy row belongs to, or null when Legacy no longer has that Member. */
-    private function memberId(mixed $legacyId): ?int
-    {
-        return $legacyId === null ? null : $this->run->idOf(Member::class, MemberImporter::SOURCE, (int) $legacyId);
-    }
-
-    /**
-     * Report the rows that point at a Member Legacy does not have, in one line per table: Legacy
-     * deletes a Member row and leaves what hung off it.
-     *
-     * @param  list<int>  $memberIds  one per orphan row
-     */
-    private function reportOrphans(string $area, string $table, array $memberIds): void
-    {
-        if ($memberIds === []) {
-            return;
-        }
-
-        $rows = count($memberIds);
-        $members = array_unique($memberIds);
-        sort($members);
-
-        $this->run->error($area, $rows.' '.$table.($rows === 1 ? ' row points' : ' rows point').' at Members Legacy does not have (MemberIDs '.implode(', ', $members).'): not imported.');
     }
 }

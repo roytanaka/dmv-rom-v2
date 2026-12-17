@@ -11,7 +11,6 @@ use App\Legacy\Maps\MemberMap;
 use App\Legacy\Run;
 use App\Models\Applicant;
 use App\Models\ApplicantLanguage;
-use App\Models\Member;
 
 /**
  * Applicants (spec #1114, #1126, ADR-0038 §8): every row of Legacy's `Applicants` table becomes
@@ -102,6 +101,7 @@ final class ApplicantImporter implements Importer
     private function owned(object $row, array $committees): array
     {
         $lifetime = in_array(strtolower(trim((string) $row->Expiry_Date)), ['life', 'lifetime'], true);
+        $warn = fn (string $message) => $this->warn($row, $message);
 
         return [
             'first_name' => trim((string) $row->First_Name),
@@ -116,19 +116,19 @@ final class ApplicantImporter implements Importer
             'address_postal_code' => self::text($row->Postal_Zip_Code),
             'address_country' => self::text($row->Country),
             'membership_number' => self::text($row->Museum_ID),
-            'membership_expiry' => $lifetime ? null : $this->date($row, 'Expiry_Date'),
+            'membership_expiry' => $lifetime ? null : DateText::dateField($row, 'Expiry_Date', $warn),
             'membership_lifetime' => $lifetime,
             'emergency_contact' => self::text($row->Emergency_Contact),
             'emergency_contact_number' => self::text($row->Emergency_Contact_Number),
             'status' => $this->status($row),
-            'status_date' => $this->date($row, 'Status_Date'),
+            'status_date' => DateText::dateField($row, 'Status_Date', $warn),
             'departure_reason' => $this->reason($row),
             'placement_group_id' => $this->placement($row, $committees),
-            'mentor_id' => $this->memberId($row->MentorID),
+            'mentor_id' => MemberImporter::memberId($this->run, $row->MentorID),
             // Legacy has always set Add_Date; should one be empty, the status date stands in.
-            'applied_on' => DateText::date((string) $row->Add_Date) ?? $this->date($row, 'Status_Date', warn: false) ?? substr((string) $row->Last_Update, 0, 10),
-            'entry_year' => $this->year($row),
-            'member_id' => $this->memberId($row->MemberID),
+            'applied_on' => DateText::date((string) $row->Add_Date) ?? DateText::dateField($row, 'Status_Date', null) ?? substr((string) $row->Last_Update, 0, 10),
+            'entry_year' => DateText::yearField($row, 'Entry_Year', $warn),
+            'member_id' => MemberImporter::memberId($this->run, $row->MemberID),
             'notes' => self::text($row->Comments),
             'volunteer_experience' => self::text($row->Past_Volunteer_Experience),
             'past_experience' => self::text($row->Past_Paid_Experience),
@@ -179,46 +179,6 @@ final class ApplicantImporter implements Importer
         }
 
         return $committees[$symbol] ?? null;
-    }
-
-    /** The imported Member, or null: 0 is nobody, and a Member Legacy deleted is nobody too. */
-    private function memberId(mixed $legacyId): ?int
-    {
-        return (int) $legacyId === 0 ? null : $this->run->idOf(Member::class, MemberImporter::SOURCE, (int) $legacyId);
-    }
-
-    private function date(object $row, string $field, bool $warn = true): ?string
-    {
-        $text = (string) $row->{$field};
-
-        if (DateText::isBlank($text)) {
-            return null;
-        }
-
-        $date = DateText::date($text);
-
-        if ($date === null && $warn) {
-            $this->warn($row, "{$field} \"".trim($text).'" is not a date: left empty.');
-        }
-
-        return $date;
-    }
-
-    private function year(object $row): ?int
-    {
-        $text = (string) $row->Entry_Year;
-
-        if (DateText::isBlank($text)) {
-            return null;
-        }
-
-        $year = DateText::year($text);
-
-        if ($year === null) {
-            $this->warn($row, 'Entry_Year "'.trim($text).'" is not a year: left empty.');
-        }
-
-        return $year;
     }
 
     private function warn(object $row, string $message, string $area = 'applicants'): void

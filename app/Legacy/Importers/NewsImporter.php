@@ -6,7 +6,6 @@ use App\Enums\PostAudience;
 use App\Legacy\DateText;
 use App\Legacy\Importer;
 use App\Legacy\Run;
-use App\Models\Member;
 use App\Models\Post;
 use App\Support\Mail\HtmlSanitizer;
 use Carbon\CarbonImmutable;
@@ -115,7 +114,7 @@ final class NewsImporter implements Importer
         $authors = [];
 
         foreach ($ids as $name => $memberIds) {
-            $id = count($memberIds) === 1 ? $this->run->idOf(Member::class, MemberImporter::SOURCE, $memberIds[0]) : null;
+            $id = count($memberIds) === 1 ? MemberImporter::memberId($this->run, $memberIds[0]) : null;
 
             if ($id !== null) {
                 $authors[$name] = $id;

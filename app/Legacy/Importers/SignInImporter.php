@@ -5,7 +5,6 @@ namespace App\Legacy\Importers;
 use App\Legacy\DeletionBrake;
 use App\Legacy\Importer;
 use App\Legacy\Run;
-use App\Models\Member;
 use App\Models\SignIn;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -32,8 +31,6 @@ final class SignInImporter implements Importer
 
     /** Legacy rows read per query. */
     public const CHUNK = 5000;
-
-    private const BATCH = 500;
 
     /** The `user` Legacy writes for a switch between committees, which is not a sign-in. */
     private const SWITCH = 'switch';
@@ -81,7 +78,7 @@ final class SignInImporter implements Importer
             $new = [];
 
             foreach ($rows as $row) {
-                $memberId = $run->idOf(Member::class, MemberImporter::SOURCE, (int) $row->userID);
+                $memberId = MemberImporter::memberId($run, (int) $row->userID);
 
                 if ($memberId === null) {
                     $orphans[] = (int) $row->userID;
@@ -108,7 +105,7 @@ final class SignInImporter implements Importer
             $counts->inserted += count($new);
         } while (count($rows) === self::CHUNK);
 
-        $this->reportOrphans($orphans);
+        $this->run->missingMembers('sign_ins', 'log', $orphans);
         $this->deleteUnseen();
     }
 
@@ -131,7 +128,7 @@ final class SignInImporter implements Importer
             ];
         }
 
-        foreach (array_chunk($keys, self::BATCH) as $chunk) {
+        foreach (array_chunk($keys, Run::BATCH) as $chunk) {
             DB::table('legacy_keys')->insert($chunk);
         }
     }
@@ -159,7 +156,7 @@ final class SignInImporter implements Importer
                 throw new DeletionBrake('sign_ins', count($doomed), $total);
             }
 
-            foreach (array_chunk($doomed, self::BATCH, preserve_keys: true) as $chunk) {
+            foreach (array_chunk($doomed, Run::BATCH, preserve_keys: true) as $chunk) {
                 SignIn::query()->toBase()->whereIn('id', array_values($chunk))->delete();
                 $this->keys()->whereIn('id', array_keys($chunk))->delete();
             }
@@ -168,20 +165,6 @@ final class SignInImporter implements Importer
         }
 
         $this->keys()->update(['last_seen_run_id' => $this->run->id]);
-    }
-
-    /** @param  list<int>  $memberIds  one per orphan row */
-    private function reportOrphans(array $memberIds): void
-    {
-        if ($memberIds === []) {
-            return;
-        }
-
-        $rows = count($memberIds);
-        $members = array_unique($memberIds);
-        sort($members);
-
-        $this->run->error('sign_ins', $rows.' log '.($rows === 1 ? 'row points' : 'rows point').' at Members Legacy does not have (MemberIDs '.implode(', ', $members).'): not imported.');
     }
 
     private function see(int $legacyId): void

@@ -6,13 +6,11 @@ use App\Legacy\DateText;
 use App\Legacy\Importer;
 use App\Legacy\Run;
 use App\Legacy\TableSync;
+use App\Legacy\UniqueNames;
 use App\Models\BookingType;
 use App\Models\GroupMember;
 use App\Models\Qualification;
 use App\Models\Tour;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Docents' and GDR's Tours, booking types and tour qualifications (spec #1114, #1135, ADR-0032,
@@ -95,14 +93,14 @@ final class TourImporter implements Importer
         foreach ($rows as $row) {
             $name = trim((string) $row->Name);
 
-            if (isset($named[self::nameKey($name)])) {
+            if (isset($named[UniqueNames::key($name)])) {
                 $name = "{$name} ({$row->ID})";
             }
 
-            $named[self::nameKey($name)] = ['id' => (int) $row->ID, 'name' => $name, 'active' => (int) $row->Active === 1];
+            $named[UniqueNames::key($name)] = ['id' => (int) $row->ID, 'name' => $name, 'active' => (int) $row->Active === 1];
         }
 
-        $made = $this->releaseNames($sync, Tour::class, $source, $groupId, $named);
+        $made = UniqueNames::release($sync, 'tours', $source, $groupId, $named);
 
         foreach ($named as $key => $tour) {
             $this->putNamed($sync, $source, $tour['id'], $made[$key] ?? null,
@@ -120,14 +118,14 @@ final class TourImporter implements Importer
         foreach ($this->run->legacy->rows($this->run->legacy->table($source)->orderBy('ID')) as $row) {
             $name = trim(trim((string) $row->Name).' '.trim((string) $row->PaidType));
 
-            if (isset($named[self::nameKey($name)])) {
+            if (isset($named[UniqueNames::key($name)])) {
                 $name = "{$name} ({$row->ID})";
             }
 
-            $named[self::nameKey($name)] = ['id' => (int) $row->ID, 'name' => $name, 'visitor' => (int) $row->RatePerVisitor, 'hour' => (int) $row->RatePerDocentHour];
+            $named[UniqueNames::key($name)] = ['id' => (int) $row->ID, 'name' => $name, 'visitor' => (int) $row->RatePerVisitor, 'hour' => (int) $row->RatePerDocentHour];
         }
 
-        $made = $this->releaseNames($sync, BookingType::class, $source, $groupId, $named);
+        $made = UniqueNames::release($sync, 'booking_types', $source, $groupId, $named);
         $order = 0;
 
         foreach ($named as $key => $type) {
@@ -210,46 +208,6 @@ final class TourImporter implements Importer
             : $sync->put($source, $key, $owned, $onInsert);
     }
 
-    /**
-     * Free each name this run gives to another row of the Group, as {@see ObjectImporter} does:
-     * a name moving between two rows would trip the unique index. A row made in v2 with a name
-     * this run gives keeps it, and the Legacy row takes that row over.
-     *
-     * @param  class-string<Model>  $model
-     * @param  array<string, array{id: int, name: string}>  $named  name key => row
-     * @return array<string, int> name key => id of the row made in v2 with that name
-     */
-    private function releaseNames(TableSync $sync, string $model, string $source, int $groupId, array $named): array
-    {
-        $table = (new $model)->getTable();
-        $made = [];
-
-        foreach (DB::table($table)->where('group_id', $groupId)->get(['id', 'name']) as $row) {
-            $key = self::nameKey($row->name);
-            $id = (int) $row->id;
-
-            if (! isset($named[$key])) {
-                continue;
-            }
-
-            $owner = $sync->knownId($source, $named[$key]['id']);
-
-            if ($owner === $id) {
-                continue;
-            }
-
-            if ($owner === null && ! $sync->isKeyed($id)) {
-                $made[$key] = $id;
-
-                continue;
-            }
-
-            DB::table($table)->where('id', $id)->update(['name' => "legacy-import-parked-{$id}"]);
-        }
-
-        return $made;
-    }
-
     /** @param  list<int>  $ids  one per row */
     private function warnMissing(string $source, array $ids, string $what, string $column): void
     {
@@ -262,11 +220,5 @@ final class TourImporter implements Importer
         sort($named);
 
         $this->run->warn('qualifications', "{$rows} {$source} ".($rows === 1 ? 'row names' : 'rows name')." {$what} ({$column} ".implode(', ', $named).'): not imported.');
-    }
-
-    /** A name as v2's unique index compares it: no case, no accents, no outer spaces. */
-    private static function nameKey(string $name): string
-    {
-        return Str::lower(Str::ascii(trim($name)));
     }
 }

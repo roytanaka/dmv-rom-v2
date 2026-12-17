@@ -9,13 +9,12 @@ use App\Legacy\Importers\MemberImporter;
 use App\Legacy\Run;
 use App\Legacy\TableSync;
 use App\Models\Group;
-use App\Models\Member;
 use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\ShiftKind;
 use App\Models\SignUp;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Writes one Group's scheduling to v2 (spec #1114, #1129): the part of the scheduling import
@@ -55,6 +54,9 @@ final class ScheduleWriter
     ];
 
     /** The pivot of a `chosen` Shift's Groups. */
+    /** The `status` of a month only its Scheduler sees yet. */
+    private const BEING_BUILT = 'edit';
+
     private const AUDIENCE_GROUPS = 'group_shift';
 
     private const NO_SCHEDULE = 'no schedule';
@@ -191,6 +193,57 @@ final class ScheduleWriter
     }
 
     /**
+     * A Group's monthly Schedules, from its month table (`vgSchedules`), one per row:
+     *
+     * | Legacy | v2 |
+     * | --- | --- |
+     * | `YYYYMM` | the first and last day of that month. A row with no month is left out, and so is a second row for a month: Legacy reads the first |
+     * | `MONTH_YEAR` | the name ("December, 2026"); with none, the month's ("December 2026") |
+     * | `notes` | the description |
+     * | `status` | `edit` (only the Scheduler sees it) is a draft; any other status is published |
+     *
+     * `$rows` narrows the table's rows, for a table that holds other rows than the daily
+     * schedule's (Docents' and GDR's group-tour months).
+     *
+     * @return array<string, int> YYYYMM => Legacy ID
+     */
+    public function months(string $table, ?Builder $rows = null): array
+    {
+        $months = [];
+
+        foreach ($this->run->legacy->rows(($rows ?? $this->run->legacy->table($table))->orderBy('ID')) as $row) {
+            $yyyymm = trim((string) $row->YYYYMM);
+
+            if (preg_match('/^\d{4}(0[1-9]|1[0-2])$/', $yyyymm) !== 1) {
+                $this->run->warn('schedules', "{$table} row {$row->ID} names no month (\"{$yyyymm}\"): not imported.");
+
+                continue;
+            }
+
+            // Legacy's screens read the first row of a month.
+            if (isset($months[$yyyymm])) {
+                $this->run->warn('schedules', "{$table} row {$row->ID} is a second row for {$yyyymm}: not imported.");
+
+                continue;
+            }
+
+            $month = CarbonImmutable::createFromFormat('!Ym', $yyyymm);
+
+            $this->schedule($table, $row->ID,
+                name: trim((string) $row->MONTH_YEAR) ?: $month->format('F Y'),
+                startsOn: $month->toDateString(),
+                endsOn: $month->endOfMonth()->toDateString(),
+                state: trim((string) $row->status) === self::BEING_BUILT ? ScheduleState::Draft : ScheduleState::Published,
+                description: trim((string) $row->notes) ?: null,
+            );
+
+            $months[$yyyymm] = (int) $row->ID;
+        }
+
+        return $months;
+    }
+
+    /**
      * One Legacy seat row. `$source` is the Legacy table it comes from. Nothing is written until
      * {@see write()}: a Shift's capacity is only known once every seat is in.
      */
@@ -265,7 +318,7 @@ final class ScheduleWriter
             return;
         }
 
-        $memberId = $this->run->idOf(Member::class, MemberImporter::SOURCE, $seat->member);
+        $memberId = MemberImporter::memberId($this->run, $seat->member);
 
         // Legacy deletes a Member and leaves the seats they held.
         if ($memberId === null) {
@@ -375,44 +428,22 @@ final class ScheduleWriter
     /**
      * Make `group_shift` of the Shifts just written exactly the Groups their seats name (#1012,
      * #1133), and turn on the Group's `chosen_audiences` when one of its Shifts is `chosen`
-     * (ADR-0021 §4 amendment). The pivot has no id, so it has no Legacy key: a Shift's Groups
-     * are compared whole. Rows of Shifts v2 made go when the run deletes those Shifts.
+     * (ADR-0021 §4 amendment). The pivot has no Legacy key: the rows of these Shifts are compared
+     * whole, under the deletion brake. Rows of Shifts v2 made go when the run deletes those Shifts.
      *
      * @param  array<int, list<int>>  $audienceGroups  v2 Shift id => Group ids
      */
     private function writeAudienceGroups(array $audienceGroups): void
     {
-        $existing = [];
-
-        foreach (DB::table(self::AUDIENCE_GROUPS)->get(['shift_id', 'group_id']) as $row) {
-            if (isset($audienceGroups[(int) $row->shift_id])) {
-                $existing[(int) $row->shift_id][] = (int) $row->group_id;
-            }
-        }
-
-        if ($existing === [] && array_filter($audienceGroups) === []) {
-            return;
-        }
-
-        $counts = $this->run->counts(self::AUDIENCE_GROUPS);
+        $pairs = [];
 
         foreach ($audienceGroups as $shiftId => $groupIds) {
-            $had = $existing[$shiftId] ?? [];
-            $gone = array_values(array_diff($had, $groupIds));
-            $new = array_values(array_diff($groupIds, $had));
-
-            if ($gone !== []) {
-                DB::table(self::AUDIENCE_GROUPS)->where('shift_id', $shiftId)->whereIn('group_id', $gone)->delete();
+            foreach ($groupIds as $groupId) {
+                $pairs[] = [$shiftId, $groupId];
             }
-
-            if ($new !== []) {
-                DB::table(self::AUDIENCE_GROUPS)->insert(array_map(fn (int $groupId) => ['shift_id' => $shiftId, 'group_id' => $groupId], $new));
-            }
-
-            $counts->deleted += count($gone);
-            $counts->inserted += count($new);
-            $counts->unchanged += count($had) - count($gone);
         }
+
+        $this->run->syncPivot(self::AUDIENCE_GROUPS, ['shift_id', 'group_id'], $pairs, within: array_keys($audienceGroups));
 
         if (array_filter($audienceGroups) !== []) {
             Group::whereKey($this->groupId)->where('chosen_audiences', false)->update(['chosen_audiences' => true]);

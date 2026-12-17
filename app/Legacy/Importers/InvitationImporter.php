@@ -8,7 +8,6 @@ use App\Legacy\Importer;
 use App\Legacy\Run;
 use App\Models\Guest;
 use App\Models\Invitation;
-use App\Models\Member;
 use App\Models\Option;
 use App\Support\OrgTime;
 use Illuminate\Support\Facades\DB;
@@ -55,8 +54,6 @@ final class InvitationImporter implements Importer
 
     private const GUEST_OPTION = 'guest_option';
 
-    private const BATCH = 500;
-
     private Run $run;
 
     public function import(Run $run): void
@@ -78,7 +75,7 @@ final class InvitationImporter implements Importer
         $query = $run->legacy->table(self::SOURCE)->where('Active', 1)->where('startdate', '>=', $today)->orderBy('ID');
 
         foreach ($run->legacy->rows($query) as $row) {
-            $hostId = $this->memberId($row->CreatorID);
+            $hostId = MemberImporter::memberId($this->run, $row->CreatorID);
 
             if ($hostId === null) {
                 $orphans[] = (int) $row->CreatorID;
@@ -111,7 +108,7 @@ final class InvitationImporter implements Importer
             }
         }
 
-        $this->reportOrphans('invitations', self::SOURCE, $orphans);
+        $this->run->missingMembers('invitations', self::SOURCE, $orphans);
 
         $this->guests($imported, $optionIds);
     }
@@ -130,7 +127,7 @@ final class InvitationImporter implements Importer
 
         $ids = [];
 
-        foreach (array_chunk($ended, self::BATCH) as $chunk) {
+        foreach (array_chunk($ended, Run::BATCH) as $chunk) {
             $ids = [...$ids, ...DB::table('legacy_keys')
                 ->where('model_type', (new Invitation)->getMorphClass())
                 ->where('source', self::SOURCE)
@@ -138,7 +135,7 @@ final class InvitationImporter implements Importer
                 ->pluck('model_id')->all()];
         }
 
-        foreach (array_chunk($ids, self::BATCH) as $chunk) {
+        foreach (array_chunk($ids, Run::BATCH) as $chunk) {
             $guests = DB::table('guests')->whereIn('invitation_id', $chunk);
 
             $this->run->counts(self::GUEST_OPTION)->deleted += DB::table(self::GUEST_OPTION)->whereIn('guest_id', (clone $guests)->select('id'))->count();
@@ -164,7 +161,7 @@ final class InvitationImporter implements Importer
         $guests = [];
         $orphans = [];
 
-        foreach (array_chunk(array_keys($imported), self::BATCH) as $events) {
+        foreach (array_chunk(array_keys($imported), Run::BATCH) as $events) {
             $listed = $this->run->legacy->table('invitationGuestList')->whereIn('EventID', $events)->orderBy('EventID')->orderBy('MemberID');
 
             foreach ($this->run->legacy->rows($listed) as $row) {
@@ -202,7 +199,7 @@ final class InvitationImporter implements Importer
                 continue;
             }
 
-            $memberId = $this->memberId($guest['member']);
+            $memberId = MemberImporter::memberId($this->run, $guest['member']);
 
             if ($memberId === null) {
                 $orphans[] = $guest['member'];
@@ -221,10 +218,11 @@ final class InvitationImporter implements Importer
             }
         }
 
-        $this->reportOrphans('guests', 'invitationGuestList and invitationSchedule', $orphans);
+        $this->run->missingMembers('guests', 'invitationGuestList and invitationSchedule', $orphans);
 
         $this->run->flush();
-        $this->syncChosenOptions($ticked);
+        // The choices are compared whole: a choice made in v2 goes, as on any imported table.
+        $this->run->syncPivot(self::GUEST_OPTION, ['guest_id', 'option_id'], $ticked);
     }
 
     /**
@@ -245,62 +243,5 @@ final class InvitationImporter implements Importer
         return $existing !== null && ! $sync->isKeyed((int) $existing)
             ? $sync->adopt(self::GUEST, $key, (int) $existing, $owned)
             : $sync->put(self::GUEST, $key, $owned);
-    }
-
-    /**
-     * Make `guest_option` exactly the choices Legacy has. The pivot has no id, so it is compared
-     * whole. It has no brake of its own: the Guests and Invitations it hangs off have theirs.
-     *
-     * @param  array<string, array{int, int}>  $ticked
-     */
-    private function syncChosenOptions(array $ticked): void
-    {
-        $counts = $this->run->counts(self::GUEST_OPTION);
-        $stale = [];
-
-        foreach (DB::table(self::GUEST_OPTION)->orderBy('guest_id')->orderBy('option_id')->get() as $row) {
-            if (isset($ticked["{$row->guest_id}|{$row->option_id}"])) {
-                unset($ticked["{$row->guest_id}|{$row->option_id}"]);
-                $counts->unchanged++;
-            } else {
-                $stale[(int) $row->guest_id][] = (int) $row->option_id;
-            }
-        }
-
-        foreach ($stale as $guestId => $optionIds) {
-            DB::table(self::GUEST_OPTION)->where('guest_id', $guestId)->whereIn('option_id', $optionIds)->delete();
-            $counts->deleted += count($optionIds);
-        }
-
-        foreach (array_chunk(array_values($ticked), self::BATCH) as $rows) {
-            DB::table(self::GUEST_OPTION)->insert(array_map(fn (array $row) => ['guest_id' => $row[0], 'option_id' => $row[1]], $rows));
-        }
-
-        $counts->inserted += count($ticked);
-    }
-
-    /** The v2 Member of a Legacy MemberID, or null when Legacy no longer has that Member. */
-    private function memberId(mixed $legacyId): ?int
-    {
-        return $this->run->idOf(Member::class, MemberImporter::SOURCE, (int) $legacyId);
-    }
-
-    /**
-     * Report the rows that point at a Member Legacy does not have, in one line per table, as
-     * {@see MemberDetailImporter} does.
-     *
-     * @param  list<int>  $memberIds  one per orphan row
-     */
-    private function reportOrphans(string $area, string $table, array $memberIds): void
-    {
-        if ($memberIds === []) {
-            return;
-        }
-
-        $rows = count($memberIds);
-        $members = array_unique($memberIds);
-        sort($members);
-
-        $this->run->error($area, $rows.' '.$table.($rows === 1 ? ' row points' : ' rows point').' at Members Legacy does not have (MemberIDs '.implode(', ', $members).'): not imported.');
     }
 }

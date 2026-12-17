@@ -5,9 +5,7 @@ namespace App\Legacy\Importers;
 use App\Legacy\Importer;
 use App\Legacy\Run;
 use App\Legacy\Scheduling\DocentsScheduling;
-use App\Legacy\Scheduling\FriendsOfEarthAndSpaceScheduling;
-use App\Legacy\Scheduling\FriendsOfPalaeontologyScheduling;
-use App\Legacy\Scheduling\FriendsOfTextilesAndCostumeScheduling;
+use App\Legacy\Scheduling\EventScheduling;
 use App\Legacy\Scheduling\GalleryInterpretersScheduling;
 use App\Legacy\Scheduling\GdrScheduling;
 use App\Legacy\Scheduling\GroupScheduling;
@@ -27,23 +25,6 @@ use App\Legacy\Scheduling\WayfindersScheduling;
  */
 final class SchedulingImporter implements Importer
 {
-    /**
-     * The Groups whose scheduling imports, one class each.
-     *
-     * @var list<class-string<GroupScheduling>>
-     */
-    public const GROUPS = [
-        VisitorGuidesScheduling::class,
-        DocentsScheduling::class,
-        GdrScheduling::class,
-        ReceptionScheduling::class,
-        WayfindersScheduling::class,
-        FriendsOfEarthAndSpaceScheduling::class,
-        FriendsOfPalaeontologyScheduling::class,
-        FriendsOfTextilesAndCostumeScheduling::class,
-        GalleryInterpretersScheduling::class,
-    ];
-
     public function import(Run $run): void
     {
         // Every run syncs the four tables, so a Group whose Legacy rows are all gone still has
@@ -52,12 +33,31 @@ final class SchedulingImporter implements Importer
 
         $groupIds = GroupImporter::committeeIds($run);
 
-        foreach (self::GROUPS as $class) {
-            $group = app($class);
+        foreach (self::groups() as $group) {
             $writer = new ScheduleWriter($run, $group->symbol(), $groupIds[$group->symbol()] ?? null);
 
             $group->import($run, $writer);
             $writer->write();
         }
+    }
+
+    /**
+     * The Groups whose scheduling imports, one {@see GroupScheduling} each, in the order they
+     * import. Legacy's events are one {@see EventScheduling} per committee: Wayfinders, then
+     * each Friends committee.
+     *
+     * @return list<GroupScheduling>
+     */
+    private static function groups(): array
+    {
+        return [
+            app(VisitorGuidesScheduling::class),
+            app(DocentsScheduling::class),
+            app(GdrScheduling::class),
+            app(ReceptionScheduling::class),
+            app(WayfindersScheduling::class),
+            ...array_map(fn (string $symbol) => new EventScheduling($symbol), EventScheduling::FRIENDS),
+            app(GalleryInterpretersScheduling::class),
+        ];
     }
 }

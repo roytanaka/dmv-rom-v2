@@ -16,6 +16,15 @@ final class Run
     /** The deletion brake: a run that would delete more than this share of a table rolls back. */
     public const BRAKE = 0.05;
 
+    /** How many rows or ids the import writes, deletes or looks up in one query. */
+    public const BATCH = 500;
+
+    /**
+     * The level of a row that points at a Member Legacy does not have ({@see missingMembers()}):
+     * an error, so it blocks the Beta and Cutover gates. Set here only, for every importer.
+     */
+    private const MISSING_MEMBER_LEVEL = 'error';
+
     public readonly LegacyDatabase $legacy;
 
     /** @var array<class-string<Model>, TableSync> in the order the importers first used them */
@@ -66,6 +75,23 @@ final class Run
     }
 
     /**
+     * Make a pivot table exactly the pairs Legacy has, with the deletion brake
+     * ({@see PivotSync}). `$columns` names its two id columns; `$timestamps` says whether it has
+     * `created_at` and `updated_at`. With `$within`, only the rows whose first column is one of
+     * those ids are compared.
+     *
+     * @param  array{string, string}  $columns
+     * @param  iterable<array{int, int}>  $pairs
+     * @param  ?list<int>  $within
+     *
+     * @throws DeletionBrake
+     */
+    public function syncPivot(string $table, array $columns, iterable $pairs, bool $timestamps = false, ?array $within = null): void
+    {
+        (new PivotSync($this, $table, $columns, $timestamps))->sync($pairs, $within);
+    }
+
+    /**
      * The v2 id a Legacy row was imported as in this run, or null when this run did not see it.
      * For an importer whose rows point at another area's rows (a membership at its Group).
      *
@@ -107,6 +133,37 @@ final class Run
     public function error(string $area, string $message): void
     {
         $this->problems[] = ['level' => 'error', 'area' => $area, 'message' => $message];
+    }
+
+    /**
+     * Report, in one line per Legacy table, the rows left out because they point at a Member
+     * Legacy does not have: Legacy deletes a Member and leaves what hung off them, so the line
+     * comes back every night until those rows go. For example "3 MembersBoardPositions rows
+     * point at Members Legacy does not have (MemberIDs 4, 9): not imported."
+     *
+     * `$ids` holds one id per row left out: the MemberID, or what the rows name the Member by
+     * (`$idLabel`, such as a roster row). `$unit` is what one row is ("row", "month"), and
+     * `$who` what the rows point at.
+     *
+     * @param  list<int>  $ids
+     */
+    public function missingMembers(string $area, string $table, array $ids, string $unit = 'row', string $who = 'Members', string $idLabel = 'MemberIDs'): void
+    {
+        if ($ids === []) {
+            return;
+        }
+
+        $count = count($ids);
+        $named = array_unique($ids);
+        sort($named);
+
+        $this->report(self::MISSING_MEMBER_LEVEL, $area, "{$count} {$table} ".($count === 1 ? "{$unit} points" : "{$unit}s point")
+            ." at {$who} Legacy does not have ({$idLabel} ".implode(', ', $named).'): not imported.');
+    }
+
+    private function report(string $level, string $area, string $message): void
+    {
+        $level === 'error' ? $this->error($area, $message) : $this->warn($area, $message);
     }
 
     /**
