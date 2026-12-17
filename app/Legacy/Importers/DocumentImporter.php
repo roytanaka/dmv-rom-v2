@@ -4,6 +4,7 @@ namespace App\Legacy\Importers;
 
 use App\Enums\DocumentKind;
 use App\Enums\DocumentVisibility;
+use App\Legacy\DateText;
 use App\Legacy\DocumentFiles;
 use App\Legacy\Importer;
 use App\Legacy\Run;
@@ -14,6 +15,7 @@ use App\Models\DocumentFolder;
 use App\Models\Group;
 use App\Support\DocumentStorage;
 use App\Support\SafeFilename;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Ramsey\Uuid\Uuid;
@@ -38,6 +40,13 @@ use Ramsey\Uuid\Uuid;
  *   has sheets (`walkerFactsheet`).
  * - Legacy's "original" files, which only Chairs saw, go in a top-level "Originals" Folder read
  *   by the Group, under copies of their Topic and Sub-topic Folders (ADR-0030 §9).
+ * - Meeting files: the agenda, minutes and reports of a shown `Meeting` go in the library of the
+ *   meeting's Group (as {@see HoursImporter} places the meeting), in a top-level "Meetings" Folder
+ *   read by the Group, one Folder per year. Executive meetings (`SectionID` -2) get their own
+ *   "Executive meetings" Folder, laid out the same. A Document is titled with the meeting's date
+ *   and title, then "Agenda", "Minutes" or the report's name; a report Legacy stored as a web
+ *   address is a link. A meeting with no date, or of a Group v2 does not have, brings no files:
+ *   the meeting import reports it.
  *
  * A file Document's disk name is a UUID made from its Legacy path, so two rows that name one
  * file share it and the copy finds it again each night. The Legacy path never becomes a v2 path.
@@ -96,6 +105,7 @@ final class DocumentImporter implements Importer
         $publications = $this->importDocentDataSheets();
         $this->importLibrary($publications);
         $this->importWalkerDataSheets();
+        $this->importMeetingFiles();
 
         $files = $this->files;
         $run->afterCommit(fn () => (new DocumentFiles)->copy($run, $files));
@@ -274,6 +284,68 @@ final class DocumentImporter implements Importer
 
             $this->document('walkerFactsheet', $row, $groupId, $folders[$walkId]);
         }
+    }
+
+    /** The files of the meetings Legacy shows: agenda, minutes and up to six reports. */
+    private function importMeetingFiles(): void
+    {
+        $legacy = $this->run->legacy;
+        $files = ['AgendaURL' => 'agenda', 'MinutesURL' => 'minutes'];
+        foreach (range(1, 6) as $n) {
+            $files["Reports{$n}URL"] = "report{$n}";
+        }
+
+        $query = $legacy->table(HoursImporter::MEETING)
+            ->select(['ID', 'committee', 'SectionID', 'Description', '_When', ...array_keys($files), ...array_map(fn (int $n) => "Reports{$n}Name", range(1, 6))])
+            ->where('ShowHide', 1)
+            ->orderBy('ID');
+
+        foreach ($legacy->rows($query) as $row) {
+            $section = (int) $row->SectionID;
+            $groupId = $section > 0
+                ? $this->run->idOf(Group::class, GroupImporter::SUB_COMMITTEE, $section)
+                : ($this->committees[strtolower(trim((string) $row->committee))] ?? null);
+
+            if ($groupId === null || DateText::isBlank($row->_When)) {
+                continue;
+            }
+
+            $heldAt = CarbonImmutable::parse($row->_When, config('app.org_timezone'));
+            $title = trim($heldAt->toDateString().' '.trim((string) $row->Description));
+            $folder = null;
+
+            foreach ($files as $column => $kind) {
+                $target = trim((string) $row->{$column});
+
+                if ($target === '') {
+                    continue;
+                }
+
+                $folder ??= $this->meetingsFolder($groupId, $section === -2, $heldAt->year);
+                $name = match ($kind) {
+                    'agenda' => 'Agenda',
+                    'minutes' => 'Minutes',
+                    default => self::name($row->{str_replace('URL', 'Name', $column)}, 'Report '.substr($kind, 6)),
+                };
+
+                $this->document(HoursImporter::MEETING, (object) [
+                    'ID' => "{$row->ID}:{$kind}",
+                    'Name' => mb_substr("{$title}: {$name}", 0, 255),
+                    'Filename' => $target,
+                    'Comment' => null,
+                    'Update' => $heldAt->utc()->toDateTimeString(),
+                ], $groupId, $folder, str_starts_with(strtolower($target), 'http'));
+            }
+        }
+    }
+
+    /** The year's Folder in a Group's "Meetings" (or "Executive meetings") Folder. */
+    private function meetingsFolder(int $groupId, bool $executive, int $year): int
+    {
+        $key = ($executive ? 'executive-meetings' : 'meetings').":{$groupId}";
+        $parent = $this->folder('library', $key, $groupId, null, $executive ? 'Executive meetings' : 'Meetings', DocumentVisibility::Group);
+
+        return $this->folder('library', "{$key}:{$year}", $groupId, $parent, (string) $year);
     }
 
     /** A Group's "Originals" Folder, for the files Legacy kept apart as originals. */
