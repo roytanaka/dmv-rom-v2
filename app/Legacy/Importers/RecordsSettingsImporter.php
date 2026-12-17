@@ -49,11 +49,13 @@ final class RecordsSettingsImporter implements Importer
         $renewal = $run->legacy->rows($run->legacy->table('MembersRenewalControl')->where('Active', 1)->orderBy('ID')->limit(1))->first();
 
         if ($renewal !== null) {
+            $warn = fn (string $message) => $run->warn('renewal_settings', "Renewal settings {$renewal->ID}: {$message}");
+
             $this->put(RenewalSetting::class, self::RENEWAL_OWNED, 'MembersRenewalControl', $renewal->ID, [
                 'show_renewal' => (int) $renewal->{'Show_Renewal_(1/0)'} === 1,
                 'renewal_year' => (int) $renewal->Year_Starting_In > 0 ? (int) $renewal->Year_Starting_In : null,
-                'active_send_date' => $this->date($renewal, 'Active_Sent_(Y-M-D)'),
-                'sustaining_send_date' => $this->date($renewal, 'Sustaining_Sent'),
+                'active_send_date' => DateText::dateField($renewal, 'Active_Sent_(Y-M-D)', $warn),
+                'sustaining_send_date' => DateText::dateField($renewal, 'Sustaining_Sent', $warn),
                 'active_message_1' => self::text($renewal->Active_Message_1),
                 'active_message_2' => self::text($renewal->Active_Message_2),
                 'sustaining_message_1' => self::text($renewal->Sustaining_Message_1),
@@ -85,23 +87,6 @@ final class RecordsSettingsImporter implements Importer
         }
 
         $sync->put($source, $key, $owned);
-    }
-
-    private function date(object $row, string $field): ?string
-    {
-        $text = (string) $row->{$field};
-
-        if (DateText::isBlank($text)) {
-            return null;
-        }
-
-        $date = DateText::date($text);
-
-        if ($date === null) {
-            $this->run->warn('renewal_settings', "Renewal settings {$row->ID}: {$field} \"".trim($text).'" is not a date: left empty.');
-        }
-
-        return $date;
     }
 
     private static function text(?string $text): ?string

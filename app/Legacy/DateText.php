@@ -72,6 +72,52 @@ final class DateText
         return $years === [] ? null : (int) max($years);
     }
 
+    /**
+     * A row's date field, for an importer: blank text ({@see isBlank()}) is no date, a known shape
+     * is its date, and anything else is null and a warning to `$warn`
+     * (`Expiry_Date "probably 2019" is not a date: left empty.`). With no `$warn`, nothing is said.
+     *
+     * @param  ?callable(string): void  $warn
+     */
+    public static function dateField(object $row, string $field, ?callable $warn): ?string
+    {
+        $text = (string) $row->{$field};
+
+        if (self::isBlank($text)) {
+            return null;
+        }
+
+        $date = self::date($text);
+
+        if ($date === null && $warn !== null) {
+            $warn("{$field} \"".trim($text).'" is not a date: left empty.');
+        }
+
+        return $date;
+    }
+
+    /**
+     * A row's year field, on the same terms as {@see dateField()}.
+     *
+     * @param  ?callable(string): void  $warn
+     */
+    public static function yearField(object $row, string $field, ?callable $warn): ?int
+    {
+        $text = (string) $row->{$field};
+
+        if (self::isBlank($text)) {
+            return null;
+        }
+
+        $year = self::year($text);
+
+        if ($year === null && $warn !== null) {
+            $warn("{$field} \"".trim($text).'" is not a year: left empty.');
+        }
+
+        return $year;
+    }
+
     /** A month's number from its English name or an abbreviation of it (`feb`, `sept`). */
     private static function month(string $name): ?int
     {
