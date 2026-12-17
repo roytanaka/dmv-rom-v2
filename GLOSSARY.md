@@ -392,6 +392,18 @@ _Avoid_: calling it an audit _log_ in the sense of a system-wide trail — it co
 DMV's reporting year: **1 April to 31 March**, named for the year it ends in. "Fiscal 2026" runs 2025-04 through 2026-03. Every hours report is a twelve-month matrix over one fiscal year with a year-to-date column.
 _Avoid_: the calendar year, and "FY26"-style shorthand; the reports say _Fiscal year ending March 31, 2026_.
 
+**Org reports**:
+The department-wide reports, always over the whole DMV, reached from the **Reports** row of **Officer Tools**: Summary Committee Statistics, Summary Visitor Interactions, Detailed Committee Statistics, Active Members Ranked Hours, the three Zero-hours lists, and **Wayfinders activity**. Seen by the DMV root's Chair, Secretary or Statistician, **member administration** and the **super-tier**; Summary Visitor Interactions alone is open to every Member. The two committee statistics are totals only; the ranked and zero-hours lists name Members. A **Group**'s own reports (its hours, Tour Summary, Object usage) are not org reports: they stay on that Group's Hours tab.
+_Avoid_: "statistics" for the whole set (legacy's menu name), and "officer reports" (**Officer** is a Group role).
+
+**Member hours** (on the Member record):
+One Member's hours in every **Group** over one **fiscal year**, by month, as **member administration** sees it on the **Member record**. The same view the Member has of themselves in My Hours. Legacy calls it Member Activity, which is also its name for **Hours records**.
+_Avoid_: "Member Activity", and a rolling twelve months.
+
+**Wayfinders activity**:
+An **org report**: for one month, each **Member** beside each Visitor Wayfinders **Schedule** they held a **Sign-up** on that month, whatever the Schedule's state. Who took part in which event, with no hours. Legacy calls it the Project Activity Report.
+_Avoid_: "project" (v2 has no such thing: a Wayfinders event is a Schedule), and reading it as an hours report.
+
 **Chrome**:
 The application's persistent **frame** — the top bar, side rail, breadcrumb strip, and footer that wrap every screen and stay put while the page content changes. A UI term (after [GUI chrome](https://www.nngroup.com/articles/browser-and-gui-chrome/)), unrelated to the web browser. The Part 3 app shell _is_ the chrome; product screens render inside it.
 _Avoid_: confusing with the Google Chrome browser. Synonyms "shell" / "frame" are fine.
