@@ -27,11 +27,11 @@ it('runs at 04:30 in the org timezone', function () {
         ->and($event->timezone)->toBe(config('app.org_timezone'));
 });
 
-it('locks against overlap for two hours', function () {
+it('locks against overlap for six hours, above a worst-case first run', function () {
     $event = legacyImportEvent();
 
     expect($event->withoutOverlapping)->toBeTrue()
-        ->and($event->expiresAt)->toBe(120);
+        ->and($event->expiresAt)->toBe(360);
 });
 
 it('does nothing on schedule while the setting is off', function () {
