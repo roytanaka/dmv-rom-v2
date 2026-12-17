@@ -3,8 +3,15 @@
 use App\Enums\Category;
 use App\Enums\DepartureReason;
 use App\Enums\LegacyImportStatus;
+use App\Models\BoardPosition;
+use App\Models\CategoryChange;
+use App\Models\FeeCategory;
 use App\Models\LegacyImportRun;
 use App\Models\Member;
+use App\Models\MemberLanguage;
+use App\Models\ServiceAward;
+use App\Models\Skill;
+use App\Models\SkillCategory;
 use Illuminate\Support\Facades\Hash;
 use Tests\Fixtures\LegacyFixture;
 
@@ -435,4 +442,264 @@ it('deletes a Member with no Legacy key, and one that Legacy deleted', function 
         ->and(Member::pluck('last_name')->sort()->values()->all())->toBe(['Arrives', 'Stays'])
         ->and(importedMember('Arrives')->email)->toBe('new@example.com')
         ->and(lastRun()->counts['members'])->toBe(['inserted' => 1, 'updated' => 0, 'deleted' => 2, 'unchanged' => 1]);
+});
+
+it('imports the Category history', function () {
+    LegacyFixture::member(['MemberID' => 200, 'First_Name' => 'Fay', 'Last_Name' => 'History']);
+    LegacyFixture::categoryHistory(['ID' => 1, 'MemberID' => 200, 'CategoryCode' => 'Prov', 'YYYYMMDD' => '2019-09-26']);
+    LegacyFixture::categoryHistory(['ID' => 2, 'MemberID' => 200, 'CategoryCode' => 'R-Move', 'YYYYMMDD' => '2022-05-01']);
+    LegacyFixture::categoryHistory(['ID' => 3, 'MemberID' => 200, 'CategoryCode' => 'Reinstate', 'YYYYMMDD' => '2023-06-02']);
+    LegacyFixture::categoryHistory(['ID' => 4, 'MemberID' => 200, 'CategoryCode' => 'Active', 'YYYYMMDD' => '2023-06-02']);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $history = fn () => importedMember('History')->categoryChanges()->orderBy('id')->get()
+        ->map(fn (CategoryChange $change) => [$change->category, $change->date->toDateString(), $change->departure_reason])->all();
+
+    expect($history())->toBe([
+        ['provisional', '2019-09-26', null],
+        ['resigned', '2022-05-01', DepartureReason::Moved],
+        [CategoryChange::REINSTATE, '2023-06-02', null],
+        ['active', '2023-06-02', null],
+    ])
+        ->and(lastRun()->status)->toBe(LegacyImportStatus::Clean)
+        ->and(lastRun()->counts['category_changes'])->toBe(['inserted' => 4, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0]);
+
+    // Records corrects one entry and removes another.
+    LegacyFixture::table('MembersCategoryHistory')->where('ID', 2)->update(['CategoryCode' => 'W-Job', 'YYYYMMDD' => '2022-05-15']);
+    LegacyFixture::table('MembersCategoryHistory')->where('ID', 3)->delete();
+    $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
+
+    expect($history())->toBe([
+        ['provisional', '2019-09-26', null],
+        ['withdrawn', '2022-05-15', DepartureReason::Job],
+        ['active', '2023-06-02', null],
+    ])
+        ->and(lastRun()->counts['category_changes'])->toBe(['inserted' => 0, 'updated' => 1, 'deleted' => 1, 'unchanged' => 2]);
+});
+
+it('reports history and board positions of a Member Legacy no longer has as an error', function () {
+    LegacyFixture::member(['MemberID' => 210, 'First_Name' => 'Gus', 'Last_Name' => 'Present']);
+    LegacyFixture::categoryHistory(['MemberID' => 210, 'CategoryCode' => 'Active', 'YYYYMMDD' => '2020-01-01']);
+    LegacyFixture::categoryHistory(['MemberID' => 998, 'CategoryCode' => 'Prov', 'YYYYMMDD' => '2011-01-01']);
+    LegacyFixture::categoryHistory(['MemberID' => 998, 'CategoryCode' => 'Active', 'YYYYMMDD' => '2012-01-01']);
+    LegacyFixture::categoryHistory(['MemberID' => 999, 'CategoryCode' => 'Prov', 'YYYYMMDD' => '2013-01-01']);
+    LegacyFixture::boardPosition(['MemberID' => 999, 'Position' => 'President', 'Years' => '13-14']);
+    // A code the map does not know is a warning.
+    LegacyFixture::categoryHistory(['MemberID' => 210, 'CategoryCode' => 'Mystery', 'YYYYMMDD' => '2021-01-01']);
+
+    $this->artisan('legacy:import')->assertFailed();
+
+    expect(CategoryChange::count())->toBe(1)
+        ->and(BoardPosition::count())->toBe(0)
+        ->and(lastRun()->status)->toBe(LegacyImportStatus::Errors)
+        ->and(problems('error', 'category_changes'))->toBe(['3 MembersCategoryHistory rows point at Members Legacy does not have (MemberIDs 998, 999): not imported.'])
+        ->and(problems('error', 'board_positions'))->toBe(['1 MembersBoardPositions row points at Members Legacy does not have (MemberIDs 999): not imported.'])
+        ->and(problems('warning', 'category_changes'))->toHaveCount(1)
+        ->and(problems('warning', 'category_changes')[0])->toContain('Member 210', 'Mystery');
+});
+
+it('imports the board positions', function () {
+    LegacyFixture::member(['MemberID' => 220, 'First_Name' => 'Hope', 'Last_Name' => 'Board']);
+    LegacyFixture::boardPosition(['PositionID' => 1, 'MemberID' => 220, 'Position' => ' President ', 'Years' => '25-26']);
+    LegacyFixture::boardPosition(['PositionID' => 2, 'MemberID' => 220, 'Position' => 'Travel Section', 'Years' => '']);
+    // Legacy holds empty rows too: nothing to import.
+    LegacyFixture::boardPosition(['PositionID' => 3, 'MemberID' => 220, 'Position' => null, 'Years' => null]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $positions = fn () => importedMember('Board')->boardPositions()->orderBy('id')->get()
+        ->map(fn (BoardPosition $position) => [$position->position, $position->years])->all();
+
+    expect($positions())->toBe([['President', '25-26'], ['Travel Section', null]])
+        ->and(lastRun()->status)->toBe(LegacyImportStatus::Clean);
+
+    LegacyFixture::table('MembersBoardPositions')->where('PositionID', 1)->update(['Years' => '24-26']);
+    LegacyFixture::table('MembersBoardPositions')->where('PositionID', 2)->delete();
+    $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
+
+    expect($positions())->toBe([['President', '24-26']])
+        ->and(lastRun()->counts['board_positions'])->toBe(['inserted' => 0, 'updated' => 1, 'deleted' => 1, 'unchanged' => 0]);
+});
+
+it('parses the two language texts into one row per language', function (?string $first, ?string $other, array $expected) {
+    LegacyFixture::member(['MemberID' => 230, 'First_Name' => 'Ines', 'Last_Name' => 'Polyglot', 'First_Language' => $first, 'Other_Languages_Spoken' => $other]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    // Each row as "code:" and the letters of what the Member can do: s(peak), r(ead), w(rite).
+    $languages = importedMember('Polyglot')->languages()->orderBy('id')->get()
+        ->map(fn (MemberLanguage $language) => $language->language_code.':'.($language->speaks ? 's' : '').($language->reads ? 'r' : '').($language->writes ? 'w' : ''))
+        ->all();
+
+    expect($languages)->toBe($expected)
+        ->and(lastRun()->status)->toBe(LegacyImportStatus::Clean);
+})->with([
+    // What Legacy's own form writes: no letters means all three.
+    'English only' => ['English', '', ['en:srw']],
+    'English and some French' => ['English French(r)', null, ['en:srw', 'fr:r']],
+    'letters on both' => ['English(sr) French(rw)', '', ['en:sr', 'fr:rw']],
+    'another language with letters' => ['English', 'Spanish(srw)', ['en:srw', 'Spanish:srw']],
+    'a signed language is speak-only' => ['English', 'Sinhala(srw) ASL', ['en:srw', 'Sinhala:srw', 'asl:s']],
+    // What people typed by hand. With no letters, another language is spoken.
+    'a list' => ['', 'French, German,Spanish', ['fr:s', 'German:s', 'Spanish:s']],
+    'spaces and commas in the letters' => ['English', 'Hungarian (s,r,w); french (sr)', ['en:srw', 'Hungarian:srw', 'fr:sr']],
+    'the same language twice' => ['English French', 'French (r), english', ['en:srw', 'fr:srw']],
+    'a level is not part of the name' => ['', 'Beginner French & hungarian(s)', ['fr:s', 'Hungarian:s']],
+    'two words' => ['', 'Mandarin Chinese(srw), Serbo-Croatian', ['Mandarin Chinese:srw', 'Serbo-Croatian:s']],
+    'nothing' => [null, null, []],
+]);
+
+it('lists language text it does not understand as a warning', function () {
+    LegacyFixture::member([
+        'MemberID' => 240, 'First_Name' => 'Jan', 'Last_Name' => 'Unclear', 'First_Language' => 'Spanish followed by English',
+        'Other_Languages_Spoken' => 'German (s a little), French ?, Italian(rw), Chinese (Cantonese) (srw)',
+    ]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(importedMember('Unclear')->languages()->pluck('language_code')->all())->toBe(['Italian'])
+        ->and(lastRun()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(problems('warning', 'member_languages'))->toBe([
+            'Member 240: the language text "Spanish followed by English" was not understood: left out.',
+            'Member 240: the language text "German (s a little)" was not understood: left out.',
+            'Member 240: the language text "French ?" was not understood: left out.',
+            'Member 240: the language text "Chinese (Cantonese) (srw)" was not understood: left out.',
+        ]);
+});
+
+it('rewrites a Member\'s languages when Legacy changes the text', function () {
+    LegacyFixture::member(['MemberID' => 250, 'First_Name' => 'Kai', 'Last_Name' => 'Learner', 'First_Language' => 'English French(r)', 'Other_Languages_Spoken' => 'Greek(s)']);
+    $this->artisan('legacy:import')->assertSuccessful();
+    $french = importedMember('Learner')->languages()->where('language_code', 'fr')->sole();
+
+    LegacyFixture::table('Members')->where('MemberID', 250)->update(['First_Language' => 'English French(rw)', 'Other_Languages_Spoken' => '']);
+    $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
+
+    expect($french->refresh()->writes)->toBeTrue()
+        ->and(importedMember('Learner')->languages()->pluck('language_code')->all())->toBe(['en', 'fr'])
+        ->and(lastRun()->counts['member_languages'])->toBe(['inserted' => 0, 'updated' => 1, 'deleted' => 1, 'unchanged' => 1]);
+});
+
+it('imports a Member\'s skills, and lists an unknown skill code as a warning', function () {
+    // v2's catalogue has its own codes: a Legacy skill is the v2 skill with its code or its name.
+    $communications = SkillCategory::factory()->create();
+    $copywriting = Skill::factory()->for($communications, 'category')->create(['code' => 'copywriting', 'name' => 'Copywriting']);
+    $speaking = Skill::factory()->for($communications, 'category')->create(['code' => 'pbsp', 'name' => 'Speaking in public']);
+    LegacyFixture::skill('COPY', 'Copywriting');
+    LegacyFixture::skill('PBSP', 'Public Speaking');
+    LegacyFixture::skill('FIBD', 'Finance and Budget Mgmt', 'Business Skills');
+    LegacyFixture::skill('MORE', 'Want to know more about how to contribute to the DMV', 'Leadership Skills');
+
+    // The digit is a dead proficiency level; MORE and EXEC were never skills (ADR-0038 §15).
+    LegacyFixture::member(['MemberID' => 260, 'First_Name' => 'Lea', 'Last_Name' => 'Skilled', 'Skills_Code' => '1COPY;2PBSP;1FIBD;1MORE;1EXEC;']);
+    LegacyFixture::member(['MemberID' => 261, 'First_Name' => 'Max', 'Last_Name' => 'Typed', 'Skills_Code' => ';Ability to speak to Groups;1FIBD']);
+    LegacyFixture::member(['MemberID' => 262, 'First_Name' => 'Nia', 'Last_Name' => 'Unskilled', 'Skills_Code' => ';']);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(importedMember('Skilled')->skills()->orderBy('skills.id')->pluck('skills.id')->all())->toBe([$copywriting->id, $speaking->id])
+        ->and(importedMember('Typed')->skills()->count())->toBe(0)
+        ->and(importedMember('Unskilled')->skills()->count())->toBe(0)
+        ->and(lastRun()->counts['member_skill'])->toBe(['inserted' => 2, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0])
+        ->and(problems('warning', 'member_skill'))->toBe([
+            'The skill code "FIBD" (Finance and Budget Mgmt) is not a v2 skill: left out for 2 Members.',
+            'The skill code "Ability to speak to Groups" is not a v2 skill: left out for 1 Member.',
+        ]);
+
+    // Legacy drops one skill and adds none; a skill ticked in v2 goes too.
+    importedMember('Unskilled')->skills()->attach($copywriting);
+    LegacyFixture::table('Members')->where('MemberID', 260)->update(['Skills_Code' => '1COPY;']);
+    $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
+
+    expect(importedMember('Skilled')->skills()->pluck('skills.id')->all())->toBe([$copywriting->id])
+        ->and(importedMember('Unskilled')->skills()->count())->toBe(0)
+        ->and(lastRun()->counts['member_skill'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 2, 'unchanged' => 1]);
+});
+
+it('rolls back a run that would delete more than 5% of the Members\' skills', function () {
+    $skill = Skill::factory()->create(['code' => 'copy']);
+    LegacyFixture::skill('COPY', 'Copywriting');
+    LegacyFixture::member(['MemberID' => 270, 'First_Name' => 'Ola', 'Last_Name' => 'Keeps', 'Skills_Code' => '1COPY;']);
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    // A Legacy read that comes back without the skills must not wipe them.
+    LegacyFixture::table('Members')->update(['Skills_Code' => '']);
+    $this->artisan('legacy:import')->assertFailed();
+
+    expect(importedMember('Keeps')->skills()->pluck('skills.id')->all())->toBe([$skill->id])
+        ->and(lastRun()->status)->toBe(LegacyImportStatus::Failed)
+        ->and(lastRun()->problemsOf('error')[0]['message'])->toContain('1 of 1 rows in member_skill');
+});
+
+it('reports a reference list that differs from v2\'s and does not overwrite it', function () {
+    // Fee categories: Legacy raised one fee, renamed another, added one and dropped one.
+    LegacyFixture::table('MembersCategoryFees')->where('Code', 'Active-ST')->update(['Fee' => 22]);
+    LegacyFixture::table('MembersCategoryFees')->where('Code', 'Hon')->update(['Name' => 'Honourary', 'Active' => 1]);
+    LegacyFixture::table('MembersCategoryFees')->insert(['Code' => 'Sust-ST', 'Name' => 'Sustaining Student', 'Extra' => '', 'Fee' => 20]);
+    LegacyFixture::table('MembersCategoryFees')->where('Code', 'LOA')->delete();
+    // Service awards: Legacy has one more.
+    LegacyFixture::table('MembersServiceAwards')->insert(['Code' => '65 yr', 'Name' => '65 years']);
+    // Skills: v2's catalogue is its own. One skill is in both, under another code.
+    $business = SkillCategory::factory()->create(['name' => 'Business Skills']);
+    $digital = SkillCategory::factory()->create(['name' => 'Digital Knowledge']);
+    Skill::factory()->for($business, 'category')->create(['code' => 'spreadsheets', 'name' => 'Spreadsheets']);
+    Skill::factory()->for($business, 'category')->create(['code' => 'fundraising', 'name' => 'Fundraising']);
+    Skill::factory()->for($digital, 'category')->create(['code' => 'it-support', 'name' => 'IT support', 'active' => false]);
+    LegacyFixture::skill('EXCL', 'Spreadsheets', 'Business Skills');
+    LegacyFixture::skill('FIBD', 'Finance and Budget Mgmt', 'Business Skills');
+    LegacyFixture::skill('GOVN', 'Governance', 'Professional Skills');
+    LegacyFixture::skill('EXEC', 'Interested in joining the executive of a DMV team', 'Business Skills');
+    LegacyFixture::table('MembersSkills')->insert(['CategoryCode' => 'BUSI', 'Code' => 'OLD', 'Name' => 'Retired skill', 'Active' => 0]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(lastRun()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(problems('warning', 'fee_categories'))->toBe([
+            'v2\'s fee categories differ from Legacy\'s MembersCategoryFees. Only in Legacy: Sust-ST. Only in v2: LOA. Different: Active-ST (amount 22.00 in Legacy, 20.00 in v2); Hon (name "Honourary" in Legacy, "Honorary" in v2; active yes in Legacy, no in v2).',
+        ])
+        ->and(problems('warning', 'service_awards'))->toBe([
+            'v2\'s Service awards differ from Legacy\'s MembersServiceAwards. Only in Legacy: 65 yr.',
+        ])
+        ->and(problems('warning', 'skills'))->toBe([
+            'v2\'s skills differ from Legacy\'s MembersSkills. Only in Legacy: Finance and Budget Mgmt (FIBD); Governance (GOVN). Only in v2: Fundraising.',
+        ])
+        ->and(problems('warning', 'skill_categories'))->toBe([
+            'v2\'s skill categories differ from Legacy\'s MembersSkillsCategory. Only in Legacy: Professional Skills. Only in v2: Digital Knowledge.',
+        ]);
+
+    // v2's lists are as they were seeded.
+    expect(FeeCategory::where('code', 'Active-ST')->value('amount'))->toBe('20.00')
+        ->and(FeeCategory::where('code', 'Hon')->value('name'))->toBe('Honorary')
+        ->and(FeeCategory::pluck('code')->sort()->values()->all())->toBe(['Active', 'Active-SR', 'Active-ST', 'Hon', 'LOA', 'Sust', 'Sust-SR'])
+        ->and(ServiceAward::count())->toBe(12)
+        ->and(Skill::pluck('code')->sort()->values()->all())->toBe(['fundraising', 'it-support', 'spreadsheets'])
+        ->and(SkillCategory::count())->toBe(2);
+});
+
+it('takes over a language a member admin added in v2', function () {
+    LegacyFixture::member(['MemberID' => 280, 'First_Name' => 'Pia', 'Last_Name' => 'Beta', 'First_Language' => 'English', 'Other_Languages_Spoken' => 'Français(s)']);
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    // Beta work, then Legacy catches up: the same language, and the other one respelled.
+    $spanish = importedMember('Beta')->languages()->create(['language_code' => 'Spanish', 'speaks' => true]);
+    LegacyFixture::table('Members')->where('MemberID', 280)->update(['Other_Languages_Spoken' => 'Francais(s), spanish(sr)']);
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $languages = importedMember('Beta')->languages()->orderBy('id')->get();
+    expect($languages->pluck('language_code')->all())->toBe(['en', 'Francais', 'Spanish'])
+        ->and($languages[2]->id)->toBe($spanish->id)
+        ->and($languages[2]->reads)->toBeTrue()
+        ->and(lastRun()->counts['member_languages'])->toBe(['inserted' => 0, 'updated' => 2, 'deleted' => 0, 'unchanged' => 1]);
+});
+
+it('treats addresses that differ only by an accent as one address', function () {
+    // v2's unique index does not tell them apart, so the import must not either.
+    LegacyFixture::member(['MemberID' => 290, 'First_Name' => 'Zoé', 'Last_Name' => 'Accent', 'EMail' => 'zoé@example.com']);
+    LegacyFixture::member(['MemberID' => 291, 'First_Name' => 'Zoé', 'Last_Name' => 'Plain', 'EMail' => 'zoe@example.com', 'Category_Group' => 'N']);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(importedMember('Accent')->email)->toBe('zoé@example.com')
+        ->and(importedMember('Plain')->email)->toBeNull();
 });

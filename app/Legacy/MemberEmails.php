@@ -2,6 +2,8 @@
 
 namespace App\Legacy;
 
+use Illuminate\Support\Str;
+
 /**
  * The email rules for Legacy Member rows (spec #1114 § Members and emails). Only sign-in rows
  * (Category_Group C, A, S) need a unique, real address; Donors (N) and past rows (R, X, D) do
@@ -77,15 +79,17 @@ final class MemberEmails
             $email = self::normalize($row->EMail);
             $emails[(int) $row->MemberID] = null;
 
+            // v2's unique index compares without accents: "zoé@" and "zoe@" are one address to it.
             if ($email !== null && ! self::isPlaceholder($email)) {
-                $byAddress[$email][] = $row;
+                $byAddress[Str::ascii($email)][] = $row;
             }
         }
 
         $conflicts = [];
 
-        foreach ($byAddress as $email => $sharers) {
+        foreach ($byAddress as $sharers) {
             $signIn = array_values(array_filter($sharers, self::isSignIn(...)));
+            $email = self::normalize($sharers[0]->EMail);
 
             if (count($signIn) > 1 && ! self::samePerson($signIn)) {
                 $conflicts[$email] = array_map(fn (object $row) => (int) $row->MemberID, $signIn);
@@ -94,7 +98,7 @@ final class MemberEmails
             }
 
             usort($sharers, fn (object $a, object $b) => [self::rank($a), $a->MemberID] <=> [self::rank($b), $b->MemberID]);
-            $emails[(int) $sharers[0]->MemberID] = $email;
+            $emails[(int) $sharers[0]->MemberID] = self::normalize($sharers[0]->EMail);
         }
 
         return ['emails' => $emails, 'conflicts' => $conflicts];
@@ -135,7 +139,7 @@ final class MemberEmails
                 $email === null => $lists['missing'][] = $row,
                 self::isPlaceholder($email) => $lists['placeholders'][] = $row,
                 self::isMalformed($email) => $lists['malformed'][] = $row,
-                default => $byAddress[$email][] = $row,
+                default => $byAddress[Str::ascii($email)][] = $row,
             };
         }
 
