@@ -12,8 +12,9 @@ use App\Models\Group;
 /**
  * The scheduling of Legacy's events (spec #1114, #1133): Visitor Wayfinders' tool, which the
  * Wayfinders Scheduler also ran for some Friends committees. Each event names its committee, and
- * that committee's Group owns it, as on Legacy's committee pages. One subclass per committee.
- * The field map:
+ * that committee's Group owns it, as on Legacy's committee pages. One instance per committee:
+ * {@see WayfindersScheduling} for Wayfinders, and this class for each of {@see FRIENDS}. The
+ * field map:
  *
  * | Legacy | v2 |
  * | --- | --- |
@@ -36,8 +37,15 @@ use App\Models\Group;
  * seat rows) and `Description`, and the patterns `specialDayPattern` and `specialDateTimes`
  * (ADR-0021: no persisted recurrence).
  */
-abstract class EventScheduling implements GroupScheduling
+class EventScheduling implements GroupScheduling
 {
+    /**
+     * The Friends committees whose events the Wayfinders Scheduler built in Legacy's event tool
+     * (#1133): Earth and Space, Palaeontology, and Textiles and Costume. Each imports its own;
+     * Wayfinders take every other committee's events.
+     */
+    public const FRIENDS = ['fes', 'fop', 'ftc'];
+
     /**
      * Legacy staples one seat into both Visitor Guides' `vgscheduledTours` and Wayfinders'
      * `specialSchedule` (`VGScheduleID`), and keeps the pair in step. Visitor Guides imports its
@@ -70,6 +78,14 @@ abstract class EventScheduling implements GroupScheduling
 
     /** `Eligible` above this is a sub-committee: the id is `Eligible` less this. */
     private const ELIGIBLE_SUB_COMMITTEE = 100;
+
+    /** @param  string  $symbol  the committee's symbol in Legacy, lowercase */
+    public function __construct(private readonly string $symbol) {}
+
+    public function symbol(): string
+    {
+        return $this->symbol;
+    }
 
     /** Whether this class imports an event of that committee (lowercase). */
     protected function takes(string $committee): bool

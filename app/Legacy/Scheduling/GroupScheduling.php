@@ -11,7 +11,7 @@ use App\Legacy\Run;
  * and hands what it finds to a {@see ScheduleWriter}: the shift kinds, the Schedules, and one
  * {@see Seat} per Legacy seat row. The writer does the rest, the same way for every Group.
  *
- * List a new Group in {@see SchedulingImporter::GROUPS}.
+ * List a new Group in {@see SchedulingImporter::groups()}.
  */
 interface GroupScheduling
 {
