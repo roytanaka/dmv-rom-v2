@@ -40,13 +40,14 @@ final class LegacyFixture
         self::createDocumentTables();
         self::createMemberTables();
         self::createMembershipTables();
+        self::createObjectTables();
         self::createHoursTables();
     }
 
     /** Drop the fixture tables. Only MariaDB needs it: SQLite's tables die with the test. */
     public static function dropTables(): void
     {
-        foreach ([...self::TABLES, ...self::membershipTables(), ...self::HOURS_TABLES] as $table) {
+        foreach ([...self::TABLES, ...self::membershipTables(), ...self::OBJECT_TABLES, ...self::HOURS_TABLES] as $table) {
             Schema::connection('legacy')->dropIfExists($table);
         }
     }
@@ -653,6 +654,83 @@ final class LegacyFixture
     public static function subCommitteeMember(array $row): int
     {
         return self::table('subCommitteeMember')->insertGetId($row + ['StatusID' => 1, 'Status' => 'Full'], 'ID');
+    }
+
+    /** The GI Objects and Favourites tables (#1063), for {@see dropTables()}. */
+    private const OBJECT_TABLES = ['giArtefact', 'giGalleryTheme', 'giFavourite', 'giFavouriteLikes'];
+
+    /** GI's catalogue `giArtefact`, its galleries, and the Favourites and their likes (#1063). */
+    private static function createObjectTables(): void
+    {
+        $schema = Schema::connection('legacy');
+
+        $schema->create('giArtefact', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Name', 255);
+            $table->string('Filename', 255)->default('');
+            $table->string('Comment', 255)->default('');
+            $table->timestamp('Update')->useCurrent();
+            $table->integer('GalleryID')->default(0);
+            $table->tinyInteger('hasObject')->default(1);
+            $table->tinyInteger('Original')->default(0);
+        });
+
+        $schema->create('giGalleryTheme', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Name', 255);
+            $table->string('Floor', 15)->default('1');
+            $table->integer('CategoryID')->default(1);
+            $table->tinyInteger('Active')->default(1);
+            $table->string('FullName', 255)->nullable();
+        });
+
+        $schema->create('giFavourite', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->integer('GIID');
+            $table->integer('GalleryID')->default(0);
+            $table->integer('ObjectID');
+            $table->integer('Likes')->default(1);
+            $table->string('WhyLike', 255)->default('');
+            $table->timestamp('Update')->useCurrent();
+        });
+
+        // No key of its own, as in Legacy: a like is the pair, and Legacy holds the same pair twice.
+        $schema->create('giFavouriteLikes', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('GIID');
+            $table->integer('FavouriteID');
+        });
+    }
+
+    /**
+     * Insert one `giArtefact` row and return its ID. A row is an Object (`hasObject` 1) unless it
+     * says otherwise.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function artefact(array $row): int
+    {
+        return self::insert('giArtefact', $row);
+    }
+
+    /**
+     * Insert one `giFavourite` row and return its ID. `GIID` is the poster's `gi` roster row ID,
+     * not a MemberID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function favourite(array $row): int
+    {
+        return self::insert('giFavourite', $row);
+    }
+
+    /** Insert one `giFavouriteLikes` row: the `gi` roster row ID of the liker, and the Favourite. */
+    public static function favouriteLike(int $giId, int $favouriteId): void
+    {
+        self::table('giFavouriteLikes')->insert(['GIID' => $giId, 'FavouriteID' => $favouriteId]);
     }
 
     /** The hours and meetings tables (#1125), for {@see dropTables()}. */

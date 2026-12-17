@@ -9,6 +9,7 @@ use App\Legacy\Importers\HoursImporter;
 use App\Legacy\Importers\MemberDetailImporter;
 use App\Legacy\Importers\MemberImporter;
 use App\Legacy\Importers\MembershipImporter;
+use App\Legacy\Importers\ObjectImporter;
 use App\Legacy\Importers\ReferenceListCheck;
 use App\Mail\LegacyImportReport;
 use App\Models\LegacyImportRun;
@@ -44,6 +45,7 @@ final class Import
         MembershipImporter::class,
         DocumentImporter::class,
         HoursImporter::class,
+        ObjectImporter::class,
     ];
 
     public function run(bool $final = false, bool $allowMassDelete = false): LegacyImportRun

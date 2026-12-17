@@ -77,6 +77,8 @@ final class GroupImporter implements Importer
                 'display_order' => $map['display_order'] ?? (int) $row->DisplayOrder,
                 'description' => self::about($row->aboutUs),
                 'has_scheduling' => (int) $row->HasSchedule === 1,
+                // ADR-0039 §1: Objects are on for Gallery Interpreters only, as v2's seed has it.
+                'has_objects' => $symbol === 'gi',
             ]));
         }
 
