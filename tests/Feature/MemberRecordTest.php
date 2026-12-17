@@ -7,6 +7,7 @@ use App\Enums\StewardshipFunction;
 use App\Models\Group;
 use App\Models\GroupMemberRole;
 use App\Models\GroupStewardship;
+use App\Models\HoursRecord;
 use App\Models\Member;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,20 @@ function recordMemberAdmin(): Member
     $records->memberships()->create(['member_id' => $admin->id, 'status' => MembershipStatus::Full]);
 
     return $admin;
+}
+
+/** A record for one Member on one Group in one month, at the no-meeting grain. */
+function recordHours(Member $member, Group $group, string $yearMonth, int $scheduled, int $extra): void
+{
+    HoursRecord::factory()->create([
+        'member_id' => $member->id,
+        'group_id' => $group->id,
+        'year_month' => $yearMonth,
+        'meeting_id' => HoursRecord::NO_MEETING,
+        'scheduled_hours' => $scheduled,
+        'extra_hours' => $extra,
+        'total_hours' => $scheduled + $extra,
+    ]);
 }
 
 /** A full save of the record: the required names, plus whatever the case is about. */
@@ -398,5 +413,73 @@ describe('account settings', function () {
         expect($member->fresh()->paid_through_year)->toBe(2020)
             ->and($member->fresh()->membership_number)->toBeNull()
             ->and($member->fresh()->notes)->toBeNull();
+    });
+});
+
+/*
+ * Member hours (#1151, spec #1147): the record shows the Member's hours in every Group over one
+ * fiscal year, by month, the way My Hours shows a Member their own. Read only, behind the
+ * record's own `administer` gate. Frozen inside Fiscal 2026 (2025-04 through 2026-03).
+ */
+describe('Member hours', function () {
+    beforeEach(function () {
+        $this->travelTo('2026-01-15 12:00:00');
+    });
+
+    it('carries the Member\'s hours for the current fiscal year, a Group they left included', function () {
+        $member = Member::factory()->create();
+        $current = Group::factory()->create(['name' => 'Docents']);
+        $current->memberships()->create(['member_id' => $member->id, 'status' => MembershipStatus::Full]);
+        $left = Group::factory()->create(['name' => 'ROMWalks']);
+        recordHours($member, $current, '202505', 3, 1);
+        recordHours($member, $left, '202506', 0, 4);
+        recordHours($member, $left, '202405', 9, 9);
+        recordHours(Member::factory()->create(), $current, '202505', 7, 7);
+
+        $this->actingAs(recordMemberAdmin())
+            ->get("/officer/members/records/{$member->id}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('memberHours.fiscalYear', 2026)
+                ->has('memberHours.months', 12)
+                ->has('memberHours.groups', 2)
+                ->where('memberHours.groups.0.name', 'Docents')
+                ->where('memberHours.groups.0.ytd', ['scheduled_hours' => 3, 'extra_hours' => 1, 'total_hours' => 4])
+                ->where('memberHours.groups.1.name', 'ROMWalks')
+                ->where('memberHours.groups.1.ytd', ['scheduled_hours' => 0, 'extra_hours' => 4, 'total_hours' => 4]));
+    });
+
+    it('moves to the fiscal year in ?fy= and offers the years with hours plus the current one', function () {
+        $member = Member::factory()->create();
+        $group = Group::factory()->create();
+        recordHours($member, $group, '202405', 9, 1);
+        recordHours($member, $group, '202205', 2, 0);
+
+        $this->actingAs(recordMemberAdmin())
+            ->get("/officer/members/records/{$member->id}?fy=2025")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('memberHours.fiscalYear', 2025)
+                ->where('memberHours.fiscalYears', [2026, 2025, 2023])
+                ->where('memberHours.months.0.year_month', '202404')
+                ->where('memberHours.groups.0.ytd.total_hours', 10));
+    });
+
+    it('gives a Member with no hours an empty matrix', function () {
+        $member = Member::factory()->create();
+
+        $this->actingAs(recordMemberAdmin())
+            ->get("/officer/members/records/{$member->id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('memberHours.groups', [])
+                ->where('memberHours.fiscalYears', [2026]));
+    });
+
+    it('still refuses the record, hours and all, to anyone who cannot administer the Member', function () {
+        $member = Member::factory()->create();
+        recordHours($member, Group::factory()->create(), '202505', 3, 1);
+
+        $this->actingAs(Member::factory()->create())
+            ->get("/officer/members/records/{$member->id}?fy=2026")
+            ->assertForbidden();
     });
 });
