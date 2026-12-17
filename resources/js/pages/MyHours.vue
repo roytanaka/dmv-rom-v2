@@ -8,29 +8,21 @@
 // to 31 March and is named for the year it ends in; the picker navigates to a past year via
 // the `?fy=` query param. Scheduled hours read zero until recalculation ships — honest, not
 // broken. All chrome is translated (ADR-0004); Group names render as-authored.
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table } from '@/components/ui/table';
+import MemberHoursMatrix from '@/components/MemberHoursMatrix.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type MyHours, type SharedData } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type MyHours } from '@/types';
+import { Head, Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { PhArrowRight, PhClock } from '@phosphor-icons/vue';
+import { PhArrowRight } from '@phosphor-icons/vue';
 import { computed } from 'vue';
 
 defineProps<MyHours>();
-
-const page = usePage<SharedData>();
 
 // `computed` so the title survives a full-page locale switch — messages load async, so a
 // `trans()` snapshot taken at setup would capture the raw key.
 const title = computed(() => trans('nav.personal.hours'));
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: route('hours') }]);
-
-// The month name is a calendar month, not an instant: `month` is a first-of-month ISO date,
-// so format it in UTC to name the month it is, never sliding a day into the one before.
-const formatMonth = (iso: string) =>
-    new Intl.DateTimeFormat(page.props.locale, { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(iso));
 </script>
 
 <template>
@@ -75,50 +67,12 @@ const formatMonth = (iso: string) =>
                 <PhArrowRight class="h-4 w-4" />
             </Link>
 
-            <!-- One card per Group the Member has hours in this fiscal year. -->
-            <Card v-for="group in groups" :key="group.id">
-                <CardHeader>
-                    <CardTitle class="text-base">{{ group.name }}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table pin-first-column class="border-t-0">
-                        <thead>
-                            <tr class="text-muted-foreground border-border border-b text-left text-xs tracking-wide uppercase">
-                                <th class="py-2 pr-4 font-semibold">{{ trans('hours.mine.column.month') }}</th>
-                                <th class="py-2 pr-4 text-right font-semibold">{{ trans('hours.mine.column.scheduled') }}</th>
-                                <th class="py-2 pr-4 text-right font-semibold">{{ trans('hours.mine.column.extra') }}</th>
-                                <th class="py-2 text-right font-semibold">{{ trans('hours.mine.column.total') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="(cell, index) in group.months" :key="cell.year_month" class="border-border/60 border-b">
-                                <td class="text-rom-ink py-1.5 pr-4 font-medium">{{ formatMonth(months[index].month) }}</td>
-                                <td class="py-1.5 pr-4 text-right tabular-nums">{{ cell.scheduled_hours }}</td>
-                                <td class="py-1.5 pr-4 text-right tabular-nums">{{ cell.extra_hours }}</td>
-                                <td class="text-rom-ink py-1.5 text-right font-semibold tabular-nums">{{ cell.total_hours }}</td>
-                            </tr>
-                        </tbody>
-                        <tfoot>
-                            <tr class="text-rom-ink border-border border-t-2 font-semibold">
-                                <td class="py-2 pr-4 text-sm tracking-wide uppercase">{{ trans('hours.mine.ytd') }}</td>
-                                <td class="py-2 pr-4 text-right tabular-nums">{{ group.ytd.scheduled_hours }}</td>
-                                <td class="py-2 pr-4 text-right tabular-nums">{{ group.ytd.extra_hours }}</td>
-                                <td class="py-2 text-right tabular-nums">{{ group.ytd.total_hours }}</td>
-                            </tr>
-                        </tfoot>
-                    </Table>
-                </CardContent>
-            </Card>
-
-            <!-- A Member with no hours in this fiscal year — plain, so it is never mistaken
-                 for a broken page. -->
-            <Card v-if="!groups.length">
-                <CardContent class="flex flex-col items-center gap-2 py-16 text-center">
-                    <PhClock class="text-muted-foreground h-6 w-6" />
+            <MemberHoursMatrix :months="months" :groups="groups">
+                <template #empty>
                     <p class="text-rom-ink font-medium">{{ trans('hours.mine.empty.heading') }}</p>
                     <p class="text-muted-foreground max-w-md text-sm">{{ trans('hours.mine.empty.body') }}</p>
-                </CardContent>
-            </Card>
+                </template>
+            </MemberHoursMatrix>
         </div>
     </AppLayout>
 </template>

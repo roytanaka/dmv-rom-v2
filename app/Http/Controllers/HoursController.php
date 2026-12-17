@@ -11,6 +11,7 @@ use App\Models\Member;
 use App\Support\CommitteeHoursStatistics;
 use App\Support\CsvExport;
 use App\Support\GroupHoursMatrix;
+use App\Support\MemberHoursMatrix;
 use App\Support\OrgTime;
 use App\Support\VisitorInteractionStatistics;
 use Carbon\CarbonImmutable;
@@ -80,36 +81,16 @@ class HoursController extends Controller
      * fiscal year with a year-to-date total. This is the surface that answers the renewal
      * question ("how many hours have I put in this year?") and it lives outside any Group.
      *
-     * It reads the authenticated Member alone — never another Member's hours, here or
-     * anywhere (§4). The fiscal-year window is the `?fy=` query param, defaulting to the
-     * current fiscal year on the org wall clock. The fiscal-year definition and the twelve
-     * ordered month buckets come from {@see OrgTime}, the one shared home for both (§8), so
-     * the report tickets that follow reuse the same boundaries.
+     * It reads the authenticated Member alone — never another Member's hours (§4). The
+     * fiscal-year window is the `?fy=` query param, defaulting to the current fiscal year on
+     * the org wall clock. The matrix itself comes from {@see MemberHoursMatrix}, shared with
+     * the Member record's Member hours section (#1147).
      *
      * Scheduled hours read zero until recalculation ships — correct and honest, not broken.
      */
     public function mine(Request $request): Response
     {
-        $member = $request->user();
-
-        $fiscalYear = $request->integer('fy') ?: OrgTime::currentFiscalYear();
-        $months = OrgTime::fiscalYearMonths($fiscalYear);
-
-        $records = HoursRecord::query()
-            ->where('member_id', $member->getKey())
-            ->whereIn('year_month', $months)
-            ->with('group')
-            ->get();
-
-        return Inertia::render('MyHours', [
-            'fiscalYear' => $fiscalYear,
-            'fiscalYears' => $this->pickableFiscalYears($member->getKey()),
-            'months' => array_map(fn (string $yearMonth): array => [
-                'year_month' => $yearMonth,
-                'month' => $this->monthStart($yearMonth),
-            ], $months),
-            'groups' => $this->groupsMatrix($records, $months),
-        ]);
+        return Inertia::render('MyHours', MemberHoursMatrix::for($request->user(), $this->fiscalYear($request)));
     }
 
     /**
@@ -1014,78 +995,6 @@ class HoursController extends Controller
                 return [
                     'id' => $member->getKey(),
                     'name' => trim("{$member->first_name} {$member->last_name}"),
-                    'months' => $cells->all(),
-                    'ytd' => [
-                        'scheduled_hours' => (int) $cells->sum('scheduled_hours'),
-                        'extra_hours' => (int) $cells->sum('extra_hours'),
-                        'total_hours' => (int) $cells->sum('total_hours'),
-                    ],
-                ];
-            })
-            ->sortBy('name')
-            ->values()
-            ->all();
-    }
-
-    /**
-     * The fiscal years the Member may pick — every year they have any hours in, plus the
-     * current fiscal year so there is always somewhere to land, newest first. Read across
-     * all of the Member's records, not just the window in view, so the picker can reach a
-     * year two back (§8).
-     *
-     * @return list<int>
-     */
-    private function pickableFiscalYears(int $memberId): array
-    {
-        return HoursRecord::query()
-            ->where('member_id', $memberId)
-            ->distinct()
-            ->pluck('year_month')
-            ->map(fn (string $yearMonth): int => OrgTime::fiscalYearOf($yearMonth))
-            ->push(OrgTime::currentFiscalYear())
-            ->unique()
-            ->sortDesc()
-            ->values()
-            ->all();
-    }
-
-    /**
-     * The Member's records folded into one row per Group, each a twelve-month matrix in
-     * April-to-March order with a year-to-date total. A Group appears iff the Member has
-     * hours in it within the window; a month with nothing on file reads zero, not a gap, so
-     * the twelve columns always line up. Ordered by Group name for a stable display.
-     *
-     * All rows for a (Group, month) are summed — the no-meeting bucket and any meeting rows
-     * together — so the total is the Member's whole contribution, matching the report a Chair
-     * sees. Scheduled and extra stay apart (what the app counted vs. what they told it, §8).
-     *
-     * @param  Collection<int, HoursRecord>  $records
-     * @param  array<int, string>  $months
-     * @return list<array<string, mixed>>
-     */
-    private function groupsMatrix(Collection $records, array $months): array
-    {
-        return $records
-            ->groupBy('group_id')
-            ->map(function (Collection $groupRecords) use ($months): array {
-                $group = $groupRecords->first()->group;
-
-                $cells = collect(array_map(function (string $yearMonth) use ($groupRecords): array {
-                    $forMonth = $groupRecords->where('year_month', $yearMonth);
-                    $scheduled = (int) $forMonth->sum('scheduled_hours');
-                    $extra = (int) $forMonth->sum('extra_hours');
-
-                    return [
-                        'year_month' => $yearMonth,
-                        'scheduled_hours' => $scheduled,
-                        'extra_hours' => $extra,
-                        'total_hours' => $scheduled + $extra,
-                    ];
-                }, $months));
-
-                return [
-                    'id' => $group->getKey(),
-                    'name' => $group->name,
                     'months' => $cells->all(),
                     'ytd' => [
                         'scheduled_hours' => (int) $cells->sum('scheduled_hours'),
