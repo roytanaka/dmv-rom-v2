@@ -118,7 +118,7 @@ See `docs/conventions.md` § Documents for implementation details.
 Automated via GitHub Actions. See [ADR-0007](adr/0007-dev-staging-deploy-strategy.md) and [ADR-0042](adr/0042-releases-versions-and-feature-flags.md) for the full strategy. In brief:
 
 - One trunk, `main`. Every push to `main` deploys to staging. A Release is a tagged commit on `main`; its production deploy waits for an approval gate.
-- CI runs lint + tests + build on every PR; branch protection requires green. "Tests" here means PHP (Pest); JS tests are intentionally deferred to a follow-on PRD and their absence is not an oversight.
+- CI runs lint, typecheck, build, and the PHP and JS tests on every PR, in parallel jobs. Branch protection requires the `ci` job, which passes only when all the others pass. A PR that changes only Markdown outside `resources/` and `tests/` runs the format check alone.
 - Vite builds in CI; artifacts (`public/build/`) are rsync'd to Stormweb. Node is not installed on the production server.
 - Composer install + `php artisan migrate` run on the server via SSH from the deploy workflow.
 - Production deploys take a `mysqldump` of the DB before running migrations (fresh recovery point).

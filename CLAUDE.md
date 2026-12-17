@@ -44,6 +44,7 @@ The app serves ~500 volunteers at the Department of Museum Volunteers, Royal Ont
 ## Things that are easy to get wrong here
 
 - Split dev environment: the PHP/Laravel app and MariaDB run in Docker (Sail), but the frontend toolchain (Vite, vue-tsc) runs on the **host** with pnpm — never in the container. Run backend commands and tests via Sail (`pnpm sail …`, `pnpm sail test`); run the frontend CI gates on the host (`pnpm typecheck`, `pnpm build`, `pnpm dev`). `node_modules` carries host-arch native bindings, so running Vite inside the Linux container fails with a missing-native-binding error.
+- Tests: locally, run `pnpm typecheck` and only the test files that cover your change (`pnpm sail test tests/Feature/GroupSchedulingTest.php`). Do not run the full PHP suite locally, even when a skill says to. CI runs it on every pull request, on MariaDB; a local run uses SQLite and slows the shared container.
 - Git worktrees: a new worktree has no `vendor/`, `.env`, `node_modules/` or built assets. Run `sh scripts/worktree-setup.sh` in it before you build or test.
 - Character encoding: legacy data is in latin1 / cp1252. New DB is utf8mb4. The legacy import must convert deliberately.
 - Permissive SQL mode in legacy: artifacts like zero-dates may exist. The legacy import must handle them.
