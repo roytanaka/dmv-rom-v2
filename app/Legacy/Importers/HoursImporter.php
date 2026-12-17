@@ -22,7 +22,8 @@ use Carbon\CarbonImmutable;
  *
  * `MemberActivity` → `hours_records`, one per Member, Group, month and meeting. `subCommitteeID`
  * above 0 is the sub-committee; 0, and the negative section ids meeting rows carry, are the
- * committee `committee` names. `MeetingID` 0 is no meeting, as in v2. `Interactions` becomes
+ * committee `committee` names. `MeetingID` 0 is no meeting, as in v2, and so is a meeting Legacy
+ * hard-deleted: its hours add to the month's own on the Group. `Interactions` becomes
  * extra interactions (ADR-0023); `Visitors` is dropped. Paused programs import like any other.
  *
  * Legacy's extra-hours UPDATE has no row id, so where a month has two rows (the interactions
@@ -150,10 +151,11 @@ final class HoursImporter implements Importer
             if ((int) $meetingId !== 0) {
                 $v2Meeting = $this->run->idOf(Meeting::class, self::MEETING, (int) $meetingId);
 
+                // Legacy hard-deleted the meeting: the hours stay on the Group, with no meeting.
                 if ($v2Meeting === null) {
                     $orphans['meeting'][] = (int) $meetingId;
-
-                    continue;
+                    $v2Meeting = HoursRecord::NO_MEETING;
+                    $meetingId = '0';
                 }
             }
 
@@ -197,7 +199,8 @@ final class HoursImporter implements Importer
 
     /**
      * One line per kind of missing reference: Legacy's Delete leaves hours behind, so these
-     * come back every night until the rows go.
+     * come back every night until the rows go. Hours on a deleted meeting are imported, so
+     * theirs is a warning.
      *
      * @param  array{member: list<int>, meeting: list<int>, subCommittee: list<int>, committee: list<string>}  $orphans
      * @param  list<int>  $badMonths
@@ -206,8 +209,16 @@ final class HoursImporter implements Importer
     {
         $this->run->missingMembers('hours_records', self::SOURCE, $orphans['member'], unit: 'month');
 
+        if ($orphans['meeting'] !== []) {
+            $count = count($orphans['meeting']);
+            $ids = array_unique($orphans['meeting']);
+            sort($ids);
+
+            $this->run->warn('hours_records', $count.' MemberActivity '.($count === 1 ? 'month points' : 'months point')
+                .' at Meetings Legacy does not have (MeetingIDs '.implode(', ', $ids).'): imported on their Group with no meeting.');
+        }
+
         $lines = [
-            'meeting' => 'Meetings Legacy does not have (MeetingIDs %s)',
             'subCommittee' => 'sub-committees Legacy does not have (IDs %s)',
             'committee' => 'committees Legacy does not have (%s)',
         ];

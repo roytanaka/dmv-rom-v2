@@ -166,19 +166,46 @@ it('reports hours that point at what Legacy does not have, once per kind', funct
 
     $this->artisan('legacy:import')->assertFailed();
 
-    expect(HoursRecord::count())->toBe(0)
+    expect(HoursRecord::count())->toBe(1)
         ->and(Meeting::count())->toBe(0)
         ->and(hoursRun()->status)->toBe(LegacyImportStatus::Errors)
         ->and(hoursProblems('error', 'hours_records'))->toBe([
             '2 MemberActivity months point at Members Legacy does not have (MemberIDs 99): not imported.',
-            '1 MemberActivity month points at Meetings Legacy does not have (MeetingIDs 4242): not imported.',
             '1 MemberActivity month points at sub-committees Legacy does not have (IDs 999): not imported.',
             '1 MemberActivity month points at committees Legacy does not have (owls): not imported.',
         ])
-        ->and(hoursProblems('warning', 'hours_records'))->toHaveCount(1)
+        ->and(hoursProblems('warning', 'hours_records'))->toHaveCount(2)
         ->and(hoursProblems('warning', 'meetings'))->toBe([
             'Meeting 1 ("No date") has no date: not imported.',
         ]);
+});
+
+it('imports hours on a meeting Legacy deleted onto their Group with no meeting', function () {
+    // Legacy's hard delete of a meeting leaves its hours behind.
+    LegacyFixture::activity(['committee' => 'docent', 'subCommitteeID' => -1, 'MeetingID' => 4242, 'MemberID' => 10, 'YYYYMM' => '202505', 'Extra_Hours' => 2]);
+    LegacyFixture::activity(['committee' => 'docent', 'subCommitteeID' => -2, 'MeetingID' => 4343, 'MemberID' => 10, 'YYYYMM' => '202505', 'Extra_Hours' => 1]);
+    LegacyFixture::activity(['committee' => 'docent', 'MemberID' => 10, 'YYYYMM' => '202505', 'Total_Scheduled' => 8]);
+    LegacyFixture::activity(['committee' => 'walker', 'subCommitteeID' => 7, 'MeetingID' => 4242, 'MemberID' => 10, 'YYYYMM' => '202506', 'Extra_Hours' => 3]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    // They add up with the month's own hours on the Group, so the Member's total matches Legacy.
+    $docents = HoursRecord::where('group_id', legacyHoursGroup('Committee', 2)->id)->sole();
+    $training = HoursRecord::where('group_id', legacyHoursGroup('subCommittee', 7)->id)->sole();
+    expect($docents->meeting_id)->toBe(HoursRecord::NO_MEETING)
+        ->and($docents->scheduled_hours)->toBe(8)
+        ->and($docents->extra_hours)->toBe(3)
+        ->and($docents->total_hours)->toBe(11)
+        ->and($training->meeting_id)->toBe(HoursRecord::NO_MEETING)
+        ->and($training->extra_hours)->toBe(3)
+        ->and(hoursRun()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(hoursRun()->problemsOf('error'))->toBe([])
+        ->and(hoursProblems('warning', 'hours_records'))->toBe([
+            '3 MemberActivity months point at Meetings Legacy does not have (MeetingIDs 4242, 4343): imported on their Group with no meeting.',
+        ]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+    expect(hoursRun()->counts['hours_records'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 2]);
 });
 
 it('shows imported hours in the org hours reports', function () {
