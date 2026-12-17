@@ -4,6 +4,7 @@ namespace App\Legacy\Importers;
 
 use App\Legacy\Importer;
 use App\Legacy\Run;
+use App\Legacy\Scheduling\GalleryInterpretersScheduling;
 use App\Legacy\Scheduling\GroupScheduling;
 use App\Legacy\Scheduling\ScheduleWriter;
 use App\Legacy\Scheduling\VisitorGuidesScheduling;
@@ -26,6 +27,7 @@ final class SchedulingImporter implements Importer
      */
     public const GROUPS = [
         VisitorGuidesScheduling::class,
+        GalleryInterpretersScheduling::class,
     ];
 
     public function import(Run $run): void

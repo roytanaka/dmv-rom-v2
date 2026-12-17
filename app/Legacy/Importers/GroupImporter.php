@@ -79,6 +79,8 @@ final class GroupImporter implements Importer
                 'has_scheduling' => (int) $row->HasSchedule === 1,
                 // ADR-0039 §1: Objects are on for Gallery Interpreters only, as v2's seed has it.
                 'has_objects' => $symbol === 'gi',
+                // ADR-0026 §1, §2, §7: a GI writes their own Shift in 45-minute units, each credited as an hour.
+                ...($symbol === 'gi' ? ['self_serve_shifts' => true, 'self_serve_unit_minutes' => 45, 'hours_multiplier' => '1.333'] : []),
             ]));
         }
 

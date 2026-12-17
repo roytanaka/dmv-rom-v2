@@ -24,6 +24,7 @@ final readonly class Seat
      * @param  ?string  $lostHolder  for a seat somebody holds whom Legacy can no longer name (a roster row that is gone): what the row says, such as `VgID 26`. The seat imports free and the run reports it
      * @param  array<string, mixed>  $record  what the holder recorded after the shift: any of {@see ScheduleWriter::SIGN_UP_OWNED} but the Shift and the Member (`visitor_count`, `tour_id`, ...). The rest stay null
      * @param  ShiftAudience  $audience  who the Shift is offered to
+     * @param  bool  $alone  whether the row is a Shift of its own, never folded with a row that agrees on everything: where the volunteer wrote the row about themselves (Gallery Interpreters, ADR-0026 §1). Its capacity is 1, and its key is the row's id
      */
     public function __construct(
         public int|string $id,
@@ -37,5 +38,6 @@ final readonly class Seat
         public ?string $lostHolder = null,
         public array $record = [],
         public ShiftAudience $audience = ShiftAudience::Group,
+        public bool $alone = false,
     ) {}
 }
