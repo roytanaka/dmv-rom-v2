@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Legacy;
+
+use Illuminate\Database\Eloquent\Model;
+use LogicException;
+
+/**
+ * One run of the Legacy import, as the importers see it (spec #1114): where to read Legacy,
+ * where to write v2, and where to report a problem. {@see Import} makes it and hands it to each
+ * {@see Importer} in turn.
+ */
+final class Run
+{
+    /** The deletion brake: a run that would delete more than this share of a table rolls back. */
+    public const BRAKE = 0.05;
+
+    public readonly LegacyDatabase $legacy;
+
+    /** @var array<class-string<Model>, TableSync> in the order the importers first used them */
+    private array $syncs = [];
+
+    /** @var array<string, Counts> by v2 table */
+    private array $counts = [];
+
+    /** @var list<array{level: string, area: string, message: string}> */
+    private array $problems = [];
+
+    public function __construct(
+        public readonly int $id,
+        public readonly bool $final = false,
+        public readonly bool $allowMassDelete = false,
+    ) {
+        $this->legacy = new LegacyDatabase;
+    }
+
+    /**
+     * The v2 table behind a model, kept in step with Legacy: write each Legacy row to it with
+     * {@see TableSync::put()}.
+     *
+     * `$owned` lists the columns the import owns. Only they are compared and rewritten on a row
+     * that already exists, so every other column is v2's and survives each run. Several
+     * importers may write one table; they must name the same owned columns.
+     *
+     * `$parentColumn` names a column that points at a parent row in the same table
+     * (`groups.parent_id`), so children are deleted before their parent.
+     *
+     * @param  class-string<Model>  $model
+     * @param  list<string>  $owned
+     */
+    public function sync(string $model, array $owned, ?string $parentColumn = null): TableSync
+    {
+        if (! isset($this->syncs[$model])) {
+            return $this->syncs[$model] = new TableSync($this, $model, $owned, $parentColumn);
+        }
+
+        if ($this->syncs[$model]->owned !== $owned) {
+            throw new LogicException("Two importers name different owned columns for {$model}.");
+        }
+
+        return $this->syncs[$model];
+    }
+
+    /**
+     * The v2 id a Legacy row was imported as in this run, or null when this run did not see it.
+     * For an importer whose rows point at another area's rows (a membership at its Group).
+     *
+     * @param  class-string<Model>  $model
+     */
+    public function idOf(string $model, string $source, int|string $key): ?int
+    {
+        if (! isset($this->syncs[$model])) {
+            throw new LogicException("{$model} is not imported yet in this run: check the order of Import::IMPORTERS.");
+        }
+
+        return $this->syncs[$model]->idOf($source, $key);
+    }
+
+    /**
+     * The report's numbers for one v2 table. {@see TableSync} counts for itself; an importer
+     * that writes a table another way counts here.
+     */
+    public function counts(string $table): Counts
+    {
+        return $this->counts[$table] ??= new Counts;
+    }
+
+    /**
+     * Report something the Support-operator should read, on a run that is still good: text that
+     * does not parse, an unknown code, a missing file. `$area` is the v2 table or the area's
+     * name. With `--final`, a warning is an error.
+     */
+    public function warn(string $area, string $message): void
+    {
+        $this->problems[] = ['level' => $this->final ? 'error' : 'warning', 'area' => $area, 'message' => $message];
+    }
+
+    /**
+     * Report a row the import could not bring over as it should: it points at a Member or Group
+     * that v2 requires and Legacy does not have, or the import refused to guess. The run still
+     * commits, but an error blocks the Beta and Cutover gates.
+     */
+    public function error(string $area, string $message): void
+    {
+        $this->problems[] = ['level' => 'error', 'area' => $area, 'message' => $message];
+    }
+
+    /**
+     * Write every row the syncs are still holding back. {@see Import} calls it after each
+     * importer, so the next one reads v2 as the last one left it.
+     */
+    public function flush(): void
+    {
+        foreach ($this->syncs as $sync) {
+            $sync->flush();
+        }
+    }
+
+    /**
+     * Delete, from every imported table, the v2 rows no importer saw (ADR-0035 §4). Tables go in
+     * reverse order of first use, so rows are deleted before the rows they point at.
+     *
+     * @throws DeletionBrake
+     */
+    public function deleteUnseen(): void
+    {
+        foreach (array_reverse($this->syncs) as $sync) {
+            $sync->deleteUnseen();
+        }
+    }
+
+    /**
+     * @return array<string, array{inserted: int, updated: int, deleted: int, unchanged: int}>
+     */
+    public function countsByTable(): array
+    {
+        return array_map(fn (Counts $counts) => $counts->toArray(), $this->counts);
+    }
+
+    /**
+     * @return list<array{level: string, area: string, message: string}>
+     */
+    public function problems(): array
+    {
+        return $this->problems;
+    }
+}

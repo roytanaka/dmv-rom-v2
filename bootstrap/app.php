@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // The Legacy import keeps its commands in its own module (app/Legacy/, spec #1114).
+    ->withCommands([__DIR__.'/../app/Legacy/Commands'])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(append: [
             // A session kept across a staging reseed must still be the same person (#1022).

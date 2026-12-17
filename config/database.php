@@ -102,6 +102,27 @@ return [
             'foreign_key_constraints' => true,
         ],
 
+        // The Legacy app's database (ADR-0035 §4): the nightly import's source, read through a
+        // SELECT-only user. Only app/Legacy/ uses this connection. Legacy tables are latin1 and
+        // the Legacy app writes over a latin1 connection, so this one must be latin1 too: the
+        // server then hands back the bytes the Legacy app wrote, and App\Legacy\Text turns them
+        // into UTF-8. Every imported table is prefixed `dmv_`. phpunit.xml switches the
+        // connection to in-memory SQLite for the fixture Legacy schema.
+        'legacy' => [
+            'driver' => env('LEGACY_DB_DRIVER', 'mariadb'),
+            'host' => env('LEGACY_DB_HOST', '127.0.0.1'),
+            'port' => env('LEGACY_DB_PORT', '3306'),
+            'database' => env('LEGACY_DB_DATABASE', ''),
+            'username' => env('LEGACY_DB_USERNAME', ''),
+            'password' => env('LEGACY_DB_PASSWORD', ''),
+            'charset' => 'latin1',
+            'collation' => 'latin1_swedish_ci',
+            'prefix' => 'dmv_',
+            'prefix_indexes' => true,
+            'strict' => false,
+            'engine' => null,
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
