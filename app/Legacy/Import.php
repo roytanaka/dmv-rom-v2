@@ -3,6 +3,7 @@
 namespace App\Legacy;
 
 use App\Enums\LegacyImportStatus;
+use App\Legacy\Importers\ApplicantImporter;
 use App\Legacy\Importers\DocumentImporter;
 use App\Legacy\Importers\GroupImporter;
 use App\Legacy\Importers\InvitationImporter;
@@ -10,7 +11,11 @@ use App\Legacy\Importers\MemberDetailImporter;
 use App\Legacy\Importers\MemberImporter;
 use App\Legacy\Importers\MembershipImporter;
 use App\Legacy\Importers\NewsImporter;
+use App\Legacy\Importers\ObjectImporter;
+use App\Legacy\Importers\RecordsSettingsImporter;
 use App\Legacy\Importers\ReferenceListCheck;
+use App\Legacy\Importers\SavedQueryImporter;
+use App\Legacy\Importers\SignInImporter;
 use App\Mail\LegacyImportReport;
 use App\Models\LegacyImportRun;
 use App\Models\Member;
@@ -46,6 +51,12 @@ final class Import
         DocumentImporter::class,
         NewsImporter::class,
         InvitationImporter::class,
+        ObjectImporter::class,
+        // The Records office (#1126): everything here points at Members or Groups.
+        ApplicantImporter::class,
+        RecordsSettingsImporter::class,
+        SavedQueryImporter::class,
+        SignInImporter::class,
     ];
 
     public function run(bool $final = false, bool $allowMassDelete = false): LegacyImportRun
