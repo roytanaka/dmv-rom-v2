@@ -311,6 +311,8 @@ it('refuses on a Group that runs no scheduling and shows no control', function (
     $this->actingAs($chair)
         ->get(route('groups.show', ['group' => $group, 'section' => 'hours']))
         ->assertInertia(fn ($page) => $page->where('can.recalculateHours', false));
+
+    expect(HoursRecord::count())->toBe(0);
 });
 
 it('shows a Scheduler the recalculate control on a scheduling Group', function () {

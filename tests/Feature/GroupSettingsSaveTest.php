@@ -110,6 +110,9 @@ it('refuses each Emails section on its own for a viewer without the right', func
     $this->actingAs(saveMemberOf($group))
         ->patch(route('groups.settings.update', ['group' => $group]), $payload)
         ->assertForbidden();
+
+    expect($group->fresh()->reminders_enabled)->toBeFalse()
+        ->and($group->fresh()->empty_desk_alert_enabled)->toBeFalse();
 })->with([
     'reminders' => [['reminders_enabled' => true, 'reminder_lead_days' => 5]],
     'empty desk' => [['empty_desk_alert_enabled' => true, 'empty_desk_days_ahead' => 5, 'watched_shift_kinds' => []]],

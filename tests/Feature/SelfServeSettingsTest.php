@@ -51,6 +51,8 @@ it('forbids a plain member from editing the settings', function () {
             'self_serve_unit_minutes' => 45,
         ])
         ->assertForbidden();
+
+    expect($group->fresh()->self_serve_shifts)->toBeFalse();
 });
 
 it('forbids an admin of another Group', function () {
@@ -64,6 +66,8 @@ it('forbids an admin of another Group', function () {
             'self_serve_unit_minutes' => 45,
         ])
         ->assertForbidden();
+
+    expect($group->fresh()->self_serve_shifts)->toBeFalse();
 });
 
 it('forbids editing on a Group that runs no scheduling', function () {
@@ -76,6 +80,8 @@ it('forbids editing on a Group that runs no scheduling', function () {
             'self_serve_unit_minutes' => 45,
         ])
         ->assertForbidden();
+
+    expect($group->fresh()->self_serve_shifts)->toBeFalse();
 });
 
 it('rejects unit minutes above the ceiling', function () {

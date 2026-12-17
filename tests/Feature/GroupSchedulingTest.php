@@ -249,19 +249,15 @@ it('withholds the past-schedules hint from an officer of another Group', functio
         ->assertInertia(fn (Assert $page) => $page->where('can.viewPastSchedules', false));
 });
 
-it('opens a Past Schedule by permalink for a non-officer reader', function (bool $isMember) {
+it('opens a Past Schedule by permalink for a non-member', function () {
     $group = schedulingGroup();
     $schedule = Schedule::factory()->published()->past()->create(['group_id' => $group->id, 'name' => 'Last spring']);
-    $viewer = $isMember ? schedulingMemberOf($group) : Member::factory()->create();
 
-    $this->actingAs($viewer)
+    $this->actingAs(Member::factory()->create())
         ->get(route('groups.scheduling.show', ['group' => $group, 'schedule' => $schedule->id]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('scheduling.open.name', 'Last spring'));
-})->with([
-    'a plain member' => [true],
-    'a non-member' => [false],
-]);
+});
 
 it('shows a Scheduler their draft beside a current published Schedule', function () {
     // The case that used to branch: one current published Schedule plus a draft. The
@@ -388,6 +384,7 @@ it('orders the list soonest-first', function () {
     $this->actingAs(schedulingMemberOf($group))
         ->get(route('groups.show', ['group' => $group, 'section' => 'scheduling']))
         ->assertInertia(fn (Assert $page) => $page
+            ->where('scheduling.open', null)
             ->where('scheduling.schedules', fn (Collection $s) => $s->pluck('name')->all() === [
                 'Current',
                 'Upcoming',

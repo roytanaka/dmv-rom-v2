@@ -173,6 +173,8 @@ it('refuses a Statistician of another Group', function () {
     $this->actingAs(earnedMember($other, Role::Statistician))
         ->patch(route('bookings.earned.update', ['booking' => $booking]), ['earned_correction' => '1.00'])
         ->assertForbidden();
+
+    expect($booking->fresh()->earned_correction)->toBeNull();
 });
 
 it('keeps a correction of zero', function () {

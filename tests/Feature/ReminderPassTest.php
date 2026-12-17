@@ -9,6 +9,7 @@ use App\Models\Member;
 use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\SignUp;
+use Illuminate\Support\Facades\Mail;
 
 /*
  * The daily pass (#486, spec #479, ADR-0024 §7). At 06:00 org time it writes one Reminder
@@ -147,5 +148,8 @@ it('does not send a Reminder for a Shift deleted before the Drain runs', functio
     $seat->delete();
     $seat->shift->delete();
 
-    expect(Delivery::where('kind', DeliveryKind::Reminder)->count())->toBe(0);
+    Mail::fake();
+    $this->artisan('mail:drain')->assertSuccessful();
+
+    Mail::assertNothingOutgoing();
 });

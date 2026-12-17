@@ -196,12 +196,14 @@ it('refuses a non-member and a Booker on a Group that runs no bookings', functio
         ->post(route('bookings.store', ['group' => $group]), addBookingPayload($tour, $type))
         ->assertForbidden();
 
-    $chair = addBookingMember($group, Role::Chair);
+    $booker = addBookingMember($group, Role::Booker);
     $group->update(['has_bookings' => false]);
 
-    $this->actingAs($chair)
+    $this->actingAs($booker)
         ->post(route('bookings.store', ['group' => $group]), addBookingPayload($tour, $type))
         ->assertForbidden();
+
+    expect(Booking::count())->toBe(0);
 });
 
 it('validates the form', function (array $overrides, string $field) {

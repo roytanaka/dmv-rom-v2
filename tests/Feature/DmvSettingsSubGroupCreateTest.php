@@ -141,6 +141,8 @@ it('refuses a plain Member and a Librarian of the parent', function (string $who
     $this->actingAs($member)
         ->post('/officer/settings/groups', ['name' => 'Tours', 'parent_id' => $docents->id])
         ->assertForbidden();
+
+    expect(Group::where('name', 'Tours')->exists())->toBeFalse();
 })->with(['plain', 'librarian']);
 
 it('refuses an archived sub-group as the parent', function () {

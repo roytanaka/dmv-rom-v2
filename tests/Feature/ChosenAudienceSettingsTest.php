@@ -63,6 +63,8 @@ it('forbids the setting on a Group that runs no scheduling', function () {
     $this->actingAs(audienceSettingsMemberOf($group, Role::Chair))
         ->patch(route('groups.settings.update', ['group' => $group]), ['chosen_audiences' => true])
         ->assertForbidden();
+
+    expect($group->fresh()->chosen_audiences)->toBeFalse();
 });
 
 it('sends the card its value and whether the Group is Private', function () {

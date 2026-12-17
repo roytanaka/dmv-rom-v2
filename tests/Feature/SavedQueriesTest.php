@@ -259,6 +259,9 @@ it('never offers the membership number or a secret on the form', function () {
         ->assertInertia(function (Assert $page) {
             $page->component('officer/members/queries/Form');
             $props = $page->toArray()['props'];
+            expect($props['sources'])->not->toBeEmpty()
+                ->and($props['columns'])->not->toBeEmpty()
+                ->and($props['sortFields'])->not->toBeEmpty();
             $offered = [
                 ...collect($props['sources'])->flatMap(fn ($source) => collect($source['fields'])->pluck('key'))->all(),
                 ...collect($props['columns'])->pluck('key')->all(),

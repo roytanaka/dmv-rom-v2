@@ -97,6 +97,8 @@ it('refuses a plain Member the list, the record and every write, and hides the r
 
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->missing('rail.officer'));
+
+    expect(Applicant::sole()->only(['first_name', 'last_name', 'email']))->toBe($applicant->only(['first_name', 'last_name', 'email']));
 });
 
 it('shows the rail item to a holder member', function () {
@@ -175,6 +177,8 @@ it('lets a foreign Chair and member administration read but not write', function
         $this->get('/officer/members/applicants/new')->assertForbidden();
         $this->post('/applicants', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@b.test', 'phone' => '4165550000'])->assertForbidden();
     }
+
+    expect(Applicant::sole()->only(['first_name', 'last_name', 'email']))->toBe($applicant->only(['first_name', 'last_name', 'email']));
 });
 
 it('defaults to All, leaving out Incomplete and Ready to go active', function () {

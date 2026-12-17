@@ -704,6 +704,7 @@ it('sends a comment exactly where the comment policy lets the viewer read it', f
         'author' => $author,
         'co-volunteer' => $peer,
         'schedule admin' => postShiftMemberOf($group, Role::Scheduler),
+        'Chair' => postShiftMemberOf($group, Role::Chair),
         'plain reader' => postShiftMemberOf($group),
         'super-tier' => Member::factory()->superTier()->create(),
     ];
@@ -712,6 +713,7 @@ it('sends a comment exactly where the comment policy lets the viewer read it', f
         'author' => true,
         'co-volunteer' => false,
         'schedule admin' => true,
+        'Chair' => true,
         'plain reader' => false,
         'super-tier' => true,
     ]);

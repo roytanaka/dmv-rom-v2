@@ -367,6 +367,8 @@ it('refuses a removed Guest', function () {
     guestOn($invitation, $member)->delete();
 
     replyAs($member, $invitation, ['reply' => 'accepted'])->assertForbidden();
+
+    expect($invitation->guests()->count())->toBe(0);
 });
 
 it('holds the super-tier to the same Reply rules as any Guest', function () {

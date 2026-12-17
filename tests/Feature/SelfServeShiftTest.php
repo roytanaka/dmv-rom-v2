@@ -390,6 +390,8 @@ it('refuses an update once the Shift has started', function () {
             'units' => 2,
         ])
         ->assertForbidden();
+
+    expect($shift->fresh()->starts_at->equalTo($shift->starts_at))->toBeTrue();
 });
 
 it('refuses an update by another Member', function () {
@@ -407,6 +409,8 @@ it('refuses an update by another Member', function () {
             'units' => 2,
         ])
         ->assertForbidden();
+
+    expect($shift->fresh()->starts_at->equalTo($shift->starts_at))->toBeTrue();
 });
 
 it('refuses an update on a Shift with capacity above one', function () {
@@ -423,6 +427,8 @@ it('refuses an update on a Shift with capacity above one', function () {
             'units' => 2,
         ])
         ->assertForbidden();
+
+    expect($shift->fresh()->starts_at->equalTo($shift->starts_at))->toBeTrue();
 });
 
 // --- destroy: the owner deletes, and the Schedulers hear -----------------------

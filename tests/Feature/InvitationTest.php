@@ -261,6 +261,8 @@ it('refuses a Host who has lost Full access', function () use ($fields) {
     $invitation->host->update(['category' => Category::Provisional]);
 
     $this->actingAs($invitation->host)->patch(route('invitations.update', $invitation), $fields)->assertForbidden();
+
+    expect($invitation->fresh()->name)->toBe($invitation->name);
 });
 
 it('lets the super-tier manage any Invitation', function () use ($fields) {

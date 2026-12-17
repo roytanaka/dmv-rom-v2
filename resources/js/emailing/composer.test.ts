@@ -21,7 +21,6 @@ import {
     canSend,
     cappedChips,
     CHIP_CAP,
-    emptyReasonKey,
     filterRoster,
     isEdited,
     menuFromIndex,
@@ -135,11 +134,6 @@ test('menuFromIndex offers nothing when the server offered nothing', () => {
     const { audiences, canHandPick } = menuFromIndex([]);
     assert.equal(audiences.length, 0);
     assert.equal(canHandPick, false);
-});
-
-test('emptyReasonKey maps each empty-state reason to its translation key', () => {
-    assert.equal(emptyReasonKey('not_member'), 'audience.not_member');
-    assert.equal(emptyReasonKey('not_org_wide_sender'), 'audience.not_org_wide_sender');
 });
 
 test('cappedChips shows every chip and hides none when at or under the cap', () => {

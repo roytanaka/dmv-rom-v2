@@ -45,6 +45,7 @@ it('carries one row per manifest entry with the ledger fields', function () {
 
     $this->get('/help-status')
         ->assertInertia(fn (Assert $page) => $page
+            ->component('HelpStatus')
             ->has('rows', count($expected))
             ->has('rows.0', fn (Assert $row) => $row
                 ->where('slug', $expected[0]->slug)

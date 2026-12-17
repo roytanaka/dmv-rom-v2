@@ -251,6 +251,9 @@ it('forbids a Scheduler and a plain member from every Tour write', function (?Ro
     $this->actingAs($actor)->patch(route('groups.tours.reorder', ['group' => $group]), ['ids' => [$tour->id]])->assertForbidden();
     $this->actingAs($actor)->patch(route('tours.shift-kinds.update', ['tour' => $tour]), ['shift_kinds' => [$kind->id]])->assertForbidden();
     $this->actingAs($actor)->delete(route('tours.destroy', ['tour' => $tour]))->assertForbidden();
+
+    expect($group->tours()->sole()->name)->toBe($tour->name)
+        ->and($tour->shiftKinds()->count())->toBe(0);
 })->with([
     'Scheduler' => [Role::Scheduler],
     'plain member' => [null],
@@ -264,6 +267,8 @@ it('forbids a Vetting officer of another Group', function () {
     $this->actingAs($foreignVetting)
         ->patch(route('tours.update', ['tour' => $tour]), ['name' => 'Nope'])
         ->assertForbidden();
+
+    expect($tour->fresh()->name)->toBe($tour->name);
 });
 
 it('forbids managing Tours on a Group without vetting, even for its Chair', function () {
@@ -273,6 +278,8 @@ it('forbids managing Tours on a Group without vetting, even for its Chair', func
     $this->actingAs($chair)
         ->post(route('groups.tours.store', ['group' => $group]), ['name' => 'Nope'])
         ->assertForbidden();
+
+    expect(Tour::count())->toBe(0);
 });
 
 it('shows the Tours card to a Vetting officer, with each Tour\'s mapped kinds', function () {

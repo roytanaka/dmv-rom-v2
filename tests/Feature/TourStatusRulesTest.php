@@ -364,6 +364,8 @@ it('refuses the Tour rules on a Group without vetting', function () {
             'loa_removes_qualifications' => true,
         ])
         ->assertForbidden();
+
+    expect($group->fresh()->loa_removes_qualifications)->toBeFalse();
 });
 
 it('refuses another Group\'s Tour and a trainee Tour that is also a starter', function () {

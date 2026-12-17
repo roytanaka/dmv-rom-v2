@@ -302,6 +302,8 @@ it('refuses a Member who need not renew', function () {
 
     $this->actingAs($paid)->post('/renew/form', renewalSubmission())->assertForbidden();
     $this->actingAs($paid)->get('/renew/contact')->assertForbidden();
+
+    expect($paid->fresh()->renewal_year)->toBe($paid->renewal_year);
 });
 
 it('reopens in edit mode with the saved placements', function () {

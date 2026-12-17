@@ -210,3 +210,7 @@ it('forbids a plain Member every output', function () {
 
     expect(Delivery::count())->toBe(0);
 });
+
+it('sends a guest who opens the emailed link to login', function () {
+    $this->get(route('officer.members.queries.run', outputsQuery()))->assertRedirect(route('login'));
+});

@@ -78,9 +78,13 @@ it('admits a member of the owning Group when it is among the chosen', function (
     $owner = chosenGroup();
     $shift = chosenShift($owner, [$owner, chosenGroup()]);
 
-    $this->actingAs(chosenMemberOf($owner))
+    $member = chosenMemberOf($owner);
+
+    $this->actingAs($member)
         ->post(route('sign-ups.store', ['shift' => $shift->id]))
-        ->assertRedirect();
+        ->assertSessionHasNoErrors();
+
+    expect($shift->signUps()->sole()->member_id)->toBe($member->id);
 });
 
 it('admits a member eligible in one chosen Group though paused in another', function () {
@@ -92,7 +96,9 @@ it('admits a member eligible in one chosen Group though paused in another', func
 
     $this->actingAs($member)
         ->post(route('sign-ups.store', ['shift' => $shift->id]))
-        ->assertRedirect();
+        ->assertSessionHasNoErrors();
+
+    expect($shift->signUps()->sole()->member_id)->toBe($member->id);
 });
 
 it('keeps a Private Group’s Chosen Shift from a chosen member who cannot read it', function () {
@@ -103,6 +109,8 @@ it('keeps a Private Group’s Chosen Shift from a chosen member who cannot read 
     $this->actingAs(chosenMemberOf($chosen))
         ->post(route('sign-ups.store', ['shift' => $shift->id]))
         ->assertForbidden();
+
+    expect($shift->signUps()->count())->toBe(0);
 });
 
 it('keeps a Chosen Shift working after the owning Group turns the setting off', function () {
@@ -111,9 +119,13 @@ it('keeps a Chosen Shift working after the owning Group turns the setting off', 
     $shift = chosenShift($owner, [$chosen]);
     $owner->update(['chosen_audiences' => false]);
 
-    $this->actingAs(chosenMemberOf($chosen))
+    $member = chosenMemberOf($chosen);
+
+    $this->actingAs($member)
         ->post(route('sign-ups.store', ['shift' => $shift->id]))
-        ->assertRedirect();
+        ->assertSessionHasNoErrors();
+
+    expect($shift->signUps()->sole()->member_id)->toBe($member->id);
 });
 
 // --- Open to you ---------------------------------------------------------------

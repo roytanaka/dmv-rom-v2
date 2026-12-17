@@ -327,26 +327,28 @@ it('clears the leave dates when a Member on leave resigns', function () {
         ->and($fresh->loa_end)->toBeNull();
 });
 
-it('forbids an ordinary member from changing standing', function () {
+it('forbids an ordinary member from changing standing or Position', function () {
     $group = Group::factory()->create();
     $membership = GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id]);
 
     $this->actingAs(crudMemberOf($group))
-        ->patch(route('group-members.update', $membership), ['status' => MembershipStatus::Inactive->value])
+        ->patch(route('group-members.update', $membership), ['status' => MembershipStatus::Inactive->value, 'position' => 'Representing Outreach'])
         ->assertForbidden();
 
-    expect($membership->fresh()->status)->toBe(MembershipStatus::Full);
+    expect($membership->fresh()->status)->toBe(MembershipStatus::Full)
+        ->and($membership->fresh()->position)->toBeNull();
 });
 
-it('forbids an officer of another Group from changing standing', function () {
+it('forbids an officer of another Group from changing standing or Position', function () {
     $group = Group::factory()->create();
     $membership = GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id]);
 
     $this->actingAs(crudOfficerOf(Group::factory()->create(), Role::Secretary))
-        ->patch(route('group-members.update', $membership), ['status' => MembershipStatus::Inactive->value])
+        ->patch(route('group-members.update', $membership), ['status' => MembershipStatus::Inactive->value, 'position' => 'Representing Outreach'])
         ->assertForbidden();
 
-    expect($membership->fresh()->status)->toBe(MembershipStatus::Full);
+    expect($membership->fresh()->status)->toBe(MembershipStatus::Full)
+        ->and($membership->fresh()->position)->toBeNull();
 });
 
 it('redirects an unauthenticated standing change to login', function () {

@@ -208,6 +208,8 @@ it('refuses posting to an archived Group, even for super-tier', function () use 
     $this->actingAs(Member::factory()->superTier()->create())
         ->post(route('posts.store'), [...$content, 'audience' => 'group', 'group_id' => $archived->id])
         ->assertForbidden();
+
+    expect(Post::count())->toBe(0);
 });
 
 it('refuses an unknown Audience or Group, and redirects a guest to login', function () use ($content) {
@@ -223,6 +225,8 @@ it('refuses an unknown Audience or Group, and redirects a guest to login', funct
     auth()->logout();
     $this->post(route('posts.store'), [...$content, 'audience' => 'all_members'])->assertRedirect(route('login'));
     $this->get(route('news'))->assertRedirect(route('login'));
+
+    expect(Post::count())->toBe(0);
 });
 
 // --- Reading the feed ------------------------------------------------------------
@@ -339,8 +343,11 @@ it('refuses edit and delete for an All Members author who is no longer an org-wi
 
     GroupMemberRole::query()->delete();
 
+    $this->actingAs($chair->fresh())
+        ->patch(route('posts.update', $post), ['title' => 'Edited', 'body' => '<p>Edited.</p>'])
+        ->assertForbidden();
     $this->actingAs($chair->fresh())->delete(route('posts.destroy', $post))->assertForbidden();
-    expect(Post::count())->toBe(1);
+    expect(Post::sole()->title)->toBe($post->title);
 });
 
 it('refuses edit and delete for another Officer, a plain member and a non-member', function () {

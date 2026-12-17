@@ -5,8 +5,8 @@ use App\Enums\MembershipStatus;
 use App\Enums\Role;
 use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\GroupMemberRole;
 use App\Models\Member;
-use Database\Seeders\OrgTreeSeeder;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -364,13 +364,14 @@ it('renders the French twin of the Group page', function () {
 });
 
 it('omits contact details from the Overview surface', function () {
-    $this->seed(OrgTreeSeeder::class);
-    $group = Group::where('slug', OrgTreeSeeder::COMMITTEE)->firstOrFail();
+    $group = Group::factory()->create();
+    $chair = GroupMember::factory()->create(['group_id' => $group->id]);
+    GroupMemberRole::factory()->role(Role::Chair)->create(['group_member_id' => $chair->id]);
 
     $this->actingAs(Member::factory()->superTier()->create())
         ->get(route('groups.show', $group))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('overview')
+            ->has('overview.leadership', 1)
             ->missing('overview.leadership.0.email')
             ->missing('overview.leadership.0.phone'));
 });

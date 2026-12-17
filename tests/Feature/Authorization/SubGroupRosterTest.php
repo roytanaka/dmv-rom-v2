@@ -176,6 +176,8 @@ it('refuses a sub-group officer the roster of the Group above', function () {
     $this->actingAs($subChair)
         ->post(route('group-members.store', $parent), ['member_ids' => [Member::factory()->create()->id]])
         ->assertForbidden();
+
+    expect(GroupMember::where('group_id', $parent->id)->count())->toBe(0);
 });
 
 it('confers nothing from a role on the root DMV Group', function () {
@@ -189,6 +191,8 @@ it('confers nothing from a role on the root DMV Group', function () {
     $this->actingAs($rootChair)
         ->post(route('group-members.store', $root), ['member_ids' => [Member::factory()->create()->id]])
         ->assertForbidden();
+
+    expect(GroupMember::sole()->member_id)->toBe($rootChair->id);
 });
 
 it('gives a parent officer no content rights in a sub-group they have not joined', function () {
@@ -227,6 +231,8 @@ it('gives an officer of an archived Group no roster authority over its sub-group
     $this->actingAs($chair)
         ->patch(route('group-members.update', $membership), ['status' => MembershipStatus::Inactive->value])
         ->assertForbidden();
+
+    expect(GroupMember::where('group_id', $sub->id)->sole()->status)->toBe($membership->status);
 });
 
 it('lets a parent officer reach a Private sub-group roster and add themselves, its content still closed', function () {

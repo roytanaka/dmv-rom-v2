@@ -193,6 +193,8 @@ it('forbids an edit once the documents capability is off, super-tier included', 
     $this->actingAs(Member::factory()->superTier()->create())
         ->patch(route('documents.update', $document), ['title' => 'New', 'url' => 'https://example.org'])
         ->assertForbidden();
+
+    expect($document->fresh()->title)->toBe('Old');
 });
 
 it('ignores a web address sent for a file Document', function () {

@@ -47,6 +47,7 @@ use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\ShiftKind;
 use App\Models\SignUp;
+use App\Models\Skill;
 use App\Models\Tour;
 use App\Personas\PersonaCatalogue;
 use App\Support\Audiences\AudienceContext;
@@ -395,7 +396,7 @@ it('is idempotent — re-seeding leaves the row count of every table unchanged',
  * through observable model/gate behaviour — not the catalogue's internals.
  */
 
-it('seeds exactly the catalogued Personas', function () {
+it('seeds every catalogued Persona', function () {
     foreach (PersonaCatalogue::all() as $persona) {
         expect(Member::where('email', $persona->email)->exists())->toBeTrue();
     }
@@ -486,6 +487,9 @@ it('gives the multi-group no-office Persona Full standing in several programs', 
 
 it('demotes test@example.com to an ordinary member with no authority', function () {
     $this->seed(DatabaseSeeder::class);
+
+    // The standard seed path also carries the Skills catalog.
+    expect(Skill::exists())->toBeTrue();
 
     $member = Member::where('email', 'test@example.com')
         ->with('memberships.roles', 'memberships.group')

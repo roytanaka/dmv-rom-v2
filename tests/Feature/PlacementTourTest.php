@@ -297,6 +297,8 @@ it('refuses a Member changing the Tour on someone else\'s Sign-up', function () 
     $this->actingAs(placementTourMember($group))
         ->patch(route('sign-ups.tour.update', $signUp), ['tour_id' => $egypt->id])
         ->assertForbidden();
+
+    expect($signUp->fresh()->tour_id)->toBe($family->id);
 });
 
 it('lets a Scheduler set any active Tour of the kind or blank on any Sign-up, after the start too', function () {
@@ -352,6 +354,8 @@ it('refuses a Scheduler of another Group', function () {
     $this->actingAs(placementTourMember(placementTourGroup(), Role::Scheduler))
         ->patch(route('sign-ups.tour.update', $signUp), ['tour_id' => $egypt->id])
         ->assertForbidden();
+
+    expect($signUp->fresh()->tour_id)->toBeNull();
 });
 
 it('tells each seat whether the viewer may change its Tour', function () {

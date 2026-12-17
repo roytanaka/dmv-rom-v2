@@ -71,6 +71,7 @@ it('gives a super-tier Member every capability flag on a Group that runs them al
             ->where('can.recalculateHours', true)
             ->where('can.manageReminders', true)
             ->where('can.manageTours', true)
+            ->where('can.manageTourRules', true)
             ->where('can.manageBookings', true)
             ->where('can.manageDocuments', true)
             ->where('can.manageSettings', true));

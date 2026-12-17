@@ -62,7 +62,7 @@ class LocaleResolutionTest extends TestCase
         $this->actingAs(Member::factory()->create());
 
         $this->get($en)->assertInertia(
-            fn (Assert $page) => $page->component($component)->where('locale', 'en')
+            fn (Assert $page) => $this->assertGroupSlug($page->component($component)->where('locale', 'en'), $component)
         );
     }
 
@@ -74,7 +74,7 @@ class LocaleResolutionTest extends TestCase
 
         $this->withLocaleRoutes('fr', function () use ($fr, $component) {
             $this->get($fr)->assertInertia(
-                fn (Assert $page) => $page->component($component)->where('locale', 'fr')
+                fn (Assert $page) => $this->assertGroupSlug($page->component($component)->where('locale', 'fr'), $component)
             );
         });
     }
@@ -103,6 +103,12 @@ class LocaleResolutionTest extends TestCase
         $this->withLocaleRoutes('fr', function () use ($fr) {
             $this->get($fr)->assertNotFound();
         });
+    }
+
+    /** A Group slug is content: both locales keep it as authored (ADR-0008). */
+    private function assertGroupSlug(Assert $page, string $component): Assert
+    {
+        return $component === 'groups/Show' ? $page->where('group.slug', 'docents') : $page;
     }
 
     /**
