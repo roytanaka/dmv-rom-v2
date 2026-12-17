@@ -24,7 +24,7 @@ beforeEach(function () {
 });
 
 /** The Gallery Interpreters Group the import made from Legacy committee 3 (`gi`). */
-function objectsGroup(): Group
+function legacyObjectsGroup(): Group
 {
     $id = DB::table('legacy_keys')->where('model_type', (new Group)->getMorphClass())
         ->where('source', 'Committee')->where('source_key', '3')->value('model_id');
@@ -75,11 +75,11 @@ it('imports each catalogue row with an object as an Available Object of GI, with
 
     $objects = HandlingObject::orderBy('name')->get();
     expect($objects->pluck('name')->all())->toBe(['Blue Jay', 'Pig'])
-        ->and($objects->pluck('group_id')->unique()->all())->toBe([objectsGroup()->id])
+        ->and($objects->pluck('group_id')->unique()->all())->toBe([legacyObjectsGroup()->id])
         ->and($objects->pluck('status')->unique()->all())->toBe([ObjectStatus::Available])
         ->and($objects[0]->comment)->toBe('Fragile')
         ->and($objects[1]->comment)->toBeNull()
-        ->and(objectsGroup()->has_objects)->toBeTrue()
+        ->and(legacyObjectsGroup()->has_objects)->toBeTrue()
         ->and(objectsRun()->status)->toBe(LegacyImportStatus::Clean)
         ->and(objectsRun()->counts['objects'])->toBe(['inserted' => 2, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0]);
 
@@ -113,7 +113,7 @@ it('deletes an Object whose row Legacy deleted or switched off, and Objects made
     $switchedOff = LegacyFixture::artefact(['Name' => 'Loon Skull']);
     $this->artisan('legacy:import')->assertSuccessful();
 
-    HandlingObject::factory()->create(['group_id' => objectsGroup()->id, 'name' => 'Made in Beta']);
+    HandlingObject::factory()->create(['group_id' => legacyObjectsGroup()->id, 'name' => 'Made in Beta']);
     LegacyFixture::table('giArtefact')->where('ID', $deleted)->delete();
     LegacyFixture::table('giArtefact')->where('ID', $switchedOff)->update(['hasObject' => 0]);
 
@@ -128,7 +128,7 @@ it('deletes an Object whose row Legacy deleted or switched off, and Objects made
 
 it('takes over a GI Object made in v2 with the same name instead of doubling it', function () {
     $this->artisan('legacy:import')->assertSuccessful();
-    $made = HandlingObject::factory()->create(['group_id' => objectsGroup()->id, 'name' => 'pig', 'comment' => null]);
+    $made = HandlingObject::factory()->create(['group_id' => legacyObjectsGroup()->id, 'name' => 'pig', 'comment' => null]);
 
     LegacyFixture::artefact(['Name' => 'Pig', 'Comment' => 'Fragile']);
     $this->artisan('legacy:import')->assertSuccessful();

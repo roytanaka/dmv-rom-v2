@@ -23,7 +23,7 @@ beforeEach(function () {
 });
 
 /** The imported Group of a Legacy committee or sub-committee, found through its Legacy key. */
-function hoursGroup(string $source, int $legacyId): Group
+function legacyHoursGroup(string $source, int $legacyId): Group
 {
     $id = DB::table('legacy_keys')->where('model_type', (new Group)->getMorphClass())
         ->where('source', $source)->where('source_key', (string) $legacyId)->value('model_id');
@@ -72,7 +72,7 @@ it('imports a Member\'s hours, so their totals match Legacy', function () {
     $this->artisan('legacy:import')->assertSuccessful();
 
     $ada = hoursMember(10);
-    $docents = hoursGroup('Committee', 2);
+    $docents = legacyHoursGroup('Committee', 2);
     $may = HoursRecord::where('member_id', $ada->id)->where('group_id', $docents->id)->where('year_month', '202505')->sole();
 
     expect($may->scheduled_hours)->toBe(12)
@@ -81,7 +81,7 @@ it('imports a Member\'s hours, so their totals match Legacy', function () {
         ->and($may->extra_interactions)->toBe(7)
         ->and($may->meeting_id)->toBe(HoursRecord::NO_MEETING)
         ->and(HoursRecord::where('member_id', $ada->id)->sum('total_hours'))->toEqual(22)
-        ->and(HoursRecord::where('group_id', hoursGroup('subCommittee', 81)->id)->sum('extra_hours'))->toEqual(2)
+        ->and(HoursRecord::where('group_id', legacyHoursGroup('subCommittee', 81)->id)->sum('extra_hours'))->toEqual(2)
         ->and(hoursRun()->status)->toBe(LegacyImportStatus::Clean)
         ->and(hoursRun()->counts['hours_records'])->toBe(['inserted' => 3, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0]);
 
@@ -126,7 +126,7 @@ it('imports meetings, and meeting hours on the committee whatever section the me
 
     $this->artisan('legacy:import')->assertSuccessful();
 
-    $walks = hoursGroup('Committee', 7);
+    $walks = legacyHoursGroup('Committee', 7);
     $meeting = hoursMeeting($general);
     expect($meeting->group_id)->toBe($walks->id)
         ->and($meeting->title)->toBe('Monthly Meeting')
@@ -138,7 +138,7 @@ it('imports meetings, and meeting hours on the committee whatever section the me
         ->and($meeting->is_published)->toBeTrue()
         ->and(hoursMeeting($coordinators)->group_id)->toBe($walks->id)
         ->and(hoursMeeting($coordinators)->video_url)->toBeNull()
-        ->and(hoursMeeting($training)->group_id)->toBe(hoursGroup('subCommittee', 7)->id)
+        ->and(hoursMeeting($training)->group_id)->toBe(legacyHoursGroup('subCommittee', 7)->id)
         // Legacy's Delete hides a meeting; v2 keeps it unpublished.
         ->and(hoursMeeting($training)->is_published)->toBeFalse();
 
@@ -146,7 +146,7 @@ it('imports meetings, and meeting hours on the committee whatever section the me
     expect((clone $walkHours)->where('meeting_id', $meeting->id)->sole()->extra_hours)->toBe(2)
         ->and((clone $walkHours)->where('meeting_id', hoursMeeting($coordinators)->id)->sole()->extra_hours)->toBe(1)
         ->and((clone $walkHours)->where('meeting_id', HoursRecord::NO_MEETING)->sole()->scheduled_hours)->toBe(8)
-        ->and(HoursRecord::where('meeting_id', hoursMeeting($training)->id)->sole()->group_id)->toBe(hoursGroup('subCommittee', 7)->id)
+        ->and(HoursRecord::where('meeting_id', hoursMeeting($training)->id)->sole()->group_id)->toBe(legacyHoursGroup('subCommittee', 7)->id)
         ->and(hoursRun()->status)->toBe(LegacyImportStatus::Clean)
         ->and(hoursRun()->counts['meetings'])->toBe(['inserted' => 3, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0]);
 
