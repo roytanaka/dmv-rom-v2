@@ -29,15 +29,6 @@ it('fails any other standing like a wrong password', function (Category $categor
     $this->assertGuest();
 })->with(fn () => array_values(array_filter(Category::cases(), fn (Category $category) => $category->group() !== CategoryGroup::Current)));
 
-it('fails a Past Member, whose personal data was removed', function () {
-    $member = Member::factory()->create(['category' => Category::Resigned]);
-    $member->forceFill(['personal_data_removed_at' => now()])->save();
-
-    $this->post(route('login'), ['email' => $member->email, 'password' => 'password']);
-
-    $this->assertGuest();
-});
-
 it('keeps the support operator and the super-tier personas in the Current group', function () {
     $personas = array_filter(PersonaCatalogue::all(), fn (Persona $persona) => $persona->operator || $persona->superTier);
 

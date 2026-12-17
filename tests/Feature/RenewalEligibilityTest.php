@@ -54,9 +54,12 @@ it('shows the Renew link with the matching text, or none', function (bool $show,
                 ->where('renewal.labelKey', fn (string $key) => __($key, [], 'en') === $labels[$expected]));
 })->with('eligibility');
 
-it('shows no link before the settings row is first saved', function () {
-    $this->actingAs(Member::factory()->create(['paid_through_year' => 2026]))->get('/dashboard')
-        ->assertInertia(fn (Assert $page) => $page->where('renewal', null));
+it('counts the Renewal as closed before the settings row is first saved', function () {
+    // A Member who never paid reads Renew when the Renewal is open, so only a closed one gives this text.
+    $this->actingAs(Member::factory()->create(['paid_through_year' => null]))->get('/dashboard')
+        ->assertInertia(fn (Assert $page) => $page->where('renewal.eligibility', 'provisional_to_active'));
+
+    expect(RenewalSetting::count())->toBe(0);
 });
 
 it('serves the renewal year outside January to March', function () {
