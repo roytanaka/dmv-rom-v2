@@ -192,6 +192,18 @@ const submit = () => form.put(route('committees.update', props.committee.id));
 - Indexes on every foreign key, every column used in `where`, every column used in `order by`.
 - All text columns are utf8mb4. Default collation `utf8mb4_unicode_ci`.
 
+## Legacy import
+
+The nightly import ([ADR-0035](adr/0035-beta-and-cutover.md) §4, spec #1114) lives in `app/Legacy/`. Nothing else reads the `legacy` connection. `legacy:import` runs it; `Import::IMPORTERS` lists one importer per area, in dependency order.
+
+- **One importer per area.** An importer implements `App\Legacy\Importer`. It reads Legacy rows with `$run->legacy->rows('Committee')`, which names a table without its `dmv_` prefix and converts every text field to UTF-8. It writes each row with `$run->sync(Model::class, $owned)->put($source, $key, $owned, $onInsert)`.
+- **Keys.** `legacy_keys` maps (Legacy table, Legacy id) to the v2 row. An importer never looks a row up by a natural key such as an email. To point a row at another area's row, ask `$run->idOf(Model::class, $source, $key)`.
+- **Owned columns.** `$owned` lists the columns the import owns. Only they are rewritten on an existing row. `$onInsert` gives the other columns a new row needs; they are v2's from then on.
+- **Deletion.** An importer never deletes. After the last importer, the run deletes every row of an imported table that it did not see, rows made in v2 included. A run that would delete more than 5% of a table rolls back, unless it has `--allow-mass-delete`.
+- **Problems.** `$run->warn()` for something the Support-operator should read on a good run (text that does not parse, an unknown code). `$run->error()` for a row the import could not bring over as it should (a missing Member or Group). Throw only when the run cannot go on: a throw rolls everything back.
+- **By hand.** Fill in `LEGACY_DB_*` in `.env` for the local Legacy Docker database and run `pnpm sail artisan legacy:import`, on a v2 database without demo data (`migrate:fresh`, no `--seed`). The run deletes every row the import did not bring, so over demo data it trips the deletion brake.
+- **Tests.** Test through the command, never an importer class. Build the Legacy tables and rows with `Tests\Fixtures\LegacyFixture` (in-memory SQLite), run `legacy:import`, and assert on v2 models and on the `LegacyImportRun` row. `tests/Feature/LegacyImportTest.php` is the reference.
+
 ## Dates and times
 
 The org runs on one wall clock — the museum's. A meeting "at 11am" is 11am at the ROM for every reader, wherever their device is.
