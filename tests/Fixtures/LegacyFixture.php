@@ -917,8 +917,9 @@ final class LegacyFixture
             $table->integer('Interactions')->default(0);
         });
 
-        // Legacy declares Description and Education utf8 inside a latin1 table. The link and
-        // Zoom-password columns are left out: the import does not read them.
+        // Legacy declares Description and Education utf8 inside a latin1 table. The
+        // Zoom-password column is left out: the import does not read it. The file columns
+        // hold paths in Legacy's upload tree (#1127's document import copies them).
         $schema->create('Meeting', function (Blueprint $table) {
             $table->charset('latin1');
             $table->integer('ID', true);
@@ -927,8 +928,14 @@ final class LegacyFixture
             $table->tinyInteger('isVideo')->default(0);
             $table->string('ZoomHostID', 255)->default('');
             $table->string('Location', 255)->default('');
+            $table->string('AgendaURL', 255)->nullable();
+            $table->string('MinutesURL', 255)->nullable();
             $table->tinyInteger('ShowHide')->default(1);
             $table->integer('SectionID')->default(-1);
+            foreach (range(1, 6) as $n) {
+                $table->string("Reports{$n}URL", 255)->nullable();
+                $table->string("Reports{$n}Name", 255)->default($n === 1 ? 'Report' : "Report {$n}");
+            }
             $table->string('committee', 20);
             $table->string('Education', 255)->charset('utf8mb3')->default('');
         });
