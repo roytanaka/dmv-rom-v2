@@ -2,9 +2,7 @@
 
 namespace App\Legacy\Scheduling;
 
-use App\Enums\ScheduleState;
 use App\Legacy\Run;
-use Carbon\CarbonImmutable;
 
 /**
  * Reception's scheduling (spec #1114, #1134), on the Visitor Guides pattern
@@ -39,9 +37,6 @@ final class ReceptionScheduling implements GroupScheduling
 
     private const SEATS = 'receptionscheduledTours';
 
-    /** The `receptionSchedules.status` of a month only its Scheduler sees yet. */
-    private const BEING_BUILT = 'edit';
-
     public function symbol(): string
     {
         return 'reception';
@@ -49,7 +44,7 @@ final class ReceptionScheduling implements GroupScheduling
 
     public function import(Run $run, ScheduleWriter $to): void
     {
-        $months = $this->schedules($run, $to);
+        $months = $to->months(self::SCHEDULES);
 
         $seats = $run->legacy->rows($run->legacy->table(self::SEATS)->orderBy('Date')->orderBy('Time')->orderBy('ID'));
 
@@ -90,46 +85,5 @@ final class ReceptionScheduling implements GroupScheduling
         }
 
         return (int) $parts[1] * 60 + (int) $parts[2];
-    }
-
-    /**
-     * `receptionSchedules`: one row per month.
-     *
-     * @return array<string, int> YYYYMM => Legacy ID
-     */
-    private function schedules(Run $run, ScheduleWriter $to): array
-    {
-        $months = [];
-
-        foreach ($run->legacy->rows($run->legacy->table(self::SCHEDULES)->orderBy('ID')) as $row) {
-            $yyyymm = trim((string) $row->YYYYMM);
-
-            if (preg_match('/^\d{4}(0[1-9]|1[0-2])$/', $yyyymm) !== 1) {
-                $run->warn('schedules', self::SCHEDULES." row {$row->ID} names no month (\"{$yyyymm}\"): not imported.");
-
-                continue;
-            }
-
-            // Legacy's screens read the first row of a month.
-            if (isset($months[$yyyymm])) {
-                $run->warn('schedules', self::SCHEDULES." row {$row->ID} is a second row for {$yyyymm}: not imported.");
-
-                continue;
-            }
-
-            $month = CarbonImmutable::createFromFormat('!Ym', $yyyymm);
-
-            $to->schedule(self::SCHEDULES, $row->ID,
-                name: trim((string) $row->MONTH_YEAR) ?: $month->format('F Y'),
-                startsOn: $month->toDateString(),
-                endsOn: $month->endOfMonth()->toDateString(),
-                state: trim((string) $row->status) === self::BEING_BUILT ? ScheduleState::Draft : ScheduleState::Published,
-                description: trim((string) $row->notes) ?: null,
-            );
-
-            $months[$yyyymm] = (int) $row->ID;
-        }
-
-        return $months;
     }
 }

@@ -14,6 +14,7 @@ use App\Models\Shift;
 use App\Models\ShiftKind;
 use App\Models\SignUp;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Writes one Group's scheduling to v2 (spec #1114, #1129): the part of the scheduling import
@@ -53,6 +54,9 @@ final class ScheduleWriter
     ];
 
     /** The pivot of a `chosen` Shift's Groups. */
+    /** The `status` of a month only its Scheduler sees yet. */
+    private const BEING_BUILT = 'edit';
+
     private const AUDIENCE_GROUPS = 'group_shift';
 
     private const NO_SCHEDULE = 'no schedule';
@@ -186,6 +190,57 @@ final class ScheduleWriter
         ]);
 
         $this->schedules[(string) $key] = ['id' => $id, 'from' => $startsOn, 'to' => $endsOn];
+    }
+
+    /**
+     * A Group's monthly Schedules, from its month table (`vgSchedules`), one per row:
+     *
+     * | Legacy | v2 |
+     * | --- | --- |
+     * | `YYYYMM` | the first and last day of that month. A row with no month is left out, and so is a second row for a month: Legacy reads the first |
+     * | `MONTH_YEAR` | the name ("December, 2026"); with none, the month's ("December 2026") |
+     * | `notes` | the description |
+     * | `status` | `edit` (only the Scheduler sees it) is a draft; any other status is published |
+     *
+     * `$rows` narrows the table's rows, for a table that holds other rows than the daily
+     * schedule's (Docents' and GDR's group-tour months).
+     *
+     * @return array<string, int> YYYYMM => Legacy ID
+     */
+    public function months(string $table, ?Builder $rows = null): array
+    {
+        $months = [];
+
+        foreach ($this->run->legacy->rows(($rows ?? $this->run->legacy->table($table))->orderBy('ID')) as $row) {
+            $yyyymm = trim((string) $row->YYYYMM);
+
+            if (preg_match('/^\d{4}(0[1-9]|1[0-2])$/', $yyyymm) !== 1) {
+                $this->run->warn('schedules', "{$table} row {$row->ID} names no month (\"{$yyyymm}\"): not imported.");
+
+                continue;
+            }
+
+            // Legacy's screens read the first row of a month.
+            if (isset($months[$yyyymm])) {
+                $this->run->warn('schedules', "{$table} row {$row->ID} is a second row for {$yyyymm}: not imported.");
+
+                continue;
+            }
+
+            $month = CarbonImmutable::createFromFormat('!Ym', $yyyymm);
+
+            $this->schedule($table, $row->ID,
+                name: trim((string) $row->MONTH_YEAR) ?: $month->format('F Y'),
+                startsOn: $month->toDateString(),
+                endsOn: $month->endOfMonth()->toDateString(),
+                state: trim((string) $row->status) === self::BEING_BUILT ? ScheduleState::Draft : ScheduleState::Published,
+                description: trim((string) $row->notes) ?: null,
+            );
+
+            $months[$yyyymm] = (int) $row->ID;
+        }
+
+        return $months;
     }
 
     /**
