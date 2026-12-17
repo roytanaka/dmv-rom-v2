@@ -15,7 +15,7 @@ use App\Policies\PostPolicy;
 final class PostPayload
 {
     /**
-     * @return array{id: int, title: string, body: string, audience: string, group: array{id: int, name: string, label: string, slug: string}|null, author: array{id: int, name: string, photo: string|null}, created_at: mixed, edited_at: mixed, pinned: bool, can: array{update: bool, delete: bool, pin: bool}}
+     * @return array{id: int, title: string, body: string, audience: string, group: array{id: int, name: string, label: string, slug: string}|null, author: array{id: int|null, name: string, photo: string|null}, created_at: mixed, edited_at: mixed, pinned: bool, can: array{update: bool, delete: bool, pin: bool}}
      */
     public static function card(Post $post, Member $viewer): array
     {
@@ -33,9 +33,9 @@ final class PostPayload
                 'slug' => $post->group->slug,
             ],
             'author' => [
-                'id' => $post->author->id,
-                'name' => $post->author->fullName(),
-                'photo' => $post->author->photoUrlFor($viewer),
+                'id' => $post->author?->id,
+                'name' => self::authorName($post),
+                'photo' => $post->author?->photoUrlFor($viewer),
             ],
             'created_at' => $post->created_at,
             'edited_at' => $post->edited_at,
@@ -58,9 +58,18 @@ final class PostPayload
         return [
             'id' => $post->id,
             'title' => $post->title,
-            'author' => ['name' => $post->author->fullName()],
+            'author' => ['name' => self::authorName($post)],
             'created_at' => $post->created_at,
             'edited_at' => $post->edited_at,
         ];
+    }
+
+    /**
+     * The byline name: the author's, or the DMV's for a Post with no author (a Legacy News item
+     * that named nobody, #1128).
+     */
+    private static function authorName(Post $post): string
+    {
+        return $post->author?->fullName() ?? __('news.dmv_author');
     }
 }

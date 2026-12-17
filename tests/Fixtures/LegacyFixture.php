@@ -29,7 +29,11 @@ final class LegacyFixture
         'MembersCategoryFees', 'MembersServiceAwards', 'MembersSkills', 'MembersSkillsCategory',
         'InfoCategory', 'InfoSubject', 'InfoSheet',
         'docentCategory', 'docentsection', 'docenttour', 'docentFactsheet', 'walkerWalk', 'walkerFactsheet',
+        ...self::RECORDS_TABLES,
     ];
+
+    /** The Records office tables (#1126). */
+    private const RECORDS_TABLES = ['Applicants', 'ApplicantsControl', 'MembersRenewalControl', 'MembersQueries', 'log'];
 
     /**
      * The scheduling tables, one class per Group (#1129). Each has `TABLES` and `create()`, and
@@ -49,6 +53,10 @@ final class LegacyFixture
         self::createDocumentTables();
         self::createMemberTables();
         self::createMembershipTables();
+        self::createObjectTables();
+        self::createRecordsTables();
+        self::createHoursTables();
+        self::createNewsAndInvitationTables();
 
         foreach (self::SCHEDULING as $group) {
             $group::create();
@@ -60,7 +68,7 @@ final class LegacyFixture
     {
         $scheduling = array_merge(...array_map(fn (string $group) => $group::TABLES, self::SCHEDULING));
 
-        foreach ([...self::TABLES, ...self::membershipTables(), ...$scheduling] as $table) {
+        foreach ([...self::TABLES, ...self::membershipTables(), ...self::OBJECT_TABLES, ...self::HOURS_TABLES, ...self::NEWS_AND_INVITATION_TABLES, ...$scheduling] as $table) {
             Schema::connection('legacy')->dropIfExists($table);
         }
     }
@@ -337,6 +345,134 @@ final class LegacyFixture
             $table->string('Name', 50);
             $table->tinyInteger('Active')->default(1);
         });
+    }
+
+    /**
+     * The Records office tables (#1126): Applicants, the applicant code, the renewal settings,
+     * the Saved queries and the sign-in log. Only the columns the import reads, plus the NOT NULL
+     * ones, which default to '' here.
+     */
+    private static function createRecordsTables(): void
+    {
+        $schema = Schema::connection('legacy');
+
+        $schema->create('Applicants', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->char('Status', 32)->default('New');
+            $table->string('Why_if_Incomplete', 100)->nullable();
+            $table->string('Placement', 64)->nullable();
+            $table->char('Mentor', 30)->nullable();
+            $table->char('Museum_ID', 12)->default('');
+            $table->char('Expiry_Date', 24)->default('');
+            $table->char('First_Name', 64)->nullable();
+            $table->char('Last_Name', 64)->nullable();
+            $table->char('Street', 255)->nullable();
+            $table->char('City', 64)->nullable();
+            $table->char('Prov_State', 10)->nullable();
+            $table->char('Postal_Zip_Code', 10)->nullable();
+            $table->char('Country', 15)->default('Canada');
+            $table->char('EMail', 50)->nullable();
+            $table->char('Primary_Phone', 50)->nullable();
+            $table->char('Alternate_Phone', 24)->nullable();
+            $table->char('Bus_Phone', 50)->nullable();
+            $table->char('Emergency_Contact', 255)->nullable();
+            $table->string('Emergency_Contact_Number', 255)->default('');
+            $table->mediumText('Past_Paid_Experience')->default('');
+            $table->mediumText('Past_Volunteer_Experience')->default('');
+            $table->char('First_Language', 63)->nullable();
+            $table->char('Other_Languages_Spoken', 255)->nullable();
+            $table->mediumText('Education')->nullable();
+            $table->mediumText('Comments')->default('');
+            $table->timestamp('Last_Update')->useCurrent();
+            $table->char('Status_Date', 10)->default('');
+            $table->integer('MemberID')->default(0);
+            $table->integer('MentorID')->default(0);
+            $table->char('Entry_Year', 10)->nullable();
+            $table->date('Add_Date')->nullable();
+        });
+
+        $schema->create('ApplicantsControl', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->tinyInteger('publish')->default(0);
+            $table->char('promocode', 10)->default('');
+            $table->date('Expiry_Date')->nullable();
+        });
+
+        $schema->create('MembersRenewalControl', function (Blueprint $table) {
+            $table->integer('ID', true);
+            $table->tinyInteger('Show_Renewal_(1/0)')->default(0);
+            $table->integer('Year_Starting_In')->default(0);
+            $table->text('Active_Sent_(Y-M-D)')->default('');
+            $table->mediumText('Active_Message_1')->default('');
+            $table->mediumText('Active_Message_2')->default('');
+            $table->string('Sustaining_Sent', 10)->default('');
+            $table->mediumText('Sustaining_Message_1')->default('');
+            $table->mediumText('Sustaining_Message_2')->default('');
+            $table->string('Sustaining_Renewal_File_Name', 128)->default('');
+            $table->tinyInteger('Active')->default(1);
+        });
+
+        $schema->create('MembersQueries', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Name', 255)->default('');
+            $table->mediumText('selectFields')->default('');
+            $table->string('fromTables', 255)->default('dmv_Members');
+            $table->mediumText('whereClause')->default('');
+            $table->mediumText('whereClauseParts')->default('');
+            $table->string('orderBy', 255)->nullable();
+        });
+
+        $schema->create('log', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('committee', 32)->default('Members');
+            $table->integer('userID');
+            $table->string('user', 150)->default('');
+            $table->timestamp('signin')->useCurrent();
+            $table->string('UserAgent', 255)->nullable();
+            $table->string('ipAddress', 255)->nullable();
+            $table->tinyInteger('newVersion')->default(0);
+        });
+    }
+
+    /**
+     * Insert one `Applicants` row and return its ID. A row is a New applicant added today unless
+     * it says otherwise.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function applicant(array $row): int
+    {
+        return self::insert('Applicants', $row + ['Add_Date' => '2026-12-01', 'Status_Date' => '2026-12-01']);
+    }
+
+    /**
+     * Insert one `MembersQueries` row and return its ID, sorted by last name unless it says
+     * otherwise. `whereClauseParts` is Legacy's stored form: `^table.field^op^value`, joined by
+     * `~AND` or `~OR`, a LIKE value wrapped in `!`.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function savedQuery(array $row): int
+    {
+        return self::insert('MembersQueries', $row + [
+            'Name' => 'A query',
+            'selectFields' => 'dmv_Members.First_Name,dmv_Members.Last_Name',
+            'orderBy' => 'Last_Name',
+        ]);
+    }
+
+    /**
+     * Insert one `log` row (a sign-in) and return its ID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function signIn(int $memberId, string $at, array $row = []): int
+    {
+        return self::insert('log', $row + ['userID' => $memberId, 'user' => 'someone@example.com', 'signin' => $at]);
     }
 
     /**
@@ -667,5 +803,251 @@ final class LegacyFixture
     public static function subCommitteeMember(array $row): int
     {
         return self::table('subCommitteeMember')->insertGetId($row + ['StatusID' => 1, 'Status' => 'Full'], 'ID');
+    }
+
+    /** The GI Objects and Favourites tables (#1063), for {@see dropTables()}. */
+    private const OBJECT_TABLES = ['giArtefact', 'giGalleryTheme', 'giFavourite', 'giFavouriteLikes'];
+
+    /** GI's catalogue `giArtefact`, its galleries, and the Favourites and their likes (#1063). */
+    private static function createObjectTables(): void
+    {
+        $schema = Schema::connection('legacy');
+
+        $schema->create('giArtefact', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Name', 255);
+            $table->string('Filename', 255)->default('');
+            $table->string('Comment', 255)->default('');
+            $table->timestamp('Update')->useCurrent();
+            $table->integer('GalleryID')->default(0);
+            $table->tinyInteger('hasObject')->default(1);
+            $table->tinyInteger('Original')->default(0);
+        });
+
+        $schema->create('giGalleryTheme', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Name', 255);
+            $table->string('Floor', 15)->default('1');
+            $table->integer('CategoryID')->default(1);
+            $table->tinyInteger('Active')->default(1);
+            $table->string('FullName', 255)->nullable();
+        });
+
+        $schema->create('giFavourite', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->integer('GIID');
+            $table->integer('GalleryID')->default(0);
+            $table->integer('ObjectID');
+            $table->integer('Likes')->default(1);
+            $table->string('WhyLike', 255)->default('');
+            $table->timestamp('Update')->useCurrent();
+        });
+
+        // No key of its own, as in Legacy: a like is the pair, and Legacy holds the same pair twice.
+        $schema->create('giFavouriteLikes', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('GIID');
+            $table->integer('FavouriteID');
+        });
+    }
+
+    /**
+     * Insert one `giArtefact` row and return its ID. A row is an Object (`hasObject` 1) unless it
+     * says otherwise.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function artefact(array $row): int
+    {
+        return self::insert('giArtefact', $row);
+    }
+
+    /**
+     * Insert one `giFavourite` row and return its ID. `GIID` is the poster's `gi` roster row ID,
+     * not a MemberID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function favourite(array $row): int
+    {
+        return self::insert('giFavourite', $row);
+    }
+
+    /** Insert one `giFavouriteLikes` row: the `gi` roster row ID of the liker, and the Favourite. */
+    public static function favouriteLike(int $giId, int $favouriteId): void
+    {
+        self::table('giFavouriteLikes')->insert(['GIID' => $giId, 'FavouriteID' => $favouriteId]);
+    }
+
+    /** The hours and meetings tables (#1125), for {@see dropTables()}. */
+    private const HOURS_TABLES = ['MemberActivity', 'Meeting'];
+
+    /** Hours (`MemberActivity`, ADR-0022) and `Meeting` (#1125). */
+    private static function createHoursTables(): void
+    {
+        $schema = Schema::connection('legacy');
+
+        $schema->create('MemberActivity', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('committee', 12);
+            $table->integer('subCommitteeID')->default(0);
+            $table->integer('MemberID')->default(0);
+            $table->string('YYYYMM', 8)->nullable();
+            $table->integer('MeetingID')->default(0);
+            $table->integer('Total_Scheduled')->default(0);
+            $table->integer('Extra_Hours')->default(0);
+            $table->integer('Total_Hours')->default(0);
+            $table->integer('Visitors')->default(0);
+            $table->integer('Interactions')->default(0);
+        });
+
+        // Legacy declares Description and Education utf8 inside a latin1 table. The link and
+        // Zoom-password columns are left out: the import does not read them.
+        $schema->create('Meeting', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Description', 255)->charset('utf8mb3')->default('');
+            $table->dateTime('_When')->nullable();
+            $table->tinyInteger('isVideo')->default(0);
+            $table->string('ZoomHostID', 255)->default('');
+            $table->string('Location', 255)->default('');
+            $table->tinyInteger('ShowHide')->default(1);
+            $table->integer('SectionID')->default(-1);
+            $table->string('committee', 20);
+            $table->string('Education', 255)->charset('utf8mb3')->default('');
+        });
+    }
+
+    /**
+     * Insert one `MemberActivity` row (a Member's hours in a month) and return its ID. Legacy's
+     * trigger keeps Total_Hours the sum of the two parts; so does this helper.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function activity(array $row): int
+    {
+        $row += ['subCommitteeID' => 0, 'MeetingID' => 0, 'Total_Scheduled' => 0, 'Extra_Hours' => 0];
+        $row += ['Total_Hours' => $row['Total_Scheduled'] + $row['Extra_Hours']];
+
+        return self::table('MemberActivity')->insertGetId($row, 'ID');
+    }
+
+    /**
+     * Insert one `Meeting` row and return its ID. A meeting of the whole committee
+     * (`SectionID` -1), shown, unless the row says otherwise.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function meeting(array $row): int
+    {
+        return self::table('Meeting')->insertGetId($row + ['Description' => 'Meeting', '_When' => '2025-05-06 10:00:00'], 'ID');
+    }
+
+    /** The News and Invitation tables (#1128), for {@see dropTables()}. */
+    private const NEWS_AND_INVITATION_TABLES = ['News', 'invitationEvents', 'invitationGuestList', 'invitationSchedule'];
+
+    /** `News`, and the Invitations with their guest lists and replies (#1128). */
+    private static function createNewsAndInvitationTables(): void
+    {
+        $schema = Schema::connection('legacy');
+
+        $schema->create('News', function (Blueprint $table) {
+            $table->charset('utf8mb4');
+            $table->collation('utf8mb4_unicode_ci');
+            $table->integer('ID', true);
+            $table->string('Source', 24)->default('DMV');
+            $table->string('Headline', 255);
+            $table->string('createdby', 50)->default('');
+            $table->longText('Message');
+            $table->string('LinkText', 50)->default('');
+            $table->string('Link', 255)->default('');
+            $table->tinyInteger('isURL')->default(1);
+            $table->string('LinkText2', 255)->default('');
+            $table->string('Link2', 255)->default('');
+            $table->tinyInteger('isURL2')->default(1);
+            $table->date('Dated');
+            $table->date('Expiry')->default('2020-01-01');
+            $table->char('ehour', 2)->default('');
+            $table->char('eminutes', 2)->default('00');
+            $table->string('eURL', 180)->default('');
+            $table->integer('Readings')->default(0);
+            $table->tinyInteger('Active')->default(1);
+        });
+
+        $schema->create('invitationEvents', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Name', 255);
+            $table->date('startdate');
+            $table->time('starttime')->default('12:00:00');
+            $table->time('endtime')->default('14:00:00');
+            $table->tinyInteger('visible')->default(0);
+            $table->tinyInteger('reminder')->default(1);
+            $table->mediumText('comments');
+            $table->string('event1', 255)->default('');
+            $table->string('event2', 255)->default('');
+            $table->integer('MaxInvitees')->default(0);
+            $table->integer('overflow')->default(0);
+            $table->string('committee', 30)->default('');
+            $table->integer('CreatorID');
+            $table->integer('Active')->default(1);
+        });
+
+        $schema->create('invitationGuestList', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('EventID')->default(0);
+            $table->integer('MemberID')->default(0);
+        });
+
+        $schema->create('invitationSchedule', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->integer('EventID');
+            $table->integer('MemberID')->default(0);
+            $table->tinyInteger('eventok')->default(0);
+            $table->tinyInteger('event1ok')->default(0);
+            $table->tinyInteger('event2ok')->default(0);
+            $table->integer('Active')->default(1);
+        });
+    }
+
+    /**
+     * Insert one `News` row and return its ID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function news(array $row): int
+    {
+        return self::table('News')->insertGetId($row + ['Headline' => 'News', 'Message' => '<div>Text</div>', 'Dated' => '2024-05-01'], 'ID');
+    }
+
+    /**
+     * Insert one `invitationEvents` row and return its ID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function invitation(array $row): int
+    {
+        return self::table('invitationEvents')->insertGetId($row + ['Name' => 'Holiday lunch', 'comments' => ''], 'ID');
+    }
+
+    /** Put a Member on an Invitation's guest list. */
+    public static function invite(int $eventId, int $memberId): void
+    {
+        self::table('invitationGuestList')->insert(['EventID' => $eventId, 'MemberID' => $memberId]);
+    }
+
+    /**
+     * Insert one `invitationSchedule` row (a reply) and return its ID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function reply(int $eventId, int $memberId, array $row = []): int
+    {
+        return self::table('invitationSchedule')->insertGetId(['EventID' => $eventId, 'MemberID' => $memberId] + $row, 'ID');
     }
 }

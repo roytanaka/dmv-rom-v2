@@ -1,0 +1,255 @@
+<?php
+
+namespace App\Legacy\Importers;
+
+use App\Legacy\DateText;
+use App\Legacy\Importer;
+use App\Legacy\Run;
+use App\Models\Group;
+use App\Models\HoursRecord;
+use App\Models\Meeting;
+use App\Models\Member;
+use Carbon\CarbonImmutable;
+
+/**
+ * Meetings and hours (spec #1114, #1125, ADR-0022). After {@see MembershipImporter}: meetings
+ * point at a Group, hours at a Member, a Group and sometimes a meeting.
+ *
+ * `Meeting` → `meetings`. A meeting belongs to its committee (`SectionID` -1, -2 the committee's
+ * executive, -3 ROMWalks' coordinators: v2 has no Group for those two) or to the sub-committee
+ * `SectionID` names. Legacy's Delete only hides a meeting (`ShowHide` 0): it imports unpublished,
+ * because hours still point at it. The agenda, minutes and report columns hold files in Legacy's
+ * upload tree, not links: they are not imported.
+ *
+ * `MemberActivity` → `hours_records`, one per Member, Group, month and meeting. `subCommitteeID`
+ * above 0 is the sub-committee; 0, and the negative section ids meeting rows carry, are the
+ * committee `committee` names. `MeetingID` 0 is no meeting, as in v2. `Interactions` becomes
+ * extra interactions (ADR-0023); `Visitors` is dropped. Paused programs import like any other.
+ *
+ * Legacy's extra-hours UPDATE has no row id, so where a month has two rows (the interactions
+ * dialog inserts its own) both carry the same hours: copies of one Legacy row are folded by their
+ * largest value, which is the number the Member sees in Legacy. Rows of different Legacy grains
+ * that land on one v2 row add up.
+ */
+final class HoursImporter implements Importer
+{
+    public const MEETING_OWNED = ['group_id', 'title', 'description', 'held_at', 'location', 'video_url', 'is_published'];
+
+    public const OWNED = ['member_id', 'group_id', 'year_month', 'meeting_id', 'scheduled_hours', 'extra_hours', 'total_hours', 'extra_interactions'];
+
+    public const MEETING = 'Meeting';
+
+    public const SOURCE = 'MemberActivity';
+
+    private Run $run;
+
+    /** @var array<string, int> lowercase committee symbol => v2 Group id */
+    private array $committees;
+
+    public function import(Run $run): void
+    {
+        $this->run = $run;
+        $this->committees = GroupImporter::committeeIds($run);
+
+        $this->meetings();
+        $this->hours();
+    }
+
+    private function meetings(): void
+    {
+        $meetings = $this->run->sync(Meeting::class, self::MEETING_OWNED);
+
+        foreach ($this->run->legacy->rows($this->run->legacy->table(self::MEETING)->orderBy('ID')) as $row) {
+            $groupId = $this->groupId((string) $row->committee, (int) $row->SectionID);
+
+            if ($groupId === null) {
+                $this->run->error('meetings', "Meeting {$row->ID} belongs to the committee \"{$row->committee}\" (section {$row->SectionID}), which Legacy does not have: not imported.");
+
+                continue;
+            }
+
+            if (DateText::isBlank($row->_When)) {
+                $this->run->warn('meetings', "Meeting {$row->ID} (\"".trim((string) $row->Description).'") has no date: not imported.');
+
+                continue;
+            }
+
+            $meetings->put(self::MEETING, $row->ID, [
+                'group_id' => $groupId,
+                'title' => trim((string) $row->Description),
+                'description' => self::text($row->Education),
+                'held_at' => CarbonImmutable::parse($row->_When, config('app.org_timezone'))->utc(),
+                'location' => self::text($row->Location),
+                'video_url' => self::videoUrl($row),
+                'is_published' => (int) $row->ShowHide === 1,
+            ]);
+        }
+    }
+
+    private function hours(): void
+    {
+        $records = $this->run->sync(HoursRecord::class, self::OWNED);
+
+        // Fold first, write after: one v2 row can gather several Legacy rows.
+        $grains = [];
+        $badMonths = [];
+
+        $query = $this->run->legacy->table(self::SOURCE)
+            ->select(['ID', 'committee', 'subCommitteeID', 'MemberID', 'YYYYMM', 'MeetingID', 'Total_Scheduled', 'Extra_Hours', 'Interactions'])
+            ->orderBy('ID');
+
+        foreach ($this->run->legacy->rows($query) as $row) {
+            if ((int) $row->MemberID === 0) {
+                continue;
+            }
+
+            $month = trim((string) $row->YYYYMM);
+
+            if (preg_match('/^\d{4}(0[1-9]|1[0-2])$/', $month) !== 1) {
+                $badMonths[] = (int) $row->ID;
+
+                continue;
+            }
+
+            $grain = implode('|', [strtolower(trim((string) $row->committee)), (int) $row->subCommitteeID, (int) $row->MemberID, $month, (int) $row->MeetingID]);
+            $values = [(int) $row->Total_Scheduled, (int) $row->Extra_Hours, (int) $row->Interactions];
+
+            $grains[$grain] = isset($grains[$grain])
+                ? array_map(max(...), $grains[$grain], $values)
+                : $values;
+        }
+
+        $rows = [];
+        $orphans = ['member' => [], 'meeting' => [], 'subCommittee' => [], 'committee' => []];
+
+        foreach ($grains as $grain => [$scheduled, $extra, $interactions]) {
+            [$symbol, $subId, $memberId, $month, $meetingId] = explode('|', $grain);
+            $subId = (int) $subId;
+
+            $groupId = $this->groupId($symbol, $subId);
+
+            if ($groupId === null) {
+                if ($subId > 0) {
+                    $orphans['subCommittee'][] = $subId;
+                } else {
+                    $orphans['committee'][] = $symbol;
+                }
+
+                continue;
+            }
+
+            $v2Member = $this->run->idOf(Member::class, MemberImporter::SOURCE, (int) $memberId);
+
+            if ($v2Member === null) {
+                $orphans['member'][] = (int) $memberId;
+
+                continue;
+            }
+
+            $v2Meeting = HoursRecord::NO_MEETING;
+
+            if ((int) $meetingId !== 0) {
+                $v2Meeting = $this->run->idOf(Meeting::class, self::MEETING, (int) $meetingId);
+
+                if ($v2Meeting === null) {
+                    $orphans['meeting'][] = (int) $meetingId;
+
+                    continue;
+                }
+            }
+
+            $key = ($subId > 0 ? "sub{$subId}" : $symbol).":{$memberId}:{$month}:{$meetingId}";
+
+            $rows[$key] ??= [
+                'member_id' => $v2Member,
+                'group_id' => $groupId,
+                'year_month' => $month,
+                'meeting_id' => $v2Meeting,
+                'scheduled_hours' => 0,
+                'extra_hours' => 0,
+                'total_hours' => 0,
+                'extra_interactions' => 0,
+            ];
+
+            $rows[$key]['scheduled_hours'] += $scheduled;
+            $rows[$key]['extra_hours'] += $extra;
+            $rows[$key]['total_hours'] += $scheduled + $extra;
+            $rows[$key]['extra_interactions'] += $interactions;
+        }
+
+        foreach ($rows as $key => $owned) {
+            $records->put(self::SOURCE, $key, $owned);
+        }
+
+        $this->report($orphans, $badMonths);
+    }
+
+    /**
+     * The Group a row belongs to: the sub-committee when the id is above 0, else the committee.
+     */
+    private function groupId(string $symbol, int $subCommitteeId): ?int
+    {
+        if ($subCommitteeId > 0) {
+            return $this->run->idOf(Group::class, GroupImporter::SUB_COMMITTEE, $subCommitteeId);
+        }
+
+        return $this->committees[strtolower(trim($symbol))] ?? null;
+    }
+
+    /**
+     * One line per kind of missing reference: Legacy's Delete leaves hours behind, so these
+     * come back every night until the rows go.
+     *
+     * @param  array{member: list<int>, meeting: list<int>, subCommittee: list<int>, committee: list<string>}  $orphans
+     * @param  list<int>  $badMonths
+     */
+    private function report(array $orphans, array $badMonths): void
+    {
+        $lines = [
+            'member' => 'Members Legacy does not have (MemberIDs %s)',
+            'meeting' => 'Meetings Legacy does not have (MeetingIDs %s)',
+            'subCommittee' => 'sub-committees Legacy does not have (IDs %s)',
+            'committee' => 'committees Legacy does not have (%s)',
+        ];
+
+        foreach ($lines as $kind => $what) {
+            if ($orphans[$kind] === []) {
+                continue;
+            }
+
+            $count = count($orphans[$kind]);
+            $ids = array_unique($orphans[$kind]);
+            sort($ids);
+
+            $this->run->error('hours_records', $count.' MemberActivity '.($count === 1 ? 'month points' : 'months point').' at '.sprintf($what, implode(', ', $ids)).': not imported.');
+        }
+
+        if ($badMonths !== []) {
+            $this->run->warn('hours_records', count($badMonths).' MemberActivity rows have no month YYYYMM (IDs '.implode(', ', $badMonths).'): not imported.');
+        }
+    }
+
+    /** Legacy's text, trimmed, or null when there is none. */
+    private static function text(?string $text): ?string
+    {
+        $text = trim((string) $text);
+
+        return $text === '' ? null : $text;
+    }
+
+    /**
+     * The meeting's video link, as Legacy shows it: only on a video meeting, only when the
+     * Zoom field starts with a link (it also holds bare meeting ids and pasted invitations),
+     * and only up to the first space.
+     */
+    private static function videoUrl(object $row): ?string
+    {
+        $zoom = trim((string) $row->ZoomHostID);
+
+        if ((int) $row->isVideo !== 1 || ! str_starts_with($zoom, 'http')) {
+            return null;
+        }
+
+        return strtok($zoom, " \t\r\n") ?: null;
+    }
+}
