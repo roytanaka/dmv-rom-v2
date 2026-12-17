@@ -101,7 +101,7 @@ Route::group([
     // exist. They all render one shared "coming soon" placeholder.
     $stubRoutes = [
         // Zone C — officer/admin
-        'officer.communications', 'officer.reports',
+        'officer.communications',
         'officer.flash-messages',
     ];
 
@@ -418,6 +418,23 @@ Route::group([
         ->middleware('auth')->name('groups.hours.tour-summary.csv');
     Route::get(LaravelLocalization::transRoute('routes.groups.hours.tour-detail.csv'), [TourReportController::class, 'detailCsv'])
         ->middleware('auth')->name('groups.hours.tour-detail.csv');
+
+    // Officer Tools › Reports (#1150, spec #1147). No index page: the rail's Reports row opens
+    // Summary Committee Statistics, the first report in the switch (OrgHoursReportNav).
+    Route::get(LaravelLocalization::transRoute('routes.officer.reports'), fn () => redirect()->route('hours.committee-summary'))
+        ->middleware('auth')->name('officer.reports');
+
+    // The org reports' old addresses (#1150). They lived at /hours/<segment> (/fr/heures/<segment>)
+    // until they moved under /officer/reports with each last segment unchanged, so an old path's
+    // last segment names its report. A bookmark lands on the same report, query string (?fy=)
+    // kept. /hours itself stays My Hours; any other /hours/<segment> 404s.
+    $movedReports = collect([
+        'committee-summary', 'committee-detailed', 'visitor-summary', 'ranked',
+        'zero-hours', 'zero-shift-hours', 'zero-extra-hours',
+    ])->flatMap(fn (string $report) => ["hours.$report", "hours.$report.csv"])
+        ->mapWithKeys(fn (string $name) => [basename(LaravelLocalization::transRoute("routes.$name")) => $name]);
+    Route::get(LaravelLocalization::transRoute('routes.hours').'/{report}', fn (Request $request, string $report) => redirect()->route($movedReports[$report], $request->query(), 301))
+        ->whereIn('report', $movedReports->keys()->all());
 
     // The six DMV-wide fiscal-year reports (#413, PRD #406, ADR-0022 §8) — the single output the
     // whole Hours feature exists to produce, the fiscal-year statistics the ROM asks the DMV for.

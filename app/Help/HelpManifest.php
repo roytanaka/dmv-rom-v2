@@ -199,7 +199,7 @@ final class HelpManifest
      * Route names the ledger's gap list never counts as a page without an article
      * (ADR-0025 §9). Four kinds of localized GET route are not task pages a Volunteer
      * is walked through:
-     *  - the Coming Soon stubs, pages that are not built yet;
+     *  - the Coming Soon stubs, pages that are not built yet, and routes that only redirect;
      *  - the CSV export twins, each the download sibling of a report page an article covers;
      *  - the auth GET routes, sign-in chrome no article documents;
      *  - the help centre's own pages, the index and article reader themselves.
@@ -213,8 +213,10 @@ final class HelpManifest
         return [
             // Coming Soon stubs (routes/web.php) — pages that do not exist yet.
             'renew',
-            'officer.communications', 'officer.reports',
+            'officer.communications',
             'officer.flash-messages',
+            // Redirects — Officer Tools › Reports opens Summary Committee Statistics (#1150).
+            'officer.reports',
             // CSV export twins — each rides behind a report page an article covers.
             'groups.hours.report.csv',
             'groups.hours.month.csv',

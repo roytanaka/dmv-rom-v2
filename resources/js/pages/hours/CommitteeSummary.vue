@@ -24,7 +24,11 @@ const page = usePage<SharedData>();
 
 const title = computed(() => trans('hours.dmv.summary.title'));
 
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: route('hours.committee-summary') }]);
+// Officer Tools › Reports leads the trail (#1150).
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+    { title: trans('nav.officer.reports'), href: route('officer.reports') },
+    { title: title.value, href: route('hours.committee-summary') },
+]);
 
 // The org-wide rows below the scheduled section, in display order.
 const orgRows = computed(() => [

@@ -20,7 +20,11 @@ const props = defineProps<DmvRankedHours>();
 
 const title = computed(() => trans('hours.dmv.ranked.title'));
 
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: route('hours.ranked') }]);
+// Officer Tools › Reports leads the trail (#1150).
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+    { title: trans('nav.officer.reports'), href: route('officer.reports') },
+    { title: title.value, href: route('hours.ranked') },
+]);
 
 const csvHref = computed(() => route('hours.ranked.csv', { fy: props.fiscalYear }));
 </script>

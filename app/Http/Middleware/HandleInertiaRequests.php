@@ -10,6 +10,7 @@ use App\Http\Controllers\ImpersonationController;
 use App\Models\Applicant;
 use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\HoursRecord;
 use App\Models\Member;
 use App\Personas\Persona;
 use App\Personas\PersonaCatalogue;
@@ -357,12 +358,13 @@ class HandleInertiaRequests extends Middleware
      * Secretary / Treasurer). The cluster — heading included — is emitted only when at
      * least one item survives for this Member, so an ordinary Member never sees it.
      *
-     * Members maps to an existing Gate ability (Records / member-admin stewardship).
-     * Communications, Reports, Flash Messages and DMV Settings are super-tier-only on an
+     * Members maps to an existing Gate ability (Records / member-admin stewardship), and
+     * Reports to the org reports' viewOrgReports (#1150, ADR-0022 §4).
+     * Communications and Flash Messages are super-tier-only on an
      * interim basis (Communications lost its news gate when ADR-0040 retired the role) — they are ComingSoon
      * stubs with no real ability yet, a placeholder a real gate later replaces (PRD #209).
      * Super-tier passes the abilities too via the Gate::before short-circuit, so it sees
-     * all five.
+     * them all.
      *
      * The Document download log follows (#754, ADR-0030): a localized page behind its own
      * super-tier-only gate.
@@ -385,7 +387,8 @@ class HandleInertiaRequests extends Middleware
             // the item stays off their rail (`unless`).
             ['key' => 'applicants', 'route' => 'officer.members.list.applicants', 'labelKey' => 'nav.officer.applicants', 'gate' => 'viewAny', 'arguments' => [Applicant::class], 'unless' => 'administer-members'],
             ['key' => 'communications', 'route' => 'officer.communications', 'labelKey' => 'nav.officer.communications'],
-            ['key' => 'reports', 'route' => 'officer.reports', 'labelKey' => 'nav.officer.reports'],
+            // Reports (#1150): the org reports' audience (ADR-0022 §4). It opens Summary Committee Statistics.
+            ['key' => 'reports', 'route' => 'officer.reports', 'labelKey' => 'nav.officer.reports', 'gate' => 'viewOrgReports', 'arguments' => [HoursRecord::class]],
             ['key' => 'flash-messages', 'route' => 'officer.flash-messages', 'labelKey' => 'nav.officer.flash_messages'],
             ['key' => 'settings', 'route' => 'officer.settings', 'labelKey' => 'nav.officer.dmv_settings', 'gate' => 'enter-dmv-settings'],
             ['key' => 'document-downloads', 'route' => 'officer.document-downloads', 'labelKey' => 'nav.officer.document_downloads', 'gate' => 'view-document-downloads'],

@@ -24,7 +24,12 @@ const page = usePage<SharedData>();
 
 const title = computed(() => trans('hours.dmv.visitors.title'));
 
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: route('hours.visitor-summary') }]);
+// Officer Tools › Reports leads the trail (#1150) for those who have the Reports row; an
+// ordinary Member, who arrives from My Hours, gets no link to reports they cannot open.
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+    ...(props.canViewOrgReports ? [{ title: trans('nav.officer.reports'), href: route('officer.reports') }] : []),
+    { title: title.value, href: route('hours.visitor-summary') },
+]);
 
 const formatMonth = (iso: string) =>
     new Intl.DateTimeFormat(page.props.locale, { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(iso));
