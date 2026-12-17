@@ -5,6 +5,8 @@
 // rendered as-authored and never pass through here. Mirrors lang/fr/news.php.
 return [
     'title' => 'News',
+    // The byline of a Post with no author: News the Legacy import brought in unsigned (#1128).
+    'dmv_author' => 'DMV',
     'empty' => 'No posts yet.',
     'new_post' => 'New post',
     'edited' => 'edited',

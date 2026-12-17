@@ -18,7 +18,7 @@ export interface PostCard {
     body: string;
     audience: 'all_members' | 'group';
     group: { id: number; name: string; label: string; slug: string } | null;
-    author: { id: number; name: string; photo: string | null };
+    author: { id: number | null; name: string; photo: string | null };
     created_at: string;
     edited_at: string | null;
     pinned: boolean;

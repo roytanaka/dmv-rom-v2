@@ -2,6 +2,7 @@
 status: accepted
 date: 2026-10-25
 accepted: 2026-10-25
+amended: 2026-12-17
 ---
 
 # Group administration: Groups and Stewardships under DMV Settings
@@ -130,6 +131,8 @@ From a grilling session on 2026-10-29, on Tester feedback items 92 and 93. **Thi
 Staging reseeds on every push (ADR-0007), so a Group created on staging lives until the next deploy. The demo seed stays the source of the demo org tree. Group administration earns its keep on Beta and after Cutover (ADR-0035).
 
 **Every Group field is v2-only.** The Legacy app has no Group table; the import never writes `groups` or `group_stewardships`. The migration spec must list them as v2-only so the nightly import leaves them alone: `name`, `slug`, `parent_id`, `kind`, `listing_visibility`, `display_order`, `logo_key`, `banner_key`, `description`, `time_boxed`, `start_date`, `end_date`, `has_*` (six), `collects_*` (three) and `visitor_figures_await_booking`, `hours_multiplier`, `lifecycle_state`, `created_by`, `updated_by`, and every `group_stewardships` row.
+
+_(Amended 2026-12-17, [#1114](https://github.com/roytanaka/dmv-rom-v2/issues/1114): the import writes `groups`. Legacy's `Committee` and `subCommittee` tables become the Group tree, keyed in `legacy_keys`. The import owns `name`, `parent_id` and `lifecycle_state` and writes them every night. It sets the other columns once, when it makes a Group (the slug, the kind, the capabilities, the About text), and DMV Settings owns them after that. It also makes the three section Containers that Legacy has no row for: Governance & Operations, Programs and Friends. On the first run, a Legacy row takes over the v2 Group that already has its slug, so the seeded tree is not doubled. After that, the import finds a Group by its key, never by its slug. As in every imported table, the next run deletes a Group that Legacy deleted or that someone made in v2 during Beta. `group_stewardships` stays v2-only.)_
 
 ## Considered alternatives
 

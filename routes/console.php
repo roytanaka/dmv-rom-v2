@@ -3,6 +3,7 @@
 use App\Console\Commands\BlankExpiredSignIns;
 use App\Console\Commands\DrainDeliveries;
 use App\Console\Commands\RunDailyMailPass;
+use App\Legacy\Commands\ImportCommand;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -35,3 +36,16 @@ Schedule::command(BlankExpiredSignIns::class)
     ->dailyAt('03:00')
     ->timezone(config('app.org_timezone'))
     ->withoutOverlapping(10);
+
+// The Legacy import (spec #1114, ADR-0035 §4): nightly at 04:30, after the Legacy app's own
+// 03:00 job, and only where LEGACY_IMPORT_ENABLED is on (Beta). Elsewhere the scheduler skips
+// it, and `legacy:import` still runs by hand. The overlap lock lasts six hours (360 minutes).
+// It must outlast the slowest run: a first run inserts every row of every table (5 minutes
+// against the local Legacy copy, with no files) and then copies every Legacy document file,
+// on shared hosting. A run that outlived its lock would have a second one start beside it. Six
+// hours still frees a lock a crashed run left before the next night's run.
+Schedule::command(ImportCommand::class)
+    ->dailyAt('04:30')
+    ->timezone(config('app.org_timezone'))
+    ->withoutOverlapping(360)
+    ->when(fn () => config('legacy.import_enabled'));
