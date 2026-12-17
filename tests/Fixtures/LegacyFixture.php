@@ -23,7 +23,11 @@ use Illuminate\Support\Facades\Schema;
 final class LegacyFixture
 {
     /** Every fixture table, for {@see dropTables()}. */
-    private const TABLES = ['Committee', 'subCommittee'];
+    private const TABLES = [
+        'Committee', 'subCommittee',
+        'InfoCategory', 'InfoSubject', 'InfoSheet',
+        'docentCategory', 'docentsection', 'docenttour', 'docentFactsheet', 'walkerWalk', 'walkerFactsheet',
+    ];
 
     /**
      * Create every Legacy table the import reads, empty. A run reads them all, so a test of one
@@ -32,6 +36,7 @@ final class LegacyFixture
     public static function createTables(): void
     {
         self::createGroupTables();
+        self::createDocumentTables();
     }
 
     /** Drop the fixture tables. Only MariaDB needs it: SQLite's tables die with the test. */
@@ -82,6 +87,146 @@ final class LegacyFixture
             $table->integer('aboutUsContactID')->default(0);
             $table->boolean('Active')->default(true);
         });
+    }
+
+    /**
+     * The document libraries (#1127): the general library (`InfoCategory` Topics, `InfoSubject`
+     * Sub-topics, `InfoSheet` files and links), Docents' Data Sheets (`docentCategory` →
+     * `docentsection` → `docenttour` → `docentFactsheet`) and ROMWalks' (`walkerWalk` →
+     * `walkerFactsheet`).
+     */
+    private static function createDocumentTables(): void
+    {
+        $schema = Schema::connection('legacy');
+
+        $schema->create('InfoCategory', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('committee', 20);
+            $table->string('Name', 255)->nullable();
+            $table->boolean('Active')->default(true);
+            $table->integer('subCommitteeID')->default(0);
+            $table->tinyInteger('isPrivate')->default(0);
+        });
+
+        $schema->create('InfoSubject', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('committee', 20);
+            $table->string('Name', 255);
+            $table->integer('CategoryID')->default(1);
+            $table->boolean('Active')->default(true);
+            $table->integer('subCommitteeID')->default(0);
+        });
+
+        $schema->create('InfoSheet', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('committee', 20);
+            $table->string('Name', 255)->nullable();
+            $table->char('Filename', 255)->nullable();
+            $table->integer('CategoryID')->default(0);
+            $table->integer('SubjectID')->nullable();
+            $table->timestamp('Update')->useCurrent();
+            $table->string('Comment', 255)->nullable();
+            $table->boolean('Active')->default(true);
+            $table->integer('subCommitteeID')->default(0);
+            $table->tinyInteger('Original')->default(0);
+            $table->tinyInteger('isURL')->default(0);
+            $table->integer('MemberID')->default(0);
+        });
+
+        $schema->create('docentCategory', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('TourCategory', 255)->nullable();
+        });
+
+        $schema->create('docentsection', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('SectionName', 255)->nullable();
+            $table->integer('CategoryID')->default(0);
+            $table->date('StartDate')->nullable();
+            $table->date('EndDate')->nullable();
+            $table->integer('SectionHeadID')->default(0);
+            $table->boolean('Active')->default(true);
+        });
+
+        $schema->create('docenttour', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->char('Name', 255)->nullable();
+            $table->integer('SectionID')->nullable();
+            $table->integer('ID', true);
+            $table->integer('ChoiceTour')->default(0);
+            $table->tinyInteger('PublicTour')->default(1);
+            $table->tinyInteger('Active')->default(1);
+        });
+
+        $schema->create('docentFactsheet', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Name', 255)->nullable();
+            $table->string('Filename', 255)->nullable();
+            $table->integer('TourID')->nullable();
+            $table->tinyInteger('IsScript')->default(0);
+            $table->timestamp('Update')->nullable()->useCurrent();
+            $table->string('Comment', 255)->nullable();
+            $table->tinyInteger('Required')->default(0);
+            $table->tinyInteger('Highlights')->default(0);
+            $table->tinyInteger('Original')->default(0);
+        });
+
+        $schema->create('walkerWalk', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->char('Name', 255)->nullable();
+            $table->integer('CategoryID')->nullable();
+            $table->integer('ID', true);
+            $table->tinyInteger('Active')->default(1);
+            $table->integer('CoordinatorID')->default(0);
+            $table->mediumText('Description')->default('');
+            $table->string('ScriptFilename', 255)->default('');
+            $table->string('MapFilename', 255)->default('');
+            $table->longText('RouteSummary')->default('');
+        });
+
+        $schema->create('walkerFactsheet', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Name', 255)->nullable();
+            $table->string('Filename', 255)->nullable();
+            $table->integer('WalkID')->nullable();
+            $table->timestamp('Update')->useCurrent();
+            $table->mediumText('Comment')->nullable();
+            $table->tinyInteger('sequenceID')->default(0);
+        });
+    }
+
+    /**
+     * Insert one row into a Legacy table and return its ID. For the tables with no helper of
+     * their own: the columns given, and the table's defaults for the rest.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function insert(string $table, array $row): int
+    {
+        return self::table($table)->insertGetId($row, 'ID');
+    }
+
+    /**
+     * Put a file in the Legacy upload tree, at the path a document row names (relative to
+     * Legacy's web root, `res/<committee>/docs/...`). The tree is `legacy.files_path`, which
+     * the test points at a scratch directory.
+     */
+    public static function file(string $path, string $contents): void
+    {
+        $full = rtrim((string) config('legacy.files_path'), '/').'/'.ltrim($path, '/');
+
+        if (! is_dir(dirname($full))) {
+            mkdir(dirname($full), 0777, true);
+        }
+
+        file_put_contents($full, $contents);
     }
 
     /**
