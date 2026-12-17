@@ -5,9 +5,11 @@ namespace App\Legacy;
 use App\Enums\LegacyImportStatus;
 use App\Legacy\Importers\DocumentImporter;
 use App\Legacy\Importers\GroupImporter;
+use App\Legacy\Importers\InvitationImporter;
 use App\Legacy\Importers\MemberDetailImporter;
 use App\Legacy\Importers\MemberImporter;
 use App\Legacy\Importers\MembershipImporter;
+use App\Legacy\Importers\NewsImporter;
 use App\Legacy\Importers\ReferenceListCheck;
 use App\Mail\LegacyImportReport;
 use App\Models\LegacyImportRun;
@@ -42,6 +44,8 @@ final class Import
         MemberDetailImporter::class,
         MembershipImporter::class,
         DocumentImporter::class,
+        NewsImporter::class,
+        InvitationImporter::class,
     ];
 
     public function run(bool $final = false, bool $allowMassDelete = false): LegacyImportRun

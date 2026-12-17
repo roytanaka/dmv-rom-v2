@@ -56,7 +56,8 @@ class Post extends Model
     }
 
     /**
-     * The Member who wrote the Post.
+     * The Member who wrote the Post; null for a Legacy News item that named nobody (#1128), which
+     * is signed as the DMV.
      *
      * @return BelongsTo<Member, $this>
      */
