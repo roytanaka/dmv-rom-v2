@@ -7,6 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Fixtures\Scheduling\VisitorGuidesTables;
+use Tests\Fixtures\Scheduling\WayfindersTables;
 
 /**
  * The fixture Legacy schema (spec #1114): small copies of the Legacy tables on the `legacy`
@@ -41,6 +42,7 @@ final class LegacyFixture
      */
     private const SCHEDULING = [
         VisitorGuidesTables::class,
+        WayfindersTables::class,
     ];
 
     /**
