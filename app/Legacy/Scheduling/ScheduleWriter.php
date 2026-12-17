@@ -14,7 +14,6 @@ use App\Models\Shift;
 use App\Models\ShiftKind;
 use App\Models\SignUp;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Writes one Group's scheduling to v2 (spec #1114, #1129): the part of the scheduling import
@@ -374,44 +373,22 @@ final class ScheduleWriter
     /**
      * Make `group_shift` of the Shifts just written exactly the Groups their seats name (#1012,
      * #1133), and turn on the Group's `chosen_audiences` when one of its Shifts is `chosen`
-     * (ADR-0021 §4 amendment). The pivot has no id, so it has no Legacy key: a Shift's Groups
-     * are compared whole. Rows of Shifts v2 made go when the run deletes those Shifts.
+     * (ADR-0021 §4 amendment). The pivot has no Legacy key: the rows of these Shifts are compared
+     * whole, under the deletion brake. Rows of Shifts v2 made go when the run deletes those Shifts.
      *
      * @param  array<int, list<int>>  $audienceGroups  v2 Shift id => Group ids
      */
     private function writeAudienceGroups(array $audienceGroups): void
     {
-        $existing = [];
-
-        foreach (DB::table(self::AUDIENCE_GROUPS)->get(['shift_id', 'group_id']) as $row) {
-            if (isset($audienceGroups[(int) $row->shift_id])) {
-                $existing[(int) $row->shift_id][] = (int) $row->group_id;
-            }
-        }
-
-        if ($existing === [] && array_filter($audienceGroups) === []) {
-            return;
-        }
-
-        $counts = $this->run->counts(self::AUDIENCE_GROUPS);
+        $pairs = [];
 
         foreach ($audienceGroups as $shiftId => $groupIds) {
-            $had = $existing[$shiftId] ?? [];
-            $gone = array_values(array_diff($had, $groupIds));
-            $new = array_values(array_diff($groupIds, $had));
-
-            if ($gone !== []) {
-                DB::table(self::AUDIENCE_GROUPS)->where('shift_id', $shiftId)->whereIn('group_id', $gone)->delete();
+            foreach ($groupIds as $groupId) {
+                $pairs[] = [$shiftId, $groupId];
             }
-
-            if ($new !== []) {
-                DB::table(self::AUDIENCE_GROUPS)->insert(array_map(fn (int $groupId) => ['shift_id' => $shiftId, 'group_id' => $groupId], $new));
-            }
-
-            $counts->deleted += count($gone);
-            $counts->inserted += count($new);
-            $counts->unchanged += count($had) - count($gone);
         }
+
+        $this->run->syncPivot(self::AUDIENCE_GROUPS, ['shift_id', 'group_id'], $pairs, within: array_keys($audienceGroups));
 
         if (array_filter($audienceGroups) !== []) {
             Group::whereKey($this->groupId)->where('chosen_audiences', false)->update(['chosen_audiences' => true]);

@@ -75,6 +75,23 @@ final class Run
     }
 
     /**
+     * Make a pivot table exactly the pairs Legacy has, with the deletion brake
+     * ({@see PivotSync}). `$columns` names its two id columns; `$timestamps` says whether it has
+     * `created_at` and `updated_at`. With `$within`, only the rows whose first column is one of
+     * those ids are compared.
+     *
+     * @param  array{string, string}  $columns
+     * @param  iterable<array{int, int}>  $pairs
+     * @param  ?list<int>  $within
+     *
+     * @throws DeletionBrake
+     */
+    public function syncPivot(string $table, array $columns, iterable $pairs, bool $timestamps = false, ?array $within = null): void
+    {
+        (new PivotSync($this, $table, $columns, $timestamps))->sync($pairs, $within);
+    }
+
+    /**
      * The v2 id a Legacy row was imported as in this run, or null when this run did not see it.
      * For an importer whose rows point at another area's rows (a membership at its Group).
      *

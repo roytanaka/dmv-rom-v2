@@ -176,6 +176,12 @@ it('offers each Shift to whom the role\'s Eligible says, and turns on the Group\
     LegacyFixture::table('specialRoles')->where('Eligible', 99)->update(['Eligible' => 26]);
     LegacyFixture::table('specialRoles')->where('Eligible', 19)->update(['Eligible' => 1]);
 
+    // Seven of the eight rows going trips the deletion brake, as on any imported table.
+    $this->artisan('legacy:import')->assertFailed();
+
+    expect(ImportedSchedules::run()->status)->toBe(LegacyImportStatus::Failed)
+        ->and(ImportedSchedules::problems('error', 'run')[0])->toStartWith('The run would delete 7 of 8 rows in group_shift');
+
     $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
 
     expect(array_slice(wayfindersAudiences('2026-12-04'), 2, 2))->toBe([

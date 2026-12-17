@@ -221,7 +221,8 @@ final class InvitationImporter implements Importer
         $this->run->missingMembers('guests', 'invitationGuestList and invitationSchedule', $orphans);
 
         $this->run->flush();
-        $this->syncChosenOptions($ticked);
+        // The choices are compared whole: a choice made in v2 goes, as on any imported table.
+        $this->run->syncPivot(self::GUEST_OPTION, ['guest_id', 'option_id'], $ticked);
     }
 
     /**
@@ -242,37 +243,5 @@ final class InvitationImporter implements Importer
         return $existing !== null && ! $sync->isKeyed((int) $existing)
             ? $sync->adopt(self::GUEST, $key, (int) $existing, $owned)
             : $sync->put(self::GUEST, $key, $owned);
-    }
-
-    /**
-     * Make `guest_option` exactly the choices Legacy has. The pivot has no id, so it is compared
-     * whole. It has no brake of its own: the Guests and Invitations it hangs off have theirs.
-     *
-     * @param  array<string, array{int, int}>  $ticked
-     */
-    private function syncChosenOptions(array $ticked): void
-    {
-        $counts = $this->run->counts(self::GUEST_OPTION);
-        $stale = [];
-
-        foreach (DB::table(self::GUEST_OPTION)->orderBy('guest_id')->orderBy('option_id')->get() as $row) {
-            if (isset($ticked["{$row->guest_id}|{$row->option_id}"])) {
-                unset($ticked["{$row->guest_id}|{$row->option_id}"]);
-                $counts->unchanged++;
-            } else {
-                $stale[(int) $row->guest_id][] = (int) $row->option_id;
-            }
-        }
-
-        foreach ($stale as $guestId => $optionIds) {
-            DB::table(self::GUEST_OPTION)->where('guest_id', $guestId)->whereIn('option_id', $optionIds)->delete();
-            $counts->deleted += count($optionIds);
-        }
-
-        foreach (array_chunk(array_values($ticked), Run::BATCH) as $rows) {
-            DB::table(self::GUEST_OPTION)->insert(array_map(fn (array $row) => ['guest_id' => $row[0], 'option_id' => $row[1]], $rows));
-        }
-
-        $counts->inserted += count($ticked);
     }
 }

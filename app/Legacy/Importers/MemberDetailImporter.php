@@ -3,7 +3,6 @@
 namespace App\Legacy\Importers;
 
 use App\Legacy\DateText;
-use App\Legacy\DeletionBrake;
 use App\Legacy\Importer;
 use App\Legacy\LanguageText;
 use App\Legacy\Maps\MemberMap;
@@ -12,7 +11,6 @@ use App\Legacy\Run;
 use App\Models\BoardPosition;
 use App\Models\CategoryChange;
 use App\Models\MemberLanguage;
-use Illuminate\Support\Facades\DB;
 
 /**
  * What hangs off a Member record (spec #1114, #1123): the Category history, the board
@@ -179,7 +177,8 @@ final class MemberDetailImporter implements Importer
             $this->run->warn(self::SKILLS, "The skill code \"{$code}\"{$name} is not a v2 skill: left out for {$members} ".($members === 1 ? 'Member' : 'Members').'.');
         }
 
-        $this->syncSkills($ticked);
+        // The ticks have no Legacy row of their own, so the table is compared whole: a tick made in v2 goes.
+        $this->run->syncPivot(self::SKILLS, ['member_id', 'skill_id'], $ticked);
     }
 
     /**
@@ -208,46 +207,5 @@ final class MemberDetailImporter implements Importer
         }
 
         return array_values($codes);
-    }
-
-    /**
-     * Make `member_skill` exactly the ticks Legacy has. The pivot has no id, so it cannot have a
-     * Legacy key: it is compared whole, and a tick made in v2 goes like any other v2-born row.
-     *
-     * @param  array<string, array{int, int}>  $ticked  "member|skill" => [member id, skill id]
-     *
-     * @throws DeletionBrake
-     */
-    private function syncSkills(array $ticked): void
-    {
-        $counts = $this->run->counts(self::SKILLS);
-        $stale = [];
-
-        foreach (DB::table(self::SKILLS)->orderBy('member_id')->orderBy('skill_id')->get() as $row) {
-            if (isset($ticked["{$row->member_id}|{$row->skill_id}"])) {
-                unset($ticked["{$row->member_id}|{$row->skill_id}"]);
-                $counts->unchanged++;
-            } else {
-                $stale[(int) $row->member_id][] = (int) $row->skill_id;
-            }
-        }
-
-        $deleted = array_sum(array_map(count(...), $stale));
-        $total = $counts->unchanged + $deleted;
-
-        if (! $this->run->allowMassDelete && $deleted > $total * Run::BRAKE) {
-            throw new DeletionBrake(self::SKILLS, $deleted, $total);
-        }
-
-        foreach ($stale as $memberId => $skillIds) {
-            DB::table(self::SKILLS)->where('member_id', $memberId)->whereIn('skill_id', $skillIds)->delete();
-        }
-
-        foreach (array_chunk(array_values($ticked), Run::BATCH) as $rows) {
-            DB::table(self::SKILLS)->insert(array_map(fn (array $row) => ['member_id' => $row[0], 'skill_id' => $row[1]], $rows));
-        }
-
-        $counts->deleted += $deleted;
-        $counts->inserted += count($ticked);
     }
 }

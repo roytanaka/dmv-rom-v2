@@ -18,7 +18,6 @@ use App\Models\ShiftKind;
 use App\Models\SignUp;
 use App\Support\Scheduling\GroupTourSchedule;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Docents' and GDR's group tours as Bookings (spec #1114, #1135, ADR-0032), and the tour slots'
@@ -447,32 +446,6 @@ final class BookingImporter implements Importer
             }
         }
 
-        $counts = $this->run->counts(self::KIND_TOURS);
-        $stale = [];
-
-        foreach (DB::table(self::KIND_TOURS)->get(['id', 'shift_kind_id', 'tour_id']) as $row) {
-            if (isset($pairs["{$row->shift_kind_id}|{$row->tour_id}"])) {
-                unset($pairs["{$row->shift_kind_id}|{$row->tour_id}"]);
-                $counts->unchanged++;
-            } else {
-                $stale[] = (int) $row->id;
-            }
-        }
-
-        $total = $counts->unchanged + count($stale);
-
-        if (! $this->run->allowMassDelete && count($stale) > $total * Run::BRAKE) {
-            throw new DeletionBrake(self::KIND_TOURS, count($stale), $total);
-        }
-
-        DB::table(self::KIND_TOURS)->whereIn('id', $stale)->delete();
-
-        $now = now();
-        DB::table(self::KIND_TOURS)->insert(array_map(fn (array $pair) => [
-            'shift_kind_id' => $pair[0], 'tour_id' => $pair[1], 'created_at' => $now, 'updated_at' => $now,
-        ], array_values($pairs)));
-
-        $counts->deleted += count($stale);
-        $counts->inserted += count($pairs);
+        $this->run->syncPivot(self::KIND_TOURS, ['shift_kind_id', 'tour_id'], $pairs, timestamps: true);
     }
 }

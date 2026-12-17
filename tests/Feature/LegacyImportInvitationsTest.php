@@ -149,7 +149,35 @@ it('removes an Invitation that passes its date, or that Legacy deletes, on a lat
         ->and(invitationImportRun()->status)->toBe(LegacyImportStatus::Clean)
         ->and(invitationImportRun()->counts['invitations'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 2, 'unchanged' => 1])
         ->and(invitationImportRun()->counts['guests']['deleted'])->toBe(2)
-        ->and(invitationImportRun()->counts['options']['deleted'])->toBe(1);
+        ->and(invitationImportRun()->counts['options']['deleted'])->toBe(1)
+        ->and(invitationImportRun()->counts['guest_option']['deleted'])->toBe(1);
+});
+
+it('stops at the deletion brake when most chosen Options would go', function () {
+    $host = LegacyFixture::member(['First_Name' => 'Hana', 'Last_Name' => 'Host']);
+    $event = LegacyFixture::invitation(['Name' => 'Lunch', 'startdate' => '2027-03-20', 'event1' => 'Tea', 'CreatorID' => $host]);
+
+    foreach (['Byron', 'Curie'] as $lastName) {
+        $guest = LegacyFixture::member(['First_Name' => 'Guest', 'Last_Name' => $lastName]);
+        LegacyFixture::invite($event, $guest);
+        LegacyFixture::reply($event, $guest, ['eventok' => 1, 'event1ok' => 1]);
+    }
+
+    $this->artisan('legacy:import')->assertSuccessful();
+    expect(DB::table('guest_option')->count())->toBe(2);
+
+    LegacyFixture::table('invitationSchedule')->update(['event1ok' => 0]);
+
+    $this->artisan('legacy:import')->assertFailed();
+
+    expect(DB::table('guest_option')->count())->toBe(2)
+        ->and(invitationImportRun()->status)->toBe(LegacyImportStatus::Failed)
+        ->and(invitationImportProblems('error', 'run')[0])->toStartWith('The run would delete 2 of 2 rows in guest_option');
+
+    $this->artisan('legacy:import --allow-mass-delete')->assertSuccessful();
+
+    expect(DB::table('guest_option')->count())->toBe(0)
+        ->and(invitationImportRun()->counts['guest_option']['deleted'])->toBe(2);
 });
 
 it('puts back a v2 change to an imported Invitation and drops what v2 added to it', function () {
@@ -157,8 +185,11 @@ it('puts back a v2 change to an imported Invitation and drops what v2 added to i
     $ada = LegacyFixture::member(['First_Name' => 'Ada', 'Last_Name' => 'Byron']);
     LegacyFixture::member(['First_Name' => 'Bea', 'Last_Name' => 'Curie']);
     $event = LegacyFixture::invitation(['Name' => 'Lunch', 'startdate' => '2027-03-20', 'event1' => 'Tour', 'visible' => 1, 'CreatorID' => $host]);
+    // Enough Guests and choices that one going is not a mass delete.
     foreach (range(1, 25) as $i) {
-        LegacyFixture::invite($event, LegacyFixture::member(['First_Name' => "Guest{$i}", 'Last_Name' => "Guest{$i}"]));
+        $guest = LegacyFixture::member(['First_Name' => "Guest{$i}", 'Last_Name' => "Guest{$i}"]);
+        LegacyFixture::invite($event, $guest);
+        LegacyFixture::reply($event, $guest, ['eventok' => 1, 'event1ok' => 1]);
     }
     LegacyFixture::invite($event, $ada);
     $this->artisan('legacy:import')->assertSuccessful();

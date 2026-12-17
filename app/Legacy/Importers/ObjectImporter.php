@@ -3,7 +3,6 @@
 namespace App\Legacy\Importers;
 
 use App\Enums\ObjectStatus;
-use App\Legacy\DeletionBrake;
 use App\Legacy\Importer;
 use App\Legacy\Run;
 use App\Legacy\TableSync;
@@ -268,55 +267,10 @@ final class ObjectImporter implements Importer
         }
 
         $this->run->missingMembers(self::LIKES, 'giFavouriteLikes', $noLiker, who: 'a Member', idLabel: 'gi roster IDs');
-        $this->syncLikes($likes);
-    }
 
-    /**
-     * Make `favourite_likes` exactly the likes Legacy has. A like has no Legacy row of its own
-     * (Legacy keeps the pair, sometimes twice), so the table is compared whole, as
-     * `member_skill` is, and a like made in v2 goes like any other v2-born row.
-     *
-     * @param  array<string, array{int, int}>  $likes  "favourite|member" => [favourite id, member id]
-     *
-     * @throws DeletionBrake
-     */
-    private function syncLikes(array $likes): void
-    {
-        $counts = $this->run->counts(self::LIKES);
-        $stale = [];
-
-        foreach (DB::table(self::LIKES)->orderBy('id')->get(['id', 'favourite_id', 'member_id']) as $row) {
-            if (isset($likes["{$row->favourite_id}|{$row->member_id}"])) {
-                unset($likes["{$row->favourite_id}|{$row->member_id}"]);
-                $counts->unchanged++;
-            } else {
-                $stale[] = (int) $row->id;
-            }
-        }
-
-        $total = $counts->unchanged + count($stale);
-
-        if (! $this->run->allowMassDelete && count($stale) > $total * Run::BRAKE) {
-            throw new DeletionBrake(self::LIKES, count($stale), $total);
-        }
-
-        foreach (array_chunk($stale, Run::BATCH) as $chunk) {
-            DB::table(self::LIKES)->whereIn('id', $chunk)->delete();
-        }
-
-        $now = now();
-
-        foreach (array_chunk(array_values($likes), Run::BATCH) as $rows) {
-            DB::table(self::LIKES)->insert(array_map(fn (array $like) => [
-                'favourite_id' => $like[0],
-                'member_id' => $like[1],
-                'created_at' => $now,
-                'updated_at' => $now,
-            ], $rows));
-        }
-
-        $counts->deleted += count($stale);
-        $counts->inserted += count($likes);
+        // A like has no Legacy row of its own (Legacy keeps the pair, sometimes twice), so the table is
+        // compared whole: a like made in v2 goes.
+        $this->run->syncPivot(self::LIKES, ['favourite_id', 'member_id'], $likes, timestamps: true);
     }
 
     /** A name as v2's unique index compares it: no case, no accents, no outer spaces. */
