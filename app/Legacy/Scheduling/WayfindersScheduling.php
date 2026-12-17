@@ -11,7 +11,7 @@ final class WayfindersScheduling extends EventScheduling
 {
     public function __construct()
     {
-        parent::__construct('special');
+        parent::__construct(self::WAYFINDERS);
     }
 
     protected function takes(string $committee): bool

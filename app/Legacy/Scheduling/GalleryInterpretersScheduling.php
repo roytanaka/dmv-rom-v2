@@ -5,6 +5,7 @@ namespace App\Legacy\Scheduling;
 use App\Legacy\Importers\ObjectImporter;
 use App\Legacy\Run;
 use App\Models\HandlingObject;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Gallery Interpreters' scheduling (spec #1114, #1131), on the Visitor Guides pattern. In GI a
@@ -27,10 +28,11 @@ use App\Models\HandlingObject;
  * | `TourID` | the shift kind |
  * | `MemberID` | the Sign-up's Member. 0 is a free Shift |
  * | `Visitors` | the Sign-up's visitor count. Null stays null; a negative number is none, with a warning |
- * | `ObjectID` | the Sign-up's Objects (`object_sign_up`): a list of `giArtefact` IDs, with or without commas around it. An ID that is not an imported Object (a retired catalogue row, `hasObject` 0, or a row Legacy deleted) is left out. The column holds 100 characters, so a list that fills it lost its end: its last, cut-off ID is left out |
+ * | `ObjectID` | the Sign-up's Objects (`object_sign_up`): a list of `giArtefact` IDs, with or without commas around it. A retired catalogue row (`hasObject` 0) is an Archived Object ({@see ObjectImporter}); a row Legacy deleted is one too while a row that chose it alone still names it, and is left out otherwise. The column holds 100 characters, so a list that fills it lost its end: its last, cut-off ID is left out |
  *
  * Not imported: `Confirmed` (v2 records no attendance, ADR-0023 §1), `Day`, `EventID` (an event
- * is its Shifts, ADR-0026 §8), `ObjectText` (Legacy's copy of the Object names),
+ * is its Shifts, ADR-0026 §8), `ObjectText` (Legacy's copy of the Object names; it names only
+ * an Object Legacy deleted),
  * `giSchedules.confirmed`, the station categories `giCategory`, and the tables `giEvent`,
  * `giweeklySchedule` and `giHistory`.
  */
@@ -67,9 +69,7 @@ final class GalleryInterpretersScheduling implements GroupScheduling
         $this->kinds($run, $to);
         $months = $to->months(self::SCHEDULES);
 
-        $rows = $run->legacy->table(self::SEATS)
-            ->where(fn ($row) => $row->where('MemberID', '<>', 0)->orWhere('TourID', '<>', 0))
-            ->orderBy('Date')->orderBy('Time')->orderBy('ID');
+        $rows = self::seats($run)->orderBy('Date')->orderBy('Time')->orderBy('ID');
 
         /** @var array<int, list<int>> seat row ID => the giArtefact IDs its GI chose */
         $chosen = [];
@@ -113,11 +113,22 @@ final class GalleryInterpretersScheduling implements GroupScheduling
     }
 
     /**
+     * The `gischeduledTours` rows this import reads: those a GI holds or that are on a station.
+     * The rest are the template's empty rows. {@see ObjectImporter} reads them too, for the
+     * catalogue rows they name.
+     */
+    public static function seats(Run $run): Builder
+    {
+        return $run->legacy->table(self::SEATS)
+            ->where(fn ($row) => $row->where('MemberID', '<>', 0)->orWhere('TourID', '<>', 0));
+    }
+
+    /**
      * The giArtefact IDs in a row's `ObjectID`, and whether its end was cut off.
      *
      * @return array{list<int>, bool}
      */
-    private static function objectIds(string $text): array
+    public static function objectIds(string $text): array
     {
         $text = trim($text);
         $parts = explode(',', $text);
@@ -169,7 +180,7 @@ final class GalleryInterpretersScheduling implements GroupScheduling
         if ($rows !== []) {
             sort($notObjects);
             $run->warn(self::LINKS, count($rows).' '.self::SEATS.(count($rows) === 1 ? ' row names' : ' rows name')
-                .' catalogue rows that are not Objects ('.ScheduleWriter::ids(array_values($rows)).'; giArtefact '.ScheduleWriter::ids($notObjects).'): imported without them.');
+                .' catalogue rows Legacy deleted and no longer names ('.ScheduleWriter::ids(array_values($rows)).'; giArtefact '.ScheduleWriter::ids($notObjects).'): imported without them.');
         }
 
         if ($cut !== []) {

@@ -3,8 +3,10 @@
 use App\Enums\LegacyImportStatus;
 use App\Enums\ScheduleState;
 use App\Models\Group;
+use App\Models\Member;
 use App\Models\Schedule;
 use App\Models\Shift;
+use App\Models\SignUp;
 use Tests\Fixtures\LegacyFixture;
 use Tests\Fixtures\Scheduling\ImportedSchedules;
 use Tests\Fixtures\Scheduling\VisitorGuidesTables;
@@ -139,6 +141,75 @@ it('imports a seat Legacy staples to a Visitor Guides seat once, as the Visitor 
     ])->and(ImportedSchedules::problems('warning', 'shifts'))->toBe([
         '1 specialSchedule row is a Visitor Guides seat too (VGScheduleID): imported once, as the Visitor Guides Shift.',
     ]);
+});
+
+it('offers a stapled Visitor Guides seat to whom its Wayfinders role says, so a Wayfinder can take it', function () {
+    $this->travelTo('2026-12-16 09:00:00');
+
+    // Ada is a Wayfinder only, Grace a Visitor Guide only.
+    $ada = wayfinder(10, 'Byron');
+    LegacyFixture::member(['MemberID' => 11, 'First_Name' => 'Test', 'Last_Name' => 'Hopper']);
+    LegacyFixture::roster('vg', ['MemberID' => 11]);
+
+    VisitorGuidesTables::seedShiftTypes();
+    VisitorGuidesTables::schedule('202701');
+    $event = WayfindersTables::event('PLAN YOUR VISIT DESK - January 2027', '2027-01-01', '2027-01-31');
+    $roles = [
+        '10:00:00' => WayfindersTables::role($event, 114),
+        '11:00:00' => WayfindersTables::role($event, 114, ['Eligible' => WAYFINDERS_COMMITTEE]),
+        '12:00:00' => WayfindersTables::role($event, 114, ['Eligible' => 99]),
+        // A committee v2 does not have.
+        '13:00:00' => WayfindersTables::role($event, 114, ['Eligible' => 555]),
+    ];
+
+    // A plain Visitor Guides desk seat Grace holds, beside the stapled seat for Everyone.
+    VisitorGuidesTables::seat('2027-01-05', '10:00:00', ['MemberID' => 11]);
+
+    foreach ($roles as $time => $role) {
+        $vgSeat = VisitorGuidesTables::seat('2027-01-05', $time);
+        $twin = WayfindersTables::seat($role, '2027-01-05', $time, substr($time, 0, 2) + 1 .':00:00', ['VGScheduleID' => $vgSeat]);
+        LegacyFixture::table('vgscheduledTours')->where('ID', $vgSeat)->update(['SPScheduleID' => $twin]);
+    }
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $visitorGuides = ImportedSchedules::group(6);
+
+    // Still Visitor Guides seats; the stapled one at 10:00 is a Shift of its own, as it is
+    // offered to more people than the seat beside it.
+    expect(ImportedSchedules::day($visitorGuides, '2027-01-05'))->toBe([
+        ['10:00-11:00', 'Desk', 1, ['Hopper' => null]],
+        ['10:00-11:00', 'Desk', 1, []],
+        ['11:00-12:00', 'Desk', 1, []],
+        ['12:00-13:00', 'Desk', 1, []],
+        ['13:00-14:00', 'Desk', 1, []],
+    ])->and(wayfindersAudiences('2027-01-05'))->toBe([
+        ['group', []],
+        ['open', []],
+        // Wayfinders only, in Legacy: and Visitor Guides, whose seat it is.
+        ['chosen', ['visitor-guides', 'visitor-wayfinders']],
+        ['chosen', ['docents', 'gallery-interpreters', 'guides-du-rom', 'romforyou', 'visitor-guides', 'visitor-wayfinders']],
+        ['group', []],
+    ])->and($visitorGuides->chosen_audiences)->toBeTrue()
+        ->and(ImportedSchedules::problems('warning', 'shifts'))->toBe([
+            '1 vgscheduledTours row is a Wayfinders seat too, offered to a committee or sub-committee v2 does not have (Eligible 555): offered to Visitor Guides only.',
+            '4 specialSchedule rows are Visitor Guides seats too (VGScheduleID): imported once, as the Visitor Guides Shift.',
+        ]);
+
+    // One at a time, as the Sign-up button asks.
+    $shifts = Shift::whereDoesntHave('signUps')->orderBy('starts_at')->pluck('id')->map(fn (int $id) => Shift::find($id));
+    $wayfinderAda = Member::where('last_name', 'Byron')->sole();
+    $guideGrace = Member::where('last_name', 'Hopper')->sole();
+
+    expect($shifts->map(fn (Shift $shift) => $wayfinderAda->can('create', [SignUp::class, $shift]))->all())->toBe([true, true, true, false])
+        ->and($shifts->map(fn (Shift $shift) => $guideGrace->can('create', [SignUp::class, $shift]))->all())->toBe([true, true, true, true])
+        ->and($wayfinderAda->can('create', [SignUp::class, Shift::whereHas('signUps')->sole()]))->toBeFalse();
+
+    // A run straight after changes nothing.
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(ImportedSchedules::counts()['shifts'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 5])
+        ->and(ImportedSchedules::run()->counts['group_shift'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 8]);
 });
 
 it('offers each Shift to whom the role\'s Eligible says, and turns on the Group\'s chosen audiences', function () {

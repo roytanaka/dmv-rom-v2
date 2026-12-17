@@ -52,13 +52,18 @@ class EventScheduling implements GroupScheduling
      * half (#1129), so with this on a `specialSchedule` row whose `VGScheduleID` names a
      * `vgscheduledTours` row that is still there is left out, and the seat is imported once:
      * as the Visitor Guides Shift. Legacy's Wayfinders schedule shows the Visitor Guides
-     * holder on such a seat, too. Off imports both halves: the seat is then in v2 twice, and
-     * its holder has two Sign-ups at the same time.
+     * holder on such a seat, too. That Shift is offered to whom the Wayfinders role offers the
+     * seat, and to Visitor Guides ({@see linkedSeats()}), so Wayfinders can still take it. Off
+     * imports both halves: the seat is then in v2 twice, and its holder has two Sign-ups at the
+     * same time.
      */
     public const LINKED_SEATS_GO_TO_VISITOR_GUIDES = true;
 
     /** The committees Legacy's "MIS only" means (`special.php`, `$isMIS`). */
     public const MIS = ['gi', 'docent', 'gdr', 'vg', 'outreach', 'special'];
+
+    /** Visitor Wayfinders' symbol: they take the events no other class imports. */
+    protected const WAYFINDERS = 'special';
 
     protected const ACTIVITIES = 'specialActivities';
 
@@ -261,6 +266,60 @@ class EventScheduling implements GroupScheduling
             $run->warn('shifts', $linked.' '.self::SEATS.' '.($linked === 1 ? 'row is a Visitor Guides seat' : 'rows are Visitor Guides seats')
                 .' too (VGScheduleID): imported once, as the Visitor Guides Shift.');
         }
+    }
+
+    /**
+     * The `vgscheduledTours` rows Legacy staples to a seat of an event ({@see LINKED_SEATS_GO_TO_VISITOR_GUIDES}),
+     * and whom that seat's role offers it to, as the Group that owns the event reads `Eligible`:
+     * null for everyone, or the v2 Groups (none when `Eligible` names a Group v2 does not have).
+     *
+     * @return array<int, array{int, ?list<int>}> vgscheduledTours ID => [Eligible, Group ids]
+     */
+    public static function linkedSeats(Run $run): array
+    {
+        if (! self::LINKED_SEATS_GO_TO_VISITOR_GUIDES) {
+            return [];
+        }
+
+        $owners = [];
+
+        foreach ($run->legacy->rows($run->legacy->table(self::EVENTS)->select(['ID', 'committee'])) as $row) {
+            $committee = mb_strtolower(trim((string) $row->committee));
+            $owners[(int) $row->ID] = in_array($committee, self::FRIENDS, true) ? $committee : self::WAYFINDERS;
+        }
+
+        $roles = $run->legacy->table(self::ROLES)->pluck('Eligible', 'ID')->map(fn ($eligible) => (int) $eligible)->all();
+        $committees = GroupImporter::committeeIds($run);
+
+        $seats = $run->legacy->table(self::SEATS)
+            ->join(self::VISITOR_GUIDES_SEATS, self::VISITOR_GUIDES_SEATS.'.ID', '=', self::SEATS.'.VGScheduleID')
+            ->orderBy(self::SEATS.'.ID')
+            ->get([self::SEATS.'.VGScheduleID', self::SEATS.'.EventID', self::SEATS.'.RoleID']);
+
+        $linked = [];
+        $offers = [];
+
+        foreach ($seats as $seat) {
+            $owner = $owners[(int) $seat->EventID] ?? self::WAYFINDERS;
+            $eligible = $roles[(int) $seat->RoleID] ?? self::ELIGIBLE_NO_ONE;
+
+            $offer = "{$owner}|{$eligible}";
+
+            if (! array_key_exists($offer, $offers)) {
+                [$audience, $groups] = (new self($owner))->audience($run, $eligible);
+
+                $offers[$offer] = match ($audience) {
+                    ShiftAudience::Open => null,
+                    ShiftAudience::Group => array_values(array_filter([$committees[$owner] ?? null])),
+                    ShiftAudience::Chosen => $groups,
+                    null => [],
+                };
+            }
+
+            $linked[(int) $seat->VGScheduleID] ??= [$eligible, $offers[$offer]];
+        }
+
+        return $linked;
     }
 
     /**
