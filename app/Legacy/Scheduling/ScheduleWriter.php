@@ -3,16 +3,19 @@
 namespace App\Legacy\Scheduling;
 
 use App\Enums\ScheduleState;
+use App\Enums\ShiftAudience;
 use App\Legacy\DateText;
 use App\Legacy\Importers\MemberImporter;
 use App\Legacy\Run;
 use App\Legacy\TableSync;
+use App\Models\Group;
 use App\Models\Member;
 use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\ShiftKind;
 use App\Models\SignUp;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Writes one Group's scheduling to v2 (spec #1114, #1129): the part of the scheduling import
@@ -26,9 +29,10 @@ use Carbon\CarbonImmutable;
  *   Sign-up, and what the two rows recorded is added up.
  * - **Keys.** A kind and a Schedule are found again by their Legacy id. A Shift has no Legacy
  *   row of its own, so its key is the columns that define it
- *   (`<Schedule key>|<day>|<start>|<end>|<kind key>`), under the seat table's name; a seat that
- *   is a Shift of its own ({@see Seat::$alone}) is keyed `ID <row id>`. A Sign-up's key is its
- *   Shift's key and the Legacy MemberID.
+ *   (`<Schedule key>|<day>|<start>|<end>|<kind key>`, and `|<apart>` for a seat that has one),
+ *   under the seat table's name. A Sign-up's key is its Shift's key and the Legacy MemberID.
+ * - **Audience.** A Shift's audience is its first seat's; a `chosen` Shift's Groups go in
+ *   `group_shift`, and the Group gets `chosen_audiences` on.
  */
 final class ScheduleWriter
 {
@@ -49,6 +53,9 @@ final class ScheduleWriter
         'visitors_france_europe' => null, 'visitors_quebec' => null, 'visitors_toronto' => null,
         'visitors_rest_of_canada' => null, 'visitors_other_countries' => null,
     ];
+
+    /** The pivot of a `chosen` Shift's Groups. */
+    private const AUDIENCE_GROUPS = 'group_shift';
 
     private const NO_SCHEDULE = 'no schedule';
 
@@ -86,7 +93,7 @@ final class ScheduleWriter
     /**
      * The Shifts so far, by seat table and Shift key.
      *
-     * @var array<string, array<string, array{owned: array<string, mixed>, capacity: int, holders: array<int, array{int, array<string, mixed>, list<int|string>}>}>>
+     * @var array<string, array<string, array{owned: array<string, mixed>, capacity: int, holders: array<int, array{int, array<string, mixed>, list<int|string>}>, groups: list<int>}>>
      */
     private array $shifts = [];
 
@@ -226,16 +233,14 @@ final class ScheduleWriter
         $kind = $seat->kind === null ? null : (string) $seat->kind;
 
         // A kind key the Group never gave: the seat row points at a kind Legacy deleted.
-        $unknownKind = $kind !== null && ! isset($this->kinds[$kind]) ? "ID {$kind}" : $seat->unknownKind;
+        $unknownKind = $kind !== null && ! isset($this->kinds[$kind]) ? $kind : $seat->unknownKind;
 
         if ($unknownKind !== null) {
             $this->unknownKinds[$source][$unknownKind] = ($this->unknownKinds[$source][$unknownKind] ?? 0) + 1;
             $kind = null;
         }
 
-        $key = $seat->alone
-            ? "ID {$seat->id}"
-            : implode('|', [$seat->schedule, $startsAt->format('Y-m-d|H:i'), $endsAt->format('H:i'), $kind ?? '-']);
+        $key = implode('|', [$seat->schedule, $startsAt->format('Y-m-d|H:i'), $endsAt->format('H:i'), $kind ?? '-', ...($seat->apart === null ? [] : [$seat->apart])]);
 
         $this->shifts[$source][$key] ??= [
             'owned' => [
@@ -247,6 +252,7 @@ final class ScheduleWriter
             ],
             'capacity' => 0,
             'holders' => [],
+            'groups' => $seat->audience === ShiftAudience::Chosen ? array_values(array_unique($seat->audienceGroups)) : [],
         ];
 
         $this->shifts[$source][$key]['capacity']++;
@@ -319,11 +325,15 @@ final class ScheduleWriter
             $this->run->error('schedules', "The committee \"{$this->symbol}\" was not imported, so its Schedules, Shifts and Sign-ups are not.");
         }
 
+        /** @var array<int, list<int>> v2 Shift id => the Groups a `chosen` Shift is offered to */
+        $audienceGroups = [];
+
         foreach ($this->shifts as $source => $shifts) {
             foreach ($shifts as $key => $shift) {
                 // A Shift that is new this run cannot hold a Sign-up made in v2.
                 $mayHoldOthers = $this->shiftSync->has($source, $key);
                 $shiftId = $this->shiftSync->put($source, $key, $shift['owned'] + ['capacity' => $shift['capacity']]);
+                $audienceGroups[$shiftId] = $shift['groups'];
 
                 foreach ($shift['holders'] as $legacyMemberId => [$memberId, $record, $seats]) {
                     $signUpId = $this->signUp($source, "{$key}|{$legacyMemberId}", ['shift_id' => $shiftId, 'member_id' => $memberId] + $record, $mayHoldOthers);
@@ -337,6 +347,7 @@ final class ScheduleWriter
 
         $this->shifts = [];
 
+        $this->writeAudienceGroups($audienceGroups);
         $this->report();
 
         foreach ($this->afterWrite as $callback) {
@@ -359,6 +370,53 @@ final class ScheduleWriter
     public function signUpOf(string $source, int|string $seatId): ?int
     {
         return $this->signUps[$source][$seatId] ?? null;
+    }
+
+    /**
+     * Make `group_shift` of the Shifts just written exactly the Groups their seats name (#1012,
+     * #1133), and turn on the Group's `chosen_audiences` when one of its Shifts is `chosen`
+     * (ADR-0021 §4 amendment). The pivot has no id, so it has no Legacy key: a Shift's Groups
+     * are compared whole. Rows of Shifts v2 made go when the run deletes those Shifts.
+     *
+     * @param  array<int, list<int>>  $audienceGroups  v2 Shift id => Group ids
+     */
+    private function writeAudienceGroups(array $audienceGroups): void
+    {
+        $existing = [];
+
+        foreach (DB::table(self::AUDIENCE_GROUPS)->get(['shift_id', 'group_id']) as $row) {
+            if (isset($audienceGroups[(int) $row->shift_id])) {
+                $existing[(int) $row->shift_id][] = (int) $row->group_id;
+            }
+        }
+
+        if ($existing === [] && array_filter($audienceGroups) === []) {
+            return;
+        }
+
+        $counts = $this->run->counts(self::AUDIENCE_GROUPS);
+
+        foreach ($audienceGroups as $shiftId => $groupIds) {
+            $had = $existing[$shiftId] ?? [];
+            $gone = array_values(array_diff($had, $groupIds));
+            $new = array_values(array_diff($groupIds, $had));
+
+            if ($gone !== []) {
+                DB::table(self::AUDIENCE_GROUPS)->where('shift_id', $shiftId)->whereIn('group_id', $gone)->delete();
+            }
+
+            if ($new !== []) {
+                DB::table(self::AUDIENCE_GROUPS)->insert(array_map(fn (int $groupId) => ['shift_id' => $shiftId, 'group_id' => $groupId], $new));
+            }
+
+            $counts->deleted += count($gone);
+            $counts->inserted += count($new);
+            $counts->unchanged += count($had) - count($gone);
+        }
+
+        if (array_filter($audienceGroups) !== []) {
+            Group::whereKey($this->groupId)->where('chosen_audiences', false)->update(['chosen_audiences' => true]);
+        }
     }
 
     /**

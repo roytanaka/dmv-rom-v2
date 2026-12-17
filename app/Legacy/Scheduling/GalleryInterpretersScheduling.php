@@ -109,7 +109,7 @@ final class GalleryInterpretersScheduling implements GroupScheduling
                 kind: (int) $row->TourID ?: null,
                 member: (int) $row->MemberID ?: null,
                 record: ['visitor_count' => $visitors],
-                alone: true,
+                apart: (string) $row->ID,
             ));
         }
 

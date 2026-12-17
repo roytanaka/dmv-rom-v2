@@ -189,7 +189,7 @@ it('imports a row on a station Legacy deleted with no kind, a free event Shift a
         ->and(Shift::count())->toBe(3)
         ->and(ImportedSchedules::problems('warning', 'shifts'))->toBe([
             "1 gischeduledTours row has no day or no time (ID {$thirty}): not imported.",
-            '2 gischeduledTours rows have the shift kind "ID 117", which Legacy\'s list of kinds does not have: imported with no kind.',
+            '2 gischeduledTours rows have the shift kind "117", which Legacy\'s list of kinds does not have: imported with no kind.',
         ]);
 });
 

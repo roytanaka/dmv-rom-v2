@@ -6,8 +6,12 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Fixtures\Scheduling\DocentsTables;
 use Tests\Fixtures\Scheduling\GalleryInterpretersTables;
+use Tests\Fixtures\Scheduling\GdrTables;
+use Tests\Fixtures\Scheduling\ReceptionTables;
 use Tests\Fixtures\Scheduling\VisitorGuidesTables;
+use Tests\Fixtures\Scheduling\WayfindersTables;
 
 /**
  * The fixture Legacy schema (spec #1114): small copies of the Legacy tables on the `legacy`
@@ -42,6 +46,10 @@ final class LegacyFixture
      */
     private const SCHEDULING = [
         VisitorGuidesTables::class,
+        DocentsTables::class,
+        GdrTables::class,
+        ReceptionTables::class,
+        WayfindersTables::class,
         GalleryInterpretersTables::class,
     ];
 
