@@ -415,3 +415,77 @@ it('names the Member who uploaded a Document', function () {
         ->and(documentTitled('By a deleted Member')->uploaded_by_id)->toBeNull()
         ->and(LegacyImportRun::sole()->status)->toBe(LegacyImportStatus::Clean);
 });
+
+it('copies a meeting\'s agenda, minutes and reports into its Group\'s Meetings Folder, by year', function () {
+    $may = LegacyFixture::meeting([
+        'committee' => 'vg', 'Description' => ' Monthly Meeting ', '_When' => '2025-05-06 10:00:00',
+        'AgendaURL' => 'res/vg/docs/meeting-1-Agenda.pdf', 'MinutesURL' => '/res/vg/docs/meeting-1-Minutes.docx',
+        'Reports1URL' => 'res/vg/docs/meeting-1-Reports1.pdf', 'Reports1Name' => 'Board Report ',
+        'Reports2URL' => 'https://example.org/slides', 'Reports3URL' => '',
+    ]);
+    LegacyFixture::meeting(['committee' => 'vg', 'Description' => 'AGM', '_When' => '2024-11-20 13:00:00', 'MinutesURL' => 'res/vg/docs/meeting-2-Minutes.pdf']);
+    // Legacy listed executive meetings' files to the executive only: they stay behind, as do the
+    // files of the meeting Legacy's Delete hid.
+    LegacyFixture::meeting(['committee' => 'vg', 'SectionID' => -2, 'Description' => 'Executive Meeting', '_When' => '2025-01-08 10:00:00', 'AgendaURL' => 'res/vg/docs/meeting-3-Agenda.pdf']);
+    LegacyFixture::meeting(['committee' => 'Members', 'SectionID' => 63, 'Description' => 'Board', '_When' => '2025-02-03 10:00:00', 'AgendaURL' => 'res/Members/docs/meeting-4-Agenda.pdf']);
+    LegacyFixture::meeting(['committee' => 'vg', 'Description' => 'Deleted', 'ShowHide' => 0, 'AgendaURL' => 'res/vg/docs/meeting-5-Agenda.pdf']);
+
+    foreach (['vg/docs/meeting-1-Agenda.pdf', 'vg/docs/meeting-1-Minutes.docx', 'vg/docs/meeting-1-Reports1.pdf', 'vg/docs/meeting-2-Minutes.pdf', 'vg/docs/meeting-3-Agenda.pdf', 'Members/docs/meeting-4-Agenda.pdf', 'vg/docs/meeting-5-Agenda.pdf'] as $path) {
+        LegacyFixture::file("res/{$path}", "file {$path}");
+    }
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $guides = libraryOf('visitor-guides');
+    $meetings = folderNamed('visitor-guides', 'Meetings');
+    $year2025 = DocumentFolder::where('parent_id', $meetings->id)->where('name', '2025')->sole();
+
+    expect($meetings->parent_id)->toBeNull()
+        ->and($meetings->visibility())->toBe(DocumentVisibility::Group)
+        ->and(DocumentFolder::where('parent_id', $meetings->id)->orderBy('name')->pluck('name')->all())->toBe(['2024', '2025']);
+
+    $agenda = documentTitled('2025-05-06 Monthly Meeting: Agenda');
+    expect($agenda->group_id)->toBe($guides->id)
+        ->and($agenda->folder_id)->toBe($year2025->id)
+        ->and($agenda->kind)->toBe(DocumentKind::File)
+        ->and($agenda->original_filename)->toBe('meeting-1-Agenda.pdf')
+        // 10:00 at the ROM is 14:00 UTC in May.
+        ->and($agenda->uploaded_at->toIso8601String())->toBe('2025-05-06T14:00:00+00:00')
+        ->and(Storage::disk('local')->get($agenda->storage_path))->toBe('file vg/docs/meeting-1-Agenda.pdf')
+        ->and(documentTitled('2025-05-06 Monthly Meeting: Minutes')->original_filename)->toBe('meeting-1-Minutes.docx')
+        ->and(documentTitled('2025-05-06 Monthly Meeting: Board Report')->folder_id)->toBe($year2025->id)
+        ->and(documentTitled('2024-11-20 AGM: Minutes')->folder->name)->toBe('2024')
+        ->and(Document::where('title', 'like', '%Executive Meeting%')->exists())->toBeFalse()
+        ->and(DocumentFolder::where('name', 'Executive meetings')->exists())->toBeFalse()
+        ->and(documentTitled('2025-02-03 Board: Agenda')->group_id)->toBe(libraryOf(Group::EXECUTIVE_SLUG)->id)
+        ->and(Document::where('title', 'like', '%Deleted%')->exists())->toBeFalse();
+
+    // Legacy let a report be a web address.
+    $slides = documentTitled('2025-05-06 Monthly Meeting: Report 2');
+    expect($slides->kind)->toBe(DocumentKind::Link)
+        ->and($slides->url)->toBe('https://example.org/slides');
+
+    $run = LegacyImportRun::sole();
+    expect($run->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(array_column($run->problemsOf('warning'), 'message'))->toBe(['1 executive meeting files not imported: v2 has no executive-only visibility.'])
+        ->and($run->counts['documents']['inserted'])->toBe(6)
+        ->and($run->counts['document_files']['inserted'])->toBe(5);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $second = LegacyImportRun::latest('id')->first();
+    expect($second->counts['documents'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 6])
+        ->and($second->counts['document_folders'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 5])
+        ->and($second->counts['document_files'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 5]);
+});
+
+it('reports a meeting file missing from the Legacy upload tree as a warning', function () {
+    LegacyFixture::meeting(['committee' => 'vg', 'Description' => 'Monthly Meeting', 'AgendaURL' => 'res/vg/docs/meeting-1-Agenda.pdf']);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $run = LegacyImportRun::sole();
+    expect($run->status)->toBe(LegacyImportStatus::Warnings)
+        ->and($run->problemsOf('warning')[0]['message'])->toContain('2025-05-06 Monthly Meeting: Agenda', 'res/vg/docs/meeting-1-Agenda.pdf')
+        ->and(documentTitled('2025-05-06 Monthly Meeting: Agenda')->mime_type)->toBeNull();
+});
