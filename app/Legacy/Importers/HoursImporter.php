@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
  * executive, -3 ROMWalks' coordinators: v2 has no Group for those two) or to the sub-committee
  * `SectionID` names. Legacy's Delete only hides a meeting (`ShowHide` 0): it imports unpublished,
  * because hours still point at it. The agenda, minutes and report columns hold files in Legacy's
- * upload tree, not links: they are not imported.
+ * upload tree, not links: {@see DocumentImporter} copies them into the Group's library.
  *
  * `MemberActivity` → `hours_records`, one per Member, Group, month and meeting. `subCommitteeID`
  * above 0 is the sub-committee; 0, and the negative section ids meeting rows carry, are the
