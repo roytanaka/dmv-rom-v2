@@ -13,13 +13,26 @@ use Tests\Fixtures\LegacyFixture;
  */
 
 beforeEach(function () {
-    Mail::fake();
     LegacyFixture::createTables();
     LegacyFixture::seedOrg();
 
-    $this->operator = Member::factory()->operator()->create(['email' => 'operator@dmv.test']);
-    Member::factory()->superTier()->create(['email' => 'president@dmv.test']);
+    // The Support-operator and the President are Legacy Members: a run deletes a Member made in
+    // v2. The markers are v2's, granted after the first import, and each later run keeps them.
+    LegacyFixture::member(['MemberID' => 1, 'First_Name' => 'Olive', 'Last_Name' => 'Operator', 'EMail' => 'operator@dmv.test']);
+    LegacyFixture::member(['MemberID' => 2, 'First_Name' => 'Pru', 'Last_Name' => 'President', 'EMail' => 'president@dmv.test']);
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    Member::where('email', 'operator@dmv.test')->sole()->forceFill(['support_operator' => true])->save();
+    Member::where('email', 'president@dmv.test')->sole()->forceFill(['super_tier' => true])->save();
+
+    Mail::fake();
 });
+
+/** The run under test: the one after the first import. */
+function reportedRun(): LegacyImportRun
+{
+    return LegacyImportRun::latest('id')->firstOrFail();
+}
 
 it('sends nothing after a clean run', function () {
     $this->artisan('legacy:import')->assertSuccessful();
@@ -42,7 +55,7 @@ it('mails the Support-operator, and nobody else, when a run fails', function () 
 
     Mail::assertSentCount(1);
     Mail::assertSent(LegacyImportReport::class, fn (LegacyImportReport $mail) => $mail->hasTo('operator@dmv.test')
-        && $mail->run->is(LegacyImportRun::sole()));
+        && $mail->run->is(reportedRun()));
 });
 
 it('mails the Support-operator when a run commits with errors', function () {
@@ -65,7 +78,7 @@ it('says how the run ended, what changed and each problem', function () {
     LegacyFixture::subCommittee(['ID' => 200, 'committee' => 'nosuch', 'Name' => 'Orphans *bold*']);
     $this->artisan('legacy:import')->assertFailed();
 
-    $run = LegacyImportRun::sole();
+    $run = reportedRun();
     $mail = new LegacyImportReport($run);
 
     $mail->assertHasSubject("Legacy import: run {$run->id} has errors");
@@ -76,7 +89,7 @@ it('says that a failed run rolled back', function () {
     Schema::connection('legacy')->drop('subCommittee');
     $this->artisan('legacy:import')->assertFailed();
 
-    $run = LegacyImportRun::sole();
+    $run = reportedRun();
     $mail = new LegacyImportReport($run);
 
     $mail->assertHasSubject("Legacy import: run {$run->id} failed");
@@ -88,7 +101,7 @@ it('writes to a French-speaking Support-operator in French', function () {
     Schema::connection('legacy')->drop('subCommittee');
     $this->artisan('legacy:import')->assertFailed();
 
-    $run = LegacyImportRun::sole();
+    $run = reportedRun();
     $mail = (new LegacyImportReport($run))->locale('fr');
 
     $mail->assertHasSubject("Importation de l’ancien site : l’exécution {$run->id} a échoué");

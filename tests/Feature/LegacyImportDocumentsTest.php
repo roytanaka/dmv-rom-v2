@@ -397,3 +397,21 @@ it('serves an imported file through the policy-checked download', function () {
     expect($response->streamedContent())->toBe('%PDF-1.4 handbook');
     $this->actingAs($member)->get(route('documents.download', $private))->assertForbidden();
 });
+
+it('names the Member who uploaded a Document', function () {
+    LegacyFixture::member(['MemberID' => 77, 'First_Name' => 'Una', 'Last_Name' => 'Uploader']);
+    $topic = LegacyFixture::insert('InfoCategory', ['committee' => 'vg', 'Name' => 'Training']);
+    $sheet = ['committee' => 'vg', 'CategoryID' => $topic, 'SubjectID' => 0, 'isURL' => 1, 'Filename' => 'https://www.rom.on.ca/'];
+    LegacyFixture::insert('InfoSheet', ['Name' => 'By Una', 'MemberID' => 77] + $sheet);
+    LegacyFixture::insert('InfoSheet', ['Name' => 'By nobody', 'MemberID' => 0] + $sheet);
+    // The uploader's Member row is gone from Legacy: the Document stays, with no uploader.
+    LegacyFixture::insert('InfoSheet', ['Name' => 'By a deleted Member', 'MemberID' => 999] + $sheet);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $una = Member::where('last_name', 'Uploader')->sole();
+    expect(documentTitled('By Una')->uploaded_by_id)->toBe($una->id)
+        ->and(documentTitled('By nobody')->uploaded_by_id)->toBeNull()
+        ->and(documentTitled('By a deleted Member')->uploaded_by_id)->toBeNull()
+        ->and(LegacyImportRun::sole()->status)->toBe(LegacyImportStatus::Clean);
+});

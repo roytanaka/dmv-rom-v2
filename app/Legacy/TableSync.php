@@ -72,6 +72,16 @@ final class TableSync
         return isset($this->keyed[$id]);
     }
 
+    /**
+     * The v2 id of a Legacy row an earlier run imported, or this one, whether or not this run
+     * has seen it yet. Null for a row that is new. For an importer that must look at the v2 row
+     * before it writes it.
+     */
+    public function knownId(string $source, int|string $key): ?int
+    {
+        return $this->keys["{$source}|{$key}"][1] ?? null;
+    }
+
     /** The v2 id this run imported a Legacy row as, or null when this run did not see the row. */
     public function idOf(string $source, int|string $key): ?int
     {

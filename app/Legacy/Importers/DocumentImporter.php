@@ -12,6 +12,7 @@ use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\DocumentFolder;
 use App\Models\Group;
+use App\Models\Member;
 use App\Support\DocumentStorage;
 use App\Support\SafeFilename;
 use Illuminate\Database\Eloquent\Builder;
@@ -51,7 +52,7 @@ final class DocumentImporter implements Importer
 
     public const DOCUMENT_OWNED = [
         'group_id', 'folder_id', 'category_id', 'title', 'description', 'kind', 'url',
-        'original_filename', 'storage_path', 'uploaded_at',
+        'original_filename', 'storage_path', 'uploaded_at', 'uploaded_by_id',
     ];
 
     /** The UUID namespace of the disk names made from Legacy paths. Never change it: every file would copy again. */
@@ -367,6 +368,10 @@ final class DocumentImporter implements Importer
             'original_filename' => null,
             'storage_path' => null,
             'uploaded_at' => self::instant($row->Update),
+            // Only a sheet names its uploader. One whose Member row Legacy deleted has none.
+            'uploaded_by_id' => (int) ($row->MemberID ?? 0) > 0
+                ? $this->run->idOf(Member::class, MemberImporter::SOURCE, $row->MemberID)
+                : null,
         ];
 
         if ($isLink) {

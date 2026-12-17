@@ -5,6 +5,9 @@ namespace App\Legacy;
 use App\Enums\LegacyImportStatus;
 use App\Legacy\Importers\DocumentImporter;
 use App\Legacy\Importers\GroupImporter;
+use App\Legacy\Importers\MemberDetailImporter;
+use App\Legacy\Importers\MemberImporter;
+use App\Legacy\Importers\ReferenceListCheck;
 use App\Mail\LegacyImportReport;
 use App\Models\LegacyImportRun;
 use App\Models\Member;
@@ -32,7 +35,10 @@ final class Import
      * @var list<class-string<Importer>>
      */
     public const IMPORTERS = [
+        ReferenceListCheck::class,
         GroupImporter::class,
+        MemberImporter::class,
+        MemberDetailImporter::class,
         DocumentImporter::class,
     ];
 
