@@ -12,7 +12,7 @@
 screenshots/
 
 # Claude Code per-machine settings. Project skills are the exception: they
-# are committed so the sandcastle sandbox (which never sees ~/.claude) has them.
+# are committed so every checkout and session has them.
 .claude/*
 !.claude/skills/
 

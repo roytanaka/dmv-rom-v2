@@ -6,6 +6,8 @@ accepted: 2026-12-16
 
 # Releases, versions and feature flags on a single trunk
 
+> **Amendment (2026-12-16).** The agent loop of [ADR-0016](0016-autonomous-agent-loop.md) is retired. Items 4 and 16 still name it. Pull requests now come only from the maintainer and Claude sessions.
+
 From a grilling session on 2026-12-15 and 2026-12-16. Once Members use v2 every day, the maintainer and the AI sessions that do most of the coding need to know what shipped when, and Members need to hear about changes they will notice. Every change must land in a **Release**: no fix or chore may ship without being recorded. This ADR moves the repo to a single trunk with **Feature flags**, makes a Release a git tag with a semantic **Version**, builds the release notes from pull request labels, and posts a short summary to News through Claude. It **replaces the branch model of [ADR-0007](0007-dev-staging-deploy-strategy.md)**, **amends [ADR-0016](0016-autonomous-agent-loop.md)** (the loop merges to `main`) and **amends [ADR-0029](0029-tester-feedback.md) §11** (what a Feedback item stamps). See `GLOSSARY.md` for **Release**, **Version**, **Feature flag** and **Release news**.
 
 ## Decision

@@ -5,6 +5,8 @@ date: 2026-06-13
 
 # Autonomous agent loop via local sandcastle
 
+> **Retired (2026-12-16).** The loop is no longer used, and `.sandcastle/` and the `@ai-hero/sandcastle` package are removed. The maintainer runs `implement-spec` instead: an integration branch for each spec, with one subagent for each ticket. `ready-for-agent` still marks the tickets to build. The text below is the original decision.
+
 > **Amendment (2026-12-16, [ADR-0042](0042-releases-versions-and-feature-flags.md)).** The loop opens pull requests into `main`, not `staging`, and sets exactly one type label (`feature`, `fix` or `chore`) on each. `main` is protected, so the maintainer's direct commits also go through pull requests. The reviewer checks that migrations behind a **Feature flag** only add.
 
 ## Context
