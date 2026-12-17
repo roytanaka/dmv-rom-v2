@@ -38,10 +38,6 @@ function bookingMemberOf(Group $group, ?Role $role = null): Member
 
 // --- The capability and the role --------------------------------------------
 
-it('maps the Booker role to the bookings capability', function () {
-    expect(Role::Booker->requiredCapability())->toBe('has_bookings');
-});
-
 it('lets a Chair grant the Booker role from the roster on a Group running bookings', function () {
     $group = bookingGroup();
     $chair = bookingMemberOf($group, Role::Chair);
@@ -316,6 +312,9 @@ it('refuses every booking-type write to an ordinary Member, a Scheduler and a St
     $this->actingAs($actor)
         ->patch(route('groups.settings.update', ['group' => $group]), ['group_tour_shift_kind_id' => null, 'group_tour_label' => 'X'])
         ->assertForbidden();
+
+    expect($group->bookingTypes()->sole()->name)->toBe($type->name)
+        ->and($group->fresh()->group_tour_label)->toBe($group->group_tour_label);
 })->with([
     'ordinary Member' => [null],
     'Scheduler' => [Role::Scheduler],
@@ -333,6 +332,8 @@ it('refuses a Booker of another Group', function () {
     $this->actingAs($outsider)
         ->delete(route('booking-types.destroy', ['bookingType' => $type]))
         ->assertForbidden();
+
+    expect($type->fresh()->name)->toBe($type->name);
 });
 
 it('refuses the Chair once the Group stops running bookings', function () {
@@ -341,6 +342,8 @@ it('refuses the Chair once the Group stops running bookings', function () {
     $this->actingAs(bookingMemberOf($group, Role::Chair))
         ->post(route('groups.booking-types.store', ['group' => $group]), ['name' => 'X', 'rate_per_visitor' => '0', 'rate_per_docent_hour' => '0'])
         ->assertForbidden();
+
+    expect(BookingType::count())->toBe(0);
 });
 
 // --- Group-tour settings ----------------------------------------------------

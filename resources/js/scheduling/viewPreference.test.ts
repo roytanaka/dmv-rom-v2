@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MY_CALENDAR_VIEW_KEY, readView, SCHEDULE_VIEW_KEY } from './viewPreference.ts';
+import { readView } from './viewPreference.ts';
 
 test('readView reads back either saved view', () => {
     assert.equal(readView('agenda'), 'agenda');
@@ -16,9 +16,4 @@ test('readView ignores nothing saved or a value it does not know', () => {
     assert.equal(readView(null), null);
     assert.equal(readView('grid'), null);
     assert.equal(readView(''), null);
-});
-
-test('My Calendar remembers its view apart from the Group Schedule', () => {
-    assert.equal(SCHEDULE_VIEW_KEY, 'dmv.scheduling.view');
-    assert.equal(MY_CALENDAR_VIEW_KEY, 'dmv.my_calendar.view');
 });

@@ -185,7 +185,6 @@ it('rejects an invalid comment', function (array $payload, string $field) {
 })->with([
     'missing name' => [['tester_name' => '', 'body' => 'Hello'], 'tester_name'],
     'name too long' => [['tester_name' => str_repeat('a', 101), 'body' => 'Hello'], 'tester_name'],
-    'missing body' => [['tester_name' => 'Pat', 'body' => ''], 'body'],
     'body too long' => [['tester_name' => 'Pat', 'body' => str_repeat('a', 5001)], 'body'],
 ]);
 

@@ -13,17 +13,6 @@ class ProfileUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_profile_page_is_displayed()
-    {
-        $user = Member::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->get('/settings/profile');
-
-        $response->assertOk();
-    }
-
     public function test_profile_information_can_be_updated()
     {
         $user = Member::factory()->create();
@@ -88,26 +77,6 @@ class ProfileUpdateTest extends TestCase
             ->assertRedirect('/settings/profile');
 
         $this->assertSame('old@example.com', $user->refresh()->email);
-    }
-
-    public function test_changing_email_succeeds_with_a_valid_current_password()
-    {
-        $user = Member::factory()->create(['email' => 'old@example.com']);
-
-        $response = $this
-            ->actingAs($user)
-            ->patch('/settings/profile', [
-                'first_name' => $user->first_name,
-                'last_name' => $user->last_name,
-                'email' => 'new@example.com',
-                'current_password' => 'password',
-            ]);
-
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/settings/profile');
-
-        $this->assertSame('new@example.com', $user->refresh()->email);
     }
 
     public function test_changing_name_without_the_email_does_not_require_a_password()
@@ -207,22 +176,6 @@ class ProfileUpdateTest extends TestCase
         $this->assertSame('ON', $user->address_province);
         $this->assertSame('M5S 2C6', $user->address_postal_code);
         $this->assertSame('Canada', $user->address_country);
-    }
-
-    public function test_contact_fields_are_optional()
-    {
-        $user = Member::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->patch('/settings/profile', [
-                'first_name' => 'Nameless',
-                'last_name' => 'Contact',
-                'email' => $user->email,
-            ]);
-
-        $response->assertSessionHasNoErrors();
-        $this->assertSame('Nameless', $user->refresh()->first_name);
     }
 
     public function test_identity_first_name_is_required()

@@ -178,19 +178,6 @@ it('refuses a non-member on a group-audience Shift', function () {
     expect($shift->signUps()->count())->toBe(0);
 });
 
-it('lets any Member take an open-audience Shift, wherever they belong', function () {
-    $group = signUpGroup();
-    $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
-    $shift = shiftOn($schedule, ['audience' => 'open']);
-    $outsider = Member::factory()->create();
-
-    $this->actingAs($outsider)
-        ->post(route('sign-ups.store', ['shift' => $shift->id]))
-        ->assertRedirect();
-
-    expect($shift->signUps()->count())->toBe(1);
-});
-
 // --- Capacity and the one-seat rule ------------------------------------------
 
 it('refuses a Sign-up on a Shift at capacity', function () {

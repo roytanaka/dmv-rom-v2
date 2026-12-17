@@ -5,6 +5,7 @@ use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
 use App\Models\Member;
+use App\Models\Shift;
 use App\Models\ShiftKind;
 
 /*
@@ -46,13 +47,14 @@ it('lets a Scheduler add a kind at the end of the sort order', function () {
 it('lets a Chair rename a kind, and existing Shifts show the new name', function () {
     $group = Group::factory()->program()->create();
     $kind = ShiftKind::factory()->create(['group_id' => $group->id, 'name' => 'Desk']);
+    $shift = Shift::factory()->create(['shift_kind_id' => $kind->id]);
     $chair = shiftKindMemberOf($group, role: Role::Chair);
 
     $this->actingAs($chair)
         ->patch(route('shift-kinds.update', ['shiftKind' => $kind]), ['name' => 'Front desk'])
         ->assertRedirect();
 
-    expect($kind->refresh()->name)->toBe('Front desk');
+    expect($shift->fresh()->kind->name)->toBe('Front desk');
 });
 
 it('lets a Scheduler retire and reinstate a kind', function () {
@@ -101,21 +103,10 @@ it('lets a schedule admin set and clear the off-site flag on a kind', function (
     expect($kind->refresh()->off_site)->toBeFalse();
 });
 
-it('forbids a plain member from setting the off-site flag', function () {
-    $group = Group::factory()->program()->create();
-    $kind = ShiftKind::factory()->create(['group_id' => $group->id]);
-    $plain = shiftKindMemberOf($group);
-
-    $this->actingAs($plain)
-        ->patch(route('shift-kinds.update', ['shiftKind' => $kind]), ['off_site' => true])
-        ->assertForbidden();
-});
-
 it('rejects a duplicate name in the same Group but allows it in a different Group', function () {
     $group = Group::factory()->program()->create();
     ShiftKind::factory()->create(['group_id' => $group->id, 'name' => 'Highlights']);
     $other = Group::factory()->program()->create();
-    ShiftKind::factory()->create(['group_id' => $other->id, 'name' => 'Highlights']);
     $scheduler = shiftKindMemberOf($group, role: Role::Scheduler);
     $otherScheduler = shiftKindMemberOf($other, role: Role::Scheduler);
 
@@ -125,8 +116,11 @@ it('rejects a duplicate name in the same Group but allows it in a different Grou
 
     // The same name is free in a different Group — uniqueness is scoped to the Group.
     $this->actingAs($otherScheduler)
-        ->post(route('groups.shift-kinds.store', ['group' => $other]), ['name' => 'Desk'])
-        ->assertRedirect();
+        ->post(route('groups.shift-kinds.store', ['group' => $other]), ['name' => 'Highlights'])
+        ->assertSessionHasNoErrors();
+
+    expect($other->shiftKinds()->sole()->name)->toBe('Highlights')
+        ->and($group->shiftKinds()->count())->toBe(1);
 });
 
 it('lets a rename keep the same name without a self-collision', function () {
@@ -149,11 +143,14 @@ it('forbids a plain member from every write', function () {
         ->post(route('groups.shift-kinds.store', ['group' => $group]), ['name' => 'Nope'])
         ->assertForbidden();
     $this->actingAs($plain)
-        ->patch(route('shift-kinds.update', ['shiftKind' => $kind]), ['name' => 'Nope'])
+        ->patch(route('shift-kinds.update', ['shiftKind' => $kind]), ['name' => 'Nope', 'off_site' => true])
         ->assertForbidden();
     $this->actingAs($plain)
         ->patch(route('groups.shift-kinds.reorder', ['group' => $group]), ['ids' => [$kind->id]])
         ->assertForbidden();
+
+    expect($group->shiftKinds()->sole()->name)->toBe($kind->name)
+        ->and($kind->fresh()->off_site)->toBeFalse();
 });
 
 it('forbids an admin of another Group from writing here', function () {
@@ -164,6 +161,8 @@ it('forbids an admin of another Group from writing here', function () {
     $this->actingAs($foreignScheduler)
         ->patch(route('shift-kinds.update', ['shiftKind' => $kind]), ['name' => 'Nope'])
         ->assertForbidden();
+
+    expect($kind->fresh()->name)->toBe($kind->name);
 });
 
 it('forbids maintaining kinds on a Group that runs no scheduling', function () {
@@ -173,4 +172,6 @@ it('forbids maintaining kinds on a Group that runs no scheduling', function () {
     $this->actingAs($chair)
         ->post(route('groups.shift-kinds.store', ['group' => $group]), ['name' => 'Nope'])
         ->assertForbidden();
+
+    expect($group->shiftKinds()->count())->toBe(0);
 });

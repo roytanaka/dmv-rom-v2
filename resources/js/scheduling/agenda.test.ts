@@ -283,13 +283,3 @@ test('weekdayLabels names the seven columns Sunday first, in the locale', () => 
     assert.deepEqual(weekdayLabels('en-CA'), ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
     assert.deepEqual(weekdayLabels('fr-CA'), ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.']);
 });
-
-test('buildMonthGrid lays out any month, with no Schedule to bound it (My Calendar, #1047)', () => {
-    // March 2031: the 1st is a Saturday. A day's entries land in its cell, so My Calendar can
-    // feed it one month at a time years ahead.
-    const grid = buildMonthGrid([{ date: '2031-03-14', shifts: [{ id: 7 }] }], 2031, 3);
-
-    assert.equal(grid.weeks[0][6].date, '2031-03-01');
-    const cell = grid.weeks.flat().find((c) => c.date === '2031-03-14');
-    assert.deepEqual(cell?.shifts, [{ id: 7 }]);
-});

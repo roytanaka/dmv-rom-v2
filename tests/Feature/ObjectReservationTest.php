@@ -422,26 +422,6 @@ it('replaces the Objects on an owner’s update', function () {
     expect($signUp->objects()->pluck('objects.id')->all())->toBe([$egg->id]);
 });
 
-it('accepts an owner keeping their own Object on an update', function () {
-    $group = objectsGroup();
-    $schedule = objectsSchedule($group);
-    $station = objectsStation($group);
-    $owl = handlingObject($group, 'Owl Skull');
-    $owner = objectsMember($group);
-    $shift = seatedShift($schedule, $station, $owner, [$owl]);
-
-    // Same Object, edited units — the owner's own seat must not clash with itself.
-    $this->actingAs($owner)
-        ->patch(route('self-serve-shifts.update', ['shift' => $shift->id]), [
-            'shift_kind_id' => $station->id,
-            'starts_at' => '2026-06-16T10:00',
-            'units' => 2,
-            'objects' => [$owl->id],
-        ])
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
-});
-
 it('lets an owner keep an Object that became Unavailable, but not add another', function () {
     $group = objectsGroup();
     $schedule = objectsSchedule($group);

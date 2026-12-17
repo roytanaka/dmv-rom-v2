@@ -276,16 +276,6 @@ it('records against a sub-Group independently of its parent', function () {
 
 // --- The create authorization matrix ----------------------------------------
 
-it('lets an ordinary member enter hours on their Group', function () {
-    $group = hoursGroup();
-
-    $this->actingAs(hoursMemberOf($group))
-        ->post(route('hours.store', $group), ['year_month' => currentMonth(), 'hours' => 5])
-        ->assertSessionHasNoErrors();
-
-    expect(HoursRecord::count())->toBe(1);
-});
-
 it('lets a Member enter hours on a Group they do not belong to', function () {
     $group = hoursGroup();
     $stranger = Member::factory()->create();
@@ -492,18 +482,6 @@ it('leaves an existing record\'s extra hours untouched when only interactions ar
     expect($record->extra_interactions)->toBe(7)
         ->and($record->extra_hours)->toBe(3)
         ->and($record->total_hours)->toBe(9);
-});
-
-it('records interactions on a Group that runs no scheduling', function () {
-    // A plain Group with no Schedules at all — its only route into the visitor number.
-    $group = hoursGroup();
-    $member = hoursMemberOf($group);
-
-    $this->actingAs($member)
-        ->post(route('hours.store', $group), ['year_month' => currentMonth(), 'interactions' => 8])
-        ->assertSessionHasNoErrors();
-
-    expect(HoursRecord::sole()->extra_interactions)->toBe(8);
 });
 
 it('accepts interactions for the previous month but refuses an older one', function () {

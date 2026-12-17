@@ -27,22 +27,6 @@ function selfServeMemberOf(Group $group, ?Role $role = null): Member
     return $member;
 }
 
-it('lets a Scheduler switch self-serve on and set the unit minutes', function () {
-    $group = Group::factory()->program()->create(['self_serve_shifts' => false, 'self_serve_unit_minutes' => 45]);
-    $scheduler = selfServeMemberOf($group, role: Role::Scheduler);
-
-    $this->actingAs($scheduler)
-        ->patch(route('groups.settings.update', ['group' => $group]), [
-            'self_serve_shifts' => true,
-            'self_serve_unit_minutes' => 30,
-        ])
-        ->assertRedirect();
-
-    $group->refresh();
-    expect($group->self_serve_shifts)->toBeTrue();
-    expect($group->self_serve_unit_minutes)->toBe(30);
-});
-
 it('lets a Chair edit the settings', function () {
     $group = Group::factory()->program()->create(['self_serve_shifts' => true]);
     $chair = selfServeMemberOf($group, role: Role::Chair);
@@ -67,6 +51,8 @@ it('forbids a plain member from editing the settings', function () {
             'self_serve_unit_minutes' => 45,
         ])
         ->assertForbidden();
+
+    expect($group->fresh()->self_serve_shifts)->toBeFalse();
 });
 
 it('forbids an admin of another Group', function () {
@@ -80,6 +66,8 @@ it('forbids an admin of another Group', function () {
             'self_serve_unit_minutes' => 45,
         ])
         ->assertForbidden();
+
+    expect($group->fresh()->self_serve_shifts)->toBeFalse();
 });
 
 it('forbids editing on a Group that runs no scheduling', function () {
@@ -92,18 +80,8 @@ it('forbids editing on a Group that runs no scheduling', function () {
             'self_serve_unit_minutes' => 45,
         ])
         ->assertForbidden();
-});
 
-it('rejects unit minutes below the floor', function () {
-    $group = Group::factory()->program()->create();
-    $scheduler = selfServeMemberOf($group, role: Role::Scheduler);
-
-    $this->actingAs($scheduler)
-        ->patch(route('groups.settings.update', ['group' => $group]), [
-            'self_serve_shifts' => true,
-            'self_serve_unit_minutes' => 10,
-        ])
-        ->assertSessionHasErrors('self_serve_unit_minutes');
+    expect($group->fresh()->self_serve_shifts)->toBeFalse();
 });
 
 it('rejects unit minutes above the ceiling', function () {

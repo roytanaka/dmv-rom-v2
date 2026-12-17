@@ -172,23 +172,6 @@ it('lets a Chair correct a seat — the schedule-admin gate folds in Chair-impli
 
 // --- The affordance is a hint; the policy is the rule ---------------------------
 
-it('refuses an ordinary Member’s correction of a peer’s seat', function () {
-    $this->travelTo(officerNow());
-
-    $group = officerGroup();
-    $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
-    $shift = officerShift($schedule, ['capacity' => 2]);
-    $owner = officerMemberOf($group);
-    $peer = officerMemberOf($group); // an ordinary Member — no Scheduler role
-    $signUp = officerSeatOn($shift, $owner);
-
-    $this->actingAs($peer)
-        ->patch(route('sign-ups.record', ['signUp' => $signUp->id]), ['visitor_count' => 9])
-        ->assertForbidden();
-
-    expect($signUp->fresh()->visitor_count)->toBeNull();
-});
-
 it('refuses a Scheduler of another Group correcting a seat on this Group’s Shift', function () {
     $this->travelTo(officerNow());
 

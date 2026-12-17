@@ -21,31 +21,6 @@ it('gives a super-tier Member no Tour flags on a Group without vetting', functio
             ->where('can.manageTourRules', false));
 });
 
-it('gives a super-tier Member the Tour flags on a vetting Group', function () {
-    $group = Group::factory()->program()->create(['has_vetting' => true]);
-
-    $this->actingAs(Member::factory()->superTier()->create())
-        ->get(route('groups.show', ['group' => $group, 'section' => 'roster']))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('can.manageTours', true)
-            ->where('can.manageTourRules', true));
-});
-
-it('gives a super-tier Member no Tours tab on a Group without vetting', function () {
-    $group = Group::factory()->program()->create(['has_vetting' => false]);
-    $super = Member::factory()->superTier()->create();
-
-    $this->actingAs($super)
-        ->get(route('groups.show', ['group' => $group]))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('group.capabilities.vetting', false));
-
-    $this->actingAs($super)
-        ->get(route('groups.show', ['group' => $group, 'section' => 'tours']))
-        ->assertNotFound();
-});
-
 it('gives a super-tier Member no capability flags on a Group that runs none', function () {
     $group = Group::factory()->create();
 
@@ -96,6 +71,7 @@ it('gives a super-tier Member every capability flag on a Group that runs them al
             ->where('can.recalculateHours', true)
             ->where('can.manageReminders', true)
             ->where('can.manageTours', true)
+            ->where('can.manageTourRules', true)
             ->where('can.manageBookings', true)
             ->where('can.manageDocuments', true)
             ->where('can.manageSettings', true));

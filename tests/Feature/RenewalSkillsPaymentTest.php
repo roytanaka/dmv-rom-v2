@@ -118,11 +118,6 @@ it('sends a Member who has not saved the form back to it', function (string $ste
     $this->actingAs($member)->get("/renew/{$step}")->assertRedirect('/renew/form');
 })->with(['skills', 'payment']);
 
-it('carries the cheque instructions in both languages', function () {
-    expect(__('renewal.payment.cheque', [], 'en'))->toContain('ROM DMV')->toContain('100 Queens Park')
-        ->and(__('renewal.payment.cheque', [], 'fr'))->toContain('ROM DMV')->toContain('100 Queens Park');
-});
-
 it('shows "renewed, payment pending" in Account settings while the renewal year is ahead', function (?int $paidThrough, int $renewalYear, bool $pending) {
     $member = renewedMember(['paid_through_year' => $paidThrough, 'renewal_year' => $renewalYear]);
 

@@ -54,16 +54,6 @@ it('shows the Renew link with the matching text, or none', function (bool $show,
                 ->where('renewal.labelKey', fn (string $key) => __($key, [], 'en') === $labels[$expected]));
 })->with('eligibility');
 
-it('gives the French link text', function () {
-    renewalSettings(false);
-    $member = Member::factory()->create(['paid_through_year' => null]);
-
-    expect(__('user.renew_provisional', [], 'fr'))->toBe('De provisoire à actif');
-
-    $this->actingAs($member)->get('/dashboard')
-        ->assertInertia(fn (Assert $page) => $page->where('renewal.labelKey', 'user.renew_provisional'));
-});
-
 it('shows no link before the settings row is first saved', function () {
     $this->actingAs(Member::factory()->create(['paid_through_year' => 2026]))->get('/dashboard')
         ->assertInertia(fn (Assert $page) => $page->where('renewal', null));

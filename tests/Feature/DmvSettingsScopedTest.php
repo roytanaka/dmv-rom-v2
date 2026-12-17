@@ -4,6 +4,7 @@ use App\Enums\Role;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
+use App\Models\GroupStewardship;
 use App\Models\Member;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -185,6 +186,8 @@ it('refuses a parent officer the Stewardships section and its endpoints', functi
     $this->actingAs($officer)
         ->put('/officer/settings/stewardships/member_admin', ['group_id' => $docents->id])
         ->assertForbidden();
+
+    expect(GroupStewardship::where('group_id', $docents->id)->exists())->toBeFalse();
 });
 
 it('keeps the super-tier structure form unscoped', function () {

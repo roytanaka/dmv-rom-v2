@@ -20,6 +20,7 @@ let server: () => void = () => undefined;
 // The server's answer to the next submit: the errors it returns, or none.
 let serverErrors: Record<string, string> = {};
 const submitted: string[] = [];
+let sent: Record<string, unknown> = {};
 
 vi.mock('@inertiajs/vue3', () => ({
     usePage: () => page,
@@ -38,6 +39,7 @@ vi.mock('@inertiajs/vue3', () => ({
             transform: () => form,
             post: (url: string, options: { onSuccess?: () => void; onError?: (errors: Record<string, string>) => void }) => {
                 submitted.push(url);
+                sent = data();
                 form.errors = { ...serverErrors };
                 if (Object.keys(serverErrors).length > 0) {
                     options.onError?.(serverErrors);
@@ -106,9 +108,13 @@ describe('Profile settings', () => {
 
     it('saves every field with the one Save', async () => {
         const wrapper = mountProfile();
+        await wrapper.find('#first_name').setValue('Augusta');
+        await wrapper.find('#phone').setValue('4165550100');
+        await wrapper.find('#address_city').setValue('Toronto');
         await wrapper.find('form').trigger('submit');
 
         expect(submitted).toEqual(['/settings.profile.update']);
+        expect(sent).toMatchObject({ first_name: 'Augusta', last_name: 'Lovelace', phone: '4165550100', address_city: 'Toronto' });
     });
 
     it('marks a refused field and its section', async () => {

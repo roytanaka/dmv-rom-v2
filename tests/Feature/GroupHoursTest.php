@@ -62,14 +62,6 @@ it('shows no other Member\'s records through the tab', function () {
         ->assertInertia(fn (Assert $page) => $page->where('hours.records', []));
 });
 
-it('renders the Hours tab with no records as an empty list, not a null', function () {
-    $group = hoursReadGroup();
-
-    $this->actingAs(Member::factory()->create())
-        ->get(route('groups.show', ['group' => $group, 'section' => 'hours']))
-        ->assertInertia(fn (Assert $page) => $page->where('hours.records', []));
-});
-
 // --- The two-month entry state ----------------------------------------------
 
 it('offers exactly the current and previous month for entry', function () {

@@ -62,7 +62,7 @@ class LocaleResolutionTest extends TestCase
         $this->actingAs(Member::factory()->create());
 
         $this->get($en)->assertInertia(
-            fn (Assert $page) => $page->component($component)->where('locale', 'en')
+            fn (Assert $page) => $this->assertGroupSlug($page->component($component)->where('locale', 'en'), $component)
         );
     }
 
@@ -74,7 +74,7 @@ class LocaleResolutionTest extends TestCase
 
         $this->withLocaleRoutes('fr', function () use ($fr, $component) {
             $this->get($fr)->assertInertia(
-                fn (Assert $page) => $page->component($component)->where('locale', 'fr')
+                fn (Assert $page) => $this->assertGroupSlug($page->component($component)->where('locale', 'fr'), $component)
             );
         });
     }
@@ -105,28 +105,10 @@ class LocaleResolutionTest extends TestCase
         });
     }
 
-    public function test_dynamic_group_route_resolves_the_group_by_slug(): void
+    /** A Group slug is content: both locales keep it as authored (ADR-0008). */
+    private function assertGroupSlug(Assert $page, string $component): Assert
     {
-        Group::factory()->create(['slug' => 'gallery-interpreters']);
-        $this->actingAs(Member::factory()->create());
-
-        $this->get('/groups/gallery-interpreters')->assertInertia(
-            fn (Assert $page) => $page->component('groups/Show')->where('group.slug', 'gallery-interpreters')
-        );
-    }
-
-    public function test_dynamic_group_route_keeps_an_as_authored_slug_unchanged_under_fr(): void
-    {
-        Group::factory()->create(['slug' => 'docents']);
-        $this->actingAs(Member::factory()->create());
-
-        // Group slugs are content: they stay as-authored even under /fr/ (no
-        // per-locale slug translation — only the /groups segment is — ADR-0008).
-        $this->withLocaleRoutes('fr', function () {
-            $this->get('/fr/groupes/docents')->assertInertia(
-                fn (Assert $page) => $page->component('groups/Show')->where('group.slug', 'docents')->where('locale', 'fr')
-            );
-        });
+        return $component === 'groups/Show' ? $page->where('group.slug', 'docents') : $page;
     }
 
     /**

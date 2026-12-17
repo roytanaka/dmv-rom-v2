@@ -43,19 +43,6 @@ it('sends a guest to the login page', function () {
     $this->get('/officer/settings')->assertRedirect('/login');
 });
 
-it('shows the Groups section to the super-tier', function () {
-    $this->actingAs(Member::factory()->superTier()->create())
-        ->get('/officer/settings')
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('officer/settings/Groups'));
-});
-
-it('forbids a plain Member', function () {
-    $this->actingAs(Member::factory()->create())
-        ->get('/officer/settings')
-        ->assertForbidden();
-});
-
 // A Group Chair reaches a scoped DMV Settings (#883): DmvSettingsScopedTest.
 it('forbids a Records Member', function () {
     $this->actingAs(dmvSettingsActor('records'))

@@ -36,7 +36,7 @@ it('builds a tree whose relationships resolve', function () {
         ->and($cohort->parent->is($program))->toBeTrue();
 });
 
-it('covers every Group Kind', function () {
+it('seeds a Group of every Kind but Container', function () {
     expect(Group::query()->distinct()->pluck('kind')->map->value->sort()->values()->all())
         ->toEqual(['cohort', 'program', 'project', 'standing_committee', 'working_group']);
 });

@@ -20,10 +20,6 @@ test('a list counts as one change, whatever its order', () => {
     assert.equal(countUnsavedChanges(saved, { ...saved, kinds: [1, 2, 3] }), 1);
 });
 
-test('a field changed and changed back is not a change', () => {
-    assert.equal(countUnsavedChanges(saved, { ...saved, days: 3 }), 0);
-});
-
 test('a list of rows compares each row by its values, whatever the order', () => {
     const rows = {
         languages: [

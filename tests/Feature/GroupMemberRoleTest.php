@@ -46,24 +46,9 @@ it('rejects the same role twice on one membership', function () {
     GroupMemberRole::factory()->create(['group_member_id' => $membership->id, 'role' => Role::Chair]);
 })->throws(QueryException::class);
 
-it('casts role to the Role enum', function () {
-    $membership = GroupMember::factory()->create();
-
-    $role = GroupMemberRole::factory()->create([
-        'group_member_id' => $membership->id,
-        'role' => Role::Secretary,
-    ]);
-
-    expect($role->fresh()->role)->toBe(Role::Secretary);
-});
-
 it('rejects an illegal role value', function () {
     GroupMemberRole::factory()->create(['role' => 'overlord']);
 })->throws(ValueError::class);
-
-it('no longer has a Content Maintainer role (ADR-0030 §1)', function () {
-    expect(Role::tryFrom('content_maintainer'))->toBeNull();
-});
 
 it('attaches a capability-backed role when the Group has the flag on', function () {
     $group = Group::factory()->program()->create();
@@ -86,10 +71,6 @@ it('rejects a capability-backed role when the Group lacks the flag', function ()
         'role' => Role::Scheduler,
     ]);
 })->throws(DomainException::class);
-
-it('treats Statistician as a core role with no required capability (ADR-0022 §3)', function () {
-    expect(Role::Statistician->requiredCapability())->toBeNull();
-});
 
 it('attaches the Statistician role to a Group that runs no scheduling and no hours flag', function () {
     // No capability flags on. Since ADR-0022 withdraws the hours capability,

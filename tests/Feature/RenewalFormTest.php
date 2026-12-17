@@ -91,16 +91,6 @@ it('pre-fills the form from the Member record', function () {
             ->where('categories', fn ($rows) => collect($rows)->pluck('code')->doesntContain('Hon')));
 });
 
-it('opens the French twin', function () {
-    openRenewalForm();
-
-    $this->withLocaleRoutes('fr', function () {
-        $this->actingAs(renewalFormMember())->get('/fr/renouveler/formulaire')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('renew/Form'));
-    });
-});
-
 /** A valid submission for renewalFormMember(), unchanged but for the overrides. */
 function renewalSubmission(array $overrides = []): array
 {
@@ -312,6 +302,8 @@ it('refuses a Member who need not renew', function () {
 
     $this->actingAs($paid)->post('/renew/form', renewalSubmission())->assertForbidden();
     $this->actingAs($paid)->get('/renew/contact')->assertForbidden();
+
+    expect($paid->fresh()->renewal_year)->toBe($paid->renewal_year);
 });
 
 it('reopens in edit mode with the saved placements', function () {

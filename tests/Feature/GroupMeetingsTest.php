@@ -217,16 +217,6 @@ it('sends a Group member the Meetings tab with its content', function () {
             ->where('joinNotice', false));
 });
 
-it('shows the Meetings tab to a non-member, flagged for the join notice', function () {
-    $group = Group::factory()->workingGroup()->create();
-
-    $this->actingAs(Member::factory()->create())
-        ->get(route('groups.show', ['group' => $group, 'section' => 'meetings']))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('group.capabilities.meetings', true)
-            ->where('joinNotice', true));
-});
-
 it('flags the join notice for a member of the parent Group only', function () {
     $parent = Group::factory()->workingGroup()->create();
     $subgroup = Group::factory()->workingGroup()->create(['parent_id' => $parent->id]);

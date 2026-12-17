@@ -311,6 +311,8 @@ it('refuses on a Group that runs no scheduling and shows no control', function (
     $this->actingAs($chair)
         ->get(route('groups.show', ['group' => $group, 'section' => 'hours']))
         ->assertInertia(fn ($page) => $page->where('can.recalculateHours', false));
+
+    expect(HoursRecord::count())->toBe(0);
 });
 
 it('shows a Scheduler the recalculate control on a scheduling Group', function () {
@@ -388,17 +390,4 @@ it('buckets a Shift by its ends_at — one starting 31 March and ending 1 April 
         ->assertRedirect();
 
     expect(HoursRecord::where('member_id', $worker->id)->sole()->scheduled_hours)->toBe(2);
-});
-
-it('buckets a Shift wholly inside one month into that month, unchanged', function () {
-    $group = recalcGroup();
-    $scheduler = recalcOfficer($group);
-    $worker = Member::factory()->create();
-    recalcSignUp($group, $worker, '2026-08-10 15:00', 4);   // starts and ends 10 August
-
-    $this->actingAs($scheduler)
-        ->post(route('hours.recalculate', $group), ['year_month' => RECALC_MONTH])
-        ->assertRedirect();
-
-    expect(HoursRecord::where('member_id', $worker->id)->sole()->scheduled_hours)->toBe(4);
 });

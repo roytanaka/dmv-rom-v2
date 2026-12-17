@@ -364,6 +364,8 @@ it('refuses a Vetting officer of another Group', function () {
             'group_member_id' => $qualification->group_member_id, 'tour_id' => $tour->id, 'last_vet_date' => '2026-10-10',
         ])
         ->assertForbidden();
+
+    expect(Qualification::sole()->last_vet_date?->toDateString())->toBe($qualification->last_vet_date?->toDateString());
 });
 
 it('shows an old Last vet date as a date, with nothing expiring', function () {

@@ -200,14 +200,6 @@ it('offers Current and Admin Members as email recipients on demand', function ()
             })));
 });
 
-it('opens the emailed link only behind member administration', function () {
-    $query = outputsQuery();
-    $plain = Member::factory()->create();
-
-    $this->get(route('officer.members.queries.run', $query))->assertRedirect();
-    $this->actingAs($plain)->get(route('officer.members.queries.run', $query))->assertForbidden();
-});
-
 it('forbids a plain Member every output', function () {
     $query = outputsQuery();
     $plain = Member::factory()->create();
@@ -217,4 +209,8 @@ it('forbids a plain Member every output', function () {
     $this->actingAs($plain)->post(route('saved-queries.email-results', $query), ['member_ids' => [$plain->id]])->assertForbidden();
 
     expect(Delivery::count())->toBe(0);
+});
+
+it('sends a guest who opens the emailed link to login', function () {
+    $this->get(route('officer.members.queries.run', outputsQuery()))->assertRedirect(route('login'));
 });

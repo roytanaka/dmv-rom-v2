@@ -113,16 +113,6 @@ it('withholds contact details from an ordinary member', function () {
                 && ! array_key_exists('phone', $roster->firstWhere('last_name', 'Target'))));
 });
 
-it('lets any logged-in Member view an active Group roster', function () {
-    $group = Group::factory()->create();
-    rosterMember($group, 'Sam', 'Stone');
-
-    $this->actingAs(Member::factory()->create())
-        ->get(route('groups.show', ['group' => $group, 'section' => 'roster']))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('roster', 1));
-});
-
 it('renders the root DMV Group roster from the Directory, with no roster management', function () {
     // Root-DMV membership is derived from Category and never stored (ADR-0020 §B, ADR-0036
     // §9): the root's Roster is the Directory — listed Members A–Z, no in-Group roles — and

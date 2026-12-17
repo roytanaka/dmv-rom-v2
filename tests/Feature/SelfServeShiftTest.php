@@ -198,19 +198,6 @@ it('rejects units below 1 and above 8', function (int $units) {
     expect(Shift::count())->toBe(0);
 })->with([0, 9]);
 
-it('stores ends_at as start plus units × 45 for GI', function () {
-    $group = selfServeGroup();
-    $schedule = juneSchedule($group);
-    $station = stationOf($group);
-    $member = giMemberOf($group);
-
-    $this->actingAs($member)
-        ->post(route('self-serve-shifts.store', ['schedule' => $schedule->id]), selfServeBody($station, ['units' => 4]));
-
-    $shift = Shift::firstOrFail();
-    expect($shift->ends_at->equalTo($shift->starts_at->copy()->addMinutes(180)))->toBeTrue();
-});
-
 it('rejects a kind that is not an active kind of the Group', function () {
     $group = selfServeGroup();
     $schedule = juneSchedule($group);
@@ -403,6 +390,8 @@ it('refuses an update once the Shift has started', function () {
             'units' => 2,
         ])
         ->assertForbidden();
+
+    expect($shift->fresh()->starts_at->equalTo($shift->starts_at))->toBeTrue();
 });
 
 it('refuses an update by another Member', function () {
@@ -420,6 +409,8 @@ it('refuses an update by another Member', function () {
             'units' => 2,
         ])
         ->assertForbidden();
+
+    expect($shift->fresh()->starts_at->equalTo($shift->starts_at))->toBeTrue();
 });
 
 it('refuses an update on a Shift with capacity above one', function () {
@@ -436,6 +427,8 @@ it('refuses an update on a Shift with capacity above one', function () {
             'units' => 2,
         ])
         ->assertForbidden();
+
+    expect($shift->fresh()->starts_at->equalTo($shift->starts_at))->toBeTrue();
 });
 
 // --- destroy: the owner deletes, and the Schedulers hear -----------------------

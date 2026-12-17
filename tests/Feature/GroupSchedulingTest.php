@@ -151,19 +151,6 @@ it('lists a single current published Schedule rather than opening it', function 
             ->where('scheduling.schedules.0.id', $schedule->id));
 });
 
-it('shows the list when two or more current published Schedules exist', function () {
-    $group = schedulingGroup();
-    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'August 2026']);
-    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'September 2026', 'starts_on' => now()->addMonth()->startOfMonth(), 'ends_on' => now()->addMonth()->endOfMonth()]);
-
-    $this->actingAs(schedulingMemberOf($group))
-        ->get(route('groups.show', ['group' => $group, 'section' => 'scheduling']))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('scheduling.open', null)
-            ->where('scheduling.schedules', fn (Collection $s) => $s->pluck('name')->contains('August 2026')
-                && $s->pluck('name')->contains('September 2026')));
-});
-
 it('leaves a Past Schedule out of the list (ADR-0037 §4)', function (?Role $role) {
     // The list holds current and upcoming Schedules only, for every reader — an officer
     // included, who reaches the Past Schedules through `?past=1` instead.
@@ -262,19 +249,15 @@ it('withholds the past-schedules hint from an officer of another Group', functio
         ->assertInertia(fn (Assert $page) => $page->where('can.viewPastSchedules', false));
 });
 
-it('opens a Past Schedule by permalink for a non-officer reader', function (bool $isMember) {
+it('opens a Past Schedule by permalink for a non-member', function () {
     $group = schedulingGroup();
     $schedule = Schedule::factory()->published()->past()->create(['group_id' => $group->id, 'name' => 'Last spring']);
-    $viewer = $isMember ? schedulingMemberOf($group) : Member::factory()->create();
 
-    $this->actingAs($viewer)
+    $this->actingAs(Member::factory()->create())
         ->get(route('groups.scheduling.show', ['group' => $group, 'schedule' => $schedule->id]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('scheduling.open.name', 'Last spring'));
-})->with([
-    'a plain member' => [true],
-    'a non-member' => [false],
-]);
+});
 
 it('shows a Scheduler their draft beside a current published Schedule', function () {
     // The case that used to branch: one current published Schedule plus a draft. The
@@ -305,24 +288,6 @@ it('keeps a draft out of an ordinary Member\'s list beside a current published S
 });
 
 // --- Draft audience ---------------------------------------------------------
-
-it('hides a draft from an ordinary Member but shows it to a Scheduler in the list', function () {
-    // Two published plus a draft: the draft is the only row that differs by viewer.
-    $group = schedulingGroup();
-    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Pub A']);
-    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Pub B', 'starts_on' => now()->addMonth()->startOfMonth(), 'ends_on' => now()->addMonth()->endOfMonth()]);
-    Schedule::factory()->draft()->create(['group_id' => $group->id, 'name' => 'Secret draft']);
-
-    $this->actingAs(schedulingMemberOf($group))
-        ->get(route('groups.show', ['group' => $group, 'section' => 'scheduling']))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('scheduling.schedules', fn (Collection $s) => ! $s->pluck('name')->contains('Secret draft')));
-
-    $this->actingAs(schedulingMemberOf($group, Role::Scheduler))
-        ->get(route('groups.show', ['group' => $group, 'section' => 'scheduling']))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('scheduling.schedules', fn (Collection $s) => $s->pluck('name')->contains('Secret draft')));
-});
 
 it('shows a draft to the super-tier without membership', function () {
     $group = schedulingGroup();
@@ -419,6 +384,7 @@ it('orders the list soonest-first', function () {
     $this->actingAs(schedulingMemberOf($group))
         ->get(route('groups.show', ['group' => $group, 'section' => 'scheduling']))
         ->assertInertia(fn (Assert $page) => $page
+            ->where('scheduling.open', null)
             ->where('scheduling.schedules', fn (Collection $s) => $s->pluck('name')->all() === [
                 'Current',
                 'Upcoming',
@@ -623,19 +589,6 @@ it('withholds the delete hint once a Shift has Sign-ups, keeping the edit hint',
             // emptied first (ADR-0021 §2), so the delete affordance hides while edit stays.
             ->where('scheduling.open.shifts.0.can.update', true)
             ->where('scheduling.open.shifts.0.can.delete', false));
-});
-
-it('ships the Group’s shift kinds to a schedule admin on an opened Schedule', function () {
-    $group = schedulingGroup();
-    $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
-    $kind = ShiftKind::factory()->create(['group_id' => $group->id, 'name' => 'Highlights tour']);
-
-    $this->actingAs(schedulingMemberOf($group, Role::Scheduler))
-        ->get(route('groups.scheduling.show', ['group' => $group, 'schedule' => $schedule->id]))
-        ->assertInertia(fn (Assert $page) => $page
-            ->has('scheduling.shift_kinds', 1)
-            ->where('scheduling.shift_kinds.0.id', $kind->id)
-            ->where('scheduling.shift_kinds.0.name', 'Highlights tour'));
 });
 
 it('leaves the Group’s group-tour kind out of the pickers on an ordinary Schedule (#1003)', function () {

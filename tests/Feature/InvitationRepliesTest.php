@@ -279,7 +279,7 @@ it('refuses a Guest, a stranger and a Host who lost Full access', function () {
 });
 
 it('sends a signed-out visitor to the login page', function () {
-    $this->get(repliesUrl(repliesOf()))->assertRedirect();
+    $this->get(repliesUrl(repliesOf()))->assertRedirect(route('login'));
 });
 
 it('serves the page and the write at their French address', function () {

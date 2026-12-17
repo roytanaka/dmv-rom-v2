@@ -408,25 +408,6 @@ it('redirects an unauthenticated add to login', function () {
 
 // --- Editing (update) -------------------------------------------------------
 
-it('raises capacity in a single update that disturbs nothing else', function () {
-    $schedule = augustSchedule();
-    $shift = Shift::factory()->create([
-        'schedule_id' => $schedule->id,
-        'starts_at' => '2026-08-10 10:00:00',
-        'ends_at' => '2026-08-10 13:00:00',
-        'capacity' => 1,
-    ]);
-
-    $this->actingAs(shiftOfficerOf($schedule->group, Role::Scheduler))
-        ->patch(route('shifts.update', $shift), ['capacity' => 5])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect();
-
-    $shift->refresh();
-    expect($shift->capacity)->toBe(5)
-        ->and($shift->starts_at->toDateTimeString())->toBe('2026-08-10 10:00:00');
-});
-
 it('lets a Scheduler move a Shift within the Schedule range', function () {
     $schedule = augustSchedule();
     $shift = Shift::factory()->create([
@@ -827,22 +808,6 @@ it('forbids a Scheduler of another Group from bulk-creating Shifts', function ()
 // honours the zero-Sign-ups rule per row: a Shift with Members on it is skipped and
 // named, and the batch writes the rest.
 
-it('bulk-deletes the Shifts matching the same filter', function () {
-    $schedule = augustSchedule();
-    $scheduler = shiftOfficerOf($schedule->group, Role::Scheduler);
-
-    $this->actingAs($scheduler)->post(route('shifts.bulk-store', $schedule), bulkShiftPayload());
-    expect(Shift::count())->toBe(5);
-
-    $this->actingAs($scheduler)
-        ->delete(route('shifts.bulk-destroy', $schedule), bulkShiftPayload())
-        ->assertSessionHasNoErrors()
-        ->assertRedirect()
-        ->assertSessionHas('shiftsBulk', fn ($report) => $report['deleted'] === 5 && $report['skipped'] === []);
-
-    expect(Shift::count())->toBe(0);
-});
-
 it('deletes the rest and names the one Shift that has Sign-ups', function () {
     $schedule = augustSchedule();
     $scheduler = shiftOfficerOf($schedule->group, Role::Scheduler);
@@ -885,7 +850,7 @@ it('bulk-delete leaves Shifts that do not match the filter untouched', function 
 
     $this->actingAs($scheduler)
         ->delete(route('shifts.bulk-destroy', $schedule), bulkShiftPayload())
-        ->assertSessionHas('shiftsBulk', fn ($report) => $report['deleted'] === 5);
+        ->assertSessionHas('shiftsBulk', fn ($report) => $report['deleted'] === 5 && $report['skipped'] === []);
 
     expect(Shift::count())->toBe(1)
         ->and(Shift::sole()->starts_at->toDateTimeString())->toBe('2026-08-04 10:00:00');
@@ -956,7 +921,8 @@ it('keeps a Shift\'s time put when only its capacity is edited', function () {
         ->patch(route('shifts.update', $shift), ['capacity' => 5])
         ->assertSessionHasNoErrors();
 
-    expect($shift->fresh()->starts_at->toDateTimeString())->toBe(shiftInstant('2026-08-10', '10:00'));
+    expect($shift->fresh()->starts_at->toDateTimeString())->toBe(shiftInstant('2026-08-10', '10:00'))
+        ->and($shift->fresh()->capacity)->toBe(5);
 });
 
 it('bulk-creates evening Shifts on the weekday the museum ran them', function () {

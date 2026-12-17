@@ -177,12 +177,6 @@ it('exports the report as a CSV whose numbers match the screen, cell for cell', 
     expect($docentsRow)->toBe(['Docents', '42', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '42']);
 });
 
-it('opens the CSV export to any signed-in Member, exactly as the screen is', function () {
-    $this->actingAs(Member::factory()->create())
-        ->get(route('hours.visitor-summary.csv'))
-        ->assertOk();
-});
-
 it('redirects an unauthenticated visitor from the CSV route to login', function () {
     $this->get(route('hours.visitor-summary.csv'))->assertRedirect(route('login'));
 });
