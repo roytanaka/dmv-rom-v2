@@ -390,6 +390,35 @@ it('imports the sign-in log as Member and time, leaves out committee switches, a
         ->and(recordsRun()->counts['sign_ins'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 2]);
 });
 
+it('fills a Member\'s last sign-in from the log, and never moves it back', function () {
+    $this->travelTo('2026-12-17 12:00:00');
+    LegacyFixture::member(['MemberID' => 1, 'First_Name' => 'Ann', 'Last_Name' => 'One']);
+    LegacyFixture::member(['MemberID' => 2, 'First_Name' => 'Ben', 'Last_Name' => 'Two']);
+    LegacyFixture::signIn(1, '2011-10-03 15:00:48');
+    LegacyFixture::signIn(1, '2026-12-16 21:55:20');
+    LegacyFixture::signIn(1, '2026-12-16 21:55:40', ['user' => 'switch', 'committee' => 'outreach']);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $lastSignIn = fn (string $firstName) => Member::where('first_name', $firstName)->sole()->last_sign_in_at?->utc()->toDateTimeString();
+    expect($lastSignIn('Ann'))->toBe('2026-12-16 21:55:20')
+        ->and($lastSignIn('Ben'))->toBeNull()
+        ->and(recordsRun()->counts['members.last_sign_in_at'])->toBe(['inserted' => 0, 'updated' => 1, 'deleted' => 0, 'unchanged' => 0]);
+
+    // Ann signs in to v2 during Beta: the next run keeps it.
+    Member::where('first_name', 'Ann')->sole()->forceFill(['last_sign_in_at' => now()])->save();
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect($lastSignIn('Ann'))->toBe('2026-12-17 12:00:00')
+        ->and(recordsRun()->counts['members.last_sign_in_at'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 1]);
+
+    // Then she signs in to Legacy, later.
+    LegacyFixture::signIn(1, '2026-12-17 14:00:00');
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect($lastSignIn('Ann'))->toBe('2026-12-17 14:00:00');
+});
+
 it('rewrites a sign-in Legacy changed and deletes one Legacy deleted', function () {
     LegacyFixture::member(['MemberID' => 1, 'First_Name' => 'Ann', 'Last_Name' => 'One']);
     LegacyFixture::member(['MemberID' => 2, 'First_Name' => 'Ben', 'Last_Name' => 'Two']);

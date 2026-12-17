@@ -5,6 +5,7 @@ namespace App\Legacy\Importers;
 use App\Legacy\DeletionBrake;
 use App\Legacy\Importer;
 use App\Legacy\Run;
+use App\Models\Member;
 use App\Models\SignIn;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -24,6 +25,9 @@ use Illuminate\Support\Facades\DB;
  * looked up at a time, new rows are inserted in bulk, and the Legacy IDs this run saw are one
  * bit each. Imported rows still have a `legacy_keys` row, so deletion and the brake work as
  * everywhere else.
+ *
+ * Each Member's `last_sign_in_at` then moves up to their latest sign-in in the log, and never
+ * back: a Tester's v2 sign-in during Beta is later than anything Legacy has, and stays.
  */
 final class SignInImporter implements Importer
 {
@@ -107,6 +111,39 @@ final class SignInImporter implements Importer
 
         $this->run->missingMembers('sign_ins', 'log', $orphans);
         $this->deleteUnseen();
+        $this->fillLastSignIns();
+    }
+
+    /**
+     * Move each Member's `last_sign_in_at` up to their latest sign-in in the log, which now holds
+     * Legacy's sign-ins and v2's. A later value v2 already holds is kept. Counted under
+     * `members.last_sign_in_at`: `members` itself is {@see MemberImporter}'s.
+     */
+    private function fillLastSignIns(): void
+    {
+        $counts = $this->run->counts('members.last_sign_in_at');
+        $latest = SignIn::query()->toBase()
+            ->groupBy('member_id')
+            ->selectRaw('member_id, max(signed_in_at) as latest')
+            ->pluck('latest', 'member_id');
+
+        foreach ($latest->chunk(Run::BATCH, preserveKeys: true) as $chunk) {
+            $held = Member::query()->toBase()->whereIn('id', $chunk->keys())->pluck('last_sign_in_at', 'id');
+
+            foreach ($chunk as $memberId => $at) {
+                $at = substr((string) $at, 0, 19);
+                $current = $held[$memberId] ?? null;
+
+                if ($current !== null && substr((string) $current, 0, 19) >= $at) {
+                    $counts->unchanged++;
+
+                    continue;
+                }
+
+                Member::query()->toBase()->where('id', $memberId)->update(['last_sign_in_at' => $at]);
+                $counts->updated++;
+            }
+        }
     }
 
     /**
