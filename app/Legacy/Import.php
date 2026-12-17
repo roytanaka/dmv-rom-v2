@@ -7,9 +7,11 @@ use App\Legacy\Importers\ApplicantImporter;
 use App\Legacy\Importers\DocumentImporter;
 use App\Legacy\Importers\GroupImporter;
 use App\Legacy\Importers\HoursImporter;
+use App\Legacy\Importers\InvitationImporter;
 use App\Legacy\Importers\MemberDetailImporter;
 use App\Legacy\Importers\MemberImporter;
 use App\Legacy\Importers\MembershipImporter;
+use App\Legacy\Importers\NewsImporter;
 use App\Legacy\Importers\ObjectImporter;
 use App\Legacy\Importers\RecordsSettingsImporter;
 use App\Legacy\Importers\ReferenceListCheck;
@@ -49,6 +51,8 @@ final class Import
         MembershipImporter::class,
         DocumentImporter::class,
         HoursImporter::class,
+        NewsImporter::class,
+        InvitationImporter::class,
         ObjectImporter::class,
         // The Records office (#1126): everything here points at Members or Groups.
         ApplicantImporter::class,

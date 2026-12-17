@@ -47,12 +47,13 @@ final class LegacyFixture
         self::createObjectTables();
         self::createRecordsTables();
         self::createHoursTables();
+        self::createNewsAndInvitationTables();
     }
 
     /** Drop the fixture tables. Only MariaDB needs it: SQLite's tables die with the test. */
     public static function dropTables(): void
     {
-        foreach ([...self::TABLES, ...self::membershipTables(), ...self::OBJECT_TABLES, ...self::HOURS_TABLES] as $table) {
+        foreach ([...self::TABLES, ...self::membershipTables(), ...self::OBJECT_TABLES, ...self::HOURS_TABLES, ...self::NEWS_AND_INVITATION_TABLES] as $table) {
             Schema::connection('legacy')->dropIfExists($table);
         }
     }
@@ -929,5 +930,109 @@ final class LegacyFixture
     public static function meeting(array $row): int
     {
         return self::table('Meeting')->insertGetId($row + ['Description' => 'Meeting', '_When' => '2025-05-06 10:00:00'], 'ID');
+    }
+
+    /** The News and Invitation tables (#1128), for {@see dropTables()}. */
+    private const NEWS_AND_INVITATION_TABLES = ['News', 'invitationEvents', 'invitationGuestList', 'invitationSchedule'];
+
+    /** `News`, and the Invitations with their guest lists and replies (#1128). */
+    private static function createNewsAndInvitationTables(): void
+    {
+        $schema = Schema::connection('legacy');
+
+        $schema->create('News', function (Blueprint $table) {
+            $table->charset('utf8mb4');
+            $table->collation('utf8mb4_unicode_ci');
+            $table->integer('ID', true);
+            $table->string('Source', 24)->default('DMV');
+            $table->string('Headline', 255);
+            $table->string('createdby', 50)->default('');
+            $table->longText('Message');
+            $table->string('LinkText', 50)->default('');
+            $table->string('Link', 255)->default('');
+            $table->tinyInteger('isURL')->default(1);
+            $table->string('LinkText2', 255)->default('');
+            $table->string('Link2', 255)->default('');
+            $table->tinyInteger('isURL2')->default(1);
+            $table->date('Dated');
+            $table->date('Expiry')->default('2020-01-01');
+            $table->char('ehour', 2)->default('');
+            $table->char('eminutes', 2)->default('00');
+            $table->string('eURL', 180)->default('');
+            $table->integer('Readings')->default(0);
+            $table->tinyInteger('Active')->default(1);
+        });
+
+        $schema->create('invitationEvents', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Name', 255);
+            $table->date('startdate');
+            $table->time('starttime')->default('12:00:00');
+            $table->time('endtime')->default('14:00:00');
+            $table->tinyInteger('visible')->default(0);
+            $table->tinyInteger('reminder')->default(1);
+            $table->mediumText('comments');
+            $table->string('event1', 255)->default('');
+            $table->string('event2', 255)->default('');
+            $table->integer('MaxInvitees')->default(0);
+            $table->integer('overflow')->default(0);
+            $table->string('committee', 30)->default('');
+            $table->integer('CreatorID');
+            $table->integer('Active')->default(1);
+        });
+
+        $schema->create('invitationGuestList', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('EventID')->default(0);
+            $table->integer('MemberID')->default(0);
+        });
+
+        $schema->create('invitationSchedule', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->integer('EventID');
+            $table->integer('MemberID')->default(0);
+            $table->tinyInteger('eventok')->default(0);
+            $table->tinyInteger('event1ok')->default(0);
+            $table->tinyInteger('event2ok')->default(0);
+            $table->integer('Active')->default(1);
+        });
+    }
+
+    /**
+     * Insert one `News` row and return its ID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function news(array $row): int
+    {
+        return self::table('News')->insertGetId($row + ['Headline' => 'News', 'Message' => '<div>Text</div>', 'Dated' => '2024-05-01'], 'ID');
+    }
+
+    /**
+     * Insert one `invitationEvents` row and return its ID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function invitation(array $row): int
+    {
+        return self::table('invitationEvents')->insertGetId($row + ['Name' => 'Holiday lunch', 'comments' => ''], 'ID');
+    }
+
+    /** Put a Member on an Invitation's guest list. */
+    public static function invite(int $eventId, int $memberId): void
+    {
+        self::table('invitationGuestList')->insert(['EventID' => $eventId, 'MemberID' => $memberId]);
+    }
+
+    /**
+     * Insert one `invitationSchedule` row (a reply) and return its ID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function reply(int $eventId, int $memberId, array $row = []): int
+    {
+        return self::table('invitationSchedule')->insertGetId(['EventID' => $eventId, 'MemberID' => $memberId] + $row, 'ID');
     }
 }

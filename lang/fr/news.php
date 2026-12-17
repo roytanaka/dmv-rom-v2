@@ -6,6 +6,8 @@
 // passe jamais par ici. Reflète lang/en/news.php. Français canadien.
 return [
     'title' => 'Nouvelles',
+    // La signature d’une publication sans auteur : nouvelles importées de l’ancien site sans signature (#1128).
+    'dmv_author' => 'DMV',
     'empty' => 'Aucune publication pour le moment.',
     'new_post' => 'Nouvelle publication',
     'edited' => 'modifiée',
