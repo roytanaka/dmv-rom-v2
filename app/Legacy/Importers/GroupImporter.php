@@ -122,11 +122,11 @@ final class GroupImporter implements Importer
     {
         $ids = [];
 
-        foreach ($run->legacy->table(self::COMMITTEE)->pluck('symbol', 'ID') as $legacyId => $symbol) {
-            $id = $run->idOf(Group::class, self::COMMITTEE, $legacyId);
+        foreach ($run->legacy->rows($run->legacy->table(self::COMMITTEE)->select(['ID', 'symbol'])) as $row) {
+            $id = $run->idOf(Group::class, self::COMMITTEE, $row->ID);
 
             if ($id !== null) {
-                $ids[self::symbol($symbol)] = $id;
+                $ids[self::symbol($row->symbol)] = $id;
             }
         }
 

@@ -201,7 +201,7 @@ final class ObjectImporter implements Importer
 
         $noLiker = [];
 
-        foreach ($this->run->legacy->table('giFavouriteLikes')->orderBy('FavouriteID')->orderBy('GIID')->get() as $row) {
+        foreach ($this->run->legacy->rows($this->run->legacy->table('giFavouriteLikes')->orderBy('FavouriteID')->orderBy('GIID')) as $row) {
             $favouriteId = $byLegacyId[(int) $row->FavouriteID] ?? null;
 
             // A like on a Favourite that is not imported goes with it, already reported.

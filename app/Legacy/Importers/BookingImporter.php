@@ -107,12 +107,12 @@ final class BookingImporter implements Importer
         }
 
         $kindId = $this->groupTourKind($symbol, $tables['kind'], $group);
-        $rates = $this->run->legacy->table("{$symbol}groupTourType")->get(['ID', 'RatePerVisitor', 'RatePerDocentHour'])->keyBy('ID');
+        $rates = $this->run->legacy->rows($this->run->legacy->table("{$symbol}groupTourType")->select(['ID', 'RatePerVisitor', 'RatePerDocentHour']))->keyBy('ID')->all();
         $link = TourImporter::ROSTER_LINK[$symbol];
         $roster = $this->run->legacy->table($symbol)->pluck('MemberID', 'ID')->map(fn ($id) => (int) $id)->all();
         $givers = [];
 
-        foreach ($this->run->legacy->table($tables['givers'])->orderBy('GroupTourID')->orderBy($link)->get() as $row) {
+        foreach ($this->run->legacy->rows($this->run->legacy->table($tables['givers'])->orderBy('GroupTourID')->orderBy($link)) as $row) {
             $givers[(int) $row->GroupTourID][] = (int) $row->{$link};
         }
 
@@ -436,7 +436,7 @@ final class BookingImporter implements Importer
         $pairs = [];
 
         foreach (TourImporter::GROUPS as $symbol) {
-            foreach ($this->run->legacy->table("{$symbol}signupTourToTour")->get() as $row) {
+            foreach ($this->run->legacy->rows("{$symbol}signupTourToTour") as $row) {
                 $kindId = $this->run->idOf(ShiftKind::class, "{$symbol}signupTour", (int) $row->SignUpTourID);
                 $tourId = TourImporter::tourId($this->run, $symbol, (int) $row->TourID);
 

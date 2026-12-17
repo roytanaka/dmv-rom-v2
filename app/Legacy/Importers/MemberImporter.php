@@ -216,11 +216,10 @@ final class MemberImporter implements Importer
             return [...$known, $statusDate];
         }
 
-        $history = $this->run->legacy->table('MembersCategoryHistory')
+        $history = $this->run->legacy->rows($this->run->legacy->table('MembersCategoryHistory')
             ->where('MemberID', $row->MemberID)
             ->orderByDesc('YYYYMMDD')
-            ->orderByDesc('ID')
-            ->get();
+            ->orderByDesc('ID'))->all();
 
         foreach ($history as $entry) {
             $named = MemberMap::category($entry->CategoryCode);
