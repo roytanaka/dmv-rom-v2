@@ -214,7 +214,7 @@ final class MembershipImporter implements Importer
             return;
         }
 
-        if ($this->run->idOf(Member::class, MemberImporter::SOURCE, $legacyMemberId) === null) {
+        if (MemberImporter::memberId($this->run, $legacyMemberId) === null) {
             $orphans[] = $legacyMemberId;
 
             return;
@@ -318,7 +318,7 @@ final class MembershipImporter implements Importer
      */
     private function put(string $source, string $key, int $groupId, int $legacyMemberId, array $membership): void
     {
-        $memberId = (int) $this->run->idOf(Member::class, MemberImporter::SOURCE, $legacyMemberId);
+        $memberId = (int) MemberImporter::memberId($this->run, $legacyMemberId);
         $onLeave = $membership['status'] === MembershipStatus::Loa;
 
         $owned = [

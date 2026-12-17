@@ -9,7 +9,6 @@ use App\Legacy\Importers\MemberImporter;
 use App\Legacy\Run;
 use App\Legacy\TableSync;
 use App\Models\Group;
-use App\Models\Member;
 use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\ShiftKind;
@@ -265,7 +264,7 @@ final class ScheduleWriter
             return;
         }
 
-        $memberId = $this->run->idOf(Member::class, MemberImporter::SOURCE, $seat->member);
+        $memberId = MemberImporter::memberId($this->run, $seat->member);
 
         // Legacy deletes a Member and leaves the seats they held.
         if ($memberId === null) {

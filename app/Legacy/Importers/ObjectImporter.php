@@ -9,7 +9,6 @@ use App\Legacy\Run;
 use App\Legacy\TableSync;
 use App\Models\Favourite;
 use App\Models\HandlingObject;
-use App\Models\Member;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -183,7 +182,7 @@ final class ObjectImporter implements Importer
 
         foreach ($this->run->legacy->rows($this->run->legacy->table(self::FAVOURITE)->orderBy('ID')) as $row) {
             $legacyMemberId = $roster[(int) $row->GIID] ?? null;
-            $memberId = $this->memberId($legacyMemberId);
+            $memberId = MemberImporter::memberId($this->run, $legacyMemberId);
 
             if ($memberId === null) {
                 $noPoster[] = (int) $row->GIID;
@@ -257,7 +256,7 @@ final class ObjectImporter implements Importer
                 continue;
             }
 
-            $memberId = $this->memberId($roster[(int) $row->GIID] ?? null);
+            $memberId = MemberImporter::memberId($this->run, $roster[(int) $row->GIID] ?? null);
 
             if ($memberId === null) {
                 $noLiker[] = (int) $row->GIID;
@@ -318,12 +317,6 @@ final class ObjectImporter implements Importer
 
         $counts->deleted += count($stale);
         $counts->inserted += count($likes);
-    }
-
-    /** The v2 Member of a Legacy MemberID, or null when there is none or Legacy no longer has it. */
-    private function memberId(?int $legacyId): ?int
-    {
-        return $legacyId === null || $legacyId === 0 ? null : $this->run->idOf(Member::class, MemberImporter::SOURCE, $legacyId);
     }
 
     /**

@@ -8,7 +8,6 @@ use App\Legacy\Importer;
 use App\Legacy\Run;
 use App\Models\Guest;
 use App\Models\Invitation;
-use App\Models\Member;
 use App\Models\Option;
 use App\Support\OrgTime;
 use Illuminate\Support\Facades\DB;
@@ -76,7 +75,7 @@ final class InvitationImporter implements Importer
         $query = $run->legacy->table(self::SOURCE)->where('Active', 1)->where('startdate', '>=', $today)->orderBy('ID');
 
         foreach ($run->legacy->rows($query) as $row) {
-            $hostId = $this->memberId($row->CreatorID);
+            $hostId = MemberImporter::memberId($this->run, $row->CreatorID);
 
             if ($hostId === null) {
                 $orphans[] = (int) $row->CreatorID;
@@ -200,7 +199,7 @@ final class InvitationImporter implements Importer
                 continue;
             }
 
-            $memberId = $this->memberId($guest['member']);
+            $memberId = MemberImporter::memberId($this->run, $guest['member']);
 
             if ($memberId === null) {
                 $orphans[] = $guest['member'];
@@ -275,12 +274,6 @@ final class InvitationImporter implements Importer
         }
 
         $counts->inserted += count($ticked);
-    }
-
-    /** The v2 Member of a Legacy MemberID, or null when Legacy no longer has that Member. */
-    private function memberId(mixed $legacyId): ?int
-    {
-        return $this->run->idOf(Member::class, MemberImporter::SOURCE, (int) $legacyId);
     }
 
     /**

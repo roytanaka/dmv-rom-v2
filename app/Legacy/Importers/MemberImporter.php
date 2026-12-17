@@ -62,6 +62,18 @@ final class MemberImporter implements Importer
 
     private ?string $unusablePassword = null;
 
+    /**
+     * The v2 Member a Legacy MemberID names, for every importer whose rows point at a Member.
+     * Legacy writes 0 (or nothing) for "no Member": that is null and never looked up. A MemberID
+     * this run did not import, because Legacy deleted that Member, is null too.
+     */
+    public static function memberId(Run $run, int|string|null $legacyId): ?int
+    {
+        $legacyId = (int) $legacyId;
+
+        return $legacyId === 0 ? null : $run->idOf(Member::class, self::SOURCE, $legacyId);
+    }
+
     public function import(Run $run): void
     {
         $this->run = $run;

@@ -8,7 +8,6 @@ use App\Legacy\Run;
 use App\Models\Group;
 use App\Models\HoursRecord;
 use App\Models\Meeting;
-use App\Models\Member;
 use Carbon\CarbonImmutable;
 
 /**
@@ -138,7 +137,7 @@ final class HoursImporter implements Importer
                 continue;
             }
 
-            $v2Member = $this->run->idOf(Member::class, MemberImporter::SOURCE, (int) $memberId);
+            $v2Member = MemberImporter::memberId($this->run, (int) $memberId);
 
             if ($v2Member === null) {
                 $orphans['member'][] = (int) $memberId;

@@ -11,7 +11,6 @@ use App\Legacy\Maps\SkillMap;
 use App\Legacy\Run;
 use App\Models\BoardPosition;
 use App\Models\CategoryChange;
-use App\Models\Member;
 use App\Models\MemberLanguage;
 use Illuminate\Support\Facades\DB;
 
@@ -54,7 +53,7 @@ final class MemberDetailImporter implements Importer
         $orphans = [];
 
         foreach ($this->run->legacy->rows($this->run->legacy->table('MembersCategoryHistory')->orderBy('ID')) as $row) {
-            $memberId = $this->memberId($row->MemberID);
+            $memberId = MemberImporter::memberId($this->run, $row->MemberID);
 
             if ($memberId === null) {
                 $orphans[] = (int) $row->MemberID;
@@ -103,7 +102,7 @@ final class MemberDetailImporter implements Importer
                 continue;
             }
 
-            $memberId = $this->memberId($row->MemberID);
+            $memberId = MemberImporter::memberId($this->run, $row->MemberID);
 
             if ($memberId === null) {
                 $orphans[] = (int) $row->MemberID;
@@ -142,7 +141,7 @@ final class MemberDetailImporter implements Importer
             ->orderBy('MemberID'));
 
         foreach ($rows as $row) {
-            $memberId = $this->memberId($row->MemberID);
+            $memberId = MemberImporter::memberId($this->run, $row->MemberID);
 
             if ($memberId === null) {
                 continue;
@@ -250,12 +249,6 @@ final class MemberDetailImporter implements Importer
 
         $counts->deleted += $deleted;
         $counts->inserted += count($ticked);
-    }
-
-    /** The v2 Member a Legacy row belongs to, or null when Legacy no longer has that Member. */
-    private function memberId(mixed $legacyId): ?int
-    {
-        return $legacyId === null ? null : $this->run->idOf(Member::class, MemberImporter::SOURCE, (int) $legacyId);
     }
 
     /**

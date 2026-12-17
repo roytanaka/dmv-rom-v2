@@ -13,7 +13,6 @@ use App\Legacy\TableSync;
 use App\Models\Booking;
 use App\Models\BookingType;
 use App\Models\Group;
-use App\Models\Member;
 use App\Models\Schedule;
 use App\Models\ShiftKind;
 use App\Models\SignUp;
@@ -168,7 +167,7 @@ final class BookingImporter implements Importer
 
             foreach (array_unique($givers[(int) $row->ID] ?? []) as $rosterId) {
                 $legacyMemberId = $roster[$rosterId] ?? 0;
-                $memberId = $legacyMemberId > 0 ? $this->run->idOf(Member::class, MemberImporter::SOURCE, $legacyMemberId) : null;
+                $memberId = MemberImporter::memberId($this->run, $legacyMemberId);
 
                 if ($memberId === null) {
                     $who = $legacyMemberId > 0 ? "MemberID {$legacyMemberId}" : "{$link} {$rosterId}";

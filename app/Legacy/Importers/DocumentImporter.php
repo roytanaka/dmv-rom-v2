@@ -12,7 +12,6 @@ use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\DocumentFolder;
 use App\Models\Group;
-use App\Models\Member;
 use App\Support\DocumentStorage;
 use App\Support\SafeFilename;
 use Illuminate\Database\Eloquent\Builder;
@@ -369,9 +368,7 @@ final class DocumentImporter implements Importer
             'storage_path' => null,
             'uploaded_at' => self::instant($row->Update),
             // Only a sheet names its uploader. One whose Member row Legacy deleted has none.
-            'uploaded_by_id' => (int) ($row->MemberID ?? 0) > 0
-                ? $this->run->idOf(Member::class, MemberImporter::SOURCE, $row->MemberID)
-                : null,
+            'uploaded_by_id' => MemberImporter::memberId($this->run, $row->MemberID ?? null),
         ];
 
         if ($isLink) {

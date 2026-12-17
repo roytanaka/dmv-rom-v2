@@ -11,7 +11,6 @@ use App\Legacy\Maps\MemberMap;
 use App\Legacy\Run;
 use App\Models\Applicant;
 use App\Models\ApplicantLanguage;
-use App\Models\Member;
 
 /**
  * Applicants (spec #1114, #1126, ADR-0038 §8): every row of Legacy's `Applicants` table becomes
@@ -124,11 +123,11 @@ final class ApplicantImporter implements Importer
             'status_date' => $this->date($row, 'Status_Date'),
             'departure_reason' => $this->reason($row),
             'placement_group_id' => $this->placement($row, $committees),
-            'mentor_id' => $this->memberId($row->MentorID),
+            'mentor_id' => MemberImporter::memberId($this->run, $row->MentorID),
             // Legacy has always set Add_Date; should one be empty, the status date stands in.
             'applied_on' => DateText::date((string) $row->Add_Date) ?? $this->date($row, 'Status_Date', warn: false) ?? substr((string) $row->Last_Update, 0, 10),
             'entry_year' => $this->year($row),
-            'member_id' => $this->memberId($row->MemberID),
+            'member_id' => MemberImporter::memberId($this->run, $row->MemberID),
             'notes' => self::text($row->Comments),
             'volunteer_experience' => self::text($row->Past_Volunteer_Experience),
             'past_experience' => self::text($row->Past_Paid_Experience),
@@ -179,12 +178,6 @@ final class ApplicantImporter implements Importer
         }
 
         return $committees[$symbol] ?? null;
-    }
-
-    /** The imported Member, or null: 0 is nobody, and a Member Legacy deleted is nobody too. */
-    private function memberId(mixed $legacyId): ?int
-    {
-        return (int) $legacyId === 0 ? null : $this->run->idOf(Member::class, MemberImporter::SOURCE, (int) $legacyId);
     }
 
     private function date(object $row, string $field, bool $warn = true): ?string

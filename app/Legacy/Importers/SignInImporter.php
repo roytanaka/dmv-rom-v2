@@ -5,7 +5,6 @@ namespace App\Legacy\Importers;
 use App\Legacy\DeletionBrake;
 use App\Legacy\Importer;
 use App\Legacy\Run;
-use App\Models\Member;
 use App\Models\SignIn;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -79,7 +78,7 @@ final class SignInImporter implements Importer
             $new = [];
 
             foreach ($rows as $row) {
-                $memberId = $run->idOf(Member::class, MemberImporter::SOURCE, (int) $row->userID);
+                $memberId = MemberImporter::memberId($run, (int) $row->userID);
 
                 if ($memberId === null) {
                     $orphans[] = (int) $row->userID;
