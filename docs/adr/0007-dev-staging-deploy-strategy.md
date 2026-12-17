@@ -14,6 +14,7 @@ date: 2026-05-16
 `docs/architecture.md` § Environments and § Deployment describes a deploy posture of "SSH + git pull + `php artisan migrate`, no CI/CD platform required for v1." That framing predates a closer look at the realities of a single-developer volunteer-pace project and the toolchain weight of Vue + Inertia + Vite (see [ADR-0005](0005-inertia-instead-of-spa-plus-api.md)).
 
 The combination of:
+
 - **Volunteer pace and long pauses** — manual deploy steps that the developer hasn't run in three months are a footgun
 - **Vite build step** — the frontend has a real build artifact that needs to be produced somewhere
 - **Vue + Inertia stack** — pre-built `public/build/` artifacts are the right thing to ship to a shared host (Node not needed on prod)
@@ -29,10 +30,10 @@ This ADR documents the dev/staging/deploy strategy and explicitly **revises** th
 
 Two long-lived branches:
 
-| Branch | Deploys to | Trigger |
-|---|---|---|
-| `staging` | staging subdomain | auto on push |
-| `main` | production domain | auto on merge from `staging`, **with required-reviewer approval gate** |
+| Branch    | Deploys to        | Trigger                                                                |
+| --------- | ----------------- | ---------------------------------------------------------------------- |
+| `staging` | staging subdomain | auto on push                                                           |
+| `main`    | production domain | auto on merge from `staging`, **with required-reviewer approval gate** |
 
 Short-lived `feature/*`, `fix/*`, `chore/*` branches per `docs/conventions.md` § Git. Feature branches merge into `staging` via PR; `staging` → `main` is a separate PR that triggers the production deploy.
 
@@ -41,11 +42,13 @@ Short-lived `feature/*`, `fix/*`, `chore/*` branches per `docs/conventions.md` �
 **GitHub Actions.** Usage stays well under the public-repo free tier.
 
 Workflows live in `.github/workflows/`:
+
 - `ci.yml` — runs on every PR: lint (Pint, ESLint, Prettier), PHP tests, JS tests, Tailwind compile, Vite build. Required to pass before merge into `staging` or `main`.
 - `deploy-staging.yml` — runs on push to `staging`: rebuilds artifacts, rsyncs to the staging subdomain over SSH, runs Composer install + migrations on the server.
 - `deploy-production.yml` — runs on push to `main`: same as staging deploy but targeting the production webroot, **gated behind a GitHub Environment** (`production`) with required-reviewer approval. The job pauses on trigger and sends a notification; the developer clicks "approve" from email/mobile/web to release the deploy.
 
 Branch protection on both `staging` and `main`:
+
 - Require PR
 - Require CI green
 - For `main`: require linear history (no merge commits) so deploy provenance is clear
@@ -60,11 +63,11 @@ Artifact retention: 7 days for staging, 30 days for production. Cache `~/.compos
 
 ### Database environments
 
-| Environment | DB | Provisioned by | Updated by |
-|---|---|---|---|
-| Local dev | Docker MariaDB volume | `compose.yaml` + Laravel Sail | factories + seeders (`php artisan db:seed`) |
-| Staging | Separate database on the Stormweb account | provisioned during setup | migration scripts during the migration phase, then app writes |
-| Production | The rebuild's database (legacy DB retained read-only post-cutover) | migration deploys, then real volunteer activity | migrations + app writes |
+| Environment | DB                                                                 | Provisioned by                                  | Updated by                                                    |
+| ----------- | ------------------------------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------- |
+| Local dev   | Docker MariaDB volume                                              | `compose.yaml` + Laravel Sail                   | factories + seeders (`php artisan db:seed`)                   |
+| Staging     | Separate database on the Stormweb account                          | provisioned during setup                        | migration scripts during the migration phase, then app writes |
+| Production  | The rebuild's database (legacy DB retained read-only post-cutover) | migration deploys, then real volunteer activity | migrations + app writes                                       |
 
 Local dev uses **factories + seeders only**, not production snapshots. Pulling scrubbed prod data to local is a future option, not a v1 essential. Production data never leaves the Stormweb account.
 
@@ -73,6 +76,7 @@ Local dev uses **factories + seeders only**, not production snapshots. Pulling s
 Production deploy workflow runs a **timestamped `mysqldump` of the production DB before `php artisan migrate --force`**. Dump lives in `storage/db-snapshots/` on the server (gitignored, not in webroot). DB is small (~tens of MB), dump completes in seconds.
 
 If a migration goes wrong:
+
 - The pre-migrate dump is the fresh recovery point (minutes-old)
 - Stormweb's daily off-site backup is the second tier (up to ~24h old)
 - Recovery is investigate + retry (fix-forward) or restore the dump

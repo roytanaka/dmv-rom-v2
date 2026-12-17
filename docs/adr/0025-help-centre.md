@@ -42,7 +42,7 @@ Browser automation in this repo is the `agent-browser` CLI, allowlisted but with
 
 9. **A ledger page at `/help-status`**, super-tier only, English-only and non-localized like the Mail status page. It lists every manifest entry with its status, French state, screenshot count against references, and mapped route, then every page route with no article. This is the "what have I lost track of" view. An article may map several page routes — a report page and its sibling views share one article — and every one counts as mapped.
 
-10. **The top-bar "?" is contextual.** ~~It opens the article mapped to the current route, or the index when none is mapped.~~ *(Amended 2026-09-26:* it opens a menu with Help for this page, when the current route maps to a published article, and Help centre. See the amendment banner.*)*
+10. **The top-bar "?" is contextual.** ~~It opens the article mapped to the current route, or the index when none is mapped.~~ _(Amended 2026-09-26:_ it opens a menu with Help for this page, when the current route maps to a published article, and Help centre. See the amendment banner._)_
 
 11. **Definition of done is a soft rule.** A pull request template gains a checkbox: help article added or not applicable. `CLAUDE.md` points agents at the convention. A repo skill, `help-article`, written with the `writing-for-agents` skill, does the whole job in one invocation: manifest entry, English article, French article, screenshot script, run, PR checkbox. No CI gate on routes without articles; the ledger page shows them instead.
 

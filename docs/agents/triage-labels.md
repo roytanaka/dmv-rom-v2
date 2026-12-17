@@ -20,11 +20,11 @@ When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the 
 
 Every open issue belongs to one milestone, which says which stage it must land before. The stages and Versions come from [ADR-0035](../adr/0035-beta-and-cutover.md) and [ADR-0042](../adr/0042-releases-versions-and-feature-flags.md).
 
-| Milestone         | Holds                                                                    |
-| ----------------- | ------------------------------------------------------------------------ |
-| `Beta (0.1.0)`    | Work that must land before Testers move to Beta, including v1 parity.    |
-| `Cutover (1.0.0)` | Work that must land before the domain switch makes v2 the live app.      |
-| `Post-cutover`    | Net new requests held until after Cutover.                               |
+| Milestone         | Holds                                                                 |
+| ----------------- | --------------------------------------------------------------------- |
+| `Beta (0.1.0)`    | Work that must land before Testers move to Beta, including v1 parity. |
+| `Cutover (1.0.0)` | Work that must land before the domain switch makes v2 the live app.   |
+| `Post-cutover`    | Net new requests held until after Cutover.                            |
 
 - A milestone says when an issue is needed, not whether it is ready. `ready-for-agent` still decides what gets built.
 - Don't apply `ready-for-agent` to a `Post-cutover` issue unless the maintainer asks. When one is built, it ships behind a **Feature flag** (ADR-0042).
