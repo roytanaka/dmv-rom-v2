@@ -4,10 +4,13 @@ namespace App\Legacy\Importers;
 
 use App\Legacy\Importer;
 use App\Legacy\Run;
+use App\Legacy\Scheduling\DocentsScheduling;
 use App\Legacy\Scheduling\FriendsOfEarthAndSpaceScheduling;
 use App\Legacy\Scheduling\FriendsOfPalaeontologyScheduling;
 use App\Legacy\Scheduling\FriendsOfTextilesAndCostumeScheduling;
+use App\Legacy\Scheduling\GdrScheduling;
 use App\Legacy\Scheduling\GroupScheduling;
+use App\Legacy\Scheduling\ReceptionScheduling;
 use App\Legacy\Scheduling\ScheduleWriter;
 use App\Legacy\Scheduling\VisitorGuidesScheduling;
 use App\Legacy\Scheduling\WayfindersScheduling;
@@ -30,6 +33,9 @@ final class SchedulingImporter implements Importer
      */
     public const GROUPS = [
         VisitorGuidesScheduling::class,
+        DocentsScheduling::class,
+        GdrScheduling::class,
+        ReceptionScheduling::class,
         WayfindersScheduling::class,
         FriendsOfEarthAndSpaceScheduling::class,
         FriendsOfPalaeontologyScheduling::class,
