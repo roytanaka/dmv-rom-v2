@@ -208,7 +208,20 @@ jobs:
         run: mysql -h127.0.0.1 -uroot -proot -e "GRANT ALL PRIVILEGES ON *.* TO 'sail'@'%'; FLUSH PRIVILEGES;"
 
       - name: Run tests (parallel)
-        run: php artisan test --parallel
+        run: php artisan test --parallel --log-junit junit.xml
+
+      - name: TEMP file timings
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E, collections
+          f = collections.defaultdict(lambda: [0, 0]); t = []
+          for c in E.parse('junit.xml').iter('testcase'):
+              k = (c.get('class') or c.get('classname')).replace('.', '\\').split('\\')[-1]; s = float(c.get('time'))
+              f[k][0] += s; f[k][1] += 1; t.append((s, k, c.get('name')[:70]))
+          print('TT total', round(sum(v[0] for v in f.values())))
+          for k, v in sorted(f.items(), key=lambda x: -x[1][0])[:12]: print('TT', round(v[0], 1), v[1], k)
+          for x in sorted(t, reverse=True)[:25]: print('TT', *x)
+          PY
 
   # `always()` matters: a skipped required check counts as a pass, so this job must run
   # and look at the results itself. A skipped job is fine only when only docs changed.
