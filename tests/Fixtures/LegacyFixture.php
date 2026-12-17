@@ -40,12 +40,13 @@ final class LegacyFixture
         self::createDocumentTables();
         self::createMemberTables();
         self::createMembershipTables();
+        self::createHoursTables();
     }
 
     /** Drop the fixture tables. Only MariaDB needs it: SQLite's tables die with the test. */
     public static function dropTables(): void
     {
-        foreach ([...self::TABLES, ...self::membershipTables()] as $table) {
+        foreach ([...self::TABLES, ...self::membershipTables(), ...self::HOURS_TABLES] as $table) {
             Schema::connection('legacy')->dropIfExists($table);
         }
     }
@@ -652,5 +653,70 @@ final class LegacyFixture
     public static function subCommitteeMember(array $row): int
     {
         return self::table('subCommitteeMember')->insertGetId($row + ['StatusID' => 1, 'Status' => 'Full'], 'ID');
+    }
+
+    /** The hours and meetings tables (#1125), for {@see dropTables()}. */
+    private const HOURS_TABLES = ['MemberActivity', 'Meeting'];
+
+    /** Hours (`MemberActivity`, ADR-0022) and `Meeting` (#1125). */
+    private static function createHoursTables(): void
+    {
+        $schema = Schema::connection('legacy');
+
+        $schema->create('MemberActivity', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('committee', 12);
+            $table->integer('subCommitteeID')->default(0);
+            $table->integer('MemberID')->default(0);
+            $table->string('YYYYMM', 8)->nullable();
+            $table->integer('MeetingID')->default(0);
+            $table->integer('Total_Scheduled')->default(0);
+            $table->integer('Extra_Hours')->default(0);
+            $table->integer('Total_Hours')->default(0);
+            $table->integer('Visitors')->default(0);
+            $table->integer('Interactions')->default(0);
+        });
+
+        // Legacy declares Description and Education utf8 inside a latin1 table. The link and
+        // Zoom-password columns are left out: the import does not read them.
+        $schema->create('Meeting', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Description', 255)->charset('utf8mb3')->default('');
+            $table->dateTime('_When')->nullable();
+            $table->tinyInteger('isVideo')->default(0);
+            $table->string('ZoomHostID', 255)->default('');
+            $table->string('Location', 255)->default('');
+            $table->tinyInteger('ShowHide')->default(1);
+            $table->integer('SectionID')->default(-1);
+            $table->string('committee', 20);
+            $table->string('Education', 255)->charset('utf8mb3')->default('');
+        });
+    }
+
+    /**
+     * Insert one `MemberActivity` row (a Member's hours in a month) and return its ID. Legacy's
+     * trigger keeps Total_Hours the sum of the two parts; so does this helper.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function activity(array $row): int
+    {
+        $row += ['subCommitteeID' => 0, 'MeetingID' => 0, 'Total_Scheduled' => 0, 'Extra_Hours' => 0];
+        $row += ['Total_Hours' => $row['Total_Scheduled'] + $row['Extra_Hours']];
+
+        return self::table('MemberActivity')->insertGetId($row, 'ID');
+    }
+
+    /**
+     * Insert one `Meeting` row and return its ID. A meeting of the whole committee
+     * (`SectionID` -1), shown, unless the row says otherwise.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function meeting(array $row): int
+    {
+        return self::table('Meeting')->insertGetId($row + ['Description' => 'Meeting', '_When' => '2025-05-06 10:00:00'], 'ID');
     }
 }

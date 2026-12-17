@@ -5,6 +5,7 @@ namespace App\Legacy;
 use App\Enums\LegacyImportStatus;
 use App\Legacy\Importers\DocumentImporter;
 use App\Legacy\Importers\GroupImporter;
+use App\Legacy\Importers\HoursImporter;
 use App\Legacy\Importers\MemberDetailImporter;
 use App\Legacy\Importers\MemberImporter;
 use App\Legacy\Importers\MembershipImporter;
@@ -42,6 +43,7 @@ final class Import
         MemberDetailImporter::class,
         MembershipImporter::class,
         DocumentImporter::class,
+        HoursImporter::class,
     ];
 
     public function run(bool $final = false, bool $allowMassDelete = false): LegacyImportRun
