@@ -2224,7 +2224,9 @@ class DemoSeeder extends Seeder
      */
     private function reserveGalleryInterpreterObjects(Group $group, Schedule $schedule): void
     {
-        $objects = $group->objects()->ordered()->get();
+        // The archived Object arrives after this step ({@see objectDetails()}), so a reseed must
+        // leave it out, or the pools shift and each Sign-up gains Objects.
+        $objects = $group->objects()->where('status', '!=', ObjectStatus::Archived)->ordered()->get();
 
         if ($objects->isEmpty()) {
             return;

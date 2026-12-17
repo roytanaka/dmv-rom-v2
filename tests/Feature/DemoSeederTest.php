@@ -33,13 +33,11 @@ use App\Models\Group;
 use App\Models\GroupList;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
-use App\Models\GroupStewardship;
 use App\Models\Guest;
 use App\Models\HandlingObject;
 use App\Models\HoursRecord;
 use App\Models\Invitation;
 use App\Models\Meeting;
-use App\Models\MeetingLink;
 use App\Models\Member;
 use App\Models\Post;
 use App\Models\Qualification;
@@ -61,9 +59,11 @@ use App\Support\VisitorInteractionStatistics;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -320,11 +320,8 @@ it('turns on this year\'s Renewal with past send dates and placeholder texts, in
         ->and($row->active_message_2)->not->toBeEmpty()
         ->and($row->sustaining_message_1)->not->toBeEmpty()
         ->and($row->sustaining_message_2)->not->toBeEmpty()
-        ->and($row->external_addresses)->toBe([]);
-
-    $this->seed(DemoSeeder::class);
-
-    expect(RenewalSetting::count())->toBe(1);
+        ->and($row->external_addresses)->toBe([])
+        ->and(RenewalSetting::count())->toBe(1);
 });
 
 it('publishes the Applicant code APPLY2026 for a year, so testers reach the public form', function () {
@@ -334,10 +331,6 @@ it('publishes the Applicant code APPLY2026 for a year, so testers reach the publ
         ->and($code->isOpen())->toBeTrue()
         ->and($code->expires_on->toDateString())->toBe(OrgTime::today()->addYear()->toDateString())
         ->and(ApplicantCode::count())->toBe(1);
-
-    $this->seed(DemoSeeder::class);
-
-    expect(ApplicantCode::count())->toBe(1);
 });
 
 it('links every Applicant past acceptance to a Provisional Member, and no other', function () {
@@ -359,25 +352,40 @@ it('leaves no membership orphaned — every one references a real Group and Memb
     });
 });
 
-it('is idempotent — re-seeding leaves row counts unchanged', function () {
-    $counts = fn () => [
-        'groups' => Group::count(),
-        'members' => Member::count(),
-        'memberships' => GroupMember::count(),
-        'roles' => GroupMemberRole::count(),
-        'stewardships' => GroupStewardship::count(),
-        'tours' => Tour::count(),
-        'tour_kind_links' => DB::table('shift_kind_tour')->count(),
-        'qualifications' => Qualification::count(),
-        'applicants' => Applicant::count(),
-        'applicant_languages' => DB::table('applicant_languages')->count(),
-        'category_changes' => DB::table('category_changes')->count(),
+/*
+ * A demo seed takes seconds, so this one test covers "a reseed adds nothing" for the whole
+ * seeder. It reads the table list from the database, so a new table needs no new test.
+ */
+it('is idempotent — re-seeding leaves the row count of every table unchanged', function () {
+    $counts = fn () => collect(Schema::getTables(Schema::getCurrentSchemaListing()))
+        ->pluck('name')
+        ->sort()
+        ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->count()])
+        ->all();
+    $figures = fn () => [
+        'bookings' => Booking::count(),
+        'booking types' => BookingType::count(),
+        'bookers' => GroupMemberRole::where('role', Role::Booker)->count(),
+        'corrected bookings' => Booking::whereNotNull('earned_correction')->count(),
+        'exhibition revenues' => ExhibitionRevenue::count(),
+        'categorized documents' => Document::whereNotNull('category_id')->count(),
     ];
     $before = $counts();
+    $figuresBefore = $figures();
+
+    // These hold rows after the first seed, so the comparison below is not empty against empty.
+    expect(array_keys(array_filter($before)))->toContain(
+        'groups', 'members', 'group_member', 'applicants', 'category_changes', 'schedules', 'shifts',
+        'sign_ups', 'objects', 'meetings', 'invitations', 'documents', 'bookings',
+    )
+        ->and(Arr::except($figuresBefore, 'categorized documents'))->toBe([
+            'bookings' => 21, 'booking types' => 10, 'bookers' => 2, 'corrected bookings' => 1, 'exhibition revenues' => 1,
+        ]);
 
     $this->seed(DemoSeeder::class);
 
-    expect($counts())->toBe($before);
+    expect($counts())->toBe($before)
+        ->and($figures())->toBe($figuresBefore);
 });
 
 /*
@@ -645,14 +653,6 @@ it('seeds GDR its monthly group tour as a Booking on a French-named Schedule', f
         ->and($booking->shift->capacity)->toBe(1);
 });
 
-it('keeps the Bookings idempotent across a reseed', function () {
-    $before = Booking::count();
-
-    $this->seed(DemoSeeder::class);
-
-    expect(Booking::count())->toBe($before)->toBe(21);
-});
-
 it('seeds a Spot Paid group tour on Docents, paid by the docent-hour', function () {
     $docents = Group::where('slug', DemoSeeder::PROGRAM)->firstOrFail();
     $spots = Booking::where('group_id', $docents->id)
@@ -696,15 +696,6 @@ it('gives Docents and GDR each a Booker from the pool who holds no other role th
         ->and($bookers->first()->status)->toBe(MembershipStatus::Full)
         ->and($personas)->not->toContain($bookers->first()->member->email);
 })->with(['Docents' => [DemoSeeder::PROGRAM], 'GDR' => [DemoSeeder::GUIDES_DU_ROM]]);
-
-it('keeps the Booker, the correction and the exhibition revenue idempotent across a reseed', function () {
-    $bookers = fn () => GroupMemberRole::where('role', Role::Booker)->count();
-    $before = [$bookers(), Booking::whereNotNull('earned_correction')->count(), ExhibitionRevenue::count()];
-
-    $this->seed(DemoSeeder::class);
-
-    expect([$bookers(), Booking::whereNotNull('earned_correction')->count(), ExhibitionRevenue::count()])->toBe($before)->toBe([2, 1, 1]);
-});
 
 it('fills the Docents month the way a real one fills: worked tours full, upcoming ones part-taken', function () {
     $shifts = Shift::whereRelation('schedule', 'group_id', Group::where('slug', DemoSeeder::PROGRAM)->value('id'))
@@ -1563,28 +1554,6 @@ it('seeds one off-site GI event a month over consecutive days, its Objects held 
     });
 });
 
-it('is idempotent across the scheduling rows — re-seeding heals rather than duplicates', function () {
-    $counts = fn () => [
-        'schedules' => Schedule::count(),
-        'shifts' => Shift::count(),
-        'shiftKinds' => ShiftKind::count(),
-        'objects' => HandlingObject::count(),
-        'signUps' => SignUp::count(),
-    ];
-    $before = $counts();
-
-    // A published Schedule with Shifts, kinds and Sign-ups exists after the first seed.
-    expect($before['schedules'])->toBeGreaterThan(0)
-        ->and($before['shifts'])->toBeGreaterThan(0)
-        ->and($before['shiftKinds'])->toBeGreaterThan(0)
-        ->and($before['objects'])->toBeGreaterThan(0)
-        ->and($before['signUps'])->toBeGreaterThan(0);
-
-    $this->seed(DemoSeeder::class);
-
-    expect($counts())->toBe($before);
-});
-
 /*
  * Meetings on the Executive committee (#530). The Record a meeting walkthrough shoots the
  * Meetings tab as the Executive Secretary, so the tab shows real cards with their Edit and
@@ -1605,15 +1574,6 @@ it('seeds an upcoming and a past meeting on the Executive committee, the past on
         ->and($past->first()->links->pluck('kind')->all())->toContain(MeetingLinkKind::Minutes);
 });
 
-it('is idempotent across the meeting rows — re-seeding heals rather than duplicates', function () {
-    $counts = fn () => [Meeting::count(), MeetingLink::count()];
-    $before = $counts();
-
-    $this->seed(DemoSeeder::class);
-
-    expect($counts())->toBe($before);
-});
-
 /*
  * Demo Invitations (ADR-0034): the Dashboard's Invitations panel has something to show.
  */
@@ -1627,15 +1587,6 @@ it('leaves the member Persona two Invitations waiting for her reply, one with Op
         ->and($waiting->pluck('options_exists')->all())->toContain(true)
         ->and(Invitation::where('state', InvitationState::Draft)->exists())->toBeTrue()
         ->and(Guest::where('member_id', $member->id)->where('reply', Reply::Accepted)->exists())->toBeTrue();
-});
-
-it('is idempotent across the invitation rows — re-seeding heals rather than duplicates', function () {
-    $counts = fn () => [Invitation::withTrashed()->count(), Guest::count(), DB::table('options')->count(), DB::table('guest_option')->count()];
-    $before = $counts();
-
-    $this->seed(DemoSeeder::class);
-
-    expect($counts())->toBe($before);
 });
 
 /*
@@ -1830,15 +1781,6 @@ it('seeds a Persona outside Docents who reads its shared Folders but not its Gro
         ->and($reader->can('create', [Document::class, $docents]))->toBeFalse();
 });
 
-it('is idempotent across the Document library rows — re-seeding heals rather than duplicates', function () {
-    $counts = fn () => [Document::count(), DocumentFolder::count(), DocumentCategory::count(), Document::whereNotNull('category_id')->count()];
-    $before = $counts();
-
-    $this->seed(DemoSeeder::class);
-
-    expect($counts())->toBe($before);
-});
-
 /*
  * Bookings (#794, ADR-0032 §2, §6): Docents and GDR run bookings, each with its five booking
  * types (GDR's in French), its group-tour shift kind and its group-tour Schedule label.
@@ -1916,14 +1858,6 @@ it('gives a few Personas languages, a Service award and a board position (#918)'
             ->and($member->service_awards)->not->toBeEmpty()
             ->and($member->next_award_year)->toBe($member->last_award_year + 5);
     }
-});
-
-it('keeps the booking types idempotent across a reseed', function () {
-    $before = BookingType::count();
-
-    $this->seed(DemoSeeder::class);
-
-    expect(BookingType::count())->toBe($before)->toBe(10);
 });
 
 it('writes a Category history that ends at each Member’s Category', function () {
