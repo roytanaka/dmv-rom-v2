@@ -178,6 +178,7 @@ return [
             'zero_hours' => 'Zero hours',
             'zero_shift' => 'Zero shift hours',
             'zero_extra' => 'Zero extra hours',
+            'wayfinders' => 'Wayfinders activity',
         ],
         'pick_year' => 'Fiscal year',
         'fiscal_year' => 'Fiscal :year',
@@ -256,6 +257,19 @@ return [
             'hours' => ['title' => 'Members with Zero Hours'],
             'shift' => ['title' => 'Members with Zero Shift Hours'],
             'extra' => ['title' => 'Members with Zero Extra Hours'],
+        ],
+
+        // Wayfinders activity (#1152) — Legacy's Project Activity Report: who held a Sign-up on
+        // which Visitor Wayfinders Schedule in one month.
+        'wayfinders' => [
+            'title' => 'Wayfinders activity',
+            'lead' => 'Each member beside each Visitor Wayfinders schedule they signed up for in the month.',
+            'pick_month' => 'Month',
+            'empty' => 'No one signed up for a Visitor Wayfinders schedule this month.',
+            'column' => [
+                'member' => 'Member',
+                'schedule' => 'Schedule',
+            ],
         ],
     ],
     // Tour Summary and Tour Detail (#800, ADR-0032 §12): a Group's group tours by booking type

@@ -232,6 +232,7 @@ final class HelpManifest
             'hours.zero-hours.csv',
             'hours.zero-shift-hours.csv',
             'hours.zero-extra-hours.csv',
+            'hours.wayfinders-activity.csv',
             // Auth GET routes — sign-in chrome, not task pages.
             'login', 'password.request', 'password.reset',
             // The help centre's own pages — the index and the article reader.
@@ -374,6 +375,7 @@ final class HelpManifest
             new HelpArticle('export-a-report-as-csv', HelpSection::HoursAndReports, status: ArticleStatus::Published, route: 'groups.hours.report'),
             new HelpArticle('enter-and-correct-hours', HelpSection::HoursAndReports, status: ArticleStatus::Published, route: 'groups.show'),
             new HelpArticle('the-org-wide-reports', HelpSection::HoursAndReports, requires: ['super_tier'], status: ArticleStatus::Published, route: 'hours.committee-summary', routes: ['hours.committee-detailed', 'hours.visitor-summary', 'hours.ranked', 'hours.zero-hours', 'hours.zero-shift-hours', 'hours.zero-extra-hours']),
+            new HelpArticle('read-wayfinders-activity', HelpSection::HoursAndReports, requires: ['records', 'super_tier'], status: ArticleStatus::Draft, route: 'hours.wayfinders-activity'),
 
             // Emailing and support (#527, ADR-0024) — the composer, its Audiences, and the Mail
             // status ledger; then the dev Role-switcher, its own small section.

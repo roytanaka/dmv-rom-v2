@@ -70,6 +70,7 @@ use App\Http\Controllers\SignUpController;
 use App\Http\Controllers\SuperTierController;
 use App\Http\Controllers\TourController;
 use App\Http\Controllers\TourReportController;
+use App\Http\Controllers\WayfindersActivityController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -480,6 +481,13 @@ Route::group([
         ->middleware('auth')->name('hours.zero-shift-hours.csv');
     Route::get(LaravelLocalization::transRoute('routes.hours.zero-extra-hours.csv'), [HoursController::class, 'zeroExtraHoursCsv'])
         ->middleware('auth')->name('hours.zero-extra-hours.csv');
+    // Wayfinders activity (#1152, spec #1147) — Legacy's Project Activity Report: for one month,
+    // each Member beside each Visitor Wayfinders Schedule they held a Sign-up on. Behind the same
+    // viewOrgReports gate, enforced in the controller.
+    Route::get(LaravelLocalization::transRoute('routes.hours.wayfinders-activity'), [WayfindersActivityController::class, 'show'])
+        ->middleware('auth')->name('hours.wayfinders-activity');
+    Route::get(LaravelLocalization::transRoute('routes.hours.wayfinders-activity.csv'), [WayfindersActivityController::class, 'csv'])
+        ->middleware('auth')->name('hours.wayfinders-activity.csv');
 });
 
 // Internal design-system reference page. Login-only (auth) but available in all

@@ -10,7 +10,7 @@ Relisez les rapports des heures qui couvrent tous les groupes du DMV. Vous avez 
 
 2. Servez-vous des liens en haut pour passer à un autre rapport.
 
-Chaque rapport couvre une année financière. Réglez l'année sous **Année financière**.
+Chaque rapport des heures couvre une année financière. Réglez l'année sous **Année financière**.
 
 ## Ce que montre chaque rapport
 
@@ -21,6 +21,7 @@ Chaque rapport couvre une année financière. Réglez l'année sous **Année fin
 - **Zéro heure** liste les membres sans aucune heure cette année.
 - **Zéro heure de quart** liste les membres sans heures planifiées.
 - **Zéro heure supplémentaire** liste les membres sans heures supplémentaires.
+- **Activité Wayfinders** liste qui s'est inscrit à quel événement de Visitor Wayfinders durant un mois. Lisez [Consulter l'activité Wayfinders](read-wayfinders-activity).
 
 ![Classement des heures des membres actifs : les membres par total d'heures, du plus élevé au plus bas](02.png)
 

@@ -327,7 +327,7 @@ class DemoSeeder extends Seeder
      */
     private const RECEPTION_REGULARS = ['2-12', '3-9', '4-9', '5-9', '5-12'];
 
-    public const VISITOR_WAYFINDERS = 'visitor-wayfinders';
+    public const VISITOR_WAYFINDERS = Group::WAYFINDERS_SLUG;
 
     /** The Wayfinders' daytime label and their event stations, named as legacy names them. */
     private const WAYFINDING = 'Wayfinding';
