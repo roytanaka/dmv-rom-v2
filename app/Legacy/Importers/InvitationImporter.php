@@ -108,7 +108,7 @@ final class InvitationImporter implements Importer
             }
         }
 
-        $this->reportOrphans('invitations', self::SOURCE, $orphans);
+        $this->run->missingMembers('invitations', self::SOURCE, $orphans);
 
         $this->guests($imported, $optionIds);
     }
@@ -218,7 +218,7 @@ final class InvitationImporter implements Importer
             }
         }
 
-        $this->reportOrphans('guests', 'invitationGuestList and invitationSchedule', $orphans);
+        $this->run->missingMembers('guests', 'invitationGuestList and invitationSchedule', $orphans);
 
         $this->run->flush();
         $this->syncChosenOptions($ticked);
@@ -274,24 +274,5 @@ final class InvitationImporter implements Importer
         }
 
         $counts->inserted += count($ticked);
-    }
-
-    /**
-     * Report the rows that point at a Member Legacy does not have, in one line per table, as
-     * {@see MemberDetailImporter} does.
-     *
-     * @param  list<int>  $memberIds  one per orphan row
-     */
-    private function reportOrphans(string $area, string $table, array $memberIds): void
-    {
-        if ($memberIds === []) {
-            return;
-        }
-
-        $rows = count($memberIds);
-        $members = array_unique($memberIds);
-        sort($members);
-
-        $this->run->error($area, $rows.' '.$table.($rows === 1 ? ' row points' : ' rows point').' at Members Legacy does not have (MemberIDs '.implode(', ', $members).'): not imported.');
     }
 }

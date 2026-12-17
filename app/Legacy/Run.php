@@ -19,6 +19,12 @@ final class Run
     /** How many rows or ids the import writes, deletes or looks up in one query. */
     public const BATCH = 500;
 
+    /**
+     * The level of a row that points at a Member Legacy does not have ({@see missingMembers()}):
+     * an error, so it blocks the Beta and Cutover gates. Set here only, for every importer.
+     */
+    private const MISSING_MEMBER_LEVEL = 'error';
+
     public readonly LegacyDatabase $legacy;
 
     /** @var array<class-string<Model>, TableSync> in the order the importers first used them */
@@ -110,6 +116,37 @@ final class Run
     public function error(string $area, string $message): void
     {
         $this->problems[] = ['level' => 'error', 'area' => $area, 'message' => $message];
+    }
+
+    /**
+     * Report, in one line per Legacy table, the rows left out because they point at a Member
+     * Legacy does not have: Legacy deletes a Member and leaves what hung off them, so the line
+     * comes back every night until those rows go. For example "3 MembersBoardPositions rows
+     * point at Members Legacy does not have (MemberIDs 4, 9): not imported."
+     *
+     * `$ids` holds one id per row left out: the MemberID, or what the rows name the Member by
+     * (`$idLabel`, such as a roster row). `$unit` is what one row is ("row", "month"), and
+     * `$who` what the rows point at.
+     *
+     * @param  list<int>  $ids
+     */
+    public function missingMembers(string $area, string $table, array $ids, string $unit = 'row', string $who = 'Members', string $idLabel = 'MemberIDs'): void
+    {
+        if ($ids === []) {
+            return;
+        }
+
+        $count = count($ids);
+        $named = array_unique($ids);
+        sort($named);
+
+        $this->report(self::MISSING_MEMBER_LEVEL, $area, "{$count} {$table} ".($count === 1 ? "{$unit} points" : "{$unit}s point")
+            ." at {$who} Legacy does not have ({$idLabel} ".implode(', ', $named).'): not imported.');
+    }
+
+    private function report(string $level, string $area, string $message): void
+    {
+        $level === 'error' ? $this->error($area, $message) : $this->warn($area, $message);
     }
 
     /**

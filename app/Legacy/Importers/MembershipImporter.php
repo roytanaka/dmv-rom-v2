@@ -147,7 +147,7 @@ final class MembershipImporter implements Importer
             $this->collect($symbol, $row, $rows, $orphans);
         }
 
-        $this->reportOrphans($symbol, $orphans);
+        $this->run->missingMembers('group_member', $symbol, $orphans);
 
         $dangling = array_sum(array_map(count(...), $positions));
 
@@ -183,7 +183,7 @@ final class MembershipImporter implements Importer
             $this->collect(self::SUB_COMMITTEE_MEMBER, $row, $rows[$subCommitteeId], $orphans);
         }
 
-        $this->reportOrphans(self::SUB_COMMITTEE_MEMBER, $orphans);
+        $this->run->missingMembers('group_member', self::SUB_COMMITTEE_MEMBER, $orphans);
 
         if ($missingGroups !== []) {
             $ids = array_unique($missingGroups);
@@ -391,23 +391,5 @@ final class MembershipImporter implements Importer
 
             $this->run->warn('group_member_role', "{$members} ".($members === 1 ? 'Member holds' : 'Members hold')." the {$role->name} role in \"{$group->name}\" in Legacy, but the Group does not have the {$role->requiredCapability()} capability: not imported.");
         }
-    }
-
-    /**
-     * Report the rows that point at a Member Legacy does not have, in one line per table.
-     *
-     * @param  list<int>  $memberIds  one per orphan row
-     */
-    private function reportOrphans(string $table, array $memberIds): void
-    {
-        if ($memberIds === []) {
-            return;
-        }
-
-        $rows = count($memberIds);
-        $members = array_unique($memberIds);
-        sort($members);
-
-        $this->run->error('group_member', $rows.' '.$table.($rows === 1 ? ' row points' : ' rows point').' at Members Legacy does not have (MemberIDs '.implode(', ', $members).'): not imported.');
     }
 }

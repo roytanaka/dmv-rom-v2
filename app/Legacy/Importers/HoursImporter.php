@@ -204,8 +204,9 @@ final class HoursImporter implements Importer
      */
     private function report(array $orphans, array $badMonths): void
     {
+        $this->run->missingMembers('hours_records', self::SOURCE, $orphans['member'], unit: 'month');
+
         $lines = [
-            'member' => 'Members Legacy does not have (MemberIDs %s)',
             'meeting' => 'Meetings Legacy does not have (MeetingIDs %s)',
             'subCommittee' => 'sub-committees Legacy does not have (IDs %s)',
             'committee' => 'committees Legacy does not have (%s)',

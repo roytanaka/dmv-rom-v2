@@ -85,7 +85,7 @@ final class MemberDetailImporter implements Importer
             ]);
         }
 
-        $this->reportOrphans('category_changes', 'MembersCategoryHistory', $orphans);
+        $this->run->missingMembers('category_changes', 'MembersCategoryHistory', $orphans);
     }
 
     /** `MembersBoardPositions`: free text, with free-text years. */
@@ -117,7 +117,7 @@ final class MemberDetailImporter implements Importer
             ]);
         }
 
-        $this->reportOrphans('board_positions', 'MembersBoardPositions', $orphans);
+        $this->run->missingMembers('board_positions', 'MembersBoardPositions', $orphans);
     }
 
     /** The language texts and the skill codes on each `Members` row. */
@@ -249,24 +249,5 @@ final class MemberDetailImporter implements Importer
 
         $counts->deleted += $deleted;
         $counts->inserted += count($ticked);
-    }
-
-    /**
-     * Report the rows that point at a Member Legacy does not have, in one line per table: Legacy
-     * deletes a Member row and leaves what hung off it.
-     *
-     * @param  list<int>  $memberIds  one per orphan row
-     */
-    private function reportOrphans(string $area, string $table, array $memberIds): void
-    {
-        if ($memberIds === []) {
-            return;
-        }
-
-        $rows = count($memberIds);
-        $members = array_unique($memberIds);
-        sort($members);
-
-        $this->run->error($area, $rows.' '.$table.($rows === 1 ? ' row points' : ' rows point').' at Members Legacy does not have (MemberIDs '.implode(', ', $members).'): not imported.');
     }
 }

@@ -239,7 +239,7 @@ final class ObjectImporter implements Importer
             }
         }
 
-        $this->reportMissing('favourites', count($noPoster).' '.self::FAVOURITE, $noPoster, 'a poster');
+        $this->run->missingMembers('favourites', self::FAVOURITE, $noPoster, who: 'a poster', idLabel: 'gi roster IDs');
 
         if ($noObject !== []) {
             $rows = count($noObject);
@@ -267,7 +267,7 @@ final class ObjectImporter implements Importer
             $likes["{$favouriteId}|{$memberId}"] = [$favouriteId, $memberId];
         }
 
-        $this->reportMissing(self::LIKES, count($noLiker).' giFavouriteLikes', $noLiker, 'a Member');
+        $this->run->missingMembers(self::LIKES, 'giFavouriteLikes', $noLiker, who: 'a Member', idLabel: 'gi roster IDs');
         $this->syncLikes($likes);
     }
 
@@ -317,24 +317,6 @@ final class ObjectImporter implements Importer
 
         $counts->deleted += count($stale);
         $counts->inserted += count($likes);
-    }
-
-    /**
-     * One error line for the rows whose `gi` roster row names no Member v2 has: Legacy deletes a
-     * Member and leaves what hung off them.
-     *
-     * @param  list<int>  $giIds  one per row
-     */
-    private function reportMissing(string $area, string $rows, array $giIds, string $who): void
-    {
-        if ($giIds === []) {
-            return;
-        }
-
-        $ids = array_unique($giIds);
-        sort($ids);
-
-        $this->run->error($area, $rows.(count($giIds) === 1 ? ' row points' : ' rows point')." at {$who} Legacy does not have (gi roster IDs ".implode(', ', $ids).'): not imported.');
     }
 
     /** A name as v2's unique index compares it: no case, no accents, no outer spaces. */

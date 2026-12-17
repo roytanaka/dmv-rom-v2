@@ -105,7 +105,7 @@ final class SignInImporter implements Importer
             $counts->inserted += count($new);
         } while (count($rows) === self::CHUNK);
 
-        $this->reportOrphans($orphans);
+        $this->run->missingMembers('sign_ins', 'log', $orphans);
         $this->deleteUnseen();
     }
 
@@ -165,20 +165,6 @@ final class SignInImporter implements Importer
         }
 
         $this->keys()->update(['last_seen_run_id' => $this->run->id]);
-    }
-
-    /** @param  list<int>  $memberIds  one per orphan row */
-    private function reportOrphans(array $memberIds): void
-    {
-        if ($memberIds === []) {
-            return;
-        }
-
-        $rows = count($memberIds);
-        $members = array_unique($memberIds);
-        sort($members);
-
-        $this->run->error('sign_ins', $rows.' log '.($rows === 1 ? 'row points' : 'rows point').' at Members Legacy does not have (MemberIDs '.implode(', ', $members).'): not imported.');
     }
 
     private function see(int $legacyId): void
