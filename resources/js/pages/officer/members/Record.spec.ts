@@ -120,6 +120,7 @@ const mountRecord = (overrides: Partial<typeof member> = {}) =>
             categoryHistory: [{ id: 11, category: 'applicant', date: '2020-01-01', departure_reason: null }],
             categories: ['current', 'resigned'],
             departureReasons: [],
+            memberHours: { fiscalYear: 2026, fiscalYears: [2026], months: [], groups: [] },
         },
         attachTo: document.body,
         global: { stubs: { AppLayout: { template: '<div><slot /></div>' } } },
@@ -224,7 +225,7 @@ describe('Member record Save bar', () => {
         rejectWith = null;
     });
 
-    it('indexes all fifteen sections in page order, read-only Standing and Groups included', () => {
+    it('indexes all sixteen sections in page order, read-only Standing, Member hours and Groups included', () => {
         const wrapper = mountRecord();
 
         const entries = wrapper.findAll('nav[aria-label="forms.sections"] a').map((link) => link.attributes('href'));
@@ -233,6 +234,7 @@ describe('Member record Save bar', () => {
             [
                 'standing',
                 'category-history',
+                'member-hours',
                 'identity',
                 'contact',
                 'address',

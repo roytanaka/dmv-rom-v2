@@ -28,6 +28,14 @@ Le dossier indique qui l'a mis à jour en dernier, et quand.
 
 > **Note :** Vous ne pouvez pas changer la catégorie d'un membre dans le dossier. La catégorie change par une entrée datée de l'historique des catégories.
 
+## Voir les heures d'un membre
+
+La section **Heures du membre** du dossier montre les heures du membre dans chaque groupe pendant un exercice, par mois. Un groupe que le membre a quitté y figure encore. La section est en lecture seule.
+
+1. Ouvrez le dossier de membre.
+2. Allez à **Heures du membre**.
+3. Choisissez une année dans **Exercice**. Les heures de cet exercice s'affichent.
+
 ## Ce que contient chaque liste
 
 - **Actuels** contient les bénévoles du département, y compris ceux en congé. Sélectionnez **Photo** sur une ligne pour ajouter ou remplacer la photo du membre. La même fenêtre indique si tous les membres la voient.
