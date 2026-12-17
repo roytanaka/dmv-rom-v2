@@ -8,6 +8,7 @@ use App\Legacy\Importers\DocumentImporter;
 use App\Legacy\Importers\GroupImporter;
 use App\Legacy\Importers\MemberDetailImporter;
 use App\Legacy\Importers\MemberImporter;
+use App\Legacy\Importers\MembershipImporter;
 use App\Legacy\Importers\RecordsSettingsImporter;
 use App\Legacy\Importers\ReferenceListCheck;
 use App\Legacy\Importers\SavedQueryImporter;
@@ -43,6 +44,7 @@ final class Import
         GroupImporter::class,
         MemberImporter::class,
         MemberDetailImporter::class,
+        MembershipImporter::class,
         DocumentImporter::class,
         // The Records office (#1126): everything here points at Members or Groups.
         ApplicantImporter::class,

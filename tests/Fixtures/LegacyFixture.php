@@ -43,13 +43,14 @@ final class LegacyFixture
         self::createGroupTables();
         self::createDocumentTables();
         self::createMemberTables();
+        self::createMembershipTables();
         self::createRecordsTables();
     }
 
     /** Drop the fixture tables. Only MariaDB needs it: SQLite's tables die with the test. */
     public static function dropTables(): void
     {
-        foreach (self::TABLES as $table) {
+        foreach ([...self::TABLES, ...self::membershipTables()] as $table) {
             Schema::connection('legacy')->dropIfExists($table);
         }
     }
@@ -644,5 +645,145 @@ final class LegacyFixture
         foreach ($subCommittees as [$id, $committee, $name, $active]) {
             self::subCommittee(['ID' => $id, 'committee' => $committee, 'Name' => $name, 'Active' => $active]);
         }
+    }
+
+    /**
+     * Each committee's roster table `<symbol>` (#1124) and the role bits it has, as Legacy has
+     * them. Every roster shares the membership columns ({@see createMembershipTables()}).
+     *
+     * @var array<string, list<string>>
+     */
+    private const ROSTERS = [
+        'bw' => ['Chair', 'Secretary', 'Statistician', 'GenInfo'],
+        'docent' => ['Scheduler', 'GroupTour', 'Statistician', 'Treasurer', 'Education', 'Chair', 'isPrimary', 'Secretary', 'Vetting', 'ShortNotice', 'GenInfo'],
+        'famis' => ['Chair', 'Secretary', 'Statistician', 'GenInfo'],
+        'fcc' => ['Chair', 'Secretary', 'Statistician', 'GenInfo'],
+        'fes' => ['Chair', 'Secretary', 'Statistician', 'GenInfo'],
+        'fop' => ['Chair', 'Secretary', 'Statistician', 'GenInfo'],
+        'fsa' => ['Chair', 'Secretary', 'Statistician', 'GenInfo'],
+        'ftc' => ['Chair', 'Secretary', 'Statistician', 'GenInfo'],
+        'gdr' => ['GroupTour', 'Chair', 'isPrimary', 'Scheduler', 'Evaluation', 'Secretary', 'Statistician', 'Treasurer', 'GenInfo'],
+        'gi' => ['Trainer', 'Chair', 'isPrimary', 'Scheduler', 'Statistician', 'Treasurer', 'Secretary', 'GenInfo'],
+        'hot' => ['Chair', 'Secretary', 'Statistician', 'GenInfo'],
+        'invitation' => ['Chair', 'isPrimary', 'Secretary', 'Scheduler', 'Statistician', 'GenInfo'],
+        'outreach' => ['Scheduler', 'GroupTour', 'Statistician', 'Treasurer', 'Education', 'Chair', 'isPrimary', 'Secretary', 'Vetting', 'GenInfo', 'Scripts', 'Objects', 'Images', 'ShortNotice'],
+        'project' => ['Chair', 'Secretary', 'Statistician', 'GenInfo', 'Leader'],
+        'reception' => ['Scheduler', 'Statistician', 'Chair', 'Secretary', 'GenInfo'],
+        'rombus' => ['Scheduler', 'Statistician', 'Chair', 'Secretary', 'Treasurer', 'GenInfo'],
+        'romtravel' => ['Scheduler', 'Statistician', 'Chair', 'Secretary', 'GenInfo'],
+        'special' => ['Chair', 'isPrimary', 'Statistician', 'Treasurer', 'Secretary', 'Scheduler', 'GenInfo'],
+        'vg' => ['Scheduler', 'Statistician', 'Chair', 'isPrimary', 'Secretary', 'GenInfo'],
+        'walker' => ['Scheduler', 'GroupTour', 'Statistician', 'Treasurer', 'Education', 'Chair', 'isPrimary', 'Secretary', 'Vetting', 'Librarian', 'ShortNotice', 'GenInfo'],
+    ];
+
+    /** The column of `<symbol>Exec` that holds the roster row's ID, where it is not `commID`. */
+    private const EXEC_LINKS = [
+        'docent' => 'DocentID', 'gi' => 'GIID', 'gdr' => 'GDRID', 'outreach' => 'ORMemberID',
+        'vg' => 'VgID', 'walker' => 'WalkerID', 'rombus' => 'RombusID',
+    ];
+
+    /** @return list<string> the membership tables (#1124), for {@see dropTables()} */
+    private static function membershipTables(): array
+    {
+        $tables = ['subCommitteeMember', 'MembersExec'];
+
+        foreach (array_keys(self::ROSTERS) as $symbol) {
+            $tables[] = $symbol;
+            $tables[] = "{$symbol}Exec";
+        }
+
+        return $tables;
+    }
+
+    /**
+     * The memberships (#1124): a roster table per committee with its `<symbol>Exec` positions,
+     * the DMV's `MembersExec`, and `subCommitteeMember`.
+     */
+    private static function createMembershipTables(): void
+    {
+        $schema = Schema::connection('legacy');
+
+        foreach (self::ROSTERS as $symbol => $bits) {
+            $schema->create($symbol, function (Blueprint $table) use ($bits) {
+                $table->charset('latin1');
+                $table->integer('ID', true);
+                $table->integer('MemberID')->default(0);
+                $table->string('FullName', 50)->nullable();
+                $table->integer('StatusID')->default(1);
+                $table->string('Status', 25)->nullable()->default('Full');
+                $table->tinyInteger('Active')->default(1);
+                $table->string('Comments', 255)->nullable();
+                $table->date('LOA')->nullable();
+                $table->date('LOAend')->nullable();
+
+                foreach ($bits as $bit) {
+                    $table->tinyInteger($bit)->default(0);
+                }
+            });
+
+            $schema->create("{$symbol}Exec", function (Blueprint $table) use ($symbol) {
+                $table->charset('latin1');
+                $table->integer('ID', true);
+                $table->string('Position', 50)->nullable();
+                $table->integer(self::EXEC_LINKS[$symbol] ?? 'commID')->nullable();
+                $table->integer('DisplayOrder')->default(20);
+            });
+        }
+
+        $schema->create('MembersExec', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Position', 255)->nullable();
+            $table->integer('MembersID')->nullable();
+            $table->integer('DisplayOrder')->default(20);
+        });
+
+        $schema->create('subCommitteeMember', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->integer('subCommitteeID');
+            $table->integer('MemberID');
+            $table->string('Position', 255)->default('');
+            $table->tinyInteger('isChair')->default(0);
+            $table->date('DateStart')->default('2020-01-01');
+            $table->date('DateEnd')->nullable()->default('2099-12-31');
+            $table->tinyInteger('Active')->default(1);
+            $table->integer('Secretary')->default(0);
+            $table->integer('StatusID')->default(1);
+            $table->string('Status', 32)->default('Active');
+            $table->date('LOA')->nullable();
+            $table->date('LOAend')->nullable();
+        });
+    }
+
+    /**
+     * Insert one row into a committee's roster table (`docent`, `gdr`, ...) and return its ID.
+     * A row is a Full member unless it says otherwise.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function roster(string $symbol, array $row): int
+    {
+        return self::table($symbol)->insertGetId($row + ['StatusID' => 1, 'Status' => 'Full', 'Active' => 1], 'ID');
+    }
+
+    /** Insert one `<symbol>Exec` position on a roster row and return its ID. */
+    public static function exec(string $symbol, int $rosterId, string $position, int $displayOrder = 20): int
+    {
+        return self::table("{$symbol}Exec")->insertGetId([
+            'Position' => $position,
+            self::EXEC_LINKS[$symbol] ?? 'commID' => $rosterId,
+            'DisplayOrder' => $displayOrder,
+        ], 'ID');
+    }
+
+    /**
+     * Insert one `subCommitteeMember` row and return its ID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function subCommitteeMember(array $row): int
+    {
+        return self::table('subCommitteeMember')->insertGetId($row + ['StatusID' => 1, 'Status' => 'Full'], 'ID');
     }
 }
