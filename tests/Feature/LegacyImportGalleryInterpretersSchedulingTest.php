@@ -1,7 +1,9 @@
 <?php
 
 use App\Enums\LegacyImportStatus;
+use App\Enums\ObjectStatus;
 use App\Enums\ScheduleState;
+use App\Models\HandlingObject;
 use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\ShiftKind;
@@ -74,14 +76,14 @@ it('imports a day of Gallery Interpreters\' Shifts as Legacy shows it, one Shift
     ]);
 });
 
-it('puts the Objects a GI chose on their Sign-up, and leaves out catalogue rows that are not Objects', function () {
+it('puts the Objects a GI chose on their Sign-up, and leaves out catalogue rows Legacy deleted', function () {
     $ada = galleryInterpreter(10, 'Byron');
     $grace = galleryInterpreter(11, 'Hopper');
 
     $cart = LegacyFixture::artefact(['Name' => '*Cart']);
     $copper = LegacyFixture::artefact(['Name' => 'Copper']);
     $scarabs = LegacyFixture::artefact(['Name' => 'Scarabs']);
-    // A retired object: in the catalogue, not an Object.
+    // A retired object: an Archived Object, kept on the Sign-up.
     $canoes = LegacyFixture::artefact(['Name' => 'Birchbark Canoes', 'hasObject' => 0]);
 
     GalleryInterpretersTables::tour(27, 'Egypt - GI # 1');
@@ -96,26 +98,62 @@ it('puts the Objects a GI chose on their Sign-up, and leaves out catalogue rows 
 
     $this->artisan('legacy:import')->assertSuccessful();
 
-    expect(objectsOn('Byron', '2026-12-16'))->toBe(['*Cart', 'Copper'])
+    expect(objectsOn('Byron', '2026-12-16'))->toBe(['*Cart', 'Birchbark Canoes', 'Copper'])
         ->and(objectsOn('Hopper', '2026-12-16'))->toBe(['*Cart', 'Scarabs'])
         ->and(objectsOn('Hopper', '2026-12-17'))->toBe([])
-        ->and(ImportedSchedules::run()->counts['object_sign_up'])->toBe(['inserted' => 4, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0])
+        ->and(HandlingObject::where('name', 'Birchbark Canoes')->sole()->status)->toBe(ObjectStatus::Archived)
+        ->and(ImportedSchedules::run()->counts['object_sign_up'])->toBe(['inserted' => 5, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0])
         ->and(ImportedSchedules::problems('warning', 'object_sign_up'))->toBe([
-            "2 gischeduledTours rows name catalogue rows that are not Objects (ID {$adas}, {$graces}; giArtefact ID {$canoes}, 999): imported without them.",
+            "1 gischeduledTours row names catalogue rows Legacy deleted and no longer names (ID {$graces}; giArtefact ID 999): imported without them.",
         ]);
 
     // A run straight after changes nothing.
     $this->artisan('legacy:import')->assertSuccessful();
 
-    expect(ImportedSchedules::run()->counts['object_sign_up'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 4]);
+    expect(ImportedSchedules::run()->counts['object_sign_up'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 5]);
 
-    // Overnight Ada swaps the copper for the scarabs.
+    // Overnight Ada swaps the copper and the canoes for the scarabs.
     LegacyFixture::table('gischeduledTours')->where('ID', $adas)->update(['ObjectID' => ",{$cart},{$scarabs},"]);
 
     $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
 
+    // Nothing names the canoes any more, so that Object goes.
     expect(objectsOn('Byron', '2026-12-16'))->toBe(['*Cart', 'Scarabs'])
-        ->and(ImportedSchedules::run()->counts['object_sign_up'])->toBe(['inserted' => 1, 'updated' => 0, 'deleted' => 1, 'unchanged' => 3]);
+        ->and(HandlingObject::where('name', 'Birchbark Canoes')->exists())->toBeFalse()
+        ->and(ImportedSchedules::run()->counts['object_sign_up'])->toBe(['inserted' => 1, 'updated' => 0, 'deleted' => 2, 'unchanged' => 3]);
+});
+
+it('imports a catalogue row Legacy deleted as an Archived Object, named as a row that chose it alone last named it', function () {
+    $ada = galleryInterpreter(10, 'Byron');
+    $grace = galleryInterpreter(11, 'Hopper');
+    $egg = LegacyFixture::artefact(['Name' => 'Hadrosaur Egg']);
+
+    GalleryInterpretersTables::tour(27, 'Egypt - GI # 1');
+    GalleryInterpretersTables::schedule('202612');
+
+    // Artefact 76 is gone from the catalogue. The rows that chose it alone still say its name:
+    // Legacy's own copy, which its GI history shows. The latest wins.
+    GalleryInterpretersTables::seat('2026-12-14', '11:00:00', $ada + ['TourID' => 27, 'ObjectID' => ',76,', 'ObjectText' => 'Trilobite']);
+    GalleryInterpretersTables::seat('2026-12-16', '11:00:00', $ada + ['TourID' => 27, 'ObjectID' => ',76,', 'ObjectText' => ' Hadrosaur Egg ']);
+    GalleryInterpretersTables::seat('2026-12-15', '11:00:00', $grace + ['TourID' => 27, 'ObjectID' => ",76,{$egg},", 'ObjectText' => 'Hadrosaur Egg<br>Trilobite']);
+    // Artefact 268 only ever came with others: which name is its, Legacy cannot say.
+    $listed = GalleryInterpretersTables::seat('2026-12-17', '11:00:00', $grace + ['TourID' => 27, 'ObjectID' => ",268,{$egg},", 'ObjectText' => 'Hadrosaur Egg<br>Lacquer Box']);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    // The live row holds the name; the deleted one gets its Legacy ID.
+    expect(HandlingObject::orderBy('name')->get()->map(fn (HandlingObject $object) => [$object->name, $object->status])->all())->toBe([
+        ['Hadrosaur Egg', ObjectStatus::Available],
+        ['Hadrosaur Egg (76)', ObjectStatus::Archived],
+    ])->and(objectsOn('Byron', '2026-12-14'))->toBe(['Hadrosaur Egg (76)'])
+        ->and(objectsOn('Hopper', '2026-12-15'))->toBe(['Hadrosaur Egg', 'Hadrosaur Egg (76)'])
+        ->and(objectsOn('Hopper', '2026-12-17'))->toBe(['Hadrosaur Egg'])
+        ->and(ImportedSchedules::problems('warning', 'object_sign_up'))->toBe([
+            "1 gischeduledTours row names catalogue rows Legacy deleted and no longer names (ID {$listed}; giArtefact ID 268): imported without them.",
+        ]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+    expect(ImportedSchedules::run()->counts['objects'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 2]);
 });
 
 it('leaves out the last Object of a list Legacy cut at its column\'s 100 characters', function () {

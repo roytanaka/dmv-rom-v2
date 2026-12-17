@@ -5,6 +5,7 @@ namespace App\Legacy\Importers;
 use App\Enums\ObjectStatus;
 use App\Legacy\Importer;
 use App\Legacy\Run;
+use App\Legacy\Scheduling\GalleryInterpretersScheduling;
 use App\Legacy\UniqueNames;
 use App\Models\Favourite;
 use App\Models\HandlingObject;
@@ -16,7 +17,11 @@ use App\Models\HandlingObject;
  *
  * - `giArtefact` is GI's catalogue. A row with an object (`hasObject` 1, and not an `Original`,
  *   as Legacy's own lists read it) is an Object of the GI Group, Available, with its `Comment`.
- *   The other rows are documents. The Object's Folder link is v2's.
+ *   A retired row (`hasObject` 0) that a Favourite or a GI Sign-up (`gischeduledTours.ObjectID`)
+ *   names is an Archived Object (ADR-0039 §3a, §11.4), so the link stays; so is a row Legacy
+ *   deleted, while a GI row that chose it alone still holds its name (`ObjectText`). The other
+ *   rows are documents. Live rows take their names first, then the rest in ID order; a name
+ *   already taken gets the Legacy ID after it. The Object's Folder link is v2's.
  * - `giFavourite` is a Favourite, posted by a `gi` roster row (`GIID`, not a MemberID). v2 has
  *   no gallery, so the gallery's name goes at the front of the note. v2 keeps one Favourite per
  *   Member per Object: the earliest holds the others' notes after its own.
@@ -62,7 +67,8 @@ final class ObjectImporter implements Importer
     }
 
     /**
-     * The Objects, by Legacy `giArtefact` ID.
+     * The Objects, by Legacy `giArtefact` ID: the live rows, then the retired and deleted rows
+     * that a Favourite or a GI Sign-up still names.
      *
      * @return array<int, int> giArtefact ID => v2 Object id
      */
@@ -71,25 +77,53 @@ final class ObjectImporter implements Importer
         $sync = $this->run->sync(HandlingObject::class, self::OBJECT_OWNED);
 
         $rows = $this->run->legacy->rows($this->run->legacy->table(self::SOURCE)
-            ->select(['ID', 'Name', 'Comment'])
-            ->where('hasObject', 1)
-            ->where('Original', 0)
+            ->select(['ID', 'Name', 'Comment', 'hasObject', 'Original'])
             ->orderBy('ID'));
 
-        // Names are unique in the Group, as MariaDB compares them: without case or accents.
-        $names = [];
+        $live = [];
+        $retired = [];
 
         foreach ($rows as $row) {
-            $name = trim((string) $row->Name);
-            $key = UniqueNames::key($name);
+            $object = ['id' => (int) $row->ID, 'name' => trim((string) $row->Name), 'comment' => trim((string) $row->Comment) ?: null];
+
+            if ((int) $row->hasObject === 1 && (int) $row->Original === 0) {
+                $live[] = $object + ['status' => ObjectStatus::Available];
+            } else {
+                $retired[$object['id']] = $object + ['status' => ObjectStatus::Archived];
+            }
+        }
+
+        [$named, $deletedNames] = $this->named();
+        $archived = [];
+
+        foreach ($named as $id) {
+            if (isset($retired[$id])) {
+                $archived[] = $retired[$id];
+            } elseif (isset($deletedNames[$id])) {
+                $archived[] = ['id' => $id, 'name' => $deletedNames[$id], 'comment' => null, 'status' => ObjectStatus::Archived];
+            }
+        }
+
+        // Names are unique in the Group, as MariaDB compares them: without case or accents. The
+        // live rows take theirs first; a retired copy of a live Object (Legacy holds a few) or
+        // of another retired row gets its Legacy ID, which is the rule, not a fault to report.
+        $names = [];
+
+        foreach ([...$live, ...$archived] as $object) {
+            $key = UniqueNames::key($object['name']);
 
             if (isset($names[$key])) {
-                $name = "{$name} ({$row->ID})";
-                $this->run->warn('objects', self::SOURCE." {$row->ID}: the name \"".trim((string) $row->Name)."\" is already an Object's: imported as \"{$name}\".");
+                $name = "{$object['name']} ({$object['id']})";
+
+                if ($object['status'] === ObjectStatus::Available) {
+                    $this->run->warn('objects', self::SOURCE." {$object['id']}: the name \"{$object['name']}\" is already an Object's: imported as \"{$name}\".");
+                }
+
+                $object['name'] = $name;
                 $key = UniqueNames::key($name);
             }
 
-            $names[$key] = ['id' => (int) $row->ID, 'name' => $name, 'comment' => trim((string) $row->Comment) ?: null];
+            $names[$key] = $object;
         }
 
         $existing = UniqueNames::release($sync, 'objects', self::SOURCE, $groupId, $names);
@@ -99,7 +133,7 @@ final class ObjectImporter implements Importer
             $owned = [
                 'group_id' => $groupId,
                 'name' => $object['name'],
-                'status' => ObjectStatus::Available,
+                'status' => $object['status'],
                 'comment' => $object['comment'],
             ];
 
@@ -111,6 +145,40 @@ final class ObjectImporter implements Importer
         }
 
         return $ids;
+    }
+
+    /**
+     * The giArtefact IDs a Favourite or a GI Sign-up names, in ID order, and for those Legacy
+     * deleted, the name Legacy still holds: its own copy (`ObjectText`) on the latest GI row
+     * that chose that artefact alone. A row that chose several holds their names in another
+     * order, so it cannot say which is which.
+     *
+     * @return array{list<int>, array<int, string>}
+     */
+    private function named(): array
+    {
+        $named = array_fill_keys($this->run->legacy->table(self::FAVOURITE)->pluck('ObjectID')->map(fn ($id) => (int) $id)->all(), true);
+        $names = [];
+
+        $seats = GalleryInterpretersScheduling::seats($this->run)
+            ->select(['ID', 'Date', 'ObjectID', 'ObjectText'])
+            ->whereNotIn('ObjectID', ['', '0'])
+            ->orderBy('Date')->orderBy('ID');
+
+        foreach ($this->run->legacy->rows($seats) as $row) {
+            [$ids] = GalleryInterpretersScheduling::objectIds((string) $row->ObjectID);
+            $named += array_fill_keys($ids, true);
+            $text = trim((string) $row->ObjectText);
+
+            if (count($ids) === 1 && $text !== '') {
+                $names[$ids[0]] = $text;
+            }
+        }
+
+        $named = array_keys($named);
+        sort($named);
+
+        return [$named, $names];
     }
 
     /**
@@ -196,7 +264,7 @@ final class ObjectImporter implements Importer
 
         if ($noObject !== []) {
             $rows = count($noObject);
-            $this->run->warn('favourites', $rows.' '.self::FAVOURITE.($rows === 1 ? ' row is' : ' rows are').' on catalogue rows that are not Objects ('.self::FAVOURITE.' IDs '.implode(', ', $noObject).'): not imported.');
+            $this->run->warn('favourites', $rows.' '.self::FAVOURITE.($rows === 1 ? ' row is on a catalogue row' : ' rows are on catalogue rows').' Legacy deleted ('.self::FAVOURITE.' IDs '.implode(', ', $noObject).'): not imported.');
         }
 
         $noLiker = [];

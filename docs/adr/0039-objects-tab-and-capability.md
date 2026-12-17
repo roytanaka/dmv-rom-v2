@@ -139,7 +139,7 @@ Legacy GI keeps a list of Trainers, which is a flag on a GI Member that the Chai
 
 ## Interaction with the import
 
-- `giArtefact` rows with `hasObject = 1` → Objects, status Available, with `Comment` as the Object's comment ([ADR-0026 §10](0026-gallery-interpreters-self-serve-shifts.md), amended). Rows with `hasObject = 0` are documents, not Objects.
+- `giArtefact` rows with `hasObject = 1` → Objects, status Available, with `Comment` as the Object's comment ([ADR-0026 §10](0026-gallery-interpreters-self-serve-shifts.md), amended). Rows with `hasObject = 0` are documents, not Objects, unless a Favourite or a GI Sign-up names one: that row is a retired Object (§11.4) and becomes Archived, so the Favourite and the Sign-up keep it. A catalogue row Legacy deleted becomes Archived too, when a GI Sign-up that chose it alone still holds its name. Live rows keep their names; a retired row whose name is taken gets its Legacy ID after it.
 - v2 Objects retired before §3a ships become Archived.
 - `giFavourite` → Favourites. The legacy gallery name goes at the front of the note (§11). If a Member has more than one favourite on the same Object, the import keeps the earliest and appends the other notes to it.
 - `giFavouriteLikes` → likes. The import skips the poster's own like when it would duplicate the like added on post.

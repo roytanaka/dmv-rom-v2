@@ -241,20 +241,89 @@ it('cuts a note longer than v2 holds, with a warning', function () {
         ]);
 });
 
-it('skips a Favourite on a catalogue row that is not an Object, with a warning', function () {
+it('imports a retired catalogue row a Favourite names as an Archived Object, which Members do not see listed', function () {
     $ada = giMember(10, 'Byron');
     $grace = giMember(11, 'Hopper');
-    $adze = LegacyFixture::artefact(['Name' => 'Adze', 'hasObject' => 0]);
-    $first = LegacyFixture::favourite(['GIID' => $ada, 'ObjectID' => $adze, 'WhyLike' => 'Sharp']);
-    $second = LegacyFixture::favourite(['GIID' => $grace, 'ObjectID' => 999, 'WhyLike' => 'Gone']);
-    LegacyFixture::favouriteLike($grace, $first);
+    LegacyFixture::artefact(['Name' => 'Pig']);
+    // Retired in Legacy (hasObject No), and still on Ada's Favourite.
+    $adze = LegacyFixture::artefact(['Name' => 'Adze', 'Comment' => 'Sharp edge', 'hasObject' => 0]);
+    // Retired and on nobody's Favourite: a document, not an Object.
+    LegacyFixture::artefact(['Name' => 'Gallery map', 'hasObject' => 0]);
+    $favourite = LegacyFixture::favourite(['GIID' => $ada, 'ObjectID' => $adze, 'WhyLike' => 'Sharp']);
+    LegacyFixture::favouriteLike($grace, $favourite);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(HandlingObject::orderBy('name')->pluck('status', 'name')->all())->toBe([
+        'Adze' => ObjectStatus::Archived,
+        'Pig' => ObjectStatus::Available,
+    ])->and(HandlingObject::where('name', 'Adze')->sole()->comment)->toBe('Sharp edge')
+        ->and(HandlingObject::listed()->pluck('name')->all())->toBe(['Pig'])
+        ->and(HandlingObject::pickable()->pluck('name')->all())->toBe(['Pig'])
+        ->and(Favourite::sole()->object->name)->toBe('Adze')
+        ->and(likerNames(Favourite::sole()))->toBe(['Byron', 'Hopper'])
+        ->and(objectsRun()->status)->toBe(LegacyImportStatus::Clean);
+
+    // A run straight after changes nothing.
+    $this->artisan('legacy:import')->assertSuccessful();
+    expect(objectsRun()->counts['objects'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 2]);
+
+    // Legacy brings the adze back: Available again, the same Object.
+    $adzeObject = HandlingObject::where('name', 'Adze')->value('id');
+    LegacyFixture::table('giArtefact')->where('ID', $adze)->update(['hasObject' => 1]);
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(HandlingObject::find($adzeObject)->status)->toBe(ObjectStatus::Available);
+
+    // Retired again, and the Favourite gone: nothing names it, so the Object goes.
+    LegacyFixture::table('giArtefact')->where('ID', $adze)->update(['hasObject' => 0]);
+    LegacyFixture::table('giFavourite')->where('ID', $favourite)->delete();
+    $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
+
+    expect(HandlingObject::pluck('name')->all())->toBe(['Pig']);
+});
+
+it('names Objects live ones first: a retired row with a name already taken gets its Legacy ID, quietly', function () {
+    $ada = giMember(10, 'Byron');
+    // Legacy's catalogue holds retired copies of live Objects (rows 100 and 77 on the dump).
+    $old = LegacyFixture::artefact(['Name' => 'Meteorite (Henbury)', 'hasObject' => 0]);
+    $live = LegacyFixture::artefact(['Name' => 'Meteorite (Henbury)']);
+    $older = LegacyFixture::artefact(['Name' => 'Hematite', 'hasObject' => 0]);
+    $newer = LegacyFixture::artefact(['Name' => 'hematite ', 'hasObject' => 0]);
+
+    foreach ([$old, $live, $older, $newer] as $artefact) {
+        LegacyFixture::favourite(['GIID' => $ada, 'ObjectID' => $artefact, 'WhyLike' => "Row {$artefact}"]);
+    }
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    // The live row keeps the name; among retired rows the lowest ID does.
+    expect(HandlingObject::orderBy('id')->get()->map(fn (HandlingObject $object) => [$object->name, $object->status])->all())->toBe([
+        ['Meteorite (Henbury)', ObjectStatus::Available],
+        ["Meteorite (Henbury) ({$old})", ObjectStatus::Archived],
+        ['Hematite', ObjectStatus::Archived],
+        ["hematite ({$newer})", ObjectStatus::Archived],
+    ])->and(Favourite::with('object')->get()->pluck('object.name', 'why')->all())->toBe([
+        "Row {$old}" => "Meteorite (Henbury) ({$old})",
+        "Row {$live}" => 'Meteorite (Henbury)',
+        "Row {$older}" => 'Hematite',
+        "Row {$newer}" => "hematite ({$newer})",
+    ])->and(objectsRun()->status)->toBe(LegacyImportStatus::Clean);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+    expect(objectsRun()->counts['objects'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 4]);
+});
+
+it('skips a Favourite on a catalogue row Legacy deleted, with a warning', function () {
+    $ada = giMember(10, 'Byron');
+    $gone = LegacyFixture::favourite(['GIID' => $ada, 'ObjectID' => 999, 'WhyLike' => 'Gone']);
 
     $this->artisan('legacy:import')->assertSuccessful();
 
     expect(Favourite::count())->toBe(0)
         ->and(objectsRun()->status)->toBe(LegacyImportStatus::Warnings)
         ->and(objectsProblems('warning', 'favourites'))->toBe([
-            "2 giFavourite rows are on catalogue rows that are not Objects (giFavourite IDs {$first}, {$second}): not imported.",
+            "1 giFavourite row is on a catalogue row Legacy deleted (giFavourite IDs {$gone}): not imported.",
         ]);
 });
 
