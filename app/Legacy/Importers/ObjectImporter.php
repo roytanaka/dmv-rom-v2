@@ -5,11 +5,9 @@ namespace App\Legacy\Importers;
 use App\Enums\ObjectStatus;
 use App\Legacy\Importer;
 use App\Legacy\Run;
-use App\Legacy\TableSync;
+use App\Legacy\UniqueNames;
 use App\Models\Favourite;
 use App\Models\HandlingObject;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Gallery Interpreters' Objects and Favourites (spec #1114, #1063, ADR-0039 "Interaction with the
@@ -83,18 +81,18 @@ final class ObjectImporter implements Importer
 
         foreach ($rows as $row) {
             $name = trim((string) $row->Name);
-            $key = self::nameKey($name);
+            $key = UniqueNames::key($name);
 
             if (isset($names[$key])) {
                 $name = "{$name} ({$row->ID})";
                 $this->run->warn('objects', self::SOURCE." {$row->ID}: the name \"".trim((string) $row->Name)."\" is already an Object's: imported as \"{$name}\".");
-                $key = self::nameKey($name);
+                $key = UniqueNames::key($name);
             }
 
             $names[$key] = ['id' => (int) $row->ID, 'name' => $name, 'comment' => trim((string) $row->Comment) ?: null];
         }
 
-        $existing = $this->releaseNames($sync, $groupId, $names);
+        $existing = UniqueNames::release($sync, 'objects', self::SOURCE, $groupId, $names);
         $ids = [];
 
         foreach ($names as $key => $object) {
@@ -113,50 +111,6 @@ final class ObjectImporter implements Importer
         }
 
         return $ids;
-    }
-
-    /**
-     * Free each name this run gives to another Object: an Object renamed in Legacy may take the
-     * name another one still has until the end of the run. The name is parked (plain query, no
-     * events); the owned columns rewrite it or the run deletes the row. An Object made in v2
-     * keeps its name, so the Legacy row with that name takes it over.
-     *
-     * @param  array<string, array{id: int, name: string, comment: ?string}>  $names
-     * @return array<string, int> name key => id of the Object made in v2 with that name
-     */
-    private function releaseNames(TableSync $sync, int $groupId, array $names): array
-    {
-        $made = [];
-        $parked = [];
-
-        foreach (HandlingObject::where('group_id', $groupId)->toBase()->get(['id', 'name']) as $object) {
-            $key = self::nameKey($object->name);
-            $id = (int) $object->id;
-
-            if (! isset($names[$key])) {
-                continue;
-            }
-
-            $owner = $sync->knownId(self::SOURCE, $names[$key]['id']);
-
-            if ($owner === $id) {
-                continue;
-            }
-
-            if ($owner === null && ! $sync->isKeyed($id)) {
-                $made[$key] = $id;
-
-                continue;
-            }
-
-            $parked[] = $id;
-        }
-
-        foreach ($parked as $id) {
-            DB::table('objects')->where('id', $id)->update(['name' => "legacy-import-parked-{$id}"]);
-        }
-
-        return $made;
     }
 
     /**
@@ -271,11 +225,5 @@ final class ObjectImporter implements Importer
         // A like has no Legacy row of its own (Legacy keeps the pair, sometimes twice), so the table is
         // compared whole: a like made in v2 goes.
         $this->run->syncPivot(self::LIKES, ['favourite_id', 'member_id'], $likes, timestamps: true);
-    }
-
-    /** A name as v2's unique index compares it: no case, no accents, no outer spaces. */
-    private static function nameKey(string $name): string
-    {
-        return Str::lower(Str::ascii(trim($name)));
     }
 }
