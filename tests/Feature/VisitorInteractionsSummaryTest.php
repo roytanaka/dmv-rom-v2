@@ -202,7 +202,7 @@ it('defaults to the current fiscal year and moves to a picked one', function () 
 it('resolves the report under the French /fr/ path', function () {
     $this->withLocaleRoutes('fr', function () {
         $this->actingAs(Member::factory()->create())
-            ->get('/fr/heures/interactions-visiteurs')
+            ->get('/fr/officier/rapports/interactions-visiteurs')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('hours/VisitorSummary')->where('locale', 'fr'));
     });

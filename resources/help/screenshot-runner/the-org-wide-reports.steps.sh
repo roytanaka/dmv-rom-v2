@@ -1,13 +1,11 @@
-# Step script for the "The org-wide reports" article (#526, ADR-0025).
+# Step script for the "The org-wide reports" article (#526, #1150, ADR-0025).
 #
-# Persona: the President — super-tier, so every DMV-wide hours report renders, with the
-# report links across the top.
+# Persona: the President — super-tier, so the Reports row shows under Officer Tools and every
+# DMV-wide hours report renders, with the report links across the top.
 # Run: resources/help/screenshot-runner/run.sh the-org-wide-reports
 
 persona margaret.chen@dmv.test
-start /hours
+start /dashboard
 
-nav /hours 01                       # My Hours: the Summary Visitor Interactions across the DMV link
-nav /hours/visitor-interactions 02  # Summary Visitor Interactions: the report links across the top
-nav /hours/committee-summary 03     # Summary Committee Statistics: scheduled hours by committee, totals below
-nav /hours/ranked 04                # Active Members Ranked Hours: Members by total hours, most first
+nav /officer/reports 01             # the Reports row opens Summary Committee Statistics: report links across the top
+nav /officer/reports/ranked 02      # Active Members Ranked Hours: Members by total hours, most first

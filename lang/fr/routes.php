@@ -145,24 +145,25 @@ return [
 
     // Les six rapports annuels à l'échelle du DMV (#413, ADR-0022 §8). À l'échelle de
     // l'organisation, sans {group} — toujours enracinés au groupe racine DMV. Les mots sont
-    // traduits ; « hours » → « heures ».
-    'hours.committee-summary' => 'heures/statistiques-sommaire',
-    'hours.committee-detailed' => 'heures/statistiques-detaillees',
+    // traduits. Ils vivent sous Outils d'officier › Rapports (#1150) mais gardent leurs noms
+    // hours.* ; les anciens chemins heures/<segment> redirigent ici (routes/web.php).
+    'hours.committee-summary' => 'officier/rapports/statistiques-sommaire',
+    'hours.committee-detailed' => 'officier/rapports/statistiques-detaillees',
     // Sommaire des interactions avec les visiteurs (#451, ADR-0023 §6). À l'échelle de
     // l'organisation, mais ouvert à tout membre connecté plutôt que réservé aux officiers.
-    'hours.visitor-summary' => 'heures/interactions-visiteurs',
-    'hours.ranked' => 'heures/classement',
-    'hours.zero-hours' => 'heures/zero-heure',
-    'hours.zero-shift-hours' => 'heures/zero-heure-quart',
-    'hours.zero-extra-hours' => 'heures/zero-heure-supplementaire',
+    'hours.visitor-summary' => 'officier/rapports/interactions-visiteurs',
+    'hours.ranked' => 'officier/rapports/classement',
+    'hours.zero-hours' => 'officier/rapports/zero-heure',
+    'hours.zero-shift-hours' => 'officier/rapports/zero-heure-quart',
+    'hours.zero-extra-hours' => 'officier/rapports/zero-heure-supplementaire',
     // Les exports CSV en pendant de chaque rapport (#414) — un suffixe « .csv » verbatim.
-    'hours.committee-summary.csv' => 'heures/statistiques-sommaire.csv',
-    'hours.committee-detailed.csv' => 'heures/statistiques-detaillees.csv',
-    'hours.visitor-summary.csv' => 'heures/interactions-visiteurs.csv',
-    'hours.ranked.csv' => 'heures/classement.csv',
-    'hours.zero-hours.csv' => 'heures/zero-heure.csv',
-    'hours.zero-shift-hours.csv' => 'heures/zero-heure-quart.csv',
-    'hours.zero-extra-hours.csv' => 'heures/zero-heure-supplementaire.csv',
+    'hours.committee-summary.csv' => 'officier/rapports/statistiques-sommaire.csv',
+    'hours.committee-detailed.csv' => 'officier/rapports/statistiques-detaillees.csv',
+    'hours.visitor-summary.csv' => 'officier/rapports/interactions-visiteurs.csv',
+    'hours.ranked.csv' => 'officier/rapports/classement.csv',
+    'hours.zero-hours.csv' => 'officier/rapports/zero-heure.csv',
+    'hours.zero-shift-hours.csv' => 'officier/rapports/zero-heure-quart.csv',
+    'hours.zero-extra-hours.csv' => 'officier/rapports/zero-heure-supplementaire.csv',
 
     // Paramètres → Profil / Mot de passe (#229, PRD #228). « settings » →
     // « parametres » (sans accent dans l'URL, comme officer.settings).

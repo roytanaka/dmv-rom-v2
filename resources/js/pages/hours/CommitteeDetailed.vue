@@ -22,7 +22,11 @@ const page = usePage<SharedData>();
 
 const title = computed(() => trans('hours.dmv.detailed.title'));
 
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: route('hours.committee-detailed') }]);
+// Officer Tools › Reports leads the trail (#1150).
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+    { title: trans('nav.officer.reports'), href: route('officer.reports') },
+    { title: title.value, href: route('hours.committee-detailed') },
+]);
 
 // The four parts each committee is broken into, in display order. The cell key names the
 // field on a month cell and the ytd; the label key names its translated row heading. Visitor

@@ -25,7 +25,11 @@ const active = computed(
 
 const title = computed(() => trans(`hours.dmv.zero.${props.variant}.title`));
 
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: route(routeName.value) }]);
+// Officer Tools › Reports leads the trail (#1150).
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+    { title: trans('nav.officer.reports'), href: route('officer.reports') },
+    { title: title.value, href: route(routeName.value) },
+]);
 
 const csvHref = computed(() => route(`${routeName.value}.csv`, { fy: props.fiscalYear }));
 </script>
