@@ -4,6 +4,7 @@ namespace App\Legacy;
 
 use App\Enums\LegacyImportStatus;
 use App\Legacy\Importers\ApplicantImporter;
+use App\Legacy\Importers\BookingImporter;
 use App\Legacy\Importers\DocumentImporter;
 use App\Legacy\Importers\GroupImporter;
 use App\Legacy\Importers\HoursImporter;
@@ -18,6 +19,7 @@ use App\Legacy\Importers\ReferenceListCheck;
 use App\Legacy\Importers\SavedQueryImporter;
 use App\Legacy\Importers\SchedulingImporter;
 use App\Legacy\Importers\SignInImporter;
+use App\Legacy\Importers\TourImporter;
 use App\Mail\LegacyImportReport;
 use App\Models\LegacyImportRun;
 use App\Models\Member;
@@ -55,8 +57,12 @@ final class Import
         NewsImporter::class,
         InvitationImporter::class,
         ObjectImporter::class,
+        // Before Scheduling: a Sign-up names its Tour, and Tours are deleted after Sign-ups.
+        TourImporter::class,
         // After Objects: a Gallery Interpreters Sign-up names the Objects it reserves.
         SchedulingImporter::class,
+        // After Scheduling: a Booking's Shift takes the slots' Group, and slots map to Tours.
+        BookingImporter::class,
         // The Records office (#1126): everything here points at Members or Groups.
         ApplicantImporter::class,
         RecordsSettingsImporter::class,

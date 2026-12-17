@@ -3,6 +3,7 @@
 namespace App\Legacy\Scheduling;
 
 use App\Enums\ScheduleState;
+use App\Legacy\Importers\TourImporter;
 use App\Legacy\Run;
 use Carbon\CarbonImmutable;
 
@@ -27,10 +28,10 @@ use Carbon\CarbonImmutable;
  * | `GDRID` | the `gdr` roster row, whose `MemberID` is the Sign-up's Member |
  * | `Visitors` | visitor_count. Null stays null |
  * | `Visitorsfr`, `Visitorspq`, `Visitorsto`, `Visitorsroc`, `Visitorsoth` | visitors_france_europe, visitors_quebec, visitors_toronto, visitors_rest_of_canada, visitors_other_countries. Null stays null |
+ * | `TourID` | the Sign-up's Tour (#1135). 0, NULL or a Tour Legacy deleted: none |
  * | `Interactions` | extra_interaction_count. 0 is null: the column is NOT NULL, so Legacy cannot tell an empty box from a zero |
  *
- * Not imported: `TourID` (the concrete tour; the Tours import, #1135, sets the Sign-up's tour),
- * `Count` (1 on every row), `Confirmed` (v2 records no attendance, ADR-0023 §1), `Day`,
+ * Not imported: `Count` (1 on every row), `Confirmed` (v2 records no attendance, ADR-0023 §1), `Day`,
  * `PostedTour`, `IsVet`, `DocentNOTQualified`, `VetText`, `gdrSchedules.confirmed`, and the
  * tables `gdrweeklySchedule` and `gdrHistory`.
  */
@@ -80,6 +81,7 @@ final class GdrScheduling implements GroupScheduling
             $member = (int) ($roster[$rosterId] ?? 0);
 
             $record = [
+                'tour_id' => TourImporter::tourId($run, $this->symbol(), (int) $row->TourID),
                 'visitor_count' => self::count($row->Visitors),
                 'extra_interaction_count' => (int) $row->Interactions ?: null,
             ];

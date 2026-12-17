@@ -216,24 +216,24 @@ it('makes Les Amis Francophiles follow Guides du ROM', function () {
 it('leaves out a role whose capability the Group does not have, with a warning', function () {
     LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
     LegacyFixture::member(['MemberID' => 11, 'First_Name' => 'Grace', 'Last_Name' => 'Hopper']);
-    LegacyFixture::roster('docent', ['MemberID' => 10, 'GroupTour' => 1, 'Education' => 1, 'GenInfo' => 1, 'Scheduler' => 1]);
-    LegacyFixture::roster('docent', ['MemberID' => 11, 'GroupTour' => 1, 'Vetting' => 1]);
+    LegacyFixture::roster('walker', ['MemberID' => 10, 'GroupTour' => 1, 'Education' => 1, 'GenInfo' => 1, 'Scheduler' => 1]);
+    LegacyFixture::roster('walker', ['MemberID' => 11, 'GroupTour' => 1, 'Vetting' => 1]);
 
     $this->artisan('legacy:import')->assertSuccessful();
 
-    // Docents schedule and keep a library; bookings and vetting are not switched on yet.
-    expect(roleValues(membershipIn(legacyGroup('Committee', 2), 'Byron')))->toBe(['librarian', 'scheduler'])
+    // ROMWalks schedules and keeps a library; bookings and vetting are not switched on.
+    expect(roleValues(membershipIn(legacyGroup('Committee', 7), 'Byron')))->toBe(['librarian', 'scheduler'])
         ->and(importProblems('warning', 'group_member_role'))->toBe([
-            '2 Members hold the Vetting role in "Docents" in Legacy, but the Group does not have the has_vetting capability: not imported.',
-            '2 Members hold the Booker role in "Docents" in Legacy, but the Group does not have the has_bookings capability: not imported.',
+            '2 Members hold the Vetting role in "ROMWalks" in Legacy, but the Group does not have the has_vetting capability: not imported.',
+            '2 Members hold the Booker role in "ROMWalks" in Legacy, but the Group does not have the has_bookings capability: not imported.',
         ]);
 
     // Switched on in v2, the roles come in on the next run.
-    legacyGroup('Committee', 2)->forceFill(['has_bookings' => true, 'has_vetting' => true])->save();
+    legacyGroup('Committee', 7)->forceFill(['has_bookings' => true, 'has_vetting' => true])->save();
     $this->artisan('legacy:import')->assertSuccessful();
 
-    expect(roleValues(membershipIn(legacyGroup('Committee', 2), 'Byron')))->toBe(['booker', 'librarian', 'scheduler', 'vetting'])
-        ->and(roleValues(membershipIn(legacyGroup('Committee', 2), 'Hopper')))->toBe(['booker', 'vetting'])
+    expect(roleValues(membershipIn(legacyGroup('Committee', 7), 'Byron')))->toBe(['booker', 'librarian', 'scheduler', 'vetting'])
+        ->and(roleValues(membershipIn(legacyGroup('Committee', 7), 'Hopper')))->toBe(['booker', 'vetting'])
         ->and(importProblems('warning', 'group_member_role'))->toBe([]);
 });
 
