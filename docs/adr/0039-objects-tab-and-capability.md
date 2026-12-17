@@ -49,9 +49,9 @@ _(Rewritten 2026-12-15, before anything was built, from the design pass on the t
 
 - **The list.** Every Available and Unavailable Object, **A to Z**, with a search box. An Unavailable Object carries an **Unavailable** badge. Officers also see a closed **Archived (n)** line under the list; opening an Archived Object lets them restore it. Members do not see Archived Objects.
 - **The detail** of the selected Object: its name, its comment, its status, its information package (the linked Folder, §5), two figures and its coming reservations.
-  - **Past 12 months:** the number of Sign-ups that carried the Object in the last twelve months, up to today. A rolling year, so the figure does not drop to nothing every April. The usage report (§9) keeps the fiscal year and units; this is the quick glance.
-  - **Last used:** the date of the most recent past Sign-up that carried it.
-  - **Coming up:** each future Sign-up that carries it, with the date, time, Member and shift kind. Hidden while `has_scheduling` is off.
+    - **Past 12 months:** the number of Sign-ups that carried the Object in the last twelve months, up to today. A rolling year, so the figure does not drop to nothing every April. The usage report (§9) keeps the fiscal year and units; this is the quick glance.
+    - **Last used:** the date of the most recent past Sign-up that carried it.
+    - **Coming up:** each future Sign-up that carries it, with the date, time, Member and shift kind. Hidden while `has_scheduling` is off.
 - **Officer actions** in the detail: Rename, edit the comment, Change folder, Mark Unavailable / Make Available, Archive / Restore. **Add Object** opens a dialog for the name and an optional Folder, then selects the new Object.
 
 **There is no Out badge.** A badge that names the next reservation reads as "you cannot have it", when the Object may well be free at the time a Member wants. The picker answers the real question at the right moment (§7). Coming up shows the reservations as dates, which read as "booked at these times".

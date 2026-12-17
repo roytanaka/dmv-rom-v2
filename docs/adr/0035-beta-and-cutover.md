@@ -13,43 +13,43 @@ The new plan puts a **Beta** stage between staging and **Cutover**. During Beta,
 ## Decision
 
 1. **Four stages.**
-   - **Staging.** Invited Members and Testers use fake data. Staging never holds real data. This closes the "staging refresh-from-prod" open question in ADR-0007.
-   - **Beta.** Testers use v2 at `beta.dmv-rom.ca` with real data that the import refreshes every night.
-   - **Cutover.** v2 becomes the live app at `dmv-rom.ca`.
-   - **Archive.** The Legacy app stays reachable at `legacy.dmv-rom.ca`.
+    - **Staging.** Invited Members and Testers use fake data. Staging never holds real data. This closes the "staging refresh-from-prod" open question in ADR-0007.
+    - **Beta.** Testers use v2 at `beta.dmv-rom.ca` with real data that the import refreshes every night.
+    - **Cutover.** v2 becomes the live app at `dmv-rom.ca`.
+    - **Archive.** The Legacy app stays reachable at `legacy.dmv-rom.ca`.
 
 2. **Gates.**
-   - Staging to Beta: the items in the feature-parity spec are done, and the import runs cleanly against a copy of real data.
-   - Beta to Cutover: no open bug blocks Cutover, the import runs cleanly on two nights in a row, and the President approves.
+    - Staging to Beta: the items in the feature-parity spec are done, and the import runs cleanly against a copy of real data.
+    - Beta to Cutover: no open bug blocks Cutover, the import runs cleanly on two nights in a row, and the President approves.
 
 3. **Beta is the production install.** It has its own folder and database on the Stormweb account ([ADR-0002](0002-stay-on-stormweb-shared-hosting.md)). It deploys from `main` through the production path of `scripts/deploy.sh` (no reseed, a database snapshot, then `migrate`) behind an approval step. At Cutover, `dmv-rom.ca` points at this install and `beta.dmv-rom.ca` redirects to it. The production deploy workflow that ADR-0007 deferred must exist before Beta starts.
 
 4. **The import is one-way and idempotent.** It copies the Legacy app into v2. To run it many times has the same effect as to run it once. It runs every night during Beta and one last time at Cutover.
-   - **The Legacy app is the system of record during Beta.** Members do real work in the Legacy app only. Nothing goes back from v2 to the Legacy app.
-   - **It mirrors deletions.** A row that is gone from the Legacy app is removed from v2.
-   - **It overwrites only fields that come from the Legacy app.** A field that exists only in v2 survives every run: a v2 password, the `support_operator` marker, and any later v2-only setting.
-   - _(Amended 2026-12-16, [#1114](https://github.com/roytanaka/dmv-rom-v2/issues/1114).)_ **It matches rows by their Legacy key.** A Member is found by their Legacy MemberID, not by email, so an email that Records changes in the Legacy app during Beta updates the same Member. A row that v2 created in an imported table is Beta work and is deleted, Members included. The one exception is the sign-in log, which keeps the rows v2 writes. The Support-operator is a Legacy Member who gets the marker after the first import.
-   - _(Amended 2026-12-16, [#1114](https://github.com/roytanaka/dmv-rom-v2/issues/1114).)_ **Paused programs.** ROMWalks, ROMBus, ROMForYou and ROM Travel are paused until 2027-04-01. Their memberships, roles, hours and documents import. Their schedules and bookings do not.
+    - **The Legacy app is the system of record during Beta.** Members do real work in the Legacy app only. Nothing goes back from v2 to the Legacy app.
+    - **It mirrors deletions.** A row that is gone from the Legacy app is removed from v2.
+    - **It overwrites only fields that come from the Legacy app.** A field that exists only in v2 survives every run: a v2 password, the `support_operator` marker, and any later v2-only setting.
+    - _(Amended 2026-12-16, [#1114](https://github.com/roytanaka/dmv-rom-v2/issues/1114).)_ **It matches rows by their Legacy key.** A Member is found by their Legacy MemberID, not by email, so an email that Records changes in the Legacy app during Beta updates the same Member. A row that v2 created in an imported table is Beta work and is deleted, Members included. The one exception is the sign-in log, which keeps the rows v2 writes. The Support-operator is a Legacy Member who gets the marker after the first import.
+    - _(Amended 2026-12-16, [#1114](https://github.com/roytanaka/dmv-rom-v2/issues/1114).)_ **Paused programs.** ROMWalks, ROMBus, ROMForYou and ROM Travel are paused until 2027-04-01. Their memberships, roles, hours and documents import. Their schedules and bookings do not.
 
 5. **Documents follow the same rule.** The import copies only files that a Legacy document row refers to (about 4.2k of 19.5k files, [ADR-0030](0030-document-library.md)). It adds new files every night. The copy is also idempotent. Files that no Legacy document refers to have no owner and no access rule, so v2 cannot serve them safely. They stay in the archive. The redirect map for old document links is unchanged ([ADR-0003](0003-document-storage-architecture.md)).
 
 6. **Email on Beta.** Account email sends: password reset and the first sign-in. The daily mail pass (shift reminders and the empty-desk alert) and invitation email are off. A new environment setting controls this. The Legacy app keeps sending its own reminders, so no Member gets the same reminder twice.
 
 7. **First sign-in.** A Member signs in to v2 for the first time with their email and the last 4 characters of their ROM membership number. Then they must set a new password.
-   - v2 stores only a hash of those 4 characters. It deletes the hash when the Member saves their new password, and the import never restores it. _(Amended 2026-12-16, [#1114](https://github.com/roytanaka/dmv-rom-v2/issues/1114): was "after the first successful sign-in". A Member who closed the tab before setting a password would have had neither a hash nor a password.)_
-   - After 5 wrong attempts, the challenge locks for that Member, from any network.
-   - "Forgot password" works for every Member, also before their first sign-in. It is the way in for a locked Member and for a Member whose membership number is missing or wrong.
-   - Every Member who signs in needs a unique email before the first Beta import, not only before Cutover ([ADR-0001](0001-authentication-and-identity.md)). _(Amended 2026-12-16, [#1114](https://github.com/roytanaka/dmv-rom-v2/issues/1114): the email is what a Member signs in with, not how the import matches them (§4). Only the Legacy app's Current, Admin and Security rows sign in. Donors do not sign in to v2.)_
+    - v2 stores only a hash of those 4 characters. It deletes the hash when the Member saves their new password, and the import never restores it. _(Amended 2026-12-16, [#1114](https://github.com/roytanaka/dmv-rom-v2/issues/1114): was "after the first successful sign-in". A Member who closed the tab before setting a password would have had neither a hash nor a password.)_
+    - After 5 wrong attempts, the challenge locks for that Member, from any network.
+    - "Forgot password" works for every Member, also before their first sign-in. It is the way in for a locked Member and for a Member whose membership number is missing or wrong.
+    - Every Member who signs in needs a unique email before the first Beta import, not only before Cutover ([ADR-0001](0001-authentication-and-identity.md)). _(Amended 2026-12-16, [#1114](https://github.com/roytanaka/dmv-rom-v2/issues/1114): the email is what a Member signs in with, not how the import matches them (§4). Only the Legacy app's Current, Admin and Security rows sign in. Donors do not sign in to v2.)_
 
 8. **Feedback on Beta.** Beta sends Feedback items to the same feedback database as staging. A Beta item records the Tester's real name. Only a **Support-operator** reads Beta items, because their screenshots show real Member data. This amends [ADR-0029](0029-tester-feedback.md). _(Amended 2026-10-27, [ADR-0029 §15](0029-tester-feedback.md): a Tester reads their own Beta items and can comment on them. The app matches the item's stored email to the account's email, not a Member id. Super-tier reads every Beta item and can comment, because they can already see every Member's data. Only the Support-operator changes status or deletes.)_
 
 9. **Cutover day.**
-   1. The Legacy app shows a maintenance page. This is host configuration, not a code change.
-   2. The final import and file copy run.
-   3. Smoke test.
-   4. `dmv-rom.ca` points at the v2 install. `beta.dmv-rom.ca` redirects there.
-   5. A rollback window of about 4 hours. If a severe problem appears, `dmv-rom.ca` points back at the Legacy app. After the window, v2 is the only live app and problems are fixed forward.
-   6. The Legacy app comes back at `legacy.dmv-rom.ca`, behind a server password, on a database user that can only read.
+    1. The Legacy app shows a maintenance page. This is host configuration, not a code change.
+    2. The final import and file copy run.
+    3. Smoke test.
+    4. `dmv-rom.ca` points at the v2 install. `beta.dmv-rom.ca` redirects there.
+    5. A rollback window of about 4 hours. If a severe problem appears, `dmv-rom.ca` points back at the Legacy app. After the window, v2 is the only live app and problems are fixed forward.
+    6. The Legacy app comes back at `legacy.dmv-rom.ca`, behind a server password, on a database user that can only read.
 
 10. **The archive has no end date.** The Legacy app stays reachable as the historical record of the DMV's earlier years. It runs on an end-of-life PHP version with known defects, so it is never open without the server password. The read-only database user stops writes without a change to Legacy code.
 

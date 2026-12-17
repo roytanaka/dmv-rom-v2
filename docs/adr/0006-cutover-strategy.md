@@ -13,7 +13,7 @@ date: 2026-05-15
 
 The rebuild moves from the legacy app (PHP 7.4, ~40 GB of documents in the legacy webroot) to the new app (same domain post-cutover, PHP 8.4, Laravel storage). The legacy app has been live for years and the principle from the migration plan is unequivocal: **the legacy system stays untouched until cutover.** No partial migration of features, no dual-write, no patches to legacy PHP.
 
-The migration plan commits to a **big-bang cutover with parallel running and a preserved-legacy-DB snapshot for rollback**. This ADR documents *why* that shape over the alternatives, and resolves the open sub-decisions the migration plan leaves loose: credential transition, the cutover window's user experience, what rollback means, and how 40 GB of documents move.
+The migration plan commits to a **big-bang cutover with parallel running and a preserved-legacy-DB snapshot for rollback**. This ADR documents _why_ that shape over the alternatives, and resolves the open sub-decisions the migration plan leaves loose: credential transition, the cutover window's user experience, what rollback means, and how 40 GB of documents move.
 
 ## Decision
 
@@ -53,7 +53,7 @@ These timings are illustrative — the actual runbook will refine them based on 
 
 ### What this ADR depends on
 
-- **Unique emails per volunteer** (from [ADR-0001](0001-authentication-and-identity.md)) must be resolved *before* cutover. Every shared-email household needs a second email (or a synthetic fallback) provisioned during the pre-cutover audit. This is a Phase 5 prerequisite, not a cutover-day task.
+- **Unique emails per volunteer** (from [ADR-0001](0001-authentication-and-identity.md)) must be resolved _before_ cutover. Every shared-email household needs a second email (or a synthetic fallback) provisioned during the pre-cutover audit. This is a Phase 5 prerequisite, not a cutover-day task.
 - **Phase 6 parallel-running accounts.** Volunteers who exercised the staging system have new-app accounts with new-app credentials already. Cutover migration must preserve those credentials (no clobbering) and reconcile against the email-based identity. Operational policy: staging accounts are migrated into production as-is; the first-login challenge is skipped for any volunteer who has already set their new credentials via staging.
 - **Apache redirect map for legacy document URLs** (from [ADR-0003](0003-document-storage-architecture.md)) is emitted by the same Phase 5 migration scripts that copy files. Cutover deploys it alongside the webroot flip.
 - **Backups before T-0.** Full off-site backup of the legacy DB, the document tree, and the new app's pre-cutover state must complete before the window begins. Stormweb's daily off-site backups (see [ADR-0002](0002-stay-on-stormweb-shared-hosting.md)) plus a manual pre-cutover dump.

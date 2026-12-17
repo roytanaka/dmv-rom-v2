@@ -17,13 +17,13 @@ From a grilling session on 2026-10-07. [ADR-0010](0010-group-model.md) listed tw
 3. **Folders.** Each Group's library is a tree of **Folders**, at most 5 levels deep. The limit is one constant in code. It guards the screens against sprawl, not the data model, and we raise it when a Group needs more. Legacy never went past 3 levels. A Document sits in exactly one Folder, or at the library root.
 
 4. **Document categories, not Tags.** _Amended 2026-10-07, after a design review of the Docents library: this replaces Tags._ Each Folder, and the library root, keeps its own list of **Document categories**. A Document category is a heading that groups the Folders and Documents directly inside that Folder. Docents' root has Data Sheets and Publications. The World Culture tours Folder has AAAP, Canadian Heritage and so on, as legacy's Sections did. The rules:
-   - An item sits under at most one Document category. Items with none show last, under Other.
-   - Each Folder page has a Category filter with that Folder's list. The filter is off (greyed) when the Folder has no list. A filtered view has its own URL (`?category=`). Opening a sub folder clears the filter.
-   - Document categories sort by name. They are not a Folder level and do not count toward the depth limit.
-   - A Document category never changes who may read anything. A reader does not see a Document category with nothing they may read.
-   - Deleting a Document category moves its items to Other. Moving an item to another Folder clears its Document category, and the move picks an optional one from the new Folder's list.
+    - An item sits under at most one Document category. Items with none show last, under Other.
+    - Each Folder page has a Category filter with that Folder's list. The filter is off (greyed) when the Folder has no list. A filtered view has its own URL (`?category=`). Opening a sub folder clears the filter.
+    - Document categories sort by name. They are not a Folder level and do not count toward the depth limit.
+    - A Document category never changes who may read anything. A reader does not see a Document category with nothing they may read.
+    - Deleting a Document category moves its items to Other. Moving an item to another Folder clears its Document category, and the move picks an optional one from the new Folder's list.
 
-   A Document is in one place only. There is no view across Folders.
+    A Document is in one place only. There is no view across Folders.
 
 5. **Visibility is set on top-level Folders.** There are two values: `group` (members of the owning Group) and `members` (every signed-in Member). Subfolders and Documents inherit the setting from their top-level Folder, like legacy Sub-topics inherited from their Topic. The library root is `group`. There is no `public` value until a real case needs one.
 

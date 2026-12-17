@@ -14,12 +14,12 @@ The type scale was sized up for the DMV's older volunteers. Body text (`--text-b
 
 The audit measured every text element on every page at 390×844:
 
-| Size | Share |
-|---|---|
-| 13px (`text-xs`) | 16% |
-| 16px (`text-sm`) | 65% |
-| 18px (`text-base`) | 16% |
-| 20px and up | 2% |
+| Size               | Share |
+| ------------------ | ----- |
+| 13px (`text-xs`)   | 16%   |
+| 16px (`text-sm`)   | 65%   |
+| 18px (`text-base`) | 16%   |
+| 20px and up        | 2%    |
 
 Some pages are mostly 13px: Directory 49%, Group meeting hours 43%, Group Documents 34%, Group Members 29%. Most of that 13px text is content, not the passive labels that ADR-0014 allows.
 
