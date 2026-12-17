@@ -3,6 +3,7 @@
 namespace App\Legacy;
 
 use App\Enums\LegacyImportStatus;
+use App\Legacy\Importers\DocumentImporter;
 use App\Legacy\Importers\GroupImporter;
 use App\Mail\LegacyImportReport;
 use App\Models\LegacyImportRun;
@@ -17,7 +18,8 @@ use Throwable;
  *
  * A run is one v2 transaction. Each {@see Importer} writes its area, then the run deletes what
  * Legacy no longer has. Anything that throws rolls the whole run back, so v2 keeps the previous
- * night's data. The run's report is a {@see LegacyImportRun} row, written outside the
+ * night's data. Work that cannot roll back (the document file copy) waits for the commit
+ * ({@see Run::afterCommit()}). The run's report is a {@see LegacyImportRun} row, written outside the
  * transaction so that a failed run leaves one too.
  */
 final class Import
@@ -31,6 +33,7 @@ final class Import
      */
     public const IMPORTERS = [
         GroupImporter::class,
+        DocumentImporter::class,
     ];
 
     public function run(bool $final = false, bool $allowMassDelete = false): LegacyImportRun
@@ -57,6 +60,10 @@ final class Import
         } catch (Throwable $e) {
             report($e);
             $failure = $e;
+        }
+
+        if ($failure === null) {
+            $run->committed();
         }
 
         // A failed run rolled back: nothing changed, so it has no counts. The problems found

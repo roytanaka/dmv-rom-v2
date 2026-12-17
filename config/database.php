@@ -117,6 +117,8 @@ return [
             'password' => env('LEGACY_DB_PASSWORD', ''),
             'charset' => 'latin1',
             'collation' => 'latin1_swedish_ci',
+            // A TIMESTAMP is an instant: read it in UTC, whatever the Legacy server's zone.
+            'timezone' => '+00:00',
             'prefix' => 'dmv_',
             'prefix_indexes' => true,
             'strict' => false,

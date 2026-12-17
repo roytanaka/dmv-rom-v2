@@ -4,6 +4,7 @@ namespace App\Legacy;
 
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
+use Throwable;
 
 /**
  * One run of the Legacy import, as the importers see it (spec #1114): where to read Legacy,
@@ -25,6 +26,9 @@ final class Run
 
     /** @var list<array{level: string, area: string, message: string}> */
     private array $problems = [];
+
+    /** @var list<callable(): void> */
+    private array $afterCommit = [];
 
     public function __construct(
         public readonly int $id,
@@ -103,6 +107,34 @@ final class Run
     public function error(string $area, string $message): void
     {
         $this->problems[] = ['level' => 'error', 'area' => $area, 'message' => $message];
+    }
+
+    /**
+     * Do something once the run's transaction has committed, never when it rolled back: the
+     * document file copy (#1127), which writes to disk and cannot roll back. It may still report
+     * problems through {@see warn()} and {@see error()}.
+     *
+     * @param  callable(): void  $callback
+     */
+    public function afterCommit(callable $callback): void
+    {
+        $this->afterCommit[] = $callback;
+    }
+
+    /**
+     * Run the after-commit callbacks, for {@see Import} once the transaction committed. The data
+     * is in, so a callback that throws is an error in the report, not a failed run.
+     */
+    public function committed(): void
+    {
+        foreach ($this->afterCommit as $callback) {
+            try {
+                $callback();
+            } catch (Throwable $e) {
+                report($e);
+                $this->error('run', 'A step after the commit threw. '.$e::class.': '.$e->getMessage());
+            }
+        }
     }
 
     /**
