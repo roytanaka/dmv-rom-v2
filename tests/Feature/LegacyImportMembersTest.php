@@ -478,7 +478,7 @@ it('imports the Category history', function () {
         ->and(lastRun()->counts['category_changes'])->toBe(['inserted' => 0, 'updated' => 1, 'deleted' => 1, 'unchanged' => 2]);
 });
 
-it('reports history and board positions of a Member Legacy no longer has as an error', function () {
+it('reports history and board positions of a Member Legacy no longer has as a warning', function () {
     LegacyFixture::member(['MemberID' => 210, 'First_Name' => 'Gus', 'Last_Name' => 'Present']);
     LegacyFixture::categoryHistory(['MemberID' => 210, 'CategoryCode' => 'Active', 'YYYYMMDD' => '2020-01-01']);
     LegacyFixture::categoryHistory(['MemberID' => 998, 'CategoryCode' => 'Prov', 'YYYYMMDD' => '2011-01-01']);
@@ -488,15 +488,16 @@ it('reports history and board positions of a Member Legacy no longer has as an e
     // A code the map does not know is a warning.
     LegacyFixture::categoryHistory(['MemberID' => 210, 'CategoryCode' => 'Mystery', 'YYYYMMDD' => '2021-01-01']);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     expect(CategoryChange::count())->toBe(1)
         ->and(BoardPosition::count())->toBe(0)
-        ->and(lastRun()->status)->toBe(LegacyImportStatus::Errors)
-        ->and(problems('error', 'category_changes'))->toBe(['3 MembersCategoryHistory rows point at Members Legacy does not have (MemberIDs 998, 999): not imported.'])
-        ->and(problems('error', 'board_positions'))->toBe(['1 MembersBoardPositions row points at Members Legacy does not have (MemberIDs 999): not imported.'])
-        ->and(problems('warning', 'category_changes'))->toHaveCount(1)
-        ->and(problems('warning', 'category_changes')[0])->toContain('Member 210', 'Mystery');
+        ->and(lastRun()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(lastRun()->problemsOf('error'))->toBe([])
+        ->and(problems('warning', 'category_changes'))->toHaveCount(2)
+        ->and(problems('warning', 'category_changes')[0])->toContain('Member 210', 'Mystery')
+        ->and(problems('warning', 'category_changes')[1])->toBe('3 MembersCategoryHistory rows point at Members Legacy does not have (MemberIDs 998, 999): not imported.')
+        ->and(problems('warning', 'board_positions'))->toBe(['1 MembersBoardPositions row points at Members Legacy does not have (MemberIDs 999): not imported.']);
 });
 
 it('imports the board positions', function () {

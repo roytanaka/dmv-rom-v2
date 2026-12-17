@@ -80,17 +80,17 @@ it('imports each sub-committee as a Group under its committee', function () {
         ->and(Group::count())->toBe(36);
 });
 
-it('reports a sub-committee whose committee is gone as an error and skips it', function () {
+it('reports a sub-committee whose committee is gone as a warning and skips it', function () {
     LegacyFixture::subCommittee(['ID' => 200, 'committee' => 'nosuch', 'Name' => 'Orphans']);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     $run = LegacyImportRun::sole();
     expect(Group::where('name', 'Orphans')->exists())->toBeFalse()
         ->and(Group::count())->toBe(36)
-        ->and($run->status)->toBe(LegacyImportStatus::Errors)
-        ->and($run->problemsOf('error'))->toHaveCount(1)
-        ->and($run->problemsOf('error')[0]['message'])->toContain('Orphans', 'nosuch');
+        ->and($run->status)->toBe(LegacyImportStatus::Warnings)
+        ->and($run->problemsOf('warning'))->toHaveCount(1)
+        ->and($run->problemsOf('warning')[0]['message'])->toContain('Orphans', 'nosuch');
 });
 
 it('counts what each run did, and a second run changes nothing', function () {

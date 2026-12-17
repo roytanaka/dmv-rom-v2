@@ -237,19 +237,36 @@ it('leaves out a role whose capability the Group does not have, with a warning',
         ->and(importProblems('warning', 'group_member_role'))->toBe([]);
 });
 
-it('reports membership rows of a Member Legacy no longer has as an error', function () {
+it('reports membership rows of a Member Legacy no longer has as a warning', function () {
     LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
     LegacyFixture::roster('special', ['MemberID' => 10]);
     LegacyFixture::roster('special', ['MemberID' => 77]);
     LegacyFixture::subCommitteeMember(['subCommitteeID' => 30, 'MemberID' => 78]);
     LegacyFixture::subCommitteeMember(['subCommitteeID' => 30, 'MemberID' => 77]);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     expect(GroupMember::count())->toBe(1)
-        ->and(importProblems('error', 'group_member'))->toBe([
+        ->and(importProblems('warning', 'group_member'))->toBe([
             '1 special row points at Members Legacy does not have (MemberIDs 77): not imported.',
             '2 subCommitteeMember rows point at Members Legacy does not have (MemberIDs 77, 78): not imported.',
+        ]);
+});
+
+it('reports memberships of a committee or sub-committee Legacy no longer has as a warning', function () {
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
+    LegacyFixture::table('Committee')->where('symbol', 'walker')->delete();
+    LegacyFixture::table('subCommittee')->where('committee', 'walker')->delete();
+    LegacyFixture::roster('walker', ['MemberID' => 10]);
+    LegacyFixture::subCommitteeMember(['subCommitteeID' => 999, 'MemberID' => 10]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(GroupMember::count())->toBe(0)
+        ->and(latestImportRun()->problemsOf('error'))->toBe([])
+        ->and(importProblems('warning', 'group_member'))->toBe([
+            'The committee "walker" was not imported, so its 1 memberships are not.',
+            '1 subCommitteeMember rows point at sub-committees v2 did not import (IDs 999): not imported.',
         ]);
 });
 

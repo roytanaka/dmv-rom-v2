@@ -21,9 +21,10 @@ final class Run
 
     /**
      * The level of a row that points at a Member Legacy does not have ({@see missingMembers()}):
-     * an error, so it blocks the Beta and Cutover gates. Set here only, for every importer.
+     * a warning, like every row left over from something Legacy deleted, so it never blocks the
+     * Beta and Cutover gates. Set here only, for every importer.
      */
-    private const MISSING_MEMBER_LEVEL = 'error';
+    private const MISSING_MEMBER_LEVEL = 'warning';
 
     public readonly LegacyDatabase $legacy;
 
@@ -117,8 +118,9 @@ final class Run
 
     /**
      * Report something the Support-operator should read, on a run that is still good: text that
-     * does not parse, an unknown code, a missing file. `$area` is the v2 table or the area's
-     * name. With `--final`, a warning is an error.
+     * does not parse, an unknown code, a missing file, or a row left over from something Legacy
+     * deleted (a Member, a roster row, a committee, a meeting). `$area` is the v2 table or the
+     * area's name. With `--final`, a warning is an error.
      */
     public function warn(string $area, string $message): void
     {
@@ -126,9 +128,9 @@ final class Run
     }
 
     /**
-     * Report a row the import could not bring over as it should: it points at a Member or Group
-     * that v2 requires and Legacy does not have, or the import refused to guess. The run still
-     * commits, but an error blocks the Beta and Cutover gates.
+     * Report a row the import refused to guess about: two sign-in rows of different people that
+     * still share an email, or a step after the commit that threw. The run still commits, but an
+     * error blocks the Beta and Cutover gates.
      */
     public function error(string $area, string $message): void
     {

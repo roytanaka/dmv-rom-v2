@@ -98,7 +98,7 @@ final class GroupImporter implements Importer
             $name = trim($row->Name);
 
             if (! isset($parents[$symbol])) {
-                $run->error('groups', "Sub-committee \"{$name}\" (ID {$row->ID}) names the committee \"{$row->committee}\", which Legacy does not have: not imported.");
+                $run->warn('groups', "Sub-committee \"{$name}\" (ID {$row->ID}) names the committee \"{$row->committee}\", which Legacy does not have: not imported.");
 
                 continue;
             }

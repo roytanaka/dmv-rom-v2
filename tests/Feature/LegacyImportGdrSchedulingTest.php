@@ -150,15 +150,15 @@ it('finds the guide through the roster row, and reports a guide Legacy has lost'
     GdrTables::seat('2014-10-02', '14:00:00', ['GDRID' => 77]);
     GdrTables::seat('2014-10-03', '14:00:00', ['GDRID' => 77]);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     $gdr = ImportedSchedules::group(GDR_COMMITTEE);
 
     // The seat stays, free: the tour ran.
     expect(ImportedSchedules::day($gdr, '2014-10-01'))->toBe([['14:00-15:00', 'Les trésors du musée', 1, ['Byron' => null]]])
         ->and(ImportedSchedules::day($gdr, '2014-10-02'))->toBe([['14:00-15:00', 'Les trésors du musée', 1, []]])
-        ->and(ImportedSchedules::run()->status)->toBe(LegacyImportStatus::Errors)
-        ->and(ImportedSchedules::problems('error', 'sign_ups'))->toBe([
+        ->and(ImportedSchedules::run()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(ImportedSchedules::problems('warning', 'sign_ups'))->toBe([
             '2 gdrscheduledTours rows are held by someone Legacy no longer has (GDRID 77): imported as free seats.',
         ]);
 });

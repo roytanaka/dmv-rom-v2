@@ -299,16 +299,16 @@ it('refuses a file path that leaves the Legacy upload tree', function () {
         ->and(Storage::disk('local')->allFiles())->toBe([]);
 });
 
-it('reports a library whose committee v2 does not have as an error', function () {
+it('reports a library whose committee v2 does not have as a warning', function () {
     $topic = LegacyFixture::insert('InfoCategory', ['committee' => 'owls', 'Name' => 'Birds']);
     LegacyFixture::insert('InfoSheet', ['committee' => 'owls', 'Name' => 'Owl facts', 'Filename' => 'res/owls/docs/owls.pdf', 'CategoryID' => $topic, 'SubjectID' => 0]);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     $run = LegacyImportRun::sole();
-    expect($run->status)->toBe(LegacyImportStatus::Errors)
-        ->and($run->problemsOf('error'))->toHaveCount(1)
-        ->and($run->problemsOf('error')[0]['message'])->toContain('Birds', 'owls')
+    expect($run->status)->toBe(LegacyImportStatus::Warnings)
+        ->and($run->problemsOf('warning'))->toHaveCount(1)
+        ->and($run->problemsOf('warning')[0]['message'])->toContain('Birds', 'owls')
         ->and(Document::count())->toBe(0);
 });
 

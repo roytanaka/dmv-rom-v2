@@ -164,20 +164,32 @@ it('reports hours that point at what Legacy does not have, once per kind', funct
     LegacyFixture::activity(['committee' => 'docent', 'MemberID' => 10, 'YYYYMM' => '2025', 'Extra_Hours' => 1]);
     LegacyFixture::meeting(['committee' => 'docent', '_When' => '0000-00-00 00:00:00', 'Description' => 'No date']);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     expect(HoursRecord::count())->toBe(0)
         ->and(Meeting::count())->toBe(0)
-        ->and(hoursRun()->status)->toBe(LegacyImportStatus::Errors)
-        ->and(hoursProblems('error', 'hours_records'))->toBe([
+        ->and(hoursRun()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(hoursProblems('warning', 'hours_records'))->toContain(
             '2 MemberActivity months point at Members Legacy does not have (MemberIDs 99): not imported.',
             '1 MemberActivity month points at Meetings Legacy does not have (MeetingIDs 4242): not imported.',
             '1 MemberActivity month points at sub-committees Legacy does not have (IDs 999): not imported.',
             '1 MemberActivity month points at committees Legacy does not have (owls): not imported.',
-        ])
-        ->and(hoursProblems('warning', 'hours_records'))->toHaveCount(1)
+        )
+        ->and(hoursProblems('warning', 'hours_records'))->toHaveCount(5)
         ->and(hoursProblems('warning', 'meetings'))->toBe([
             'Meeting 1 ("No date") has no date: not imported.',
+        ]);
+});
+
+it('reports a meeting of a committee Legacy does not have as a warning', function () {
+    $meeting = LegacyFixture::meeting(['committee' => 'owls', 'Description' => 'Owl walk']);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(Meeting::count())->toBe(0)
+        ->and(hoursRun()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(hoursProblems('warning', 'meetings'))->toBe([
+            "Meeting {$meeting} belongs to the committee \"owls\" (section -1), which Legacy does not have: not imported.",
         ]);
 });
 

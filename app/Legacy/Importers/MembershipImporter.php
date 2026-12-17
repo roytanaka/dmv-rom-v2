@@ -109,7 +109,7 @@ final class MembershipImporter implements Importer
             $groupId = $groupIds[$symbol] ?? null;
 
             if ($groupId === null) {
-                $this->run->error('group_member', "The committee \"{$symbol}\" was not imported, so its ".count($memberships).' memberships are not.');
+                $this->run->warn('group_member', "The committee \"{$symbol}\" was not imported, so its ".count($memberships).' memberships are not.');
 
                 continue;
             }
@@ -188,7 +188,7 @@ final class MembershipImporter implements Importer
         if ($missingGroups !== []) {
             $ids = array_unique($missingGroups);
             sort($ids);
-            $this->run->error('group_member', count($missingGroups).' subCommitteeMember rows point at sub-committees v2 did not import (IDs '.implode(', ', $ids).'): not imported.');
+            $this->run->warn('group_member', count($missingGroups).' subCommitteeMember rows point at sub-committees v2 did not import (IDs '.implode(', ', $ids).'): not imported.');
         }
 
         foreach ($rows as $subCommitteeId => $members) {

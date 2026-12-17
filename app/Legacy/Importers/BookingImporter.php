@@ -125,19 +125,19 @@ final class BookingImporter implements Importer
             $schedule = $months[trim((string) $row->YYYYMM)] ?? null;
 
             if ($tourId === null) {
-                $this->list('error', 'names a Tour Legacy no longer has', 'name a Tour Legacy no longer has', 'not imported', $source, $row->ID);
+                $this->list('warning', 'names a Tour Legacy no longer has', 'name a Tour Legacy no longer has', 'not imported', $source, $row->ID);
 
                 continue;
             }
 
             if ($typeId === null) {
-                $this->list('error', 'names a booking type Legacy no longer has', 'name a booking type Legacy no longer has', 'not imported', $source, $row->ID);
+                $this->list('warning', 'names a booking type Legacy no longer has', 'name a booking type Legacy no longer has', 'not imported', $source, $row->ID);
 
                 continue;
             }
 
             if ($schedule === null) {
-                $this->list('error', "is in a month with no group-tour row in {$tables['schedules']}", "are in a month with no group-tour row in {$tables['schedules']}", 'not imported', $source, $row->ID);
+                $this->list('warning', "is in a month with no group-tour row in {$tables['schedules']}", "are in a month with no group-tour row in {$tables['schedules']}", 'not imported', $source, $row->ID);
 
                 continue;
             }
@@ -225,7 +225,7 @@ final class BookingImporter implements Importer
             ksort($holders, SORT_NATURAL);
             $count = array_sum($holders);
 
-            $this->run->error('sign_ups', "{$count} {$source} ".($count === 1 ? 'row is' : 'rows are').' held by someone Legacy no longer has ('.implode(', ', array_keys($holders)).'): imported as free seats.');
+            $this->run->warn('sign_ups', "{$count} {$source} ".($count === 1 ? 'row is' : 'rows are').' held by someone Legacy no longer has ('.implode(', ', array_keys($holders)).'): imported as free seats.');
         }
     }
 

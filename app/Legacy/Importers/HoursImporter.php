@@ -62,7 +62,7 @@ final class HoursImporter implements Importer
             $groupId = $this->groupId((string) $row->committee, (int) $row->SectionID);
 
             if ($groupId === null) {
-                $this->run->error('meetings', "Meeting {$row->ID} belongs to the committee \"{$row->committee}\" (section {$row->SectionID}), which Legacy does not have: not imported.");
+                $this->run->warn('meetings', "Meeting {$row->ID} belongs to the committee \"{$row->committee}\" (section {$row->SectionID}), which Legacy does not have: not imported.");
 
                 continue;
             }
@@ -221,7 +221,7 @@ final class HoursImporter implements Importer
             $ids = array_unique($orphans[$kind]);
             sort($ids);
 
-            $this->run->error('hours_records', $count.' MemberActivity '.($count === 1 ? 'month points' : 'months point').' at '.sprintf($what, implode(', ', $ids)).': not imported.');
+            $this->run->warn('hours_records', $count.' MemberActivity '.($count === 1 ? 'month points' : 'months point').' at '.sprintf($what, implode(', ', $ids)).': not imported.');
         }
 
         if ($badMonths !== []) {

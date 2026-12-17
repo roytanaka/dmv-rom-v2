@@ -425,10 +425,10 @@ it('reports the sign-ins of Members Legacy does not have, in one line', function
     LegacyFixture::signIn(77, '2026-01-01 12:00:00');
     LegacyFixture::signIn(5, '2026-01-01 13:00:00');
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     expect(SignIn::count())->toBe(1)
-        ->and(recordsProblems('error', 'sign_ins'))->toBe(['3 log rows point at Members Legacy does not have (MemberIDs 5, 77): not imported.']);
+        ->and(recordsProblems('warning', 'sign_ins'))->toBe(['3 log rows point at Members Legacy does not have (MemberIDs 5, 77): not imported.']);
 });
 
 it('reads the sign-in log in chunks', function () {

@@ -267,14 +267,14 @@ it('reports Favourites and likes whose Member Legacy does not have', function ()
     LegacyFixture::favouriteLike($gone, $favourite);
     LegacyFixture::favouriteLike(600, $favourite);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     expect(Favourite::sole()->why)->toBe('Mine')
         ->and(likerNames(Favourite::sole()))->toBe(['Byron'])
-        ->and(objectsProblems('error', 'favourites'))->toBe([
+        ->and(objectsProblems('warning', 'favourites'))->toBe([
             '1 giFavourite row points at a poster Legacy does not have (gi roster IDs 500): not imported.',
         ])
-        ->and(objectsProblems('error', 'favourite_likes'))->toBe([
+        ->and(objectsProblems('warning', 'favourite_likes'))->toBe([
             "2 giFavouriteLikes rows point at a Member Legacy does not have (gi roster IDs {$gone}, 600): not imported.",
         ]);
 });
@@ -325,11 +325,11 @@ it('reports Objects with no GI committee to hang them on, and is silent with non
     LegacyFixture::artefact(['Name' => 'Pig', 'hasObject' => 0]);
 
     $this->artisan('legacy:import')->assertSuccessful();
-    expect(objectsProblems('error', 'objects'))->toBe([]);
+    expect(objectsProblems('warning', 'objects'))->toBe([]);
 
     LegacyFixture::artefact(['Name' => 'Camel']);
-    $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertFailed();
+    $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
 
     expect(HandlingObject::count())->toBe(0)
-        ->and(objectsProblems('error', 'objects'))->toBe(['Legacy has no committee "gi": no Objects or Favourites imported.']);
+        ->and(objectsProblems('warning', 'objects'))->toBe(['Legacy has no committee "gi": no Objects or Favourites imported.']);
 });

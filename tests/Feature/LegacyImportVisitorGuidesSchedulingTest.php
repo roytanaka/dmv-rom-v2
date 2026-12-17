@@ -185,15 +185,15 @@ it('finds the holder through the roster row when the seat names no Member, and r
     VisitorGuidesTables::seat('2014-10-02', '10:00:00', ['VgID' => 77, 'MemberID' => 0, 'Count' => 2]);
     VisitorGuidesTables::seat('2014-10-02', '10:00:00', ['VgID' => 78, 'MemberID' => 99, 'Count' => 2]);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     $visitorGuides = ImportedSchedules::group(VISITOR_GUIDES_COMMITTEE);
 
     // The seats stay, free: the Shift ran with that many people.
     expect(ImportedSchedules::day($visitorGuides, '2014-10-01'))->toBe([['10:00-12:00', 'Desk', 2, ['Byron' => null]]])
         ->and(ImportedSchedules::day($visitorGuides, '2014-10-02'))->toBe([['10:00-12:00', 'Desk', 2, []]])
-        ->and(ImportedSchedules::run()->status)->toBe(LegacyImportStatus::Errors)
-        ->and(ImportedSchedules::problems('error', 'sign_ups'))->toBe([
+        ->and(ImportedSchedules::run()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(ImportedSchedules::problems('warning', 'sign_ups'))->toBe([
             '3 vgscheduledTours rows are held by someone Legacy no longer has (MemberID 99, VgID 77): imported as free seats.',
         ]);
 });
@@ -204,12 +204,12 @@ it('reports the scheduling of a committee Legacy no longer has, and imports none
     VisitorGuidesTables::schedule('202612');
     VisitorGuidesTables::seat('2026-12-10', '10:00:00');
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     expect(Schedule::count())->toBe(0)
         ->and(Shift::count())->toBe(0)
-        ->and(ImportedSchedules::run()->status)->toBe(LegacyImportStatus::Errors)
-        ->and(ImportedSchedules::problems('error', 'schedules'))->toBe([
+        ->and(ImportedSchedules::run()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(ImportedSchedules::problems('warning', 'schedules'))->toBe([
             'The committee "vg" was not imported, so its Schedules, Shifts and Sign-ups are not.',
         ]);
 });
@@ -231,14 +231,12 @@ it('leaves out a seat row it cannot place on a Schedule, and says so unless the 
     $noTime = VisitorGuidesTables::seat('2026-12-10', '12:00:00', ['Time' => null]);
     $outside = VisitorGuidesTables::seat('2027-01-02', '10:00:00', ['YYYYMM' => '202612']);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     expect(ImportedSchedules::day(ImportedSchedules::group(VISITOR_GUIDES_COMMITTEE), '2026-12-10'))->toBe([['10:00-11:00', 'Desk', 1, ['Byron' => null]]])
         ->and(Shift::count())->toBe(1)
-        ->and(ImportedSchedules::problems('error', 'shifts'))->toBe([
+        ->and(ImportedSchedules::problems('warning', 'shifts'))->toEqualCanonicalizing([
             "2 vgscheduledTours rows that someone holds are on no Schedule (ID {$noMonth}, {$otherMonth}): not imported.",
-        ])
-        ->and(ImportedSchedules::problems('warning', 'shifts'))->toBe([
             "2 vgscheduledTours rows have no day or no time (ID {$noDate}, {$noTime}): not imported.",
             "1 vgscheduledTours row is on a day outside its Schedule (ID {$outside}): not imported.",
         ]);

@@ -280,10 +280,10 @@ it('leaves out the seats of an event Legacy deleted, and says so for a seat some
     $held = WayfindersTables::seat($desk, '2013-01-05', '10:00:00', '12:00:00', ['MemberID' => $ada]);
     LegacyFixture::table('specialEvents')->where('ID', $event)->delete();
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     expect(Shift::count())->toBe(0)
-        ->and(ImportedSchedules::problems('error', 'shifts'))->toBe([
+        ->and(ImportedSchedules::problems('warning', 'shifts'))->toBe([
             "1 specialSchedule row that someone holds is on no Schedule (ID {$held}): not imported.",
         ]);
 });
