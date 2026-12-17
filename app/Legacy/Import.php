@@ -16,6 +16,7 @@ use App\Legacy\Importers\ObjectImporter;
 use App\Legacy\Importers\RecordsSettingsImporter;
 use App\Legacy\Importers\ReferenceListCheck;
 use App\Legacy\Importers\SavedQueryImporter;
+use App\Legacy\Importers\SchedulingImporter;
 use App\Legacy\Importers\SignInImporter;
 use App\Mail\LegacyImportReport;
 use App\Models\LegacyImportRun;
@@ -54,6 +55,8 @@ final class Import
         NewsImporter::class,
         InvitationImporter::class,
         ObjectImporter::class,
+        // After Objects: a Gallery Interpreters Sign-up names the Objects it reserves.
+        SchedulingImporter::class,
         // The Records office (#1126): everything here points at Members or Groups.
         ApplicantImporter::class,
         RecordsSettingsImporter::class,

@@ -6,6 +6,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Fixtures\Scheduling\VisitorGuidesTables;
 
 /**
  * The fixture Legacy schema (spec #1114): small copies of the Legacy tables on the `legacy`
@@ -35,6 +36,14 @@ final class LegacyFixture
     private const RECORDS_TABLES = ['Applicants', 'ApplicantsControl', 'MembersRenewalControl', 'MembersQueries', 'log'];
 
     /**
+     * The scheduling tables, one class per Group (#1129). Each has `TABLES` and `create()`, and
+     * its own row helpers. A new Group's scheduling importer adds its class here.
+     */
+    private const SCHEDULING = [
+        VisitorGuidesTables::class,
+    ];
+
+    /**
      * Create every Legacy table the import reads, empty. A run reads them all, so a test of one
      * area still needs the others to exist.
      */
@@ -48,12 +57,18 @@ final class LegacyFixture
         self::createRecordsTables();
         self::createHoursTables();
         self::createNewsAndInvitationTables();
+
+        foreach (self::SCHEDULING as $group) {
+            $group::create();
+        }
     }
 
     /** Drop the fixture tables. Only MariaDB needs it: SQLite's tables die with the test. */
     public static function dropTables(): void
     {
-        foreach ([...self::TABLES, ...self::membershipTables(), ...self::OBJECT_TABLES, ...self::HOURS_TABLES, ...self::NEWS_AND_INVITATION_TABLES] as $table) {
+        $scheduling = array_merge(...array_map(fn (string $group) => $group::TABLES, self::SCHEDULING));
+
+        foreach ([...self::TABLES, ...self::membershipTables(), ...self::OBJECT_TABLES, ...self::HOURS_TABLES, ...self::NEWS_AND_INVITATION_TABLES, ...$scheduling] as $table) {
             Schema::connection('legacy')->dropIfExists($table);
         }
     }
