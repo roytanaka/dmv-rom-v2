@@ -58,8 +58,15 @@ it('mails the Support-operator, and nobody else, when a run fails', function () 
         && $mail->run->is(reportedRun()));
 });
 
+/** Two people's sign-in rows that share an email: an error, and the run still commits. */
+function shareAnEmail(string $email): void
+{
+    LegacyFixture::member(['MemberID' => 3, 'First_Name' => 'Lee', 'Last_Name' => 'One', 'EMail' => $email]);
+    LegacyFixture::member(['MemberID' => 4, 'First_Name' => 'Kim', 'Last_Name' => 'Two', 'EMail' => $email]);
+}
+
 it('mails the Support-operator when a run commits with errors', function () {
-    LegacyFixture::subCommittee(['ID' => 200, 'committee' => 'nosuch', 'Name' => 'Orphans']);
+    shareAnEmail('lees@example.com');
 
     $this->artisan('legacy:import')->assertFailed();
 
@@ -75,14 +82,14 @@ it('mails a warning that --final made an error', function () {
 });
 
 it('says how the run ended, what changed and each problem', function () {
-    LegacyFixture::subCommittee(['ID' => 200, 'committee' => 'nosuch', 'Name' => 'Orphans *bold*']);
+    shareAnEmail('lee*bold*@example.com');
     $this->artisan('legacy:import')->assertFailed();
 
     $run = reportedRun();
     $mail = new LegacyImportReport($run);
 
     $mail->assertHasSubject("Legacy import: run {$run->id} has errors");
-    $mail->assertSeeInOrderInHtml(['finished with errors', 'groups', '36', 'Sub-committee', 'Orphans *bold*', 'nosuch']);
+    $mail->assertSeeInOrderInHtml(['finished with errors', 'groups', '36', 'members', 'lee*bold*@example.com', 'MemberIDs 3, 4']);
 });
 
 it('says that a failed run rolled back', function () {

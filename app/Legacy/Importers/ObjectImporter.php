@@ -56,7 +56,7 @@ final class ObjectImporter implements Importer
 
         if ($groupId === null) {
             if ($run->legacy->table(self::SOURCE)->where('hasObject', 1)->exists()) {
-                $run->error('objects', 'Legacy has no committee "gi": no Objects or Favourites imported.');
+                $run->warn('objects', 'Legacy has no committee "gi": no Objects or Favourites imported.');
             }
 
             return;
