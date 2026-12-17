@@ -93,14 +93,14 @@ it('reports a seat held by a roster row Legacy no longer has, and imports it as 
     ReceptionTables::seat('2018-10-27', '11:00:00', '14:30:00', ['commID' => 57]);
     ReceptionTables::seat('2018-10-28', '11:00:00', '14:30:00', ['commID' => 57]);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     $reception = ImportedSchedules::group(RECEPTION_COMMITTEE);
 
     expect(ImportedSchedules::day($reception, '2018-10-27'))->toBe([['11:00-14:30', null, 2, ['Byron' => null]]])
         ->and(ImportedSchedules::day($reception, '2018-10-28'))->toBe([['11:00-14:30', null, 1, []]])
-        ->and(ImportedSchedules::run()->status)->toBe(LegacyImportStatus::Errors)
-        ->and(ImportedSchedules::problems('error', 'sign_ups'))->toBe([
+        ->and(ImportedSchedules::run()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(ImportedSchedules::problems('warning', 'sign_ups'))->toBe([
             '2 receptionscheduledTours rows are held by someone Legacy no longer has (commID 57): imported as free seats.',
         ]);
 });

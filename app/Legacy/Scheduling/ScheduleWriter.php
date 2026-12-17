@@ -72,7 +72,7 @@ final class ScheduleWriter
      * "1 <table> row" and after "3 <table> rows", and what the import did with them.
      */
     private const LISTED = [
-        self::NO_SCHEDULE => ['error', 'that someone holds is on no Schedule', 'that someone holds are on no Schedule', 'not imported'],
+        self::NO_SCHEDULE => ['warning', 'that someone holds is on no Schedule', 'that someone holds are on no Schedule', 'not imported'],
         self::NO_START => ['warning', 'has no day or no time', 'have no day or no time', 'not imported'],
         self::OUTSIDE => ['warning', 'is on a day outside its Schedule', 'are on a day outside its Schedule', 'not imported'],
         self::NO_LENGTH => ['warning', 'has no length', 'have no length', 'imported with the end at the start'],
@@ -375,7 +375,7 @@ final class ScheduleWriter
     public function write(): void
     {
         if ($this->groupId === null && $this->given) {
-            $this->run->error('schedules', "The committee \"{$this->symbol}\" was not imported, so its Schedules, Shifts and Sign-ups are not.");
+            $this->run->warn('schedules', "The committee \"{$this->symbol}\" was not imported, so its Schedules, Shifts and Sign-ups are not.");
         }
 
         /** @var array<int, list<int>> v2 Shift id => the Groups a `chosen` Shift is offered to */
@@ -483,7 +483,7 @@ final class ScheduleWriter
         foreach ($this->lost as $source => $holders) {
             ksort($holders, SORT_NATURAL);
 
-            $this->run->error('sign_ups', self::rows(array_sum($holders), $source, 'is', 'are').' held by someone Legacy no longer has ('
+            $this->run->warn('sign_ups', self::rows(array_sum($holders), $source, 'is', 'are').' held by someone Legacy no longer has ('
                 .implode(', ', array_keys($holders)).'): imported as free seats.');
         }
 

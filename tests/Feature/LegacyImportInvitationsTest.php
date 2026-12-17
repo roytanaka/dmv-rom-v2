@@ -223,13 +223,13 @@ it('reports an Invitation whose Host, or a Guest whose Member, Legacy does not h
     LegacyFixture::invite($event, 998);
     LegacyFixture::reply($event, 997, ['eventok' => 1]);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     expect(Invitation::pluck('name')->all())->toBe(['Lunch'])
         ->and(Guest::count())->toBe(1)
-        ->and(invitationImportRun()->status)->toBe(LegacyImportStatus::Errors)
-        ->and(invitationImportProblems('error', 'invitations'))->toBe(['1 invitationEvents row points at Members Legacy does not have (MemberIDs 999): not imported.'])
-        ->and(invitationImportProblems('error', 'guests'))->toBe(['2 invitationGuestList and invitationSchedule rows point at Members Legacy does not have (MemberIDs 997, 998): not imported.']);
+        ->and(invitationImportRun()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(invitationImportProblems('warning', 'invitations'))->toBe(['1 invitationEvents row points at Members Legacy does not have (MemberIDs 999): not imported.'])
+        ->and(invitationImportProblems('warning', 'guests'))->toBe(['2 invitationGuestList and invitationSchedule rows point at Members Legacy does not have (MemberIDs 997, 998): not imported.']);
 });
 
 it('deletes a Member who hosts an Invitation made in v2', function () {

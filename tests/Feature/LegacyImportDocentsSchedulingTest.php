@@ -133,12 +133,12 @@ it('reports a tour whose docent Legacy has lost, and a tour with no day', functi
     // Legacy holds a zero-date.
     $zeroDate = DocentsTables::tour('2012-11-07', '14:00:00', $ada + ['Date' => '0000-00-00 00:00:00']);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     expect(ImportedSchedules::day(ImportedSchedules::group(DOCENTS_COMMITTEE), '2012-11-07'))->toBe([
         ['14:00-15:00', 'Museum Highlights', 2, ['Byron' => 10]],
-    ])->and(ImportedSchedules::run()->status)->toBe(LegacyImportStatus::Errors)
-        ->and(ImportedSchedules::problems('error', 'sign_ups'))->toBe([
+    ])->and(ImportedSchedules::run()->status)->toBe(LegacyImportStatus::Warnings)
+        ->and(ImportedSchedules::problems('warning', 'sign_ups'))->toBe([
             '1 docentscheduledTours row is held by someone Legacy no longer has (DocentID 77): imported as free seats.',
         ])
         ->and(ImportedSchedules::problems('warning', 'shifts'))->toBe([

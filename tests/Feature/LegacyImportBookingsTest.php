@@ -306,15 +306,15 @@ it('reads an end before the start on a 12-hour clock, and reports what it cannot
     $orphan = BookingsTables::booking('docent', '2027-01-08', $dinosaurs);
     BookingsTables::give('docent', $orphan, $ada);
 
-    $this->artisan('legacy:import')->assertFailed();
+    $this->artisan('legacy:import')->assertSuccessful();
 
     expect(ImportedSchedules::day(ImportedSchedules::group(2), '2026-12-10'))->toBe([
         ['21:30-22:30', 'Group Tour', 3, ['Byron' => null, 'Hopper' => null]],
     ])->and(Booking::count())->toBe(1)
-        ->and(ImportedSchedules::problems('error', 'sign_ups'))->toBe([
+        ->and(ImportedSchedules::problems('warning', 'sign_ups'))->toBe([
             '1 docentgroupToDocent row is held by someone Legacy no longer has (DocentID 77): imported as free seats.',
         ])
-        ->and(ImportedSchedules::problems('error', 'bookings'))->toBe([
+        ->and(ImportedSchedules::problems('warning', 'bookings'))->toBe([
             "1 docentgroupTours row names a Tour Legacy no longer has (ID {$lost}): not imported.",
             "1 docentgroupTours row is in a month with no group-tour row in docentSchedules (ID {$orphan}): not imported.",
         ]);

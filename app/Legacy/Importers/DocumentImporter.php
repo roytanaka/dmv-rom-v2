@@ -138,7 +138,7 @@ final class DocumentImporter implements Importer
                 : ($this->committees[strtolower(trim($row->committee))] ?? null);
 
             if ($groupId === null) {
-                $this->run->error('document_folders', "Topic \"{$name}\" (InfoCategory {$row->ID}) belongs to the "
+                $this->run->warn('document_folders', "Topic \"{$name}\" (InfoCategory {$row->ID}) belongs to the "
                     .($sub !== 0 ? "sub-committee {$sub}" : "committee \"{$row->committee}\"")
                     .', which v2 does not have: not imported, nor its documents.');
 
