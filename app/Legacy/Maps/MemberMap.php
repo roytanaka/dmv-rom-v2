@@ -85,6 +85,24 @@ final class MemberMap
         return null;
     }
 
+    /**
+     * Every Category code Legacy knows, lowercase: the plain ones and the eighteen-odd
+     * reason-coded departures (`r-fam`, `w-sched`). Not `reinstate`, which is history only.
+     *
+     * @return list<string>
+     */
+    public static function codes(): array
+    {
+        $codes = array_keys(self::CATEGORIES);
+
+        foreach (array_keys(self::REASONS) as $reason) {
+            $codes[] = "r-{$reason}";
+            $codes[] = "w-{$reason}";
+        }
+
+        return $codes;
+    }
+
     public static function isReinstate(?string $code): bool
     {
         return strtolower(trim((string) $code)) === self::REINSTATE;
