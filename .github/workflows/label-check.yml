@@ -3,14 +3,12 @@ name: label-check
 # Every pull request carries exactly one type label: feature, fix or chore
 # (ADR-0042 §4). The labels drive the Version bump and the release notes.
 # Re-runs when a label is added or removed, so no push is needed.
+# No concurrency group: `gh pr create --label` fires `opened` and `labeled`
+# together, and a cancelled run blocks the merge even next to a green one.
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
-
-concurrency:
-  group: label-check-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 permissions: {}
 
