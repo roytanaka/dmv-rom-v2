@@ -34,7 +34,7 @@ A Flash Message pops up once a visit, on the first page a Member opens. Members 
 5. Check **Show until**. It starts 10 days from today.
 6. Select **Show Flash Message**.
 
-The message carries your name. You can send to All Members if you can email All Members. You can send to a Group if you are one of its Officers.
+The message carries your name. You can send to All Members if you can email All Members. You can send to a Group if you are one of its Officers and you can also email All Members.
 
 ## Edit or end a Flash Message
 

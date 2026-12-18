@@ -34,7 +34,7 @@ Un message éclair s’ouvre une fois par visite, à la première page qu’un m
 5. Vérifiez **Afficher jusqu’au**. La date par défaut est dans 10 jours.
 6. Sélectionnez **Afficher le message éclair**.
 
-Le message porte votre nom. Vous pouvez écrire à Tous les membres si vous pouvez écrire à tous les membres par courriel. Vous pouvez écrire à un groupe si vous êtes l’un de ses officiers.
+Le message porte votre nom. Vous pouvez écrire à Tous les membres si vous pouvez écrire à tous les membres par courriel. Vous pouvez écrire à un groupe si vous êtes l’un de ses officiers et si vous pouvez aussi écrire à tous les membres par courriel.
 
 ## Modifier ou terminer un message éclair
 
