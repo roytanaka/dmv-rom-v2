@@ -382,7 +382,7 @@ final class HelpManifest
             new HelpArticle('export-a-report-as-csv', HelpSection::HoursAndReports, status: ArticleStatus::Published, route: 'groups.hours.report'),
             new HelpArticle('enter-and-correct-hours', HelpSection::HoursAndReports, status: ArticleStatus::Published, route: 'groups.show'),
             new HelpArticle('the-org-wide-reports', HelpSection::HoursAndReports, requires: self::ORG_REPORTS_AUDIENCE, status: ArticleStatus::Published, route: 'hours.committee-summary', routes: ['hours.committee-detailed', 'hours.visitor-summary', 'hours.ranked', 'hours.zero-hours', 'hours.zero-shift-hours', 'hours.zero-extra-hours']),
-            new HelpArticle('read-wayfinders-activity', HelpSection::HoursAndReports, requires: self::ORG_REPORTS_AUDIENCE, status: ArticleStatus::Draft, route: 'hours.wayfinders-activity'),
+            new HelpArticle('read-wayfinders-activity', HelpSection::HoursAndReports, requires: self::ORG_REPORTS_AUDIENCE, status: ArticleStatus::Published, route: 'hours.wayfinders-activity'),
 
             // Emailing and support (#527, ADR-0024) — the composer, its Audiences, and the Mail
             // status ledger; then the dev Role-switcher, its own small section.

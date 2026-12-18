@@ -1241,6 +1241,16 @@
         return settle();
     }
 
+    // The Member record's Member hours section (#1151): the Fiscal year select and the month
+    // matrix. Same 80 px back-off as the Dues section.
+    function showMemberHoursSection() {
+        const section = document.getElementById('member-hours');
+        if (!section) return false;
+        section.scrollIntoView({ block: 'start' });
+        window.scrollBy(0, -80);
+        return settle();
+    }
+
     // Tick a reka-ui Checkbox by its id. It toggles on a DOM click(); an already ticked box is
     // left as it is.
     function tick(id) {
@@ -1541,6 +1551,7 @@
         showSubGroupsSection,
         openCreateSubGroupDialog,
         showDuesSection,
+        showMemberHoursSection,
         acceptCodeOfConduct,
         saveRenewalForm,
         showRomMembership,
