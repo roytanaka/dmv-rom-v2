@@ -21,7 +21,8 @@ import InputError from '@/components/InputError.vue';
 import RichTextEditor from '@/emailing/RichTextEditor.vue';
 import { composerFields } from '@/news/composerFields';
 import type { PostAudienceOption, PostCard } from '@/news/types';
-import { useForm } from '@inertiajs/vue3';
+import type { SharedData } from '@/types';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, watch } from 'vue';
 
@@ -35,6 +36,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
+
+const page = usePage<SharedData>();
 
 const form = useForm({ audience_key: '', title: '', body: '', email: false, pinned: false });
 
@@ -127,6 +130,9 @@ function submit(): void {
                     <Checkbox id="post-email" :checked="form.email" @update:checked="(checked: boolean) => (form.email = checked)" />
                     <Label for="post-email">{{ trans('news.form.email') }}</Label>
                 </div>
+                <p v-if="!editing && form.email && page.props.composerEmailHeld" class="text-muted-foreground -mt-2 text-sm">
+                    {{ trans('broadcasts.composer.email_held') }}
+                </p>
 
                 <!-- Anyone who may post to an Audience may pin in it (#985), so "Pin it" shows once
                      one is chosen; pinning replaces its previous pin. -->

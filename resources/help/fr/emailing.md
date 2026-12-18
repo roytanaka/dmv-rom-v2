@@ -6,7 +6,7 @@ L'application envoie chaque message à votre place. Vous ne voyez jamais l'adres
 
 ## Diffusion
 
-Un·e responsable écrit une diffusion et l'envoie à une audience. Texte enrichi, jusqu'à deux pièces jointes, dans une seule langue. La diffusion part sous le nom du groupe, et les réponses parviennent au ou à la responsable qui l'a écrite.
+Un·e responsable écrit une diffusion et l'envoie à une audience. Texte enrichi, des pièces jointes jusqu'à 10 Mo au total, dans une seule langue. La diffusion part sous le nom du groupe, et les réponses parviennent au ou à la responsable qui l'a écrite.
 
 ## Message direct
 

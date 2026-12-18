@@ -28,6 +28,9 @@ return [
     'composer' => [
         'menu' => 'Courriel',
         'title' => 'Nouveau courriel',
+        // Tant que l'interrupteur de courriel de la bêta est activé, un envoi est enregistré, mais
+        // aucun courriel ne part (ADR-0043 §7).
+        'email_held' => 'Le courriel est désactivé sur la bêta',
         // L'étape Qui.
         'who_heading' => 'Qui · :count membre|Qui · :count membres',
         'hand_picked' => 'Choix manuel (:count)',
@@ -65,6 +68,8 @@ return [
         // L'étape Envoyé.
         'sent_heading' => 'En file pour :count membre.|En file pour :count membres.',
         'sent_note' => 'La livraison prend jusqu\'à une heure; vous recevez une copie une fois terminée.',
+        // Un envoi retenu (ADR-0043 §7) : enregistré, mais rien n'est mis en file sur la bêta.
+        'sent_held' => 'Enregistré, non envoyé : le courriel est désactivé sur la bêta.',
         'skipped' => 'n\'ont pu être joints (courriel désactivé)',
         'done' => 'Terminé',
     ],

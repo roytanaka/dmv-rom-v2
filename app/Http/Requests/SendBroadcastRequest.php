@@ -13,24 +13,22 @@ use Illuminate\Validation\Rule;
 
 /**
  * A Broadcast send (spec #479, ADR-0024 §5, §6). The request names its surface, the Audience
- * to resolve there, the per-Member picker edits, the subject and body, and up to two
- * attachments. It never posts a recipient list, a From alias, or an exclusion — the server
- * re-resolves the Audience from the Group model, the fix for the largest legacy defect.
+ * to resolve there, the per-Member picker edits, the subject and body, and any attachments. It
+ * never posts a recipient list, a From alias, or an exclusion — the server re-resolves the
+ * Audience from the Group model, the fix for the largest legacy defect.
  *
  * Authorization is deliberately open here: the picker rule is the {@see AudienceResolver}'s
  * to enforce, so a forbidden Audience is a 403 raised as the recipients are resolved, not a
  * blanket refusal before validation. What this class guards is shape — a known context and
- * Audience, integer edit ids, a subject and body, and the attachment ceiling (two files, 10 MB
- * together, ADR-0024 §4).
+ * Audience, integer edit ids, a subject and body, and the attachment ceiling (10 MB together,
+ * any number of files: ADR-0024 §4, amended by ADR-0043).
  */
 class SendBroadcastRequest extends FormRequest
 {
     /**
-     * The most attachments a Broadcast may carry, and their combined ceiling in bytes
-     * (ADR-0024 §4): two files, 10 MB together.
+     * The combined attachment ceiling in bytes (ADR-0024 §4): 10 MB together. There is no
+     * file-count cap (ADR-0043).
      */
-    public const MAX_ATTACHMENTS = 2;
-
     public const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
     public function authorize(): bool
@@ -56,13 +54,13 @@ class SendBroadcastRequest extends FormRequest
             'removed.*' => ['integer'],
             'added' => ['array'],
             'added.*' => ['integer'],
-            'attachments' => ['array', 'max:'.self::MAX_ATTACHMENTS],
+            'attachments' => ['array'],
             'attachments.*' => ['file'],
         ];
     }
 
     /**
-     * The combined attachment size is a cross-field rule: two files each under the ceiling can
+     * The combined attachment size is a cross-field rule: files each under the ceiling can
      * still break it together, so the sum is checked here after the per-file rules pass.
      */
     public function withValidator(Validator $validator): void

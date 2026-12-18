@@ -27,6 +27,8 @@ import {
     type AudienceOption,
     type Recipient,
 } from '@/emailing/composer';
+import type { SharedData } from '@/types';
+import { usePage } from '@inertiajs/vue3';
 import { PhMagnifyingGlass, PhPaperclip, PhX } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
@@ -55,6 +57,11 @@ const props = defineProps<{
     exclude?: number[];
 }>();
 
+const page = usePage<SharedData>();
+
+// Composer email is held on Beta (ADR-0043 §7); Invitation mail is not a composer send and is exempt.
+const emailHeld = computed(() => page.props.composerEmailHeld && props.context !== 'invitation');
+
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
 
 type Step = 'who' | 'message' | 'sent';
@@ -74,6 +81,8 @@ const attachments = ref<File[]>([]);
 
 const sending = ref(false);
 const queued = ref(0);
+// The send was recorded but nothing was queued: email is off on Beta (ADR-0043 §7).
+const held = ref(false);
 const skipped = ref<string[]>([]);
 const errorMessage = ref('');
 
@@ -94,6 +103,7 @@ watch(
         body.value = props.prefill?.body ?? '';
         attachments.value = [];
         queued.value = 0;
+        held.value = false;
         skipped.value = [];
         errorMessage.value = '';
         directory.value = new Map(props.roster.map((member) => [member.id, member]));
@@ -278,8 +288,9 @@ async function send(): Promise<void> {
             return;
         }
 
-        const data = (await response.json()) as { queued: number; skipped: string[] };
+        const data = (await response.json()) as { queued: number; held: boolean; skipped: string[] };
         queued.value = data.queued;
+        held.value = data.held;
         skipped.value = data.skipped;
         step.value = 'sent';
     } finally {
@@ -298,6 +309,8 @@ function close(): void {
             <SheetHeader class="mb-4">
                 <SheetTitle>{{ trans('broadcasts.composer.title') }}</SheetTitle>
             </SheetHeader>
+
+            <p v-if="emailHeld" class="text-muted-foreground mb-4 text-sm">{{ trans('broadcasts.composer.email_held') }}</p>
 
             <!-- Who, a Direct message: one fixed recipient, no picking (ADR-0024 §6). -->
             <div v-if="step === 'who' && fixed" class="flex flex-1 flex-col gap-4">
@@ -452,7 +465,10 @@ function close(): void {
 
             <!-- Sent -->
             <div v-else class="flex flex-1 flex-col gap-4">
-                <div>
+                <div v-if="held">
+                    <h3 class="text-base font-semibold">{{ trans('broadcasts.composer.sent_held') }}</h3>
+                </div>
+                <div v-else>
                     <h3 class="text-base font-semibold">{{ transChoice('broadcasts.composer.sent_heading', queued, { count: String(queued) }) }}</h3>
                     <p class="text-muted-foreground text-sm">{{ trans('broadcasts.composer.sent_note') }}</p>
                 </div>
