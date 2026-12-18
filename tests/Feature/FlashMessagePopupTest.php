@@ -194,7 +194,7 @@ it('shares nothing when there are no messages', function () {
 
 it('signs nothing for an imported message with no author', function () {
     $member = Member::factory()->create();
-    $message = FlashMessage::factory()->create(['author_id' => null, 'legacy_id' => 7]);
+    $message = FlashMessage::factory()->create(['author_id' => null]);
 
     flashSignIn($member);
 

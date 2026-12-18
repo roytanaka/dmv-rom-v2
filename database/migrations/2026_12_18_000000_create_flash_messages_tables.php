@@ -27,11 +27,14 @@ return new class extends Migration
             $table->date('ends_on');
             // End now.
             $table->timestamp('ended_at')->nullable();
-            // The Legacy row it was imported from (#1136).
-            $table->unsignedBigInteger('legacy_id')->nullable()->unique();
             $table->timestamps();
 
+            // The live scope filters on these; Communications sorts by the end date and the
+            // pop-up filters by Audience and sorts by when a message was written.
             $table->index(['ended_at', 'ends_on']);
+            $table->index('ends_on');
+            $table->index('audience');
+            $table->index('created_at');
         });
 
         // A row means the Member chose Don't show again. No read counts are kept.

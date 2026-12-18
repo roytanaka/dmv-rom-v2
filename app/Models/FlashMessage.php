@@ -39,7 +39,6 @@ class FlashMessage extends Model
         'body',
         'ends_on',
         'ended_at',
-        'legacy_id',
     ];
 
     /**
