@@ -31,6 +31,7 @@ use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackTriageController;
 use App\Http\Controllers\FeedbackUnfollowController;
 use App\Http\Controllers\FlagStatusController;
+use App\Http\Controllers\FlashMessageController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\GroupListController;
 use App\Http\Controllers\GroupMemberController;
@@ -664,6 +665,17 @@ Route::patch('news/posts/{post}/pin', [NewsController::class, 'pin'])
 Route::post('officer/communications', [CommunicationsController::class, 'store'])
     ->middleware(['auth', EnsureFeaturesAreActive::using(Communications::class)])
     ->name('communications.store');
+
+// Communications › Flash Messages (#1161, ADR-0043 §3–§4): write, edit and End now. Same flag as
+// the page; the FlashMessagePolicy decides each write.
+Route::middleware(['auth', EnsureFeaturesAreActive::using(Communications::class)])->group(function () {
+    Route::post('officer/communications/flash-messages', [FlashMessageController::class, 'store'])
+        ->name('flash-messages.store');
+    Route::put('officer/communications/flash-messages/{flashMessage}', [FlashMessageController::class, 'update'])
+        ->name('flash-messages.update');
+    Route::post('officer/communications/flash-messages/{flashMessage}/end', [FlashMessageController::class, 'end'])
+        ->name('flash-messages.end');
+});
 
 // Group officer edits (#191, PRD #186). The first group-officer write seam:
 // inline About Us text and the curated banner selection, structurally authorized

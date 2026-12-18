@@ -6,6 +6,7 @@ use App\Enums\AudienceKey;
 use App\Http\Requests\SendCommunicationRequest;
 use App\Support\Communications\CommunicationAudiences;
 use App\Support\Communications\CommunicationSender;
+use App\Support\Communications\FlashMessageSection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,13 +20,15 @@ use Inertia\Response;
  */
 class CommunicationsController extends Controller
 {
-    public function show(Request $request, CommunicationAudiences $audiences): Response
+    public function show(Request $request, CommunicationAudiences $audiences, FlashMessageSection $flash): Response
     {
         Gate::authorize('enter-communications');
 
         return Inertia::render('officer/Communications', [
             'audiences' => $audiences->for($request->user()),
             'sent' => $request->session()->get('communicationsSent'),
+            // Flash Messages (#1161, ADR-0043 §4).
+            'flash' => $flash->for($request->user()),
         ]);
     }
 

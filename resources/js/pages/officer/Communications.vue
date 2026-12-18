@@ -7,7 +7,9 @@
 // All Members; attachments go with the email only. The button names what will happen. The server
 // re-checks every rule and answers with what it sent, shown once.
 //
-// Flash Messages: the section is a placeholder until #1161 fills it.
+// Flash Messages (#1161, ADR-0043 §3–§4): the live messages the viewer may change, with Edit and
+// End now, and a New Flash Message button. The form is FlashMessageDialog.
+import FlashMessageDialog, { type FlashAudienceOption, type FlashMessageRow } from '@/components/FlashMessageDialog.vue';
 import FormSection from '@/components/FormSection.vue';
 import FormSectionIndex from '@/components/FormSectionIndex.vue';
 import InputError from '@/components/InputError.vue';
@@ -16,13 +18,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import RichTextEditor from '@/emailing/RichTextEditor.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDateOnly } from '@/lib/dates';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { PhPaperclip, PhX } from '@phosphor-icons/vue';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 interface AudienceOption {
     key: string;
@@ -33,6 +37,7 @@ interface AudienceOption {
 const props = defineProps<{
     audiences: AudienceOption[];
     sent: { posted: boolean; emailed: boolean; held: boolean; queued: number } | null;
+    flash: { audiences: FlashAudienceOption[]; messages: FlashMessageRow[]; defaultEndsOn: string; signedAs: string };
 }>();
 
 const page = usePage<SharedData>();
@@ -114,6 +119,21 @@ const attachmentsError = computed(() => {
     const errors = form.errors as Record<string, string | undefined>;
     return errors.attachments ?? Object.entries(errors).find(([field]) => field.startsWith('attachments.'))?.[1];
 });
+
+// Flash Messages: one dialog writes a new message or edits the chosen one.
+const flashOpen = ref(false);
+const flashEditing = ref<FlashMessageRow | null>(null);
+
+function openFlash(message: FlashMessageRow | null): void {
+    flashEditing.value = message;
+    flashOpen.value = true;
+}
+
+function endFlash(message: FlashMessageRow): void {
+    if (window.confirm(trans('communications.flash.end_confirm'))) {
+        router.post(route('flash-messages.end', { flashMessage: message.id }), {}, { preserveScroll: true });
+    }
+}
 
 function submit(): void {
     if (!sendable.value || form.processing) return;
@@ -227,8 +247,54 @@ function submit(): void {
                         </form>
                     </FormSection>
 
-                    <!-- Flash Messages (ADR-0043 §3–§4): the list and its form land in #1161. -->
-                    <FormSection id="flash-messages" :title="trans('communications.sections.flash_messages')" />
+                    <FormSection id="flash-messages" :title="trans('communications.sections.flash_messages')">
+                        <div class="flex flex-col gap-4">
+                            <p class="text-muted-foreground text-sm">{{ trans('communications.flash.intro') }}</p>
+                            <div>
+                                <Button type="button" :disabled="!flash.audiences.length" @click="openFlash(null)">
+                                    {{ trans('communications.flash.new') }}
+                                </Button>
+                            </div>
+
+                            <p v-if="!flash.messages.length" class="text-muted-foreground text-sm">{{ trans('communications.flash.empty') }}</p>
+                            <Table v-else>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>{{ trans('communications.flash.message') }}</TableHead>
+                                        <TableHead>{{ trans('communications.flash.to') }}</TableHead>
+                                        <TableHead>{{ trans('communications.flash.ends') }}</TableHead>
+                                        <TableHead>{{ trans('communications.flash.by') }}</TableHead>
+                                        <TableHead
+                                            ><span class="sr-only">{{ trans('communications.flash.actions') }}</span></TableHead
+                                        >
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    <TableRow v-for="message in flash.messages" :key="message.id">
+                                        <TableCell class="max-w-xs truncate">{{ message.excerpt }}</TableCell>
+                                        <TableCell>{{ message.to }}</TableCell>
+                                        <TableCell class="whitespace-nowrap">{{ formatDateOnly(message.endsOn, page.props.locale) }}</TableCell>
+                                        <TableCell>{{ message.author ?? '' }}</TableCell>
+                                        <TableCell class="text-right whitespace-nowrap">
+                                            <Button type="button" variant="link" size="sm" @click="openFlash(message)">
+                                                {{ trans('communications.flash.edit_action') }}
+                                            </Button>
+                                            <Button type="button" variant="link" size="sm" @click="endFlash(message)">
+                                                {{ trans('communications.flash.end_action') }}
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                </TableBody>
+                            </Table>
+                        </div>
+                        <FlashMessageDialog
+                            v-model:open="flashOpen"
+                            :message="flashEditing"
+                            :audiences="flash.audiences"
+                            :default-ends-on="flash.defaultEndsOn"
+                            :signed-as="flash.signedAs"
+                        />
+                    </FormSection>
                 </div>
             </div>
         </div>
