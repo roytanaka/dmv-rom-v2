@@ -26,7 +26,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateOnly } from '@/lib/dates';
 import { showsSectionIndex } from '@/lib/formSectionIndex';
-import { type BreadcrumbItem, type MyHours, type SharedData } from '@/types';
+import { type BreadcrumbItem, type MemberHours, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { PhX } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
@@ -114,7 +114,7 @@ const props = defineProps<{
     signInsCount: number;
     lastUpdated: { name: string; date: string } | null;
     categoryHistory: { id: number; category: string; date: string; departure_reason: string | null }[];
-    memberHours: MyHours;
+    memberHours: MemberHours;
     categories: string[];
     departureReasons: string[];
 }>();

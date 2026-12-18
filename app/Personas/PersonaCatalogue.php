@@ -46,8 +46,6 @@ final class PersonaCatalogue
 
     private const VISITOR_GUIDES = 'visitor-guides';
 
-    private const VISITOR_WAYFINDERS = Group::WAYFINDERS_SLUG;
-
     private const ROMWALKS = 'romwalks';
 
     private const ROMFORYOU = 'romforyou';
@@ -107,7 +105,7 @@ final class PersonaCatalogue
             new Persona('david.okafor@dmv.test', 'David', 'Okafor', PersonaGroup::SuperTier, 'Vice-President · Executive', superTier: true, placements: [
                 new PersonaPlacement(self::EXECUTIVE),
                 new PersonaPlacement(self::VISITOR_GUIDES),
-                new PersonaPlacement(self::VISITOR_WAYFINDERS),
+                new PersonaPlacement(Group::WAYFINDERS_SLUG),
             ]),
             new Persona('susan.wong@dmv.test', 'Susan', 'Wong', PersonaGroup::SuperTier, 'Vice-President · Executive', superTier: true, placements: [
                 new PersonaPlacement(self::EXECUTIVE),
@@ -208,7 +206,7 @@ final class PersonaCatalogue
             new Persona('mei.lin@dmv.test', 'Mei', 'Lin', PersonaGroup::Members, 'GI, Visitor Guides, Visitor Wayfinders, Reception', placements: self::plain([
                 self::GALLERY_INTERPRETERS, 'gallery-interpreters-events',
                 self::VISITOR_GUIDES,
-                self::VISITOR_WAYFINDERS, 'documentation', 'shadow-shift-vetting-volunteers', 'social-committee', 'osiris-rex-volunteers',
+                Group::WAYFINDERS_SLUG, 'documentation', 'shadow-shift-vetting-volunteers', 'social-committee', 'osiris-rex-volunteers',
                 self::RECEPTION, 'library',
             ])),
             new Persona('fiona.macleod@dmv.test', 'Fiona', 'MacLeod', PersonaGroup::Members, 'ROMWalks, ROMForYou, Social, DEI, Health & Safety', placements: self::plain([

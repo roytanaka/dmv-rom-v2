@@ -10,13 +10,13 @@
 // broken. All chrome is translated (ADR-0004); Group names render as-authored.
 import MemberHoursMatrix from '@/components/MemberHoursMatrix.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type MyHours } from '@/types';
+import { type BreadcrumbItem, type MemberHours } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { PhArrowRight } from '@phosphor-icons/vue';
 import { computed } from 'vue';
 
-defineProps<MyHours>();
+defineProps<MemberHours>();
 
 // `computed` so the title survives a full-page locale switch — messages load async, so a
 // `trans()` snapshot taken at setup would capture the raw key.

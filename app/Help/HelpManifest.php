@@ -19,6 +19,13 @@ use Illuminate\Support\Collection;
 final class HelpManifest
 {
     /**
+     * The org reports' badge — the viewOrgReports audience (ADR-0022 §4): the DMV root's Chair,
+     * Secretary and Statistician, a Records steward, and the super-tier. A role token names the
+     * Role in any Group, so the badge cannot say "of the DMV root"; the article text does.
+     */
+    private const ORG_REPORTS_AUDIENCE = ['chair', 'secretary', 'statistician', 'records', 'super_tier'];
+
+    /**
      * @param  list<HelpArticle>|null  $articles  A fixture set for tests; null uses the real catalog.
      */
     public function __construct(private readonly ?array $articles = null) {}
@@ -374,8 +381,8 @@ final class HelpManifest
             new HelpArticle('run-the-tour-reports', HelpSection::HoursAndReports, requires: ['statistician', 'chair'], status: ArticleStatus::Draft, route: 'groups.hours.tour-summary', routes: ['groups.hours.tour-detail']),
             new HelpArticle('export-a-report-as-csv', HelpSection::HoursAndReports, status: ArticleStatus::Published, route: 'groups.hours.report'),
             new HelpArticle('enter-and-correct-hours', HelpSection::HoursAndReports, status: ArticleStatus::Published, route: 'groups.show'),
-            new HelpArticle('the-org-wide-reports', HelpSection::HoursAndReports, requires: ['super_tier'], status: ArticleStatus::Published, route: 'hours.committee-summary', routes: ['hours.committee-detailed', 'hours.visitor-summary', 'hours.ranked', 'hours.zero-hours', 'hours.zero-shift-hours', 'hours.zero-extra-hours']),
-            new HelpArticle('read-wayfinders-activity', HelpSection::HoursAndReports, requires: ['records', 'super_tier'], status: ArticleStatus::Draft, route: 'hours.wayfinders-activity'),
+            new HelpArticle('the-org-wide-reports', HelpSection::HoursAndReports, requires: self::ORG_REPORTS_AUDIENCE, status: ArticleStatus::Published, route: 'hours.committee-summary', routes: ['hours.committee-detailed', 'hours.visitor-summary', 'hours.ranked', 'hours.zero-hours', 'hours.zero-shift-hours', 'hours.zero-extra-hours']),
+            new HelpArticle('read-wayfinders-activity', HelpSection::HoursAndReports, requires: self::ORG_REPORTS_AUDIENCE, status: ArticleStatus::Draft, route: 'hours.wayfinders-activity'),
 
             // Emailing and support (#527, ADR-0024) — the composer, its Audiences, and the Mail
             // status ledger; then the dev Role-switcher, its own small section.

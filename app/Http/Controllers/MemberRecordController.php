@@ -58,7 +58,7 @@ class MemberRecordController extends Controller
                 ]),
             // Member hours (#1151, spec #1147): the matrix My Hours shows, for the Member on file.
             // `?fy=` moves the year; the page reloads only this prop when it does.
-            'memberHours' => fn () => MemberHoursMatrix::for($member, $request->integer('fy') ?: OrgTime::currentFiscalYear()),
+            'memberHours' => fn () => MemberHoursMatrix::for($member, OrgTime::requestedFiscalYear($request)),
             'categories' => array_map(fn (Category $category) => $category->value, Category::cases()),
             'departureReasons' => array_map(fn (DepartureReason $reason) => $reason->value, DepartureReason::cases()),
             'lastUpdated' => $member->updatedBy === null ? null : [

@@ -10,6 +10,7 @@ import HoursReportActions from '@/components/HoursReportActions.vue';
 import OrgHoursReportNav from '@/components/OrgHoursReportNav.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { reportsCrumb } from '@/lib/orgReports';
 import { type BreadcrumbItem, type DmvZeroHours } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -25,11 +26,7 @@ const active = computed(
 
 const title = computed(() => trans(`hours.dmv.zero.${props.variant}.title`));
 
-// Officer Tools › Reports leads the trail (#1150).
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [
-    { title: trans('nav.officer.reports'), href: route('officer.reports') },
-    { title: title.value, href: route(routeName.value) },
-]);
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [reportsCrumb(), { title: title.value, href: route(routeName.value) }]);
 
 const csvHref = computed(() => route(`${routeName.value}.csv`, { fy: props.fiscalYear }));
 </script>

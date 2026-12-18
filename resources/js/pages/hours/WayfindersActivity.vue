@@ -13,6 +13,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { NativeSelect, type NativeSelectValue } from '@/components/ui/native-select';
 import { Table } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatMonth } from '@/lib/dates';
+import { reportsCrumb } from '@/lib/orgReports';
 import { type BreadcrumbItem, type DmvWayfindersActivity, type SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -24,16 +26,10 @@ const page = usePage<SharedData>();
 
 const title = computed(() => trans('hours.dmv.wayfinders.title'));
 
-// Officer Tools › Reports leads the trail (#1150).
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [
-    { title: trans('nav.officer.reports'), href: route('officer.reports') },
-    { title: title.value, href: route('hours.wayfinders-activity') },
-]);
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [reportsCrumb(), { title: title.value, href: route('hours.wayfinders-activity') }]);
 
-// `month` is a first-of-month ISO date, a calendar month rather than an instant: format it in
-// UTC so it never slides a day into the month before.
-const formatMonth = (iso: string) =>
-    new Intl.DateTimeFormat(page.props.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
+// `month` is a first-of-month ISO date, a calendar month rather than an instant.
+const monthName = (iso: string) => formatMonth(iso, page.props.locale, 'long');
 
 // Picking a month navigates by `?month=`, so the view is addressable.
 const pick = (value: NativeSelectValue) => router.get(route('hours.wayfinders-activity', { month: String(value) }));
@@ -60,14 +56,14 @@ const csvHref = computed(() => route('hours.wayfinders-activity.csv', { month: p
                     {{ trans('hours.dmv.wayfinders.pick_month') }}
                 </label>
                 <NativeSelect id="month-pick" class="w-auto" :model-value="month.value" @update:model-value="pick">
-                    <option v-for="option in months" :key="option.value" :value="option.value">{{ formatMonth(option.month) }}</option>
+                    <option v-for="option in months" :key="option.value" :value="option.value">{{ monthName(option.month) }}</option>
                 </NativeSelect>
             </div>
 
             <Card>
                 <!-- Names the month in view: the picker does not print. -->
                 <CardHeader>
-                    <CardTitle class="text-base">{{ formatMonth(month.month) }}</CardTitle>
+                    <CardTitle class="text-base">{{ monthName(month.month) }}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Table pin-first-column class="border-t-0">

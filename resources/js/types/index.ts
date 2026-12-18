@@ -25,6 +25,8 @@ export interface ChromeDestination {
     key: string;
     labelKey: string;
     href: string;
+    /** Pages this destination owns outside its own path; the top bar lights it there too. */
+    within?: string[];
 }
 
 /**
@@ -430,10 +432,11 @@ export interface GroupHours {
     months: HoursMonth[];
 }
 
-// The My Hours destination payload (#409, ADR-0022 §8). The authenticated Member's own
-// hours across every Group they have hours in, broken out by month across a fiscal year.
+// One Member's hours matrix (#409, #1149, ADR-0022 §8) — My Hours for the viewer, the Member
+// record for the Member on file: their hours across every Group they have hours in, broken out by
+// month across a fiscal year.
 // The `scheduled`/`extra`/`total` split holds on every cell and on the year-to-date total.
-export interface MyHoursTotals {
+export interface MemberHoursTotals {
     scheduled_hours: number;
     extra_hours: number;
     total_hours: number;
@@ -441,35 +444,35 @@ export interface MyHoursTotals {
 
 // One month cell in a Group's twelve-month row. `scheduled_hours` reads zero until
 // recalculation ships — honest, not broken (ADR-0022 §8).
-export interface MyHoursCell extends MyHoursTotals {
+export interface MemberHoursCell extends MemberHoursTotals {
     /** The YYYYMM bucket — the row key. */
     year_month: string;
 }
 
-export interface MyHoursGroupRow {
+export interface MemberHoursGroupRow {
     id: number;
     /** The Group name, as-authored content — never a translation key. */
     name: string;
     /** Twelve cells in April-to-March order, aligned to the page's `months`. */
-    months: MyHoursCell[];
+    months: MemberHoursCell[];
     /** The sum of the twelve months — the renewal-question figure. */
-    ytd: MyHoursTotals;
+    ytd: MemberHoursTotals;
 }
 
 // A fiscal-year month column header. `month` is a first-of-month ISO date, formatted in
 // UTC into a localized month name so it never slides a day into the month before.
-export interface MyHoursMonthColumn {
+export interface MemberHoursMonthColumn {
     year_month: string;
     month: string;
 }
 
-export interface MyHours {
+export interface MemberHours {
     /** The fiscal year in view, named for the year it ends in (ADR-0022 §8). */
     fiscalYear: number;
     /** The fiscal years the Member may pick, newest first. */
     fiscalYears: number[];
-    months: MyHoursMonthColumn[];
-    groups: MyHoursGroupRow[];
+    months: MemberHoursMonthColumn[];
+    groups: MemberHoursGroupRow[];
 }
 
 // The Group identity every Group hours report carries. `has_bookings` adds the Tour Summary and
@@ -489,8 +492,8 @@ export interface GroupHoursReportMember {
     /** The Member's name, as-authored — never a translation key. */
     name: string;
     /** Twelve cells in April-to-March order, aligned to the page's `months`. */
-    months: MyHoursCell[];
-    ytd: MyHoursTotals;
+    months: MemberHoursCell[];
+    ytd: MemberHoursTotals;
 }
 
 // One of the two side-by-side rollups: the Group's own hours, or its hours including every
@@ -506,14 +509,14 @@ export interface GroupHoursReport {
     fiscalYear: number;
     /** The fiscal years the viewer may pick, newest first. */
     fiscalYears: number[];
-    months: MyHoursMonthColumn[];
+    months: MemberHoursMonthColumn[];
     members: GroupHoursReportMember[];
     totals: { own: GroupHoursReportRollup; subtree: GroupHoursReportRollup };
 }
 
 // The month picker payload (#412, ADR-0022 §8). One month's entries across the whole Group,
 // a row per Member — what a Statistician opens to find which month moved. Officer-only (§4).
-export interface GroupHoursMonthRow extends MyHoursTotals {
+export interface GroupHoursMonthRow extends MemberHoursTotals {
     id: number;
     /** The Member's name, as-authored — never a translation key. */
     name: string;
@@ -522,9 +525,9 @@ export interface GroupHoursMonthRow extends MyHoursTotals {
 export interface GroupHoursMonth {
     group: HoursReportGroup;
     /** The month in view — a YYYYMM bucket and its first-of-month ISO date. */
-    month: MyHoursMonthColumn;
+    month: MemberHoursMonthColumn;
     /** The months the Group has records in plus the current one, newest first. */
-    months: MyHoursMonthColumn[];
+    months: MemberHoursMonthColumn[];
     members: GroupHoursMonthRow[];
 }
 
@@ -554,7 +557,7 @@ export interface TourReport {
     /** A month (`year_month` set) or a fiscal year to date. */
     period: { kind: 'month' | 'year'; fiscal_year: number; year_month: string | null; month: string | null };
     /** The months the Group has Bookings in plus the current one, newest first. */
-    months: MyHoursMonthColumn[];
+    months: MemberHoursMonthColumn[];
     fiscalYears: number[];
     types: TourReportRow[];
     detail: TourReportDetailType[];
@@ -568,7 +571,7 @@ export interface TourReport {
 
 // Member History payload (#412, ADR-0022 §8). One Member's hours in this Group over time —
 // the only place one Member's record is legible to an officer. Officer-only (§4).
-export interface GroupHoursMemberRow extends MyHoursTotals {
+export interface GroupHoursMemberRow extends MemberHoursTotals {
     /** The YYYYMM bucket. */
     year_month: string;
     /** The first-of-month ISO date, for a localized month name. */
@@ -609,7 +612,7 @@ export interface GroupHoursSummary {
     fiscalYear: number;
     /** The fiscal years the viewer may pick, newest first. */
     fiscalYears: number[];
-    months: MyHoursMonthColumn[];
+    months: MemberHoursMonthColumn[];
     members: GroupHoursSummaryRow[];
 }
 
@@ -636,7 +639,7 @@ export interface DmvOrgRow {
 export interface DmvCommitteeSummary {
     fiscalYear: number;
     fiscalYears: number[];
-    months: MyHoursMonthColumn[];
+    months: MemberHoursMonthColumn[];
     /** Committees that run scheduling, each with their subtree scheduled hours. */
     scheduled: DmvScheduledRow[];
     orgRows: { meetings: DmvOrgRow; extra: DmvOrgRow; total: DmvOrgRow };
@@ -674,7 +677,7 @@ export interface DmvCommitteeRow {
 export interface DmvCommitteeDetailed {
     fiscalYear: number;
     fiscalYears: number[];
-    months: MyHoursMonthColumn[];
+    months: MemberHoursMonthColumn[];
     committees: DmvCommitteeRow[];
     /** The DMV total row — the root's whole subtree, so the org total is complete. */
     org: DmvCommitteeRow;
@@ -745,7 +748,7 @@ export interface DmvVisitorInteractionRow {
 export interface DmvVisitorSummary {
     fiscalYear: number;
     fiscalYears: number[];
-    months: MyHoursMonthColumn[];
+    months: MemberHoursMonthColumn[];
     groups: DmvVisitorInteractionRow[];
     /** Whether the viewer may reach the officer-gated org report nav (they are a DMV officer). */
     canViewOrgReports: boolean;

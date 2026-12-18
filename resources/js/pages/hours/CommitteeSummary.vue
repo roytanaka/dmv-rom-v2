@@ -13,6 +13,7 @@ import OrgHoursReportNav from '@/components/OrgHoursReportNav.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { reportsCrumb } from '@/lib/orgReports';
 import { type BreadcrumbItem, type DmvCommitteeSummary, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -24,11 +25,7 @@ const page = usePage<SharedData>();
 
 const title = computed(() => trans('hours.dmv.summary.title'));
 
-// Officer Tools › Reports leads the trail (#1150).
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [
-    { title: trans('nav.officer.reports'), href: route('officer.reports') },
-    { title: title.value, href: route('hours.committee-summary') },
-]);
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [reportsCrumb(), { title: title.value, href: route('hours.committee-summary') }]);
 
 // The org-wide rows below the scheduled section, in display order.
 const orgRows = computed(() => [

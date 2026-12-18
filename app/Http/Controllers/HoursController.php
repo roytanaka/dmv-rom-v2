@@ -90,7 +90,7 @@ class HoursController extends Controller
      */
     public function mine(Request $request): Response
     {
-        return Inertia::render('MyHours', MemberHoursMatrix::for($request->user(), $this->fiscalYear($request)));
+        return Inertia::render('MyHours', MemberHoursMatrix::for($request->user(), OrgTime::requestedFiscalYear($request)));
     }
 
     /**
@@ -147,7 +147,7 @@ class HoursController extends Controller
     {
         abort_unless($request->user()->can('viewReports', [HoursRecord::class, $group]), 403);
 
-        $fiscalYear = $request->integer('fy') ?: OrgTime::currentFiscalYear();
+        $fiscalYear = OrgTime::requestedFiscalYear($request);
         $months = OrgTime::fiscalYearMonths($fiscalYear);
         $matrix = GroupHoursMatrix::for($group, $fiscalYear);
 
@@ -231,10 +231,10 @@ class HoursController extends Controller
 
         return [
             'group' => $this->groupPayload($group),
-            'month' => ['year_month' => $yearMonth, 'month' => $this->monthStart($yearMonth)],
+            'month' => ['year_month' => $yearMonth, 'month' => OrgTime::monthStart($yearMonth)],
             'months' => array_map(fn (string $ym): array => [
                 'year_month' => $ym,
-                'month' => $this->monthStart($ym),
+                'month' => OrgTime::monthStart($ym),
             ], $pickable),
             'members' => $records
                 ->groupBy('member_id')
@@ -347,7 +347,7 @@ class HoursController extends Controller
 
                     return [
                         'year_month' => $yearMonth,
-                        'month' => $this->monthStart($yearMonth),
+                        'month' => OrgTime::monthStart($yearMonth),
                         'scheduled_hours' => $scheduled,
                         'extra_hours' => $extra,
                         'total_hours' => $scheduled + $extra,
@@ -544,7 +544,7 @@ class HoursController extends Controller
     {
         abort_unless($request->user()->can('viewVisitorSummary', HoursRecord::class), 403);
 
-        $fiscalYear = $this->fiscalYear($request);
+        $fiscalYear = OrgTime::requestedFiscalYear($request);
         $root = Group::where('slug', Group::ROOT_SLUG)->firstOrFail();
         $stats = VisitorInteractionStatistics::for($root, $fiscalYear);
 
@@ -688,7 +688,7 @@ class HoursController extends Controller
     {
         $this->authorizeOrgReports($request);
 
-        $fiscalYear = $this->fiscalYear($request);
+        $fiscalYear = OrgTime::requestedFiscalYear($request);
         $months = OrgTime::fiscalYearMonths($fiscalYear);
         $totals = $this->memberFiscalTotals($months);
 
@@ -809,7 +809,7 @@ class HoursController extends Controller
     {
         $this->authorizeOrgReports($request);
 
-        $fiscalYear = $this->fiscalYear($request);
+        $fiscalYear = OrgTime::requestedFiscalYear($request);
         $totals = $this->memberFiscalTotals(OrgTime::fiscalYearMonths($fiscalYear));
         $zero = ['scheduled_hours' => 0, 'extra_hours' => 0, 'total_hours' => 0];
 
@@ -840,7 +840,7 @@ class HoursController extends Controller
     {
         abort_unless($request->user()->can('viewReports', [HoursRecord::class, $group]), 403);
 
-        $fiscalYear = $request->integer('fy') ?: OrgTime::currentFiscalYear();
+        $fiscalYear = OrgTime::requestedFiscalYear($request);
         $months = OrgTime::fiscalYearMonths($fiscalYear);
 
         $records = HoursRecord::query()
@@ -1020,15 +1020,6 @@ class HoursController extends Controller
     }
 
     /**
-     * The fiscal year a report is viewed for — the `?fy=` query param, defaulting to the
-     * current fiscal year on the org wall clock so an unqualified link lands on this year.
-     */
-    private function fiscalYear(Request $request): int
-    {
-        return $request->integer('fy') ?: OrgTime::currentFiscalYear();
-    }
-
-    /**
      * The committee-statistics matrix for the DMV root and the fiscal year in view — shared by
      * the Summary and Detailed reports, which shape the same object differently. The root is
      * resolved by its single reserved slug; a 404 if the org is unseeded.
@@ -1037,7 +1028,7 @@ class HoursController extends Controller
      */
     private function orgStatistics(Request $request): array
     {
-        $fiscalYear = $this->fiscalYear($request);
+        $fiscalYear = OrgTime::requestedFiscalYear($request);
         $root = Group::where('slug', Group::ROOT_SLUG)->firstOrFail();
 
         return [$fiscalYear, CommitteeHoursStatistics::for($root, $fiscalYear)];
@@ -1054,7 +1045,7 @@ class HoursController extends Controller
     {
         return array_map(fn (string $yearMonth): array => [
             'year_month' => $yearMonth,
-            'month' => $this->monthStart($yearMonth),
+            'month' => OrgTime::monthStart($yearMonth),
         ], $months);
     }
 
@@ -1158,15 +1149,4 @@ class HoursController extends Controller
             ]);
     }
 
-    /**
-     * The first day of a `YYYYMM` bucket as an ISO date, on the org wall clock — the value
-     * the page formats into a localized month name, resolved in the org zone so the month
-     * never slips a day across the UTC boundary.
-     */
-    private function monthStart(string $yearMonth): string
-    {
-        return CarbonImmutable::createFromFormat('Ym', $yearMonth, config('app.org_timezone'))
-            ->startOfMonth()
-            ->toDateString();
-    }
 }

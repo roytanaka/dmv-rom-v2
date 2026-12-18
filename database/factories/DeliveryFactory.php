@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\DeliveryKind;
 use App\Enums\DeliveryState;
 use App\Models\Delivery;
+use App\Models\Group;
 use App\Models\Member;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -29,7 +30,7 @@ class DeliveryFactory extends Factory
             'email' => $this->faker->safeEmail(),
             'payload' => [
                 'member' => ['first_name' => $this->faker->firstName(), 'last_name' => $this->faker->lastName()],
-                'group' => ['name' => 'Visitor Wayfinders', 'slug' => 'visitor-wayfinders'],
+                'group' => ['name' => 'Visitor Wayfinders', 'slug' => Group::WAYFINDERS_SLUG],
                 'schedule' => ['id' => 1, 'name' => $this->faker->word()],
                 'shift' => [
                     'starts_at' => now()->addDay()->setTime(10, 0)->toIso8601String(),

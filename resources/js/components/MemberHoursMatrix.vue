@@ -8,22 +8,18 @@
 // the `empty` slot, since "you" on My Hours is "this Member" on the record.
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
-import { type MyHoursGroupRow, type MyHoursMonthColumn, type SharedData } from '@/types';
+import { formatMonth } from '@/lib/dates';
+import { type MemberHoursGroupRow, type MemberHoursMonthColumn, type SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { PhClock } from '@phosphor-icons/vue';
 
 defineProps<{
-    months: MyHoursMonthColumn[];
-    groups: MyHoursGroupRow[];
+    months: MemberHoursMonthColumn[];
+    groups: MemberHoursGroupRow[];
 }>();
 
 const page = usePage<SharedData>();
-
-// The month name is a calendar month, not an instant: `month` is a first-of-month ISO date,
-// so format it in UTC to name the month it is, never sliding a day into the one before.
-const formatMonth = (iso: string) =>
-    new Intl.DateTimeFormat(page.props.locale, { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(iso));
 </script>
 
 <template>
@@ -44,7 +40,7 @@ const formatMonth = (iso: string) =>
                 </thead>
                 <tbody>
                     <tr v-for="(cell, index) in group.months" :key="cell.year_month" class="border-border/60 border-b">
-                        <td class="text-rom-ink py-1.5 pr-4 font-medium">{{ formatMonth(months[index].month) }}</td>
+                        <td class="text-rom-ink py-1.5 pr-4 font-medium">{{ formatMonth(months[index].month, page.props.locale) }}</td>
                         <td class="py-1.5 pr-4 text-right tabular-nums">{{ cell.scheduled_hours }}</td>
                         <td class="py-1.5 pr-4 text-right tabular-nums">{{ cell.extra_hours }}</td>
                         <td class="text-rom-ink py-1.5 text-right font-semibold tabular-nums">{{ cell.total_hours }}</td>

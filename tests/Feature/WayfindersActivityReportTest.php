@@ -162,6 +162,18 @@ it('offers every month from now back to the earliest Wayfinders Sign-up', functi
             ]));
 });
 
+it('reaches forward to a picked future month so the picker can show it', function () {
+    $this->actingAs(wayfindersReader())
+        ->get(route('hours.wayfinders-activity', ['month' => '2026-03']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('month.value', '2026-03')
+            ->where('months', [
+                ['value' => '2026-03', 'month' => '2026-03-01'],
+                ['value' => '2026-02', 'month' => '2026-02-01'],
+                ['value' => '2026-01', 'month' => '2026-01-01'],
+            ]));
+});
+
 it('returns no rows for a month without Wayfinders Sign-ups', function () {
     $this->actingAs(wayfindersReader())
         ->get(route('hours.wayfinders-activity', ['month' => '2025-06']))

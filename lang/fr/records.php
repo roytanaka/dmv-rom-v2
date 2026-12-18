@@ -113,8 +113,7 @@ return [
     'award_years' => ':years ans',
     'no_notes' => 'Aucune note pour l’instant.',
 
-    // L'historique de catégorie (#920, ADR-0038 §4).
-    // Member hours (#1151): the Member's hours in every Group over one fiscal year, read only.
+    // Heures du membre (#1151) : les heures du membre dans chaque groupe sur un exercice, en lecture seule.
     'hours' => [
         'title' => 'Heures du membre',
         'fiscal_year' => 'Exercice',
@@ -122,6 +121,7 @@ return [
         'empty' => 'Aucune heure pour cet exercice.',
     ],
 
+    // L'historique de catégorie (#920, ADR-0038 §4).
     'history' => [
         'title' => 'Historique de catégorie',
         'category' => 'Catégorie',

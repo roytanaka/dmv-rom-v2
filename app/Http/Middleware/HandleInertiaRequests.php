@@ -150,14 +150,16 @@ class HandleInertiaRequests extends Middleware
      * href is localized to the active locale (ADR-0008); declared gating is resolved
      * here against the signed-in member, so the client never echoes authority back.
      *
-     * @return array{destinations: list<array{key: string, labelKey: string, href: string}>, help: array{labelKey: string, items: list<array{key: string, labelKey: string, href: string}>}}
+     * @return array{destinations: list<array{key: string, labelKey: string, href: string, within?: list<string>}>, help: array{labelKey: string, items: list<array{key: string, labelKey: string, href: string}>}}
      */
     private function chromeNav(Request $request): array
     {
         // Primary destinations, in render order (My Hours · My Calendar · News · Invitations ·
-        // Directory), each pointing at its live route.
+        // Directory), each pointing at its live route. My Hours also owns Summary Visitor
+        // Interactions, which Members reach from it but which lives under Officer Tools ›
+        // Reports (#1150), so the top bar still lights My Hours there.
         $primary = [
-            ['key' => 'hours', 'route' => 'hours', 'labelKey' => 'nav.personal.hours'],
+            ['key' => 'hours', 'route' => 'hours', 'labelKey' => 'nav.personal.hours', 'within' => ['hours.visitor-summary']],
             ['key' => 'calendar', 'route' => 'calendar', 'labelKey' => 'nav.personal.calendar'],
             ['key' => 'news', 'route' => 'news', 'labelKey' => 'nav.personal.news'],
             ['key' => 'invitations', 'route' => 'invitations', 'labelKey' => 'nav.personal.invitations'],
@@ -810,18 +812,25 @@ class HandleInertiaRequests extends Middleware
      * Resolve one global destination to its shareable shape: a stable key, its chrome
      * label key (translated client-side via the i18n bridge), and the active locale's
      * localized path for the destination's route (ADR-0008). A spec carrying a fixed
-     * `href` instead — a non-localized page with no French twin — keeps it verbatim.
+     * `href` instead — a non-localized page with no French twin — keeps it verbatim. A spec's
+     * `within` route names, pages the destination owns outside its own path, resolve the same way.
      *
-     * @param  array{key: string, labelKey: string, route?: string, href?: string}  $spec
-     * @return array{key: string, labelKey: string, href: string}
+     * @param  array{key: string, labelKey: string, route?: string, href?: string, within?: list<string>}  $spec
+     * @return array{key: string, labelKey: string, href: string, within?: list<string>}
      */
     private function destination(array $spec): array
     {
-        return [
+        $destination = [
             'key' => $spec['key'],
             'labelKey' => $spec['labelKey'],
             'href' => $spec['href'] ?? $this->localizedPath("routes.{$spec['route']}"),
         ];
+
+        if (isset($spec['within'])) {
+            $destination['within'] = array_map(fn (string $route): string => $this->localizedPath("routes.{$route}"), $spec['within']);
+        }
+
+        return $destination;
     }
 
     /**

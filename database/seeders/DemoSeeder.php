@@ -327,8 +327,6 @@ class DemoSeeder extends Seeder
      */
     private const RECEPTION_REGULARS = ['2-12', '3-9', '4-9', '5-9', '5-12'];
 
-    public const VISITOR_WAYFINDERS = Group::WAYFINDERS_SLUG;
-
     /** The Wayfinders' daytime label and their event stations, named as legacy names them. */
     private const WAYFINDING = 'Wayfinding';
 
@@ -1214,7 +1212,7 @@ class DemoSeeder extends Seeder
     {
         return [
             'gallery-interpreters' => ['weight' => 9, 'cluster' => 'visitor'],
-            'visitor-wayfinders' => ['weight' => 6, 'cluster' => 'visitor'],
+            Group::WAYFINDERS_SLUG => ['weight' => 6, 'cluster' => 'visitor'],
             'visitor-guides' => ['weight' => 6, 'cluster' => 'visitor'],
             'docents' => ['weight' => 4, 'cluster' => 'docent'],
             'romforyou' => ['weight' => 3, 'cluster' => 'visitor'],
@@ -1791,7 +1789,7 @@ class DemoSeeder extends Seeder
      */
     private function wayfindersScheduling(CarbonImmutable $lastMonth, CarbonImmutable $month, CarbonImmutable $nextMonth): void
     {
-        $group = Group::where('slug', self::VISITOR_WAYFINDERS)->first();
+        $group = Group::where('slug', Group::WAYFINDERS_SLUG)->first();
 
         if ($group === null) {
             return;
@@ -2705,7 +2703,7 @@ class DemoSeeder extends Seeder
         // month rosters instead ({@see seatRoster()}): a separate Schedule of three-hour Shifts is
         // not a shape any of them works. GI writes its own self-serve month ({@see galleryInterpretersScheduling()}).
         $groups = Group::where('collects_visitor_count', true)
-            ->whereNotIn('slug', [self::PROGRAM, self::VISITOR_GUIDES, self::GUIDES_DU_ROM, self::VISITOR_WAYFINDERS, self::GALLERY_INTERPRETERS])
+            ->whereNotIn('slug', [self::PROGRAM, self::VISITOR_GUIDES, self::GUIDES_DU_ROM, Group::WAYFINDERS_SLUG, self::GALLERY_INTERPRETERS])
             ->orderBy('id')
             ->get();
 
@@ -2920,7 +2918,7 @@ class DemoSeeder extends Seeder
     ];
 
     /** The Groups in legacy's hardcoded "MIS" audience, the union v1 offered as one choice (#1012). */
-    private const MIS_GROUPS = ['gallery-interpreters', 'docents', 'guides-du-rom', 'visitor-guides', 'romforyou', 'visitor-wayfinders'];
+    private const MIS_GROUPS = ['gallery-interpreters', 'docents', 'guides-du-rom', 'visitor-guides', 'romforyou', Group::WAYFINDERS_SLUG];
 
     /**
      * Seed the saved group list "MIS" (#1012, ADR-0021 §4) with legacy's six program Groups, and
@@ -2933,7 +2931,7 @@ class DemoSeeder extends Seeder
         $ids = Group::query()->whereIn('slug', self::MIS_GROUPS)->pluck('id')->all();
         GroupList::firstOrCreate(['name' => 'MIS'])->groups()->sync($ids);
 
-        Group::query()->where('slug', self::VISITOR_WAYFINDERS)->update(['chosen_audiences' => true]);
+        Group::query()->where('slug', Group::WAYFINDERS_SLUG)->update(['chosen_audiences' => true]);
     }
 
     /**
