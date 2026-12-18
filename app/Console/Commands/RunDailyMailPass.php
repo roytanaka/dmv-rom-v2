@@ -11,6 +11,7 @@ use App\Models\Group;
 use App\Models\Guest;
 use App\Models\SignUp;
 use App\Support\EmptyDesk\EmptyDeskAlertWriter;
+use App\Support\Mail\BetaMailSwitch;
 use App\Support\OrgTime;
 use App\Support\Renewal\RenewalReminderWriter;
 use App\Support\Renewal\RomExpiryNoticeWriter;
@@ -49,7 +50,7 @@ class RunDailyMailPass extends Command
 
     public function handle(EmptyDeskAlertWriter $emptyDeskAlerts, RenewalReminderWriter $renewalReminders, RomExpiryNoticeWriter $romExpiryNotices): int
     {
-        if (config('mail.daily_pass_off')) {
+        if (BetaMailSwitch::on()) {
             Log::info('mail:daily-pass skipped: MAIL_DAILY_PASS_OFF is on (Beta), so no Deliveries were written.');
 
             return self::SUCCESS;

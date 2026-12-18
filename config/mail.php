@@ -120,7 +120,8 @@ return [
     // Every writer the pass runs honours it, and so do the renewal Notice and the external-address
     // copies written on save (ADR-0038: every Notice is off during Beta). Every composer send
     // (Broadcast, Direct message, a Post's email copy) writes its record but queues no Delivery
-    // (ADR-0043 §7). Account email and Invitations are not covered.
+    // (ADR-0043 §7). Account email and Invitation mail are not covered. Read it through
+    // App\Support\Mail\BetaMailSwitch.
     'daily_pass_off' => (bool) env('MAIL_DAILY_PASS_OFF', false),
 
 ];

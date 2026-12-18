@@ -2,6 +2,8 @@
 
 use App\Models\Broadcast;
 use App\Models\Delivery;
+use App\Models\Guest;
+use App\Models\Invitation;
 use App\Models\Member;
 use App\Models\Post;
 use Database\Seeders\OrgTreeSeeder;
@@ -12,8 +14,10 @@ use Inertia\Testing\AssertableInertia;
  * Composer email is held on Beta (#1159, ADR-0043 §7, extending ADR-0035 §6). With the Beta mail
  * switch (`mail.daily_pass_off`) on, every composer send (a Directory Broadcast, a Direct message,
  * a Post's "Also email it") still writes its Broadcast record but queues no Delivery, so the Drain
- * has nothing to send. Every page shares the switch so a composer can say email is off on Beta.
- * Prior art: BroadcastSendTest, DirectMessageTest, PostEmailTest.
+ * has nothing to send, and the send answers `held` so the sent step does not claim a queue.
+ * Invitation mail is not a composer send (spec #1158): it delivers as before. Every page shares
+ * the switch so a composer can say email is off on Beta.
+ * Prior art: BroadcastSendTest, DirectMessageTest, PostEmailTest, InvitationSendTest.
  */
 
 beforeEach(function () {
@@ -22,7 +26,7 @@ beforeEach(function () {
     $this->recipient = Member::where('email', OrgTreeSeeder::SCHEDULER_EMAIL)->firstOrFail();
 });
 
-/** Sends each composer kind as the President; returns nothing, the rows are the result. */
+/** Sends a Directory Broadcast to All Members as the President. */
 function sendDirectoryBroadcast(): void
 {
     test()->actingAs(test()->president)
@@ -35,6 +39,7 @@ function sendDirectoryBroadcast(): void
         ->assertOk();
 }
 
+/** Sends a Direct message to the Scheduler as the President. */
 function sendDirectMessage(): void
 {
     test()->actingAs(test()->president)
@@ -48,6 +53,7 @@ function sendDirectMessage(): void
         ->assertOk();
 }
 
+/** Posts to All Members with "Also email it" ticked, as the President. */
 function sendPostEmail(): void
 {
     test()->actingAs(test()->president)
@@ -103,3 +109,36 @@ it('shares the switch with every page so a composer can show the Beta note', fun
         ->get(route('directory'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('composerEmailHeld', $on));
 })->with([true, false]);
+
+it('answers held for a composer send when the switch is on', function (bool $on) {
+    config(['mail.daily_pass_off' => $on]);
+
+    $this->actingAs($this->president)
+        ->postJson(route('broadcasts.store'), [
+            'context' => 'directory',
+            'audience' => 'all_members',
+            'subject' => 'Annual meeting',
+            'body' => '<p>See you there.</p>',
+        ])
+        ->assertOk()
+        ->assertJson(['held' => $on]);
+})->with([true, false]);
+
+it('delivers Invitation mail as before when the switch is on', function () {
+    config(['mail.daily_pass_off' => true]);
+    $invitation = Invitation::factory()->create();
+    Guest::factory()->create(['invitation_id' => $invitation->id, 'member_id' => $this->recipient->id]);
+
+    $this->actingAs($invitation->host)
+        ->postJson(route('broadcasts.store'), [
+            'context' => 'invitation',
+            'context_subject' => (string) $invitation->id,
+            'audience' => 'invitation_guests',
+            'subject' => 'You are invited',
+            'body' => '<p>Join us.</p>',
+        ])
+        ->assertOk()
+        ->assertJson(['queued' => 1, 'held' => false]);
+
+    expect(Broadcast::sole()->deliveries()->count())->toBe(2);
+});

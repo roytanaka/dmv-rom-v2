@@ -64,6 +64,8 @@ return [
         // The Sent step.
         'sent_heading' => 'Queued for :count member.|Queued for :count members.',
         'sent_note' => 'Delivery takes up to an hour; you get a copy when it is done.',
+        // A held send (ADR-0043 §7): recorded, but nothing is queued on Beta.
+        'sent_held' => 'Saved, not sent: email is off on Beta.',
         'skipped' => 'could not be reached (email switched off)',
         'done' => 'Done',
     ],

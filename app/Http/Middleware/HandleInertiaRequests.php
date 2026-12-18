@@ -18,6 +18,7 @@ use App\Personas\PersonaDrift;
 use App\Support\AppVersion;
 use App\Support\FeedbackIdentity;
 use App\Support\Flags\Flags;
+use App\Support\Mail\BetaMailSwitch;
 use App\Support\RouteSegments;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -128,8 +129,8 @@ class HandleInertiaRequests extends Middleware
             // route answers 404 on its own, and a flag never grants authorization.
             'flags' => Flags::activeFor($request->user()),
             // Composer email is held on Beta (ADR-0043 §7): every composer sheet that can send
-            // email says so while the mail switch is on.
-            'composerEmailHeld' => (bool) config('mail.daily_pass_off'),
+            // email says so while the mail switch is on. Invitation sheets are exempt.
+            'composerEmailHeld' => BetaMailSwitch::on(),
             // Flashed one-shot output that must survive a redirect into the next page's
             // props (#362 / #363, PRD #352). A bulk Shift or Sign-up run is N single writes
             // plus a report: the controller flashes `shiftsBulk` / `assignmentsBulk` — how

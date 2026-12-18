@@ -6,6 +6,7 @@ use App\Enums\DeliveryKind;
 use App\Enums\DeliveryState;
 use App\Models\Delivery;
 use App\Models\RenewalSetting;
+use App\Support\Mail\BetaMailSwitch;
 
 /**
  * The external addresses of the Renewal settings (ADR-0038 §9, §14.5): the ROM mailboxes the
@@ -26,7 +27,7 @@ class ExternalAddressCopyWriter
      */
     public function write(array $payload): void
     {
-        if (config('mail.daily_pass_off')) {
+        if (BetaMailSwitch::on()) {
             return;
         }
 
