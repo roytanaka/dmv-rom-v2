@@ -1431,6 +1431,56 @@
         return clickAndWaitFor(buttonLabelled(/^mark unavailable$/i), () => document.querySelector('[role="alertdialog"]'));
     }
 
+    // ── Communications and Flash Messages (#1163, ADR-0043) ─────────────────────────────────
+
+    // Scroll the Flash Messages section of Communications to the top of the shot.
+    function showFlashMessagesSection() {
+        const section = document.getElementById('flash-messages');
+        if (!section) return false;
+        scrollUnderStickyStrip(section, 16);
+        return settle();
+    }
+
+    // Open the New Flash Message dialog through its button's DOM click().
+    function openNewFlashMessageDialog() {
+        return clickAndWaitFor(buttonLabelled(/^new flash message$/i), () => document.querySelector('[role="dialog"]'));
+    }
+
+    // Start a new visit as the signed-in Persona, so the Flash Messages pop-up opens on the next
+    // page (ADR-0043 §5). The pop-up shows on the first page after a sign-in. The runner's login()
+    // follows its redirect to the dashboard, and that fetched page uses up the visit. So sign out,
+    // then sign in again without following the redirect. Uses the seeded dev password.
+    async function startNewVisit() {
+        const email = props()?.auth?.user?.email;
+        if (!email) return false;
+        await fetch('/logout', { method: 'POST', credentials: 'same-origin', headers: csrfHeaders() });
+        await fetch('/login', { credentials: 'same-origin' });
+        const response = await fetch('/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            redirect: 'manual',
+            headers: csrfHeaders(),
+            body: JSON.stringify({ email, password: 'password' }),
+        });
+        return response.type === 'opaqueredirect' || response.ok;
+    }
+
+    // Wait for the Flash Messages pop-up to open on the page.
+    function waitForFlashPopup() {
+        return waitFor(() => document.querySelector('[role="dialog"] article[data-flash-message]'));
+    }
+
+    // Choose Don't show again on the first message in the pop-up; its Undo line replaces it.
+    function hideFirstFlashMessage() {
+        const button = buttonLabelled(/^don't show again$/i, (element) => element.closest('[role="dialog"]'));
+        return clickAndWaitFor(button, () => buttonLabelled(/^undo$/i, (element) => element.closest('[role="dialog"]')));
+    }
+
+    // Undo the hide, so the demo data is as it was before the shot.
+    function undoFlashMessage() {
+        return clickAndSettle(buttonLabelled(/^undo$/i, (element) => element.closest('[role="dialog"]')));
+    }
+
     window.__help = {
         openFirstMemberRecord,
         openEmailResults,
@@ -1569,5 +1619,11 @@
         openAddFavouriteDialog,
         openAddObjectDialog,
         openMarkUnavailableConfirm,
+        showFlashMessagesSection,
+        openNewFlashMessageDialog,
+        startNewVisit,
+        waitForFlashPopup,
+        hideFirstFlashMessage,
+        undoFlashMessage,
     };
 })();
