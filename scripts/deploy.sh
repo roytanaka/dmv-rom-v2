@@ -84,7 +84,11 @@ if [[ "$ENVIRONMENT" == "staging" ]]; then
     # DemoSeeder). No mysqldump — there is no staging data worth keeping.
     echo "==> Step 3: rebuild the database (staging — disposable, always reseed)"
 
-    $ARTISAN down
+    # The branded bilingual maintenance page (#1155), pre-rendered so it still shows
+    # while files change. --refresh makes the page reload itself; --retry sets
+    # Retry-After. No --secret: the repo and its Actions logs are public, so a printed
+    # bypass token would leak.
+    $ARTISAN down --render="errors::503" --retry=60 --refresh=30
 
     # Trap so an interrupted rebuild still flips maintenance off.
     trap '$ARTISAN up || true' EXIT
@@ -134,7 +138,8 @@ else
     if [[ "$HAS_PENDING" -eq 1 ]]; then
         echo "    Pending migrations detected — wrapping in maintenance mode."
 
-        $ARTISAN down
+        # Same maintenance page as staging (#1155).
+        $ARTISAN down --render="errors::503" --retry=60 --refresh=30
 
         # Trap so an interrupted migration still flips maintenance off.
         trap '$ARTISAN up || true' EXIT
