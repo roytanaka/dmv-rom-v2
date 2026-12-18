@@ -307,6 +307,14 @@ _Avoid_: "news item", "announcement", and "article" (that is a **Help article**)
 **Pinned Post**:
 The one **Post** an **Audience** keeps at the top of its readers' News, set by anyone who may post to that Audience. Each Audience has at most one, and a new pin replaces it; a pin does not expire.
 
+**Communications**:
+The **Officer Tools** page where an **org-wide sender** speaks to the whole DMV. It holds two tools: one that writes a message to an org-wide **Audience** and sends it as a **Broadcast**, a **Post** (All Members only), or both; and the **Flash Messages**, to All Members or to a Group where the sender is an **Officer**. It adds a way in and replaces none: News and the Directory still post and email as before.
+_Avoid_: the Communications **Group** (a DMV-wide committee). Its members use this page only when their Group holds the **org-wide sender** stewardship.
+
+**Flash Message**:
+A message a **Member** sends to one of a **Post**'s two **Audiences** that pops up in a dialog on the first page of each visit until its reader chooses Don't show again or its end date passes. It never shows anywhere else. Written apart from a Post and not shown on News. It is rich text with no images, as-authored **content** in one language, and is signed by its author. Who may send one follows the Post rule: an **org-wide sender** for All Members, an **Officer** of the Group for a Group. It must have an end date, 10 days out by default. A reader chooses Don't show again on one message at a time (with Undo while the dialog is open), and Close leaves the rest to pop up again next visit; an edit does not bring a message back to readers who chose Don't show again. Written only on **Communications**.
+_Avoid_: "alert", "announcement", and "Important News" (the Legacy app's dialog title). A Flash Message is not a **Pinned Post**, which stays on News and does not expire.
+
 **Reminder**:
 An automatic mail about the recipient's **own upcoming Sign-up**, written by the daily pass for every Sign-up inside the Group's lead window (3 days by default) that has no Reminder **Delivery** yet, and sent by the **Drain**. Per-Group settings: on or off, lead days. Chrome, rendered in the recipient's **locale**; no Reply-To. A Reminder's Delivery expires at the Shift's start. The **empty-desk alert** is its sibling, a Group setting (watched shift kinds and days ahead, on for Visitor Guides): every third day of the month the roster is told which watched Shifts still have no Sign-up.
 An Accepted **Guest** gets the same kind of mail before an **Invitation**, at a fixed 4 days.
@@ -413,7 +421,7 @@ The **Chrome**'s left-hand navigation: My Groups, Browse Groups, and **Officer T
 _Avoid_: "the rail" in Help articles; bare "sidebar" there too, since "Left Side Bar" is the reader-facing name. Account settings has no sidebar: its Profile, Password and Skills pages are tabs. And the Directory's **A–Z jump rail** (the letter bar) is a different thing.
 
 **Officer Tools**:
-The rail's bottom cluster of **org-wide** administration: Members, Communications, Reports, Flash Messages, DMV Settings, plus the super-tier status pages. Built and gated on the server per rail item ([ADR-0018 §4](docs/adr/0018-server-driven-grouping-rail.md), [ADR-0027 §4](docs/adr/0027-group-settings-tab.md)). Nothing **Group**-scoped lives here. **DMV Settings** is where the super-tier administers Groups and **Stewardships**, and where a Group's Secretary or Chair administers its **sub-groups** ([ADR-0036](docs/adr/0036-group-administration.md)).
+The rail's bottom cluster of **org-wide** administration: Members, Communications, Reports, DMV Settings, plus the super-tier status pages. Built and gated on the server per rail item ([ADR-0018 §4](docs/adr/0018-server-driven-grouping-rail.md), [ADR-0027 §4](docs/adr/0027-group-settings-tab.md)). Nothing **Group**-scoped lives here. **DMV Settings** is where the super-tier administers Groups and **Stewardships**, and where a Group's Secretary or Chair administers its **sub-groups** ([ADR-0036](docs/adr/0036-group-administration.md)).
 _Avoid_: reading "officer" here as a Group's **Officer**; the two senses are unrelated. Do not put a Group's tools in the rail.
 
 **Group Settings** (the Settings tab):
