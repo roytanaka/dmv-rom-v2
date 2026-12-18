@@ -84,8 +84,8 @@ if [[ "$ENVIRONMENT" == "staging" ]]; then
     # DemoSeeder). No mysqldump — there is no staging data worth keeping.
     echo "==> Step 3: rebuild the database (staging — disposable, always reseed)"
 
-    # The branded bilingual maintenance page (#1155), pre-rendered so it still shows
-    # while files change. --refresh makes the page reload itself; --retry sets
+    # The branded bilingual maintenance page (#1155), pre-rendered and served before
+    # the framework boots. --refresh makes the page reload itself; --retry sets
     # Retry-After. No --secret: the repo and its Actions logs are public, so a printed
     # bypass token would leak.
     $ARTISAN down --render="errors::503" --retry=60 --refresh=30

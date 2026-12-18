@@ -6,8 +6,7 @@ use Illuminate\Support\Facades\Route;
 /*
  * Branded maintenance page (#1155). scripts/deploy.sh runs `artisan down --render="errors::503"`
  * around the staging reseed and pending production migrations. The page is pre-rendered and
- * served before the framework boots while rsync replaces the build, so it must not load any
- * /build/ asset. The visitor's locale is unknown then, so it shows English and French.
+ * served before the framework boots, so it must not load any /build/ asset. The visitor's locale is unknown then, so it shows English and French.
  */
 
 afterEach(function () {
