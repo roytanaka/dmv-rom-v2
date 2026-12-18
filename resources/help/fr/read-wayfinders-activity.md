@@ -8,6 +8,9 @@ Vous avez besoin d'une place à Records, du grade super-niveau, ou du rôle Pré
 
 1. Dans la barre latérale gauche, sélectionnez **Rapports** sous Outils des responsables.
 2. Sélectionnez **Activité Wayfinders**, le dernier lien en haut. La liste du mois dernier s'ouvre.
+
+    ![L'activité Wayfinders du mois dernier : chaque membre à côté de chaque horaire de Visitor Wayfinders, avec le choix du mois au-dessus](01.png)
+
 3. Pour lire un autre mois, choisissez-le sous **Mois**.
 
 Chaque rangée nomme un membre et un horaire de Visitor Wayfinders auquel il s'est inscrit ce mois-là. Un membre paraît une fois par horaire, peu importe le nombre de quarts. Les horaires comptent dans tous les états, brouillons compris.

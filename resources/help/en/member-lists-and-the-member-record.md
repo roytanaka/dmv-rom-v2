@@ -36,6 +36,8 @@ The **Member hours** section of the record shows the Member's hours in every Gro
 2. Go to **Member hours**.
 3. Choose a year in **Fiscal year**. The hours for that year show.
 
+    ![The Member hours section: the Fiscal year picker and one Group's hours by month](04.png)
+
 ## What each list holds
 
 - **Current** holds the department's volunteers, including those on leave. Select **Photo** on a row to add or replace the Member's photo. The same dialog sets if all Members see it.
