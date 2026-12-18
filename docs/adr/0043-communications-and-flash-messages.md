@@ -33,4 +33,5 @@ From a grilling session on 2026-12-18 ([#1116](https://github.com/roytanaka/dmv-
 
 - The Legacy facts behind this: 80 Flash Messages since 2013, about 12 a year lately, 79 of them to everyone, from about 20 different Chairs and executives, mostly committee recruiting, DMV events and calls for shifts, usually live for 3 to 20 days.
 - On Beta, Flash Messages come from the Legacy app each night. One written in Beta is overwritten by the next run, like every Beta write ([#1114](https://github.com/roytanaka/dmv-rom-v2/issues/1114)).
+- **Broadcast attachments lose their two-file cap** ([ADR-0024 §4](0024-emailing-model.md), amended): any number of files up to 10 MB in all, for every composer, not only Communications. `SendBroadcastRequest::MAX_ATTACHMENTS` goes.
 - Communications needs a help article when it ships ([ADR-0025](0025-help-centre.md)).
