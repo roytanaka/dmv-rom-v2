@@ -6,7 +6,6 @@ use App\Features\Communications;
 use App\Http\Controllers\ImpersonationController;
 use App\Models\FlashMessage;
 use App\Models\Member;
-use App\Support\Posts\PostAudienceOption;
 use Illuminate\Http\Request;
 use Laravel\Pennant\Feature;
 
@@ -49,13 +48,13 @@ final class FlashMessagePopup
         return FlashMessage::query()
             ->live()
             ->shownTo($member)
-            ->with(['author', 'group.parent'])
+            ->withListing()
             ->orderBy('created_at')
             ->orderBy('id')
             ->get()
             ->map(fn (FlashMessage $message): array => [
                 'id' => $message->id,
-                'to' => $message->group === null ? (string) __('audience.all_members') : PostAudienceOption::groupLabel($message->group),
+                'to' => $message->audienceLabel(),
                 // An imported Legacy message has no author (#1136): it goes unsigned.
                 'from' => $message->author?->fullName(),
                 'body' => $message->body,

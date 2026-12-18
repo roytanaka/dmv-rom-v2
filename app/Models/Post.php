@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Enums\MembershipStatus;
 use App\Enums\PostAudience;
+use App\Models\Concerns\ReadByPostAudience;
 use App\Policies\PostPolicy;
 use App\Support\Mail\HtmlSanitizer;
 use Database\Factories\PostFactory;
@@ -20,12 +20,14 @@ use Illuminate\Support\Facades\DB;
  * sanitised like a Broadcast body ({@see HtmlSanitizer}).
  *
  * Who may post, edit, delete and read lives in {@see PostPolicy}; the feed's read query is
- * {@see scopeReadableBy()}, which mirrors the policy's `view`.
+ * {@see ReadByPostAudience::scopeReadableBy()}, which mirrors the policy's `view`.
  */
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
     use HasFactory;
+
+    use ReadByPostAudience;
 
     /**
      * Authority is never client-asserted: the author, Audience and Group are set by the
@@ -98,36 +100,5 @@ class Post extends Model
 
             $this->update(['pinned' => true]);
         });
-    }
-
-    /**
-     * Limit the query to the Posts a Member reads on News: every All Members Post and the Posts
-     * to each Group where the Member's membership has not departed ({@see self::readableGroupIds()}).
-     * The query twin of {@see PostPolicy::view()}.
-     *
-     * @param  Builder<Post>  $query
-     */
-    public function scopeReadableBy(Builder $query, Member $viewer): void
-    {
-        $query->where(fn (Builder $query) => $query
-            ->where('audience', PostAudience::AllMembers)
-            ->orWhere(fn (Builder $query) => $query
-                ->where('audience', PostAudience::Group)
-                ->whereIn('group_id', self::readableGroupIds($viewer))));
-    }
-
-    /**
-     * The ids of the Groups whose Posts a Member reads: those where their membership has not
-     * departed (on leave and inactive included, {@see MembershipStatus::readsGroupPosts()}). A
-     * subquery for `whereIn`.
-     *
-     * @return Builder<GroupMember>
-     */
-    public static function readableGroupIds(Member $viewer): Builder
-    {
-        return GroupMember::query()
-            ->select('group_id')
-            ->where('member_id', $viewer->getKey())
-            ->whereIn('status', MembershipStatus::groupPostReaderValues());
     }
 }

@@ -66,14 +66,14 @@ final class FlashMessageSection
     {
         return FlashMessage::query()
             ->live()
-            ->with(['author', 'group.parent'])
+            ->withListing()
             ->orderBy('ends_on')
             ->orderBy('id')
             ->get()
             ->filter(fn (FlashMessage $message): bool => $member->can('update', $message))
             ->map(fn (FlashMessage $message): array => [
                 'id' => $message->id,
-                'to' => $message->group === null ? (string) __('audience.all_members') : PostAudienceOption::groupLabel($message->group),
+                'to' => $message->audienceLabel(),
                 'excerpt' => Str::limit(trim(html_entity_decode(strip_tags($message->body))), 80),
                 'body' => $message->body,
                 'author' => $message->author?->fullName(),
