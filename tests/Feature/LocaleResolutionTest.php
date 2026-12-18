@@ -45,7 +45,6 @@ class LocaleResolutionTest extends TestCase
 
             // Zone C — officer/admin
             'officer communications' => ['en' => '/officer/communications', 'fr' => '/fr/officier/communications', 'component' => 'ComingSoon'],
-            'officer reports' => ['en' => '/officer/reports', 'fr' => '/fr/officier/rapports', 'component' => 'ComingSoon'],
             'officer flash-messages' => ['en' => '/officer/flash-messages', 'fr' => '/fr/officier/messages-eclair', 'component' => 'ComingSoon'],
 
             // Dynamic group route — the {group} slug is content, resolved to a real

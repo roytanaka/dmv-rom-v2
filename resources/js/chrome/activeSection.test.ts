@@ -51,6 +51,13 @@ test('the active destination is the one the page sits under', () => {
     assert.equal(activeDestination(destinations, '/hours/2026')?.key, 'hours');
 });
 
+test('a destination is also active on a page it owns outside its own path', () => {
+    const owning = [{ key: 'hours', href: '/hours', within: ['/officer/reports/visitor-interactions'] }, ...destinations.slice(1)];
+
+    assert.equal(activeDestination(owning, '/officer/reports/visitor-interactions?fy=2026')?.key, 'hours');
+    assert.equal(activeDestination(owning, '/officer/reports/ranked'), null);
+});
+
 test('no active destination off the destination pages', () => {
     assert.equal(activeDestination(destinations, '/dashboard'), null);
 });

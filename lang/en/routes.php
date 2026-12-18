@@ -159,24 +159,30 @@ return [
     // The six DMV-wide fiscal-year reports (#413, ADR-0022 §8). Org-wide, not scoped to a
     // {group} — always rooted at the DMV root Group. Flat dotted keys (like groups.hours.*);
     // Arr::get matches the literal key first, so they never collide with the bare 'hours' key.
-    // The words are translated in the French twin.
-    'hours.committee-summary' => 'hours/committee-summary',
-    'hours.committee-detailed' => 'hours/committee-detailed',
+    // They live under Officer Tools › Reports (#1150) but keep their hours.* names; the old
+    // hours/<segment> paths redirect here (routes/web.php). The words are translated in the
+    // French twin.
+    'hours.committee-summary' => 'officer/reports/committee-summary',
+    'hours.committee-detailed' => 'officer/reports/committee-detailed',
     // Summary Visitor Interactions (#451, ADR-0023 §6). Org-wide like its siblings, but open to
     // any signed-in Member rather than officer-gated. The words are translated in the French twin.
-    'hours.visitor-summary' => 'hours/visitor-interactions',
-    'hours.ranked' => 'hours/ranked',
-    'hours.zero-hours' => 'hours/zero-hours',
-    'hours.zero-shift-hours' => 'hours/zero-shift-hours',
-    'hours.zero-extra-hours' => 'hours/zero-extra-hours',
+    'hours.visitor-summary' => 'officer/reports/visitor-interactions',
+    'hours.ranked' => 'officer/reports/ranked',
+    'hours.zero-hours' => 'officer/reports/zero-hours',
+    'hours.zero-shift-hours' => 'officer/reports/zero-shift-hours',
+    'hours.zero-extra-hours' => 'officer/reports/zero-extra-hours',
     // Their CSV export siblings (#414) — a '.csv' suffix on each report's own path.
-    'hours.committee-summary.csv' => 'hours/committee-summary.csv',
-    'hours.committee-detailed.csv' => 'hours/committee-detailed.csv',
-    'hours.visitor-summary.csv' => 'hours/visitor-interactions.csv',
-    'hours.ranked.csv' => 'hours/ranked.csv',
-    'hours.zero-hours.csv' => 'hours/zero-hours.csv',
-    'hours.zero-shift-hours.csv' => 'hours/zero-shift-hours.csv',
-    'hours.zero-extra-hours.csv' => 'hours/zero-extra-hours.csv',
+    'hours.committee-summary.csv' => 'officer/reports/committee-summary.csv',
+    'hours.committee-detailed.csv' => 'officer/reports/committee-detailed.csv',
+    'hours.visitor-summary.csv' => 'officer/reports/visitor-interactions.csv',
+    'hours.ranked.csv' => 'officer/reports/ranked.csv',
+    'hours.zero-hours.csv' => 'officer/reports/zero-hours.csv',
+    'hours.zero-shift-hours.csv' => 'officer/reports/zero-shift-hours.csv',
+    'hours.zero-extra-hours.csv' => 'officer/reports/zero-extra-hours.csv',
+    // Wayfinders activity (#1152) — Legacy's Project Activity Report, one month at a time. New,
+    // so it has no old hours/<segment> path to redirect from.
+    'hours.wayfinders-activity' => 'officer/reports/wayfinders-activity',
+    'hours.wayfinders-activity.csv' => 'officer/reports/wayfinders-activity.csv',
 
     // Settings → Profile / Password (#229, PRD #228). The self-service account
     // surface, brought into the localized group so each page has a French twin.

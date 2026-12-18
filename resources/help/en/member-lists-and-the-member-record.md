@@ -28,6 +28,16 @@ The record shows who last updated it, and when.
 
 > **Note:** You cannot change a Member's Category on the record. Category moves through a dated Category history entry.
 
+## See a Member's hours
+
+The **Member hours** section of the record shows the Member's hours in every Group over one fiscal year, by month. A Group the Member has left still shows. The section is read only.
+
+1. Open the Member record.
+2. Go to **Member hours**.
+3. Choose a year in **Fiscal year**. The hours for that year show.
+
+    ![The Member hours section: the Fiscal year picker and one Group's hours by month](04.png)
+
 ## What each list holds
 
 - **Current** holds the department's volunteers, including those on leave. Select **Photo** on a row to add or replace the Member's photo. The same dialog sets if all Members see it.

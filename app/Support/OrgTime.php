@@ -5,6 +5,7 @@ namespace App\Support;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Carbon\Exceptions\InvalidFormatException;
+use Illuminate\Http\Request;
 
 /**
  * The one place the organization's wall clock is converted to storage time.
@@ -100,6 +101,16 @@ class OrgTime
     public static function currentFiscalYear(): int
     {
         return self::fiscalYearOf(self::now()->format('Ym'));
+    }
+
+    /**
+     * The fiscal year a page asks for in its `?fy=` query, or the current fiscal year when it
+     * asks for none — the one default every fiscal-year view shares (My Hours, the Member
+     * record, the Group and org reports).
+     */
+    public static function requestedFiscalYear(Request $request): int
+    {
+        return $request->integer('fy') ?: self::currentFiscalYear();
     }
 
     /**

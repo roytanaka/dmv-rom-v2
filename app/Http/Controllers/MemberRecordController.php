@@ -12,6 +12,7 @@ use App\Models\CategoryChange;
 use App\Models\FeeCategory;
 use App\Models\Member;
 use App\Models\ServiceAward;
+use App\Support\MemberHoursMatrix;
 use App\Support\OrgTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,6 +56,9 @@ class MemberRecordController extends Controller
                     'date' => $change->date->toDateString(),
                     'departure_reason' => $change->departure_reason?->value,
                 ]),
+            // Member hours (#1151, spec #1147): the matrix My Hours shows, for the Member on file.
+            // `?fy=` moves the year; the page reloads only this prop when it does.
+            'memberHours' => fn () => MemberHoursMatrix::for($member, OrgTime::requestedFiscalYear($request)),
             'categories' => array_map(fn (Category $category) => $category->value, Category::cases()),
             'departureReasons' => array_map(fn (DepartureReason $reason) => $reason->value, DepartureReason::cases()),
             'lastUpdated' => $member->updatedBy === null ? null : [

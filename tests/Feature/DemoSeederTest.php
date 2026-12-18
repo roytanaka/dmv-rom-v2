@@ -573,7 +573,7 @@ it('publishes next month for every rostered Group, seated, with the Member Perso
             ->and(SignUp::whereRelation('shift', 'schedule_id', $schedule->id)->count())->toBeGreaterThan(0);
     }
 
-    $wayfinding = Schedule::where('group_id', Group::where('slug', DemoSeeder::VISITOR_WAYFINDERS)->value('id'))
+    $wayfinding = Schedule::where('group_id', Group::where('slug', Group::WAYFINDERS_SLUG)->value('id'))
         ->where('name', 'Wayfinding - '.$next->format('F Y'))
         ->sole();
 
@@ -928,7 +928,7 @@ it('fills Reception near half, with no visitor count on any seat', function () {
 });
 
 it('seeds the Wayfinders month: a five-seat Wayfinding shift every hour from 10:00 to 17:00', function () {
-    $wayfinders = Group::where('slug', DemoSeeder::VISITOR_WAYFINDERS)->firstOrFail();
+    $wayfinders = Group::where('slug', Group::WAYFINDERS_SLUG)->firstOrFail();
     $month = CarbonImmutable::instance(now())->startOfMonth();
     $schedule = Schedule::where('group_id', $wayfinders->id)
         ->where('name', 'Wayfinding - '.$month->format('F Y'))
@@ -959,7 +959,7 @@ it('seeds the Wayfinders month: a five-seat Wayfinding shift every hour from 10:
 });
 
 it('seeds the Wayfinders evening events as one-day Schedules staffed by station', function () {
-    $wayfinders = Group::where('slug', DemoSeeder::VISITOR_WAYFINDERS)->firstOrFail();
+    $wayfinders = Group::where('slug', Group::WAYFINDERS_SLUG)->firstOrFail();
     $month = CarbonImmutable::instance(now())->startOfMonth();
 
     $events = Schedule::where('group_id', $wayfinders->id)
@@ -984,7 +984,7 @@ it('seeds the Wayfinders evening events as one-day Schedules staffed by station'
 });
 
 it('fills the Wayfinders daytime roster thinly and the events well, as legacy does', function () {
-    $wayfinders = Group::where('slug', DemoSeeder::VISITOR_WAYFINDERS)->firstOrFail();
+    $wayfinders = Group::where('slug', Group::WAYFINDERS_SLUG)->firstOrFail();
     $shifts = Shift::whereRelation('schedule', 'group_id', $wayfinders->id)->with('kind')->withCount('signUps')->get();
 
     [$daytime, $events] = $shifts->partition(fn (Shift $s) => $s->kind->name === 'Wayfinding');

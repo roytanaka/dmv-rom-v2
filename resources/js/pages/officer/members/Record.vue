@@ -11,6 +11,7 @@ import FormSection from '@/components/FormSection.vue';
 import FormSectionIndex from '@/components/FormSectionIndex.vue';
 import { useSaveBar } from '@/composables/useSaveBar';
 import InputError from '@/components/InputError.vue';
+import MemberHoursMatrix from '@/components/MemberHoursMatrix.vue';
 import MemberLanguagesEditor, { type MemberLanguage } from '@/components/MemberLanguagesEditor.vue';
 import StandingBadge from '@/components/StandingBadge.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -19,13 +20,13 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { NativeSelect, type NativeSelectValue } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateOnly } from '@/lib/dates';
 import { showsSectionIndex } from '@/lib/formSectionIndex';
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type BreadcrumbItem, type MemberHours, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { PhX } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
@@ -43,11 +44,12 @@ const RENEWAL_TEXTS = ['renewal_placements', 'renewal_other', 'record_form_place
 const BACKGROUND_TEXTS = ['volunteer_experience', 'past_experience', 'education'] as const;
 
 // Every section in page order, each with the fields whose errors put a dot on its index entry.
-// Standing and Groups are read only; Category history, Languages and Board positions save as you
-// go, outside the main form.
+// Standing, Member hours and Groups are read only; Category history, Languages and Board positions
+// save as you go, outside the main form.
 const SECTIONS: readonly { id: string; titleKey: string; fields: readonly string[] }[] = [
     { id: 'standing', titleKey: 'records.section.standing', fields: [] },
     { id: 'category-history', titleKey: 'records.history.title', fields: [] },
+    { id: 'member-hours', titleKey: 'records.hours.title', fields: [] },
     ...Object.entries(LINES).map(([id, fields]) => ({ id, titleKey: `records.section.${id}`, fields })),
     { id: 'rom', titleKey: 'records.section.rom', fields: ['membership_number', 'membership_expiry', 'membership_lifetime', 'newsletter_opt_in'] },
     { id: 'dues', titleKey: 'records.section.dues', fields: ['amount_paid', 'paid_through_year', 'fee_category'] },
@@ -112,6 +114,7 @@ const props = defineProps<{
     signInsCount: number;
     lastUpdated: { name: string; date: string } | null;
     categoryHistory: { id: number; category: string; date: string; departure_reason: string | null }[];
+    memberHours: MemberHours;
     categories: string[];
     departureReasons: string[];
 }>();
@@ -258,6 +261,11 @@ watch(
     },
 );
 
+// Member hours (#1151): another fiscal year reloads only the hours, so unsaved edits stay put.
+const pickFiscalYear = (year: NativeSelectValue) => {
+    router.reload({ data: { fy: year }, only: ['memberHours'] });
+};
+
 // The Reinstate marker is history only; every other entry is a Category.
 const historyLabel = (category: string) => (category === 'reinstate' ? trans('records.history.reinstate') : trans(`member.standing.${category}`));
 
@@ -396,6 +404,22 @@ const save = () => {
                             </TableBody>
                         </Table>
                         <p v-else class="text-muted-foreground text-sm">{{ trans('records.history.empty') }}</p>
+                    </FormSection>
+
+                    <FormSection id="member-hours" :title="trans('records.hours.title')">
+                        <div class="grid max-w-xs gap-2">
+                            <Label for="member_hours_year">{{ trans('records.hours.fiscal_year') }}</Label>
+                            <NativeSelect id="member_hours_year" :model-value="String(memberHours.fiscalYear)" @update:model-value="pickFiscalYear">
+                                <option v-for="year in memberHours.fiscalYears" :key="year" :value="String(year)">
+                                    {{ trans('records.hours.year', { year: String(year) }) }}
+                                </option>
+                            </NativeSelect>
+                        </div>
+                        <MemberHoursMatrix :months="memberHours.months" :groups="memberHours.groups">
+                            <template #empty>
+                                <p class="text-muted-foreground text-sm">{{ trans('records.hours.empty') }}</p>
+                            </template>
+                        </MemberHoursMatrix>
                     </FormSection>
 
                     <form class="flex flex-col gap-6" @submit.prevent="save">

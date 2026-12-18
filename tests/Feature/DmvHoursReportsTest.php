@@ -338,13 +338,78 @@ it('defaults to the current fiscal year and moves to a picked one', function () 
             ->where('org.ytd.extra', 7));
 });
 
-it('resolves a DMV report under the French /fr/ path', function () {
+// --- Under Officer Tools › Reports (#1150) ----------------------------------
+
+it('serves the org reports under /officer/reports, keeping their route names', function () {
+    expect(route('hours.committee-summary', absolute: false))->toBe('/officer/reports/committee-summary')
+        ->and(route('hours.visitor-summary.csv', absolute: false))->toBe('/officer/reports/visitor-interactions.csv');
+
+    $this->actingAs(orgOfficer($this->root, Role::Statistician))
+        ->get('/officer/reports/zero-extra-hours')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('hours/ZeroHours'));
+});
+
+it('opens Summary Committee Statistics from the Reports row', function () {
+    $this->actingAs(orgOfficer($this->root, Role::Chair))
+        ->get('/officer/reports')
+        ->assertRedirect('/officer/reports/committee-summary');
+});
+
+it('still opens Summary Visitor Interactions for an ordinary Member at its new path', function () {
+    $this->actingAs(Member::factory()->create())
+        ->get('/officer/reports/visitor-interactions')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('hours/VisitorSummary'));
+});
+
+it('permanently redirects each old /hours report path to its new one, keeping the fiscal year', function (string $old, string $new) {
+    $this->actingAs(orgOfficer($this->root, Role::Chair))
+        ->get("{$old}?fy=2024")
+        ->assertStatus(301)
+        ->assertRedirect("{$new}?fy=2024");
+})->with([
+    ['/hours/committee-summary', '/officer/reports/committee-summary'],
+    ['/hours/committee-detailed', '/officer/reports/committee-detailed'],
+    ['/hours/visitor-interactions', '/officer/reports/visitor-interactions'],
+    ['/hours/ranked', '/officer/reports/ranked'],
+    ['/hours/zero-hours', '/officer/reports/zero-hours'],
+    ['/hours/zero-shift-hours', '/officer/reports/zero-shift-hours'],
+    ['/hours/zero-extra-hours', '/officer/reports/zero-extra-hours'],
+    ['/hours/committee-summary.csv', '/officer/reports/committee-summary.csv'],
+    ['/hours/committee-detailed.csv', '/officer/reports/committee-detailed.csv'],
+    ['/hours/visitor-interactions.csv', '/officer/reports/visitor-interactions.csv'],
+    ['/hours/ranked.csv', '/officer/reports/ranked.csv'],
+    ['/hours/zero-hours.csv', '/officer/reports/zero-hours.csv'],
+    ['/hours/zero-shift-hours.csv', '/officer/reports/zero-shift-hours.csv'],
+    ['/hours/zero-extra-hours.csv', '/officer/reports/zero-extra-hours.csv'],
+]);
+
+it('keeps /hours as My Hours and 404s an unknown /hours segment', function () {
+    $member = Member::factory()->create();
+
+    $this->actingAs($member)->get('/hours')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('MyHours'));
+    $this->actingAs($member)->get('/hours/not-a-report')->assertNotFound();
+});
+
+it('resolves the reports under /fr/officier/rapports and redirects the old French paths', function () {
     $chair = orgOfficer($this->root, Role::Chair);
 
     $this->withLocaleRoutes('fr', function () use ($chair) {
         $this->actingAs($chair)
-            ->get('/fr/heures/statistiques-sommaire')
+            ->get('/fr/officier/rapports/statistiques-sommaire')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('hours/CommitteeSummary')->where('locale', 'fr'));
+
+        $this->actingAs($chair)->get('/fr/officier/rapports')
+            ->assertRedirect('/fr/officier/rapports/statistiques-sommaire');
+
+        $this->actingAs($chair)->get('/fr/heures/classement?fy=2024')
+            ->assertStatus(301)
+            ->assertRedirect('/fr/officier/rapports/classement?fy=2024');
+        $this->actingAs($chair)->get('/fr/heures/zero-heure-supplementaire.csv?fy=2024')
+            ->assertStatus(301)
+            ->assertRedirect('/fr/officier/rapports/zero-heure-supplementaire.csv?fy=2024');
     });
 });

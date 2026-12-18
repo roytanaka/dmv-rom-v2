@@ -404,6 +404,15 @@ class Member extends Authenticatable implements HasLocalePreference
     }
 
     /**
+     * The Member's name surname first, "Last, First", as a report listed A–Z by surname spells
+     * it. Trimmed so a missing part leaves no stray comma.
+     */
+    public function nameLastFirst(): string
+    {
+        return trim($this->last_name.', '.$this->first_name, ', ');
+    }
+
+    /**
      * The Member's mailing label lines (ADR-0038 §7): name, street, "city, province", then the
      * postal code, which the country leads only outside Canada (the Legacy app's rule).
      *

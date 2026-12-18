@@ -4,31 +4,26 @@ Relisez les rapports des heures qui couvrent tous les groupes du DMV. Vous avez 
 
 ## Ouvrir les rapports
 
-1. Sélectionnez **Mes heures** dans la barre supérieure.
+1. Dans la barre latérale gauche, sélectionnez **Rapports** sous Outils des responsables. Les **Statistiques sommaires des comités** s'ouvrent.
 
-    ![Mes heures : le lien Sommaire des interactions avec les visiteurs du DMV sous le choix de l'année financière](01.png)
+    ![Les statistiques sommaires des comités, avec les liens vers chaque rapport du DMV en haut](01.png)
 
-2. Sélectionnez **Sommaire des interactions avec les visiteurs du DMV**.
+2. Servez-vous des liens en haut pour passer à un autre rapport.
 
-    ![Le sommaire des interactions avec les visiteurs, avec les liens vers chaque rapport du DMV en haut](02.png)
-
-3. Servez-vous des liens en haut pour passer à un autre rapport.
-
-Chaque rapport couvre une année financière. Réglez l'année sous **Année financière**.
+Chaque rapport des heures couvre une année financière. Réglez l'année sous **Année financière**.
 
 ## Ce que montre chaque rapport
 
 - **Sommaire** montre les heures planifiées par comité, mois par mois. Les heures de réunion, les heures supplémentaires et un total global se trouvent dessous.
 - **Détaillé** divise chaque comité en quatre lignes : quarts, réunions, heures supplémentaires et interactions visiteurs.
-- **Interactions visiteurs** montre le nombre de visiteur·euses enregistré par chaque groupe. Tout·e membre peut lire celui-ci.
+- **Interactions visiteurs** montre le nombre de visiteur·euses enregistré par chaque groupe. Tout·e membre peut lire celui-ci, depuis **Mes heures**.
 - **Classement des heures** liste les membres actifs et provisoires par total d'heures, du plus élevé au plus bas. Une seconde liste nomme celles et ceux sans heures pour l'instant.
 - **Zéro heure** liste les membres sans aucune heure cette année.
 - **Zéro heure de quart** liste les membres sans heures planifiées.
 - **Zéro heure supplémentaire** liste les membres sans heures supplémentaires.
+- **Activité Wayfinders** liste qui s'est inscrit à quel événement de Visitor Wayfinders durant un mois. Lisez [Consulter l'activité Wayfinders](read-wayfinders-activity).
 
-![Statistiques sommaires des comités : les heures planifiées par comité, mois par mois](03.png)
-
-![Classement des heures des membres actifs : les membres par total d'heures, du plus élevé au plus bas](04.png)
+![Classement des heures des membres actifs : les membres par total d'heures, du plus élevé au plus bas](02.png)
 
 ## Exporter ou imprimer
 

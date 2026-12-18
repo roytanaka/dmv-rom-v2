@@ -11,3 +11,6 @@ start /officer/members
 nav /officer/members 01             # the Current list: tabs, search, rows with Edit and Photo
 act openFirstMemberRecord 02        # the first Member's record: the Standing section and the Category history
 nav /officer/members/resigned 03    # the Resigned list: rows with Edit and Reinstate
+nav /officer/members
+act openFirstMemberRecord
+act showMemberHoursSection 04       # the same record's Member hours: Fiscal year and the Group-by-month matrix

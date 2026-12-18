@@ -70,6 +70,7 @@ use App\Http\Controllers\SignUpController;
 use App\Http\Controllers\SuperTierController;
 use App\Http\Controllers\TourController;
 use App\Http\Controllers\TourReportController;
+use App\Http\Controllers\WayfindersActivityController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -101,7 +102,7 @@ Route::group([
     // exist. They all render one shared "coming soon" placeholder.
     $stubRoutes = [
         // Zone C — officer/admin
-        'officer.communications', 'officer.reports',
+        'officer.communications',
         'officer.flash-messages',
     ];
 
@@ -419,6 +420,23 @@ Route::group([
     Route::get(LaravelLocalization::transRoute('routes.groups.hours.tour-detail.csv'), [TourReportController::class, 'detailCsv'])
         ->middleware('auth')->name('groups.hours.tour-detail.csv');
 
+    // Officer Tools › Reports (#1150, spec #1147). No index page: the rail's Reports row opens
+    // Summary Committee Statistics, the first report in the switch (OrgHoursReportNav).
+    Route::get(LaravelLocalization::transRoute('routes.officer.reports'), fn () => redirect()->route('hours.committee-summary'))
+        ->middleware('auth')->name('officer.reports');
+
+    // The org reports' old addresses (#1150). They lived at /hours/<segment> (/fr/heures/<segment>)
+    // until they moved under /officer/reports with each last segment unchanged, so an old path's
+    // last segment names its report. A bookmark lands on the same report, query string (?fy=)
+    // kept. /hours itself stays My Hours; any other /hours/<segment> 404s.
+    $movedReports = collect([
+        'committee-summary', 'committee-detailed', 'visitor-summary', 'ranked',
+        'zero-hours', 'zero-shift-hours', 'zero-extra-hours',
+    ])->flatMap(fn (string $report) => ["hours.$report", "hours.$report.csv"])
+        ->mapWithKeys(fn (string $name) => [basename(LaravelLocalization::transRoute("routes.$name")) => $name]);
+    Route::get(LaravelLocalization::transRoute('routes.hours').'/{report}', fn (Request $request, string $report) => redirect()->route($movedReports[$report], $request->query(), 301))
+        ->whereIn('report', $movedReports->keys()->all());
+
     // The six DMV-wide fiscal-year reports (#413, PRD #406, ADR-0022 §8) — the single output the
     // whole Hours feature exists to produce, the fiscal-year statistics the ROM asks the DMV for.
     // Org-wide, not scoped to any {group}: they are always rooted at the DMV root Group. The read
@@ -463,6 +481,13 @@ Route::group([
         ->middleware('auth')->name('hours.zero-shift-hours.csv');
     Route::get(LaravelLocalization::transRoute('routes.hours.zero-extra-hours.csv'), [HoursController::class, 'zeroExtraHoursCsv'])
         ->middleware('auth')->name('hours.zero-extra-hours.csv');
+    // Wayfinders activity (#1152, spec #1147) — Legacy's Project Activity Report: for one month,
+    // each Member beside each Visitor Wayfinders Schedule they held a Sign-up on. Behind the same
+    // viewOrgReports gate, enforced in the controller.
+    Route::get(LaravelLocalization::transRoute('routes.hours.wayfinders-activity'), [WayfindersActivityController::class, 'show'])
+        ->middleware('auth')->name('hours.wayfinders-activity');
+    Route::get(LaravelLocalization::transRoute('routes.hours.wayfinders-activity.csv'), [WayfindersActivityController::class, 'csv'])
+        ->middleware('auth')->name('hours.wayfinders-activity.csv');
 });
 
 // Internal design-system reference page. Login-only (auth) but available in all
