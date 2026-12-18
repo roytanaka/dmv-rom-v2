@@ -19,11 +19,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import AttachmentPicker from '@/emailing/AttachmentPicker.vue';
 import RichTextEditor from '@/emailing/RichTextEditor.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateOnly } from '@/lib/dates';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { PhPaperclip, PhX } from '@phosphor-icons/vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
@@ -86,20 +86,6 @@ const sendLabel = computed(() => {
 const sendable = computed(
     () => chosen.value !== null && (form.news || form.email) && form.subject.trim() !== '' && form.body.replace(/<[^>]*>/g, '').trim() !== '',
 );
-
-function onFiles(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    form.attachments = [...form.attachments, ...Array.from(input.files ?? [])];
-    input.value = '';
-}
-
-function removeAttachment(index: number): void {
-    form.attachments = form.attachments.filter((_, i) => i !== index);
-}
-
-function formatSize(bytes: number): string {
-    return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 // What the last send did, read once from the redirect.
 const sentMessage = computed(() => {
@@ -208,29 +194,7 @@ function submit(): void {
 
                             <div v-if="form.email" class="flex flex-col gap-1.5">
                                 <Label>{{ trans('communications.form.attachments') }}</Label>
-                                <ul v-if="form.attachments.length" class="flex flex-col gap-1">
-                                    <li v-for="(file, index) in form.attachments" :key="index" class="flex items-center justify-between text-sm">
-                                        <span
-                                            >{{ file.name }} <span class="text-muted-foreground">({{ formatSize(file.size) }})</span></span
-                                        >
-                                        <button
-                                            type="button"
-                                            class="text-muted-foreground hover:text-foreground"
-                                            :aria-label="trans('broadcasts.composer.attachment_remove', { name: file.name })"
-                                            @click="removeAttachment(index)"
-                                        >
-                                            <PhX class="size-3" />
-                                        </button>
-                                    </li>
-                                </ul>
-                                <div class="flex flex-wrap items-center gap-3 text-sm">
-                                    <label class="text-rom-slate inline-flex cursor-pointer items-center gap-1.5">
-                                        <PhPaperclip class="size-4" />
-                                        {{ trans('broadcasts.composer.attach') }}
-                                        <input type="file" multiple class="sr-only" @change="onFiles" />
-                                    </label>
-                                    <span class="text-muted-foreground">{{ trans('communications.form.attachments_hint') }}</span>
-                                </div>
+                                <AttachmentPicker v-model="form.attachments" :hint="trans('communications.form.attachments_hint')" />
                                 <InputError :message="attachmentsError" />
                             </div>
 
@@ -261,20 +225,29 @@ function submit(): void {
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>{{ trans('communications.flash.message') }}</TableHead>
-                                        <TableHead>{{ trans('communications.flash.to') }}</TableHead>
-                                        <TableHead>{{ trans('communications.flash.ends') }}</TableHead>
-                                        <TableHead>{{ trans('communications.flash.by') }}</TableHead>
-                                        <TableHead
+                                        <TableHead class="hidden 2xl:table-cell">{{ trans('communications.flash.to') }}</TableHead>
+                                        <TableHead class="hidden md:table-cell">{{ trans('communications.flash.ends') }}</TableHead>
+                                        <TableHead class="hidden 2xl:table-cell">{{ trans('communications.flash.by') }}</TableHead>
+                                        <TableHead class="w-px"
                                             ><span class="sr-only">{{ trans('communications.flash.actions') }}</span></TableHead
                                         >
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     <TableRow v-for="message in flash.messages" :key="message.id">
-                                        <TableCell class="max-w-xs truncate">{{ message.excerpt }}</TableCell>
-                                        <TableCell>{{ message.to }}</TableCell>
-                                        <TableCell class="whitespace-nowrap">{{ formatDateOnly(message.endsOn, page.props.locale) }}</TableCell>
-                                        <TableCell>{{ message.author ?? '' }}</TableCell>
+                                        <TableCell>
+                                            {{ message.excerpt }}
+                                            <!-- Below the breakpoints the other columns hide; their facts ride under the excerpt. -->
+                                            <p class="text-muted-foreground text-sm 2xl:hidden">
+                                                {{ [message.to, message.author].filter(Boolean).join(' · ')
+                                                }}<span class="md:hidden"> · {{ formatDateOnly(message.endsOn, page.props.locale) }}</span>
+                                            </p>
+                                        </TableCell>
+                                        <TableCell class="hidden 2xl:table-cell">{{ message.to }}</TableCell>
+                                        <TableCell class="hidden whitespace-nowrap md:table-cell">{{
+                                            formatDateOnly(message.endsOn, page.props.locale)
+                                        }}</TableCell>
+                                        <TableCell class="hidden 2xl:table-cell">{{ message.author ?? '' }}</TableCell>
                                         <TableCell class="text-right whitespace-nowrap">
                                             <Button type="button" variant="link" size="sm" @click="openFlash(message)">
                                                 {{ trans('communications.flash.edit_action') }}

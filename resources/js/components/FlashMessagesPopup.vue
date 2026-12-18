@@ -66,7 +66,9 @@ function setHidden(id: number, hide: boolean): void {
                 </DialogDescription>
             </DialogHeader>
 
-            <div class="flex flex-col">
+            <!-- Only the list scrolls (ADR-0043 §5): the count line and Close stay in view on a phone.
+                 shrink! undoes the dialog body's *:shrink-0 for this one child. -->
+            <div class="-mx-6 flex min-h-0 shrink! flex-col overflow-y-auto px-6">
                 <FlashMessagePopupItem
                     v-for="message in messages"
                     :key="message.id"

@@ -12,7 +12,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import RichTextEditor from '@/emailing/RichTextEditor.vue';
 import { useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 
 export interface FlashAudienceOption {
     key: string;
@@ -40,6 +40,9 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { required: true });
 
 const form = useForm({ to: '', body: '', ends_on: '' });
+
+// A new message is signed by the sender; an edit keeps its author.
+const signer = computed(() => (props.message ? props.message.author : props.signedAs));
 
 watch(open, (isOpen) => {
     if (!isOpen) return;
@@ -97,7 +100,8 @@ function submit(): void {
                     <InputError :message="form.errors.ends_on" />
                 </div>
 
-                <p class="text-sm">{{ trans('communications.flash.signed', { name: message ? (message.author ?? '') : signedAs }) }}</p>
+                <!-- An imported message with no author (#1136) is unsigned: no Signed line. -->
+                <p v-if="signer" class="text-sm">{{ trans('communications.flash.signed', { name: signer }) }}</p>
 
                 <div class="flex gap-2">
                     <Button type="submit" :disabled="form.processing">
