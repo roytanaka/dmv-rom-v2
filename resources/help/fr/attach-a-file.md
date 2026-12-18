@@ -15,7 +15,7 @@ Envoyez un fichier avec une diffusion ou un message direct.
 
 Le fichier part avec votre courriel. Pour retirer un fichier avant l'envoi, sélectionnez le × à côté de son nom.
 
-> **Note :** Joignez jusqu'à deux fichiers, 10 Mo au total. Pour un fichier plus gros, partagez plutôt un lien vers celui-ci.
+> **Note :** Joignez autant de fichiers que vous voulez, jusqu'à 10 Mo au total. Pour un fichier plus gros, partagez plutôt un lien vers celui-ci.
 
 ## Et ensuite
 

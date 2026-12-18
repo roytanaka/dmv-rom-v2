@@ -190,6 +190,8 @@ export interface SharedData {
     feedbackUsesAccountIdentity: boolean;
     /** Names of the Feature flags on for the signed-in Member (ADR-0042 §10); empty for a guest. A hint only. */
     flags: string[];
+    /** The Beta mail switch is on: composer email is written but never sent (ADR-0043 §7). */
+    composerEmailHeld: boolean;
     /**
      * Flashed one-shot output that survives a redirect (#362 / #363, PRD #352). A bulk
      * Shift or Sign-up run is N single writes plus a report; the controller flashes it and

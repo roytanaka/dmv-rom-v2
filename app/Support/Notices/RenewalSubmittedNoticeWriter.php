@@ -5,6 +5,7 @@ namespace App\Support\Notices;
 use App\Mail\RenewalSubmitted;
 use App\Models\Delivery;
 use App\Models\Member;
+use App\Support\Mail\BetaMailSwitch;
 
 /**
  * The renewal Notice (#940, ADR-0038 §9, §14.5): a Member saved the renewal form. The Legacy app
@@ -24,7 +25,7 @@ class RenewalSubmittedNoticeWriter
      */
     public function write(Member $member, int $year, bool $update, array $changes, ?array $categoryChange, bool $expired): void
     {
-        if (config('mail.daily_pass_off')) {
+        if (BetaMailSwitch::on()) {
             return;
         }
 

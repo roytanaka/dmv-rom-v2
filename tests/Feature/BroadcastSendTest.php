@@ -129,7 +129,7 @@ it('stores the body sanitized against the allowlist', function () {
     expect(Broadcast::sole()->body)->toBe('<p>Hi</p>');
 });
 
-it('rejects three attachments', function () {
+it('accepts more than two attachments under 10 MB together', function () {
     Storage::fake('local');
 
     $this->actingAs($this->scheduler)
@@ -138,10 +138,27 @@ it('rejects three attachments', function () {
                 UploadedFile::fake()->create('a.pdf', 10),
                 UploadedFile::fake()->create('b.pdf', 10),
                 UploadedFile::fake()->create('c.pdf', 10),
+                UploadedFile::fake()->create('d.pdf', 10),
+            ],
+        ]))
+        ->assertOk();
+
+    expect(Broadcast::sole()->attachments)->toHaveCount(4);
+});
+
+it('rejects several attachments over 10 MB together with the size message', function () {
+    Storage::fake('local');
+
+    $this->actingAs($this->scheduler)
+        ->postJson(route('broadcasts.store'), broadcastPayload([
+            'attachments' => [
+                UploadedFile::fake()->create('a.pdf', 4 * 1024),
+                UploadedFile::fake()->create('b.pdf', 4 * 1024),
+                UploadedFile::fake()->create('c.pdf', 4 * 1024),
             ],
         ]))
         ->assertStatus(422)
-        ->assertJsonValidationErrors('attachments');
+        ->assertJsonValidationErrors(['attachments' => __('validation.max.file', ['attribute' => 'attachments', 'max' => 10240])]);
 });
 
 it('rejects two attachments over 10 MB together', function () {

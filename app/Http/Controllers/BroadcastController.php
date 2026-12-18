@@ -28,7 +28,8 @@ use Illuminate\Validation\ValidationException;
  * {@see Delivery} per recipient and one sender-copy Delivery. The every-minute
  * Drain empties the queue.
  *
- * It returns the queued count and the names skipped for the no-email flag — the sender learns a
+ * It returns the queued count, whether the send is held on Beta (ADR-0043 §7: recorded, nothing
+ * queued), and the names skipped for the no-email flag — the sender learns a
  * Member is unreachable only by trying to reach them (§9). A forbidden Audience is a 403 and an
  * out-of-bounds edit a 422, both raised inside {@see AudienceResolver::resolve()}.
  */
@@ -111,6 +112,7 @@ class BroadcastController extends Controller
 
         return response()->json([
             'queued' => $broadcast->recipient_count,
+            'held' => $this->writer->holds($kind),
             'skipped' => $resolved->skipped->map(fn (Member $member): string => $member->fullName())->values(),
         ]);
     }
