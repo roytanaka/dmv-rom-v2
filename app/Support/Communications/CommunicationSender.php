@@ -2,7 +2,6 @@
 
 namespace App\Support\Communications;
 
-use App\Enums\AudienceKey;
 use App\Enums\BroadcastKind;
 use App\Enums\PostAudience;
 use App\Models\Broadcast;
@@ -13,7 +12,6 @@ use App\Support\Audiences\AudienceResolver;
 use App\Support\Mail\BroadcastAttachmentStorage;
 use App\Support\Mail\BroadcastWriter;
 use App\Support\Posts\PostEmail;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,32 +30,23 @@ final class CommunicationSender
     ) {}
 
     /**
-     * @param  list<UploadedFile>  $files
      * @return array{posted: bool, emailed: bool, held: bool, queued: int}
      */
-    public function send(
-        Member $sender,
-        AudienceKey $key,
-        ?string $parameter,
-        bool $post,
-        bool $email,
-        string $subject,
-        string $body,
-        array $files,
-    ): array {
-        $manifest = $email ? $this->attachments->store($files) : [];
+    public function send(Member $sender, Communication $message): array
+    {
+        $manifest = $message->email ? $this->attachments->store($message->attachments) : [];
 
-        $broadcast = DB::transaction(function () use ($sender, $key, $parameter, $post, $email, $subject, $body, $manifest): ?Broadcast {
-            if ($post) {
+        $broadcast = DB::transaction(function () use ($sender, $message, $manifest): ?Broadcast {
+            if ($message->post) {
                 $created = Post::create([
                     'author_id' => $sender->getKey(),
                     'audience' => PostAudience::AllMembers,
                     'group_id' => null,
-                    'title' => $subject,
-                    'body' => $body,
+                    'title' => $message->subject,
+                    'body' => $message->body,
                 ]);
 
-                return $email ? $this->postEmail->send($created, $sender, $manifest) : null;
+                return $message->email ? $this->postEmail->send($created, $sender, $manifest) : null;
             }
 
             $context = AudienceContext::directory();
@@ -65,17 +54,17 @@ final class CommunicationSender
             return $this->broadcasts->write([
                 'kind' => BroadcastKind::Broadcast,
                 'group_id' => null,
-                'audience_key' => $key->value,
-                'subject' => $subject,
-                'body' => $body,
+                'audience_key' => $message->audience->value,
+                'subject' => $message->subject,
+                'body' => $message->body,
                 'attachments' => $manifest,
-            ], $this->audiences->resolve($sender, $context, $key, $parameter), $sender);
+            ], $this->audiences->resolve($sender, $context, $message->audience, $message->parameter), $sender);
         });
 
         return [
-            'posted' => $post,
-            'emailed' => $email,
-            'held' => $email && $this->broadcasts->holds(BroadcastKind::Broadcast),
+            'posted' => $message->post,
+            'emailed' => $message->email,
+            'held' => $message->email && $this->broadcasts->holds(BroadcastKind::Broadcast),
             'queued' => $broadcast?->recipient_count ?? 0,
         ];
     }

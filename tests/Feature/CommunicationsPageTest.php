@@ -39,7 +39,7 @@ it('gives an org-wide sender the Communications row and page', function () {
 
     $this->get('/officer/communications')
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('officer/Communications'));
+        ->assertInertia(fn (Assert $page) => $page->component('officer/Communications')->where('attachmentMaxMegabytes', 10));
 });
 
 it('gives the super-tier the Communications row and page', function () {

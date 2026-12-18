@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\AudienceKey;
 use App\Enums\ContextType;
 use App\Support\Audiences\AudienceResolver;
+use App\Support\Mail\BroadcastAttachmentStorage;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,17 +21,11 @@ use Illuminate\Validation\Rule;
  * Authorization is deliberately open here: the picker rule is the {@see AudienceResolver}'s
  * to enforce, so a forbidden Audience is a 403 raised as the recipients are resolved, not a
  * blanket refusal before validation. What this class guards is shape — a known context and
- * Audience, integer edit ids, a subject and body, and the attachment ceiling (10 MB together,
- * any number of files: ADR-0024 §4, amended by ADR-0043).
+ * Audience, integer edit ids, a subject and body, and the attachment ceiling
+ * ({@see BroadcastAttachmentStorage::MAX_BYTES}).
  */
 class SendBroadcastRequest extends FormRequest
 {
-    /**
-     * The combined attachment ceiling in bytes (ADR-0024 §4): 10 MB together. There is no
-     * file-count cap (ADR-0043).
-     */
-    public const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
-
     public function authorize(): bool
     {
         return true;
@@ -73,10 +68,10 @@ class SendBroadcastRequest extends FormRequest
 
             $total = array_sum(array_map(fn (UploadedFile $file): int => $file->getSize(), $files));
 
-            if ($total > self::MAX_ATTACHMENT_BYTES) {
+            if ($total > BroadcastAttachmentStorage::MAX_BYTES) {
                 $validator->errors()->add('attachments', __('validation.max.file', [
                     'attribute' => 'attachments',
-                    'max' => self::MAX_ATTACHMENT_BYTES / 1024,
+                    'max' => BroadcastAttachmentStorage::MAX_BYTES / 1024,
                 ]));
             }
         });

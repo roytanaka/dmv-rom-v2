@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\AudienceKey;
 use App\Http\Requests\SendCommunicationRequest;
 use App\Support\Communications\CommunicationAudiences;
 use App\Support\Communications\CommunicationSender;
 use App\Support\Communications\FlashMessageSection;
+use App\Support\Mail\BroadcastAttachmentStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +27,7 @@ class CommunicationsController extends Controller
         return Inertia::render('officer/Communications', [
             'audiences' => $audiences->for($request->user()),
             'sent' => $request->session()->get('communicationsSent'),
+            'attachmentMaxMegabytes' => BroadcastAttachmentStorage::MAX_MEGABYTES,
             // Flash Messages (#1161, ADR-0043 §4).
             'flash' => $flash->for($request->user()),
         ]);
@@ -38,16 +39,7 @@ class CommunicationsController extends Controller
      */
     public function store(SendCommunicationRequest $request, CommunicationSender $sender): RedirectResponse
     {
-        $sent = $sender->send(
-            $request->user(),
-            AudienceKey::from($request->string('audience')->value()),
-            $request->filled('parameter') ? $request->string('parameter')->value() : null,
-            $request->boolean('news'),
-            $request->boolean('email'),
-            $request->string('subject')->value(),
-            $request->sanitizedBody(),
-            $request->attachmentFiles(),
-        );
+        $sent = $sender->send($request->user(), $request->communication());
 
         return back()->with('communicationsSent', $sent);
     }

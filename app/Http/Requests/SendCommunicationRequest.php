@@ -4,7 +4,10 @@ namespace App\Http\Requests;
 
 use App\Enums\AudienceKey;
 use App\Http\Requests\Concerns\ValidatesPostContent;
+use App\Support\Communications\Communication;
 use App\Support\Communications\CommunicationAudiences;
+use App\Support\Communications\CommunicationSender;
+use App\Support\Mail\BroadcastAttachmentStorage;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
@@ -14,8 +17,8 @@ use Illuminate\Validation\Validator;
  * Communications › Post or email (#1160, ADR-0043 §2). Entering Communications is the
  * authority (`enter-communications`); the Audience must be one the page offers this sender.
  * Refused: neither tick; Post to News with an Audience other than All Members (a Post has no
- * other org-wide Audience, ADR-0040); attachments without Email; over 10 MB of attachments
- * together (ADR-0024 §4). The subject doubles as the Post's title, so the Post's content rules
+ * other org-wide Audience, ADR-0040); attachments without Email; attachments over
+ * {@see BroadcastAttachmentStorage::MAX_BYTES} together (ADR-0024 §4). The subject doubles as the Post's title, so the Post's content rules
  * apply ({@see ValidatesPostContent}).
  */
 class SendCommunicationRequest extends FormRequest
@@ -81,10 +84,26 @@ class SendCommunicationRequest extends FormRequest
                 $validator->errors()->add('attachments', __('communications.error.attachments_email'));
             }
 
-            if (array_sum(array_map(fn (UploadedFile $file): int => $file->getSize(), $files)) > SendBroadcastRequest::MAX_ATTACHMENT_BYTES) {
-                $validator->errors()->add('attachments', __('communications.error.attachments_size'));
+            if (array_sum(array_map(fn (UploadedFile $file): int => $file->getSize(), $files)) > BroadcastAttachmentStorage::MAX_BYTES) {
+                $validator->errors()->add('attachments', __('communications.error.attachments_size', ['size' => BroadcastAttachmentStorage::MAX_MEGABYTES]));
             }
         }];
+    }
+
+    /**
+     * The validated message, for {@see CommunicationSender}.
+     */
+    public function communication(): Communication
+    {
+        return new Communication(
+            audience: AudienceKey::from($this->string('audience')->value()),
+            parameter: $this->filled('parameter') ? $this->string('parameter')->value() : null,
+            post: $this->boolean('news'),
+            email: $this->boolean('email'),
+            subject: $this->string('subject')->value(),
+            body: $this->sanitizedBody(),
+            attachments: $this->attachmentFiles(),
+        );
     }
 
     /**

@@ -164,7 +164,7 @@ it('refuses attachments over 10 MB together', function () {
                 UploadedFile::fake()->create('b.pdf', 6 * 1024, 'application/pdf'),
             ],
         ]))
-        ->assertSessionHasErrors('attachments');
+        ->assertSessionHasErrors(['attachments' => 'Attachments may total 10 MB at most.']);
 
     expect(Broadcast::count())->toBe(0);
 });

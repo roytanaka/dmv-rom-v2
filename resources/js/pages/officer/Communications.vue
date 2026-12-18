@@ -37,6 +37,7 @@ interface AudienceOption {
 const props = defineProps<{
     audiences: AudienceOption[];
     sent: { posted: boolean; emailed: boolean; held: boolean; queued: number } | null;
+    attachmentMaxMegabytes: number;
     flash: { audiences: FlashAudienceOption[]; messages: FlashMessageRow[]; defaultEndsOn: string; signedAs: string };
 }>();
 
@@ -194,7 +195,10 @@ function submit(): void {
 
                             <div v-if="form.email" class="flex flex-col gap-1.5">
                                 <Label>{{ trans('communications.form.attachments') }}</Label>
-                                <AttachmentPicker v-model="form.attachments" :hint="trans('communications.form.attachments_hint')" />
+                                <AttachmentPicker
+                                    v-model="form.attachments"
+                                    :hint="trans('communications.form.attachments_hint', { size: String(attachmentMaxMegabytes) })"
+                                />
                                 <InputError :message="attachmentsError" />
                             </div>
 

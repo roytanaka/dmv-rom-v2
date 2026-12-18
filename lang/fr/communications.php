@@ -17,7 +17,7 @@ return [
         'subject' => 'Objet',
         'message' => 'Message',
         'attachments' => 'Pièces jointes',
-        'attachments_hint' => 'Courriel seulement. Jusqu’à 10 Mo.',
+        'attachments_hint' => 'Courriel seulement. Jusqu’à :size Mo.',
         // Le bouton dit ce qui va se passer.
         'send_post' => 'Publier',
         'send_email' => 'Envoyer le courriel',
@@ -73,6 +73,6 @@ return [
         'no_tick' => 'Cochez Publier dans les Nouvelles, Courriel ou les deux.',
         'post_all_members' => 'Publier dans les Nouvelles est réservé à Tous les membres.',
         'attachments_email' => 'Les pièces jointes accompagnent le courriel seulement. Cochez Courriel ou retirez-les.',
-        'attachments_size' => 'Les pièces jointes peuvent totaliser 10 Mo au plus.',
+        'attachments_size' => 'Les pièces jointes peuvent totaliser :size Mo au plus.',
     ],
 ];

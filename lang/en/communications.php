@@ -17,7 +17,7 @@ return [
         'subject' => 'Subject',
         'message' => 'Message',
         'attachments' => 'Attachments',
-        'attachments_hint' => 'Email only. Up to 10 MB.',
+        'attachments_hint' => 'Email only. Up to :size MB.',
         // The button names what will happen.
         'send_post' => 'Post',
         'send_email' => 'Email',
@@ -73,6 +73,6 @@ return [
         'no_tick' => 'Tick Post to News, Email or both.',
         'post_all_members' => 'Post to News is for All members only.',
         'attachments_email' => 'Attachments go with the email only. Tick Email or remove them.',
-        'attachments_size' => 'Attachments may total 10 MB at most.',
+        'attachments_size' => 'Attachments may total :size MB at most.',
     ],
 ];
