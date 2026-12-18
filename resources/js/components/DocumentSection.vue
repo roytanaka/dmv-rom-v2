@@ -48,8 +48,6 @@ const page = usePage<SharedData>();
 const formatDate = (iso: string) =>
     new Intl.DateTimeFormat(page.props.locale, { dateStyle: 'medium', timeZone: page.props.timezone }).format(new Date(iso));
 
-const formatSize = (bytes: number | null): string => formatFileSize(bytes, page.props.locale);
-
 const name = computed(() => props.section.category?.name ?? trans('document_categories.other'));
 const count = computed(() => describeCounts({ folders: props.section.folderCount, files: props.section.documentCount }));
 const isEmpty = computed(() => props.section.folderCount + props.section.documentCount === 0);
@@ -150,7 +148,7 @@ const headingId = computed(() => `document-section-${props.section.category?.id 
                             {{
                                 [
                                     document.kind === 'link' ? trans('documents.link.type') : document.extension?.toUpperCase(),
-                                    formatSize(document.sizeBytes),
+                                    formatFileSize(document.sizeBytes, page.props.locale),
                                     formatDate(document.updatedAt),
                                 ]
                                     .filter(Boolean)
@@ -161,7 +159,9 @@ const headingId = computed(() => `document-section-${props.section.category?.id 
                     <TableCell class="text-muted-foreground hidden sm:table-cell">
                         {{ document.kind === 'link' ? trans('documents.link.type') : document.extension?.toUpperCase() }}
                     </TableCell>
-                    <TableCell class="text-muted-foreground hidden text-right sm:table-cell">{{ formatSize(document.sizeBytes) }}</TableCell>
+                    <TableCell class="text-muted-foreground hidden text-right sm:table-cell">{{
+                        formatFileSize(document.sizeBytes, page.props.locale)
+                    }}</TableCell>
                     <TableCell class="text-muted-foreground hidden md:table-cell">{{ formatDate(document.updatedAt) }}</TableCell>
                     <TableCell v-if="canManage" class="text-muted-foreground hidden lg:table-cell">
                         {{ document.uploader }}
