@@ -12,6 +12,9 @@ Les officiers d’un groupe écrivent et publient toujours à leur propre groupe
 
 1. Sélectionnez **Communications** dans **Outils des responsables**.
 2. Dans **À**, choisissez qui reçoit le message.
+
+    ![Publier ou envoyer un courriel dans Communications : À, Envoyer comme avec Publier dans les Nouvelles et Courriel cochés, Objet et Message](01.png)
+
 3. Sous **Envoyer comme**, cochez **Publier dans les Nouvelles**, **Courriel** ou les deux.
 4. Saisissez un **Objet** et un **Message**.
 5. Pour envoyer un fichier, cochez **Courriel**, puis sélectionnez **Ajouter une pièce jointe**.
@@ -28,7 +31,13 @@ Une ligne à côté du bouton indique ce qui est parti.
 Un message éclair s’ouvre une fois par visite, à la première page qu’un membre ouvre. Les membres de l’ancien site le connaissaient comme la fenêtre Important News.
 
 1. Faites défiler jusqu’à **Messages éclair** sur la page Communications.
+
+    ![La section Messages éclair : Nouveau message éclair, puis chaque message en cours avec sa date de fin, Modifier et Terminer maintenant](02.png)
+
 2. Sélectionnez **Nouveau message éclair**.
+
+    ![La fenêtre Nouveau message éclair : À, Message, Afficher jusqu’au et le nom qui le signe](03.png)
+
 3. Dans **À**, choisissez Tous les membres ou l’un de vos groupes.
 4. Saisissez votre message.
 5. Vérifiez **Afficher jusqu’au**. La date par défaut est dans 10 jours.
@@ -49,8 +58,13 @@ Un message garde son **À**. Une modification ne fait pas revenir un message pou
 
 À la première page d’une visite, une fenêtre **Messages éclair** liste chaque message en cours pour ce membre. Une visite commence quand vous vous connectez, ou quand vous revenez et que l’application se souvient de vous.
 
+![La fenêtre Messages éclair sur le tableau de bord : trois messages, chacun avec ses destinataires, son auteur et Ne plus afficher](04.png)
+
 - **Lire la suite** ouvre un long message en entier.
 - **Ne plus afficher** masque ce message pour de bon. Il indique « Ce message ne s’affichera plus. »
+
+    ![Le premier message masqué : Ce message ne s’affichera plus, avec Annuler à côté](05.png)
+
 - **Annuler** le fait revenir, tant que la fenêtre est ouverte.
 - **Fermer** ferme la fenêtre. Tout message que vous n’avez pas masqué s’affiche de nouveau à votre prochaine visite.
 

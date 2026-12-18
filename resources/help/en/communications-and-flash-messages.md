@@ -12,6 +12,9 @@ A Group's Officers still email and post to their own Group from the Group page.
 
 1. Select **Communications** in **Officer Tools**.
 2. In **To**, choose who gets the message.
+
+    ![Post or email on Communications: To, Send as with Post to News and Email ticked, Subject and Message](01.png)
+
 3. Under **Send as**, tick **Post to News**, **Email**, or both.
 4. Type a **Subject** and a **Message**.
 5. To send a file, tick **Email**, then select **Add attachment**.
@@ -28,7 +31,13 @@ A line beside the button tells you what went out.
 A Flash Message pops up once a visit, on the first page a Member opens. Members who used the old site knew it as the Important News pop-up.
 
 1. Scroll to **Flash Messages** on the Communications page.
+
+    ![The Flash Messages section: New Flash Message, then each live message with its end date, Edit and End now](02.png)
+
 2. Select **New Flash Message**.
+
+    ![The New Flash Message dialog: To, Message, Show until and the name it is signed with](03.png)
+
 3. In **To**, choose All Members or one of your Groups.
 4. Type your message.
 5. Check **Show until**. It starts 10 days from today.
@@ -49,8 +58,13 @@ A message keeps its **To**. An edit does not bring a message back for Members wh
 
 On the first page of a visit, a **Flash Messages** dialog lists every live message for that Member. A visit starts when you sign in, or when you come back and the app remembers you.
 
+![The Flash Messages dialog on the Dashboard: three messages, each with who it is to, who wrote it and Don't show again](04.png)
+
 - **Read more** opens a long message in full.
 - **Don't show again** hides that message for good. It shows "This message won't pop up again".
+
+    ![The first message hidden: This message won't pop up again, with Undo beside it](05.png)
+
 - **Undo** brings it back, while the dialog is still open.
 - **Close** shuts the dialog. Any message you did not hide pops up again on your next visit.
 

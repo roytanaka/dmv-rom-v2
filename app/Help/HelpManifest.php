@@ -395,7 +395,7 @@ final class HelpManifest
             // Communications and Flash Messages (#1163, spec #1158, ADR-0043). Mixed audience: an org-wide
             // sender uses the page, and every Member reads the pop-up. No role token names the org-wide
             // sender, so the article carries no badge.
-            new HelpArticle('communications-and-flash-messages', HelpSection::Emailing, status: ArticleStatus::Draft, route: 'officer.communications'),
+            new HelpArticle('communications-and-flash-messages', HelpSection::Emailing, status: ArticleStatus::Published, route: 'officer.communications'),
 
             new HelpArticle('settings', HelpSection::Settings, isOverview: true, status: ArticleStatus::Published, route: 'settings.profile'),
             new HelpArticle('update-your-profile', HelpSection::Settings, status: ArticleStatus::Published, route: 'settings.profile'),
