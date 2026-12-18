@@ -86,7 +86,7 @@ Why `smtp` and not `sendmail`: at the cap, SMTP refuses the login synchronously 
 
 **Not Laravel's queue driver.** Delivery rows are our own table, needed anyway as the sent record and the progress count; a `jobs` table beside them would be a second store of truth. The spec may revisit if the rows turn out to duplicate framework work.
 
-**Attachments: two per Broadcast, 10 MB total**, attached at send time and never stored. Per-recipient sends multiply bytes, so the composer's rule of thumb is a link to a Document, not a file.
+**Attachments: two per Broadcast, 10 MB total**, attached at send time and never stored. Per-recipient sends multiply bytes, so the composer's rule of thumb is a link to a Document, not a file. _(Amended 2026-12-18, [ADR-0043](0043-communications-and-flash-messages.md): the two-file cap goes. It had no technical reason; the 10 MB total is what protects the mail server. Only PHP's own `max_file_uploads` (20 by default) still bounds a single send.)_
 
 ### 5. Audiences, and who may send to whom
 
