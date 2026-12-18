@@ -1148,5 +1148,4 @@ class HoursController extends Controller
                 'total_hours' => (int) $records->sum('total_hours'),
             ]);
     }
-
 }
