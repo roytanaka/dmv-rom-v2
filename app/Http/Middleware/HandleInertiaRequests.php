@@ -127,6 +127,9 @@ class HandleInertiaRequests extends Middleware
             // can hide a flagged nav item or button. Empty for a guest. A hint only: a flagged
             // route answers 404 on its own, and a flag never grants authorization.
             'flags' => Flags::activeFor($request->user()),
+            // Composer email is held on Beta (ADR-0043 §7): every composer sheet that can send
+            // email says so while the mail switch is on.
+            'composerEmailHeld' => (bool) config('mail.daily_pass_off'),
             // Flashed one-shot output that must survive a redirect into the next page's
             // props (#362 / #363, PRD #352). A bulk Shift or Sign-up run is N single writes
             // plus a report: the controller flashes `shiftsBulk` / `assignmentsBulk` — how

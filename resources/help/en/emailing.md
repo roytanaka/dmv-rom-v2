@@ -6,7 +6,7 @@ The app sends every message for you. You never see another Member's address, and
 
 ## Broadcast
 
-An officer writes a Broadcast and sends it to an Audience. Rich text, up to two attachments, in one language. The Broadcast goes out under the Group's name, and replies come to the officer who wrote it.
+An officer writes a Broadcast and sends it to an Audience. Rich text, attachments up to 10 MB in total, in one language. The Broadcast goes out under the Group's name, and replies come to the officer who wrote it.
 
 ## Direct message
 

@@ -27,6 +27,8 @@ import {
     type AudienceOption,
     type Recipient,
 } from '@/emailing/composer';
+import type { SharedData } from '@/types';
+import { usePage } from '@inertiajs/vue3';
 import { PhMagnifyingGlass, PhPaperclip, PhX } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
@@ -54,6 +56,8 @@ const props = defineProps<{
     // removals, the hand-picked edit path, so the server re-resolves the run and drops them.
     exclude?: number[];
 }>();
+
+const page = usePage<SharedData>();
 
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
 
@@ -298,6 +302,8 @@ function close(): void {
             <SheetHeader class="mb-4">
                 <SheetTitle>{{ trans('broadcasts.composer.title') }}</SheetTitle>
             </SheetHeader>
+
+            <p v-if="page.props.composerEmailHeld" class="text-muted-foreground mb-4 text-sm">{{ trans('broadcasts.composer.email_held') }}</p>
 
             <!-- Who, a Direct message: one fixed recipient, no picking (ADR-0024 §6). -->
             <div v-if="step === 'who' && fixed" class="flex flex-1 flex-col gap-4">

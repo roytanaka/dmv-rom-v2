@@ -26,6 +26,8 @@ return [
     'composer' => [
         'menu' => 'Email',
         'title' => 'New email',
+        // While the Beta mail switch is on, a send is recorded but no email goes out (ADR-0043 §7).
+        'email_held' => 'Email is off on Beta',
         // The Who step.
         'who_heading' => 'Who · :count member|Who · :count members',
         'hand_picked' => 'Hand-picked (:count)',

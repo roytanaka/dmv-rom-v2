@@ -27,6 +27,7 @@ return [
     // et le corps rédigés par l'expéditeur sont du contenu et partent tels qu'ils ont été écrits.
     'composer' => [
         'menu' => 'Courriel',
+        'email_held' => 'Le courriel est désactivé sur la bêta',
         'title' => 'Nouveau courriel',
         // L'étape Qui.
         'who_heading' => 'Qui · :count membre|Qui · :count membres',

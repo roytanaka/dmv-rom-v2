@@ -15,7 +15,7 @@ Send a file with a Broadcast or a Direct message.
 
 The file goes out with your email. To drop a file before you send, select the × beside its name.
 
-> **Note:** Attach up to two files, 10 MB in total. For a larger file, share a link to it instead.
+> **Note:** Attach as many files as you like, up to 10 MB in total. For a larger file, share a link to it instead.
 
 ## What next
 

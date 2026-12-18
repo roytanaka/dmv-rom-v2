@@ -17,6 +17,10 @@ use App\Support\Audiences\ResolvedAudience;
  * path and a Post's "Also email it" (#983, ADR-0040), so both write the same rows. The caller
  * resolves the Audience (the picker rule and the no-email skip) and wraps the call in its
  * transaction.
+ *
+ * On Beta every composer send is held (ADR-0043 §7, extending ADR-0035 §6): with the mail switch
+ * (`mail.daily_pass_off`) on, the record is written but no Delivery is queued, so the Drain sends
+ * nothing for it.
  */
 class BroadcastWriter
 {
@@ -33,6 +37,10 @@ class BroadcastWriter
             'recipient_count' => $resolved->recipients->count(),
             'queued_at' => now(),
         ]);
+
+        if (config('mail.daily_pass_off')) {
+            return $broadcast;
+        }
 
         $this->writeRecipientDeliveries($broadcast, $resolved);
         $this->writeSenderCopy($broadcast, $sender);
