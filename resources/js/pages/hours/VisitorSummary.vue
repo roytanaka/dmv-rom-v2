@@ -13,6 +13,7 @@ import OrgHoursReportNav from '@/components/OrgHoursReportNav.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { reportsCrumb } from '@/lib/orgReports';
 import { type BreadcrumbItem, type DmvVisitorSummary, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -24,7 +25,12 @@ const page = usePage<SharedData>();
 
 const title = computed(() => trans('hours.dmv.visitors.title'));
 
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: route('hours.visitor-summary') }]);
+// Officer Tools › Reports leads the trail (#1150) for those who have the Reports row; an
+// ordinary Member, who arrives from My Hours, gets no link to reports they cannot open.
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+    ...(props.canViewOrgReports ? [reportsCrumb()] : []),
+    { title: title.value, href: route('hours.visitor-summary') },
+]);
 
 const formatMonth = (iso: string) =>
     new Intl.DateTimeFormat(page.props.locale, { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(iso));

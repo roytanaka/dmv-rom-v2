@@ -113,6 +113,14 @@ return [
     'award_years' => ':years years',
     'no_notes' => 'No notes yet.',
 
+    // Member hours (#1151): the Member's hours in every Group over one fiscal year, read only.
+    'hours' => [
+        'title' => 'Member hours',
+        'fiscal_year' => 'Fiscal year',
+        'year' => 'Fiscal :year',
+        'empty' => 'No hours in this fiscal year.',
+    ],
+
     // The Category history (#920, ADR-0038 §4).
     'history' => [
         'title' => 'Category history',

@@ -22,12 +22,13 @@ use Inertia\Testing\AssertableInertia as Assert;
  */
 
 // The fixed global strip, in render order, with its English-canonical hrefs, then the
-// Help menu. The Dashboard maps the Getting started tour; the Group page maps the Groups
+// Help menu. My Hours also owns Summary Visitor Interactions, which Members reach from it but
+// which lives under Officer Tools › Reports (#1150), so the top bar still lights My Hours there. The Dashboard maps the Getting started tour; the Group page maps the Groups
 // overview; settings maps the settings article.
 function assertEnglishDestinations(Assert $page, string $articleHref): Assert
 {
     return $page
-        ->where('chromeNav.destinations.0', ['key' => 'hours', 'labelKey' => 'nav.personal.hours', 'href' => '/hours'])
+        ->where('chromeNav.destinations.0', ['key' => 'hours', 'labelKey' => 'nav.personal.hours', 'href' => '/hours', 'within' => ['/officer/reports/visitor-interactions']])
         ->where('chromeNav.destinations.1', ['key' => 'calendar', 'labelKey' => 'nav.personal.calendar', 'href' => '/calendar'])
         ->where('chromeNav.destinations.2', ['key' => 'news', 'labelKey' => 'nav.personal.news', 'href' => '/news'])
         ->where('chromeNav.destinations.3', ['key' => 'invitations', 'labelKey' => 'nav.personal.invitations', 'href' => '/invitations'])
@@ -181,6 +182,7 @@ it('localizes the global destination hrefs to their French twins under /fr/', fu
             ->assertInertia(fn (Assert $page) => $page
                 ->where('locale', 'fr')
                 ->where('chromeNav.destinations.0.href', '/fr/heures')
+                ->where('chromeNav.destinations.0.within', ['/fr/officier/rapports/interactions-visiteurs'])
                 ->where('chromeNav.destinations.1.href', '/fr/calendrier')
                 ->where('chromeNav.destinations.2.href', '/fr/nouvelles')
                 ->where('chromeNav.destinations.3.href', '/fr/invitations')

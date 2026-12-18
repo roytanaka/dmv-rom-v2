@@ -11,6 +11,7 @@ import OrgHoursReportNav from '@/components/OrgHoursReportNav.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { reportsCrumb } from '@/lib/orgReports';
 import { type BreadcrumbItem, type DmvCommitteeDetailed, type DmvCommitteeRow, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -22,7 +23,7 @@ const page = usePage<SharedData>();
 
 const title = computed(() => trans('hours.dmv.detailed.title'));
 
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: route('hours.committee-detailed') }]);
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [reportsCrumb(), { title: title.value, href: route('hours.committee-detailed') }]);
 
 // The four parts each committee is broken into, in display order. The cell key names the
 // field on a month cell and the ytd; the label key names its translated row heading. Visitor

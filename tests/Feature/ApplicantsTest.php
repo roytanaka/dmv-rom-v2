@@ -114,7 +114,7 @@ it('leaves the rail item to the Members item for member administration', functio
     intakeOrg();
 
     $this->actingAs(intakeMemberAdmin())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->where('rail.officer.items', fn ($items) => collect($items)->pluck('key')->all() === ['members']));
+        ->where('rail.officer.items', fn ($items) => collect($items)->pluck('key')->all() === ['members', 'reports']));
 });
 
 it('shows the rail item to a Chair of another active Group', function () {

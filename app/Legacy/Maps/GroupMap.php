@@ -56,7 +56,7 @@ final class GroupMap
         'gi' => ['slug' => 'gallery-interpreters', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
         'outreach' => ['slug' => 'romforyou', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
         'vg' => ['slug' => 'visitor-guides', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'special' => ['slug' => 'visitor-wayfinders', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
+        'special' => ['slug' => Group::WAYFINDERS_SLUG, 'kind' => Kind::Program, 'section' => self::PROGRAMS],
         'walker' => ['slug' => 'romwalks', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
         'reception' => ['slug' => 'reception', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
         'rombus' => ['slug' => 'rombus', 'kind' => Kind::Program, 'section' => self::PROGRAMS],

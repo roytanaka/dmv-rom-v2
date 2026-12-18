@@ -543,14 +543,52 @@ it('omits the whole Officer Tools cluster for a plain Member with no authority',
         ->assertInertia(fn (Assert $page) => $page->missing('rail.officer'));
 });
 
-it('gives a Records steward Officer Tools with Members only', function () {
+it('gives a Records steward Officer Tools with Members and Reports', function () {
     $this->actingAs(recordsSteward())
         ->get('/dashboard')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('rail.officer.labelKey', 'nav.rail.officer')
             ->where('rail.officer.items.0', ['key' => 'members', 'labelKey' => 'nav.officer.members', 'href' => '/officer/members'])
-            ->count('rail.officer.items', 1));
+            ->where('rail.officer.items.1', ['key' => 'reports', 'labelKey' => 'nav.officer.reports', 'href' => '/officer/reports'])
+            ->count('rail.officer.items', 2));
+});
+
+/** A Member holding the given Role in the given Group. */
+function railRoleHolder(Group $group, Role $role): Member
+{
+    $member = Member::factory()->create();
+    $membership = GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $member->id]);
+    GroupMemberRole::factory()->role($role)->create(['group_member_id' => $membership->id]);
+
+    return $member;
+}
+
+// The Reports row (#1150) rides on viewOrgReports (ADR-0022 §4): the DMV root's Chair,
+// Secretary and Statistician get it; a Chair of an ordinary Group does not.
+it('gives the DMV root\'s Chair, Secretary and Statistician the Reports row', function (Role $role) {
+    $root = Group::factory()->create(['slug' => Group::ROOT_SLUG]);
+
+    $this->actingAs(railRoleHolder($root, $role))
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where(
+            'rail.officer.items',
+            fn ($items) => collect($items)->contains('key', 'reports'),
+        ));
+})->with([Role::Chair, Role::Secretary, Role::Statistician]);
+
+it('gives the Chair of an ordinary Group no Reports row', function () {
+    $root = Group::factory()->create(['slug' => Group::ROOT_SLUG]);
+    $ordinary = Group::factory()->create(['parent_id' => $root->id]);
+
+    $this->actingAs(railRoleHolder($ordinary, Role::Chair))
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where(
+            'rail.officer.items',
+            fn ($items) => ! collect($items)->contains('key', 'reports'),
+        ));
 });
 
 it('gives a Group Officer who may post News no Communications item (ADR-0040)', function () {

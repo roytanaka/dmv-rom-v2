@@ -62,7 +62,7 @@ The route gates on the super-tier, as ADR-0027 §4 requires of every Officer Too
 
 **Group officers keep description and banner only**, edited inline on the Overview as ADR-0027 §2 decided.
 
-**The slug is immutable after create.** It is the key in bookmarked and emailed links, in every help article, in the French route map (ADR-0008), and two slugs are constants in code. A redirect table for renamed slugs is not worth building for a rename nobody has asked for.
+**The slug is immutable after create.** It is the key in bookmarked and emailed links, in every help article, in the French route map (ADR-0008), and three slugs are constants in code: `dmv`, `executive`, and `visitor-wayfinders`, which the Wayfinders activity report reads as a faithful port of Legacy's Project Activity Report (spec #1147). A redirect table for renamed slugs is not worth building for a rename nobody has asked for.
 
 **Root and Container Groups are not editable past description and banner.** The root is the organisation and super-tier territory by definition. A Container is a nav peer with no page (PRD #289). The root is a valid parent in the Create form. _(Amended 2026-10-26, [#850](https://github.com/roytanaka/dmv-rom-v2/issues/850): the root is not a parent choice in either form. The structure form uses the same Section and Parent selects as the Create form and opens on the Group's current pair. A Group already directly under the root keeps the root as its current parent and can be saved in place, but no Group moves under the root. Changing a Group's Kind to Container on this form stays as it is.)_
 

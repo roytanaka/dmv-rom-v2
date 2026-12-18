@@ -11,11 +11,14 @@ export const activeSectionHref = (hrefs: string[], url: string): string | null =
 };
 
 // The item whose href the page sits under, by the same rule (#741: the top bar's destinations).
-export const activeDestination = <T extends { href: string }>(items: T[], url: string): T | null => {
+// An item's `within` hrefs are pages it owns that live elsewhere (My Hours owns Summary Visitor
+// Interactions under Officer Tools › Reports, #1150); they count as its own.
+export const activeDestination = <T extends { href: string; within?: string[] }>(items: T[], url: string): T | null => {
+    const owned = items.flatMap((item) => [item.href, ...(item.within ?? [])].map((href) => ({ href, item })));
     const href = activeSectionHref(
-        items.map((item) => item.href),
+        owned.map((entry) => entry.href),
         url,
     );
 
-    return items.find((item) => item.href === href) ?? null;
+    return owned.find((entry) => entry.href === href)?.item ?? null;
 };
