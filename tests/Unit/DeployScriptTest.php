@@ -69,6 +69,20 @@ class DeployScriptTest extends TestCase
         $this->assertStringNotContainsString('remember-tokens', substr($script, $production));
     }
 
+    // Maintenance page (#1155): both paths go down behind the branded page, which reloads
+    // itself. No bypass secret: the repo and its Actions logs are public.
+    public function test_both_paths_go_down_behind_the_branded_maintenance_page(): void
+    {
+        $script = $this->deployScript();
+        $production = strpos($script, 'Step 3: detect pending migrations');
+        $down = '$ARTISAN down --render="errors::503" --retry=60 --refresh=30';
+
+        $this->assertStringContainsString($down, substr($script, 0, $production));
+        $this->assertStringContainsString($down, substr($script, $production));
+        $this->assertDoesNotMatchRegularExpression('/\$ARTISAN down(?! --render="errors::503")/', $script);
+        $this->assertDoesNotMatchRegularExpression('/\$ARTISAN down[^\n]*secret/', $script);
+    }
+
     // The Version (#1089, ADR-0042 §15): the workflow passes it and the script writes it to
     // version.json with the commit and deploy time. Run for real in a scratch directory with
     // `true` standing in for PHP and Composer, so no artisan or composer step does anything.
