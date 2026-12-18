@@ -32,6 +32,7 @@ use App\Http\Controllers\FeedbackTriageController;
 use App\Http\Controllers\FeedbackUnfollowController;
 use App\Http\Controllers\FlagStatusController;
 use App\Http\Controllers\FlashMessageController;
+use App\Http\Controllers\FlashMessageHiddenController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\GroupListController;
 use App\Http\Controllers\GroupMemberController;
@@ -675,6 +676,11 @@ Route::middleware(['auth', EnsureFeaturesAreActive::using(Communications::class)
         ->name('flash-messages.update');
     Route::post('officer/communications/flash-messages/{flashMessage}/end', [FlashMessageController::class, 'end'])
         ->name('flash-messages.end');
+    // The pop-up's Don't show again and Undo (#1162, ADR-0043 §5), for the reader themselves.
+    Route::post('flash-messages/{flashMessage}/hidden', [FlashMessageHiddenController::class, 'store'])
+        ->name('flash-messages.hide');
+    Route::delete('flash-messages/{flashMessage}/hidden', [FlashMessageHiddenController::class, 'destroy'])
+        ->name('flash-messages.unhide');
 });
 
 // Group officer edits (#191, PRD #186). The first group-officer write seam:

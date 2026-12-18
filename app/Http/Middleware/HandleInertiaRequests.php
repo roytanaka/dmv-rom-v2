@@ -17,6 +17,7 @@ use App\Personas\Persona;
 use App\Personas\PersonaCatalogue;
 use App\Personas\PersonaDrift;
 use App\Support\AppVersion;
+use App\Support\Communications\FlashMessagePopup;
 use App\Support\FeedbackIdentity;
 use App\Support\Flags\Flags;
 use App\Support\Mail\BetaMailSwitch;
@@ -133,6 +134,10 @@ class HandleInertiaRequests extends Middleware
             // Composer email is held on Beta (ADR-0043 §7): every composer sheet that can send
             // email says so while the mail switch is on. Invitation sheets are exempt.
             'composerEmailHeld' => BetaMailSwitch::on(),
+            // The Flash Message pop-up (ADR-0043 §5): the Member's live, unhidden messages on the
+            // first page of a visit, then empty. A closure, so only a rendered page uses up the
+            // visit, not a redirect.
+            'flashMessages' => fn () => FlashMessagePopup::take($request),
             // Flashed one-shot output that must survive a redirect into the next page's
             // props (#362 / #363, PRD #352). A bulk Shift or Sign-up run is N single writes
             // plus a report: the controller flashes `shiftsBulk` / `assignmentsBulk` — how

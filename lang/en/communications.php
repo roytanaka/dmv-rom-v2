@@ -55,6 +55,19 @@ return [
             'ends_on_past' => 'The end date cannot be before today.',
         ],
     ],
+    // The pop-up on the first page of a visit (ADR-0043 §5).
+    'popup' => [
+        'title' => 'Flash Messages',
+        'count' => ':count message for you|:count messages for you',
+        'none_left' => 'None of these will pop up again',
+        'to' => 'To :audience',
+        'hide' => 'Don\'t show again',
+        'hidden' => 'This message won\'t pop up again.',
+        'undo' => 'Undo',
+        'read_more' => 'Read more',
+        'show_less' => 'Show less',
+        'close' => 'Close',
+    ],
     'error' => [
         'audience' => 'Choose one of the listed audiences.',
         'no_tick' => 'Tick Post to News, Email or both.',

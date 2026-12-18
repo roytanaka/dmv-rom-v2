@@ -29,6 +29,7 @@ use App\Models\DocumentCategory;
 use App\Models\DocumentFolder;
 use App\Models\ExhibitionRevenue;
 use App\Models\Favourite;
+use App\Models\FlashMessage;
 use App\Models\Group;
 use App\Models\GroupList;
 use App\Models\GroupMember;
@@ -428,6 +429,18 @@ it('makes the Communications Persona an Officer who may post to her Group (ADR-0
     expect($officer->can('create', [Post::class, $communications]))->toBeTrue()
         ->and(Post::where('group_id', $communications->id)->exists())->toBeTrue()
         ->and(Post::where('audience', PostAudience::AllMembers)->exists())->toBeTrue();
+});
+
+it('seeds live Flash Messages for All Members and Docents, each sendable by its author (ADR-0043)', function () {
+    $docents = Group::where('slug', 'docents')->firstOrFail();
+    $live = FlashMessage::query()->live()->with('author', 'group')->get();
+
+    expect($live->where('audience', PostAudience::AllMembers))->toHaveCount(2)
+        ->and($live->where('group_id', $docents->id))->toHaveCount(1)
+        ->and($live->every(fn (FlashMessage $message) => $message->author->can('update', $message)))->toBeTrue();
+
+    $reader = Member::where('email', PersonaCatalogue::MEMBER_EMAIL)->firstOrFail();
+    expect(FlashMessage::query()->live()->shownTo($reader)->count())->toBe(3);
 });
 
 it('excludes the departed Persona from the Directory and My-Groups sources', function () {

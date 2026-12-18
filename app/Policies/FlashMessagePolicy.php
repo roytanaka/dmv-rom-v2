@@ -2,9 +2,11 @@
 
 namespace App\Policies;
 
+use App\Enums\PostAudience;
 use App\Models\FlashMessage;
 use App\Models\Group;
 use App\Models\Member;
+use App\Models\Post;
 use App\Support\Posts\PostAudiences;
 
 /**
@@ -32,6 +34,20 @@ class FlashMessagePolicy
     public function update(Member $actor, FlashMessage $message): bool
     {
         return $this->create($actor, $message->group);
+    }
+
+    /**
+     * Who may hide a message for themselves (Don't show again, #1162): its readers. All Members is
+     * any Current Member; a Group is its members who have not departed (the Post read rule).
+     */
+    public function hide(Member $actor, FlashMessage $message): bool
+    {
+        if (! $actor->isCurrent()) {
+            return false;
+        }
+
+        return $message->audience === PostAudience::AllMembers
+            || Post::readableGroupIds($actor)->where('group_id', $message->group_id)->exists();
     }
 
     /** Who may end a message now: the same as edit. */

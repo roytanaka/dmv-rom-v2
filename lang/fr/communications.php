@@ -55,6 +55,19 @@ return [
             'ends_on_past' => 'La date de fin ne peut pas précéder aujourd’hui.',
         ],
     ],
+    // La fenêtre à la première page d’une visite (ADR-0043 §5).
+    'popup' => [
+        'title' => 'Messages éclair',
+        'count' => ':count message pour vous|:count messages pour vous',
+        'none_left' => 'Aucun de ces messages ne s’affichera de nouveau',
+        'to' => 'À : :audience',
+        'hide' => 'Ne plus afficher',
+        'hidden' => 'Ce message ne s’affichera plus.',
+        'undo' => 'Annuler',
+        'read_more' => 'Lire la suite',
+        'show_less' => 'Réduire',
+        'close' => 'Fermer',
+    ],
     'error' => [
         'audience' => 'Choisissez l’un des destinataires proposés.',
         'no_tick' => 'Cochez Publier dans les Nouvelles, Courriel ou les deux.',

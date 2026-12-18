@@ -93,4 +93,22 @@ class FlashMessage extends Model
     {
         $query->whereNull('ended_at')->whereDate('ends_on', '>=', OrgTime::today()->toDateString());
     }
+
+    /**
+     * Those that pop up for a reader: All Members ones, and those to a Group where the reader's
+     * membership has not departed (the Post read rule, {@see Post::readableGroupIds()}), less
+     * those the reader hid. Liveness is {@see self::scopeLive()}.
+     *
+     * @param  Builder<FlashMessage>  $query
+     */
+    public function scopeShownTo(Builder $query, Member $reader): void
+    {
+        $query
+            ->where(fn (Builder $query) => $query
+                ->where('audience', PostAudience::AllMembers)
+                ->orWhere(fn (Builder $query) => $query
+                    ->where('audience', PostAudience::Group)
+                    ->whereIn('group_id', Post::readableGroupIds($reader))))
+            ->whereDoesntHave('hiddenBy', fn (Builder $query) => $query->whereKey($reader->id));
+    }
 }
