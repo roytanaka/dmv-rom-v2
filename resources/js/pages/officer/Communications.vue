@@ -96,6 +96,20 @@ function formatSize(bytes: number): string {
     return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// What the last send did, read once from the redirect.
+const sentMessage = computed(() => {
+    const sent = props.sent;
+    if (!sent) return '';
+    const parts = [];
+    if (sent.posted) parts.push(trans('communications.sent.posted'));
+    if (sent.emailed) {
+        parts.push(
+            sent.held ? trans('communications.sent.held') : transChoice('communications.sent.emailed', sent.queued, { count: String(sent.queued) }),
+        );
+    }
+    return parts.join(' ');
+});
+
 const attachmentsError = computed(() => {
     const errors = form.errors as Record<string, string | undefined>;
     return errors.attachments ?? Object.entries(errors).find(([field]) => field.startsWith('attachments.'))?.[1];
@@ -151,7 +165,7 @@ function submit(): void {
                                 <legend class="mb-1.5 text-sm font-medium">{{ trans('communications.form.send_as') }}</legend>
                                 <div v-if="canPost" class="flex items-center gap-2">
                                     <Checkbox id="communications-post" :checked="form.news" @update:checked="(on: boolean) => (form.news = on)" />
-                                    <Label for="communications-post">{{ trans('communications.form.news') }}</Label>
+                                    <Label for="communications-post">{{ trans('communications.form.post') }}</Label>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <Checkbox id="communications-email" :checked="form.email" @update:checked="(on: boolean) => (form.email = on)" />
@@ -208,13 +222,7 @@ function submit(): void {
                                 <Button type="submit" :disabled="!sendable || form.processing">
                                     {{ form.processing ? trans('communications.form.sending') : sendLabel }}
                                 </Button>
-                                <p v-if="sent && !form.isDirty" role="status" class="text-sm">
-                                    <span v-if="sent.posted">{{ trans('communications.sent.posted') }} </span>
-                                    <span v-if="sent.emailed && sent.held">{{ trans('communications.sent.held') }}</span>
-                                    <span v-else-if="sent.emailed">{{
-                                        transChoice('communications.sent.emailed', sent.queued, { count: String(sent.queued) })
-                                    }}</span>
-                                </p>
+                                <p v-if="sentMessage && !form.isDirty" role="status" class="text-sm">{{ sentMessage }}</p>
                             </div>
                         </form>
                     </FormSection>
