@@ -56,7 +56,7 @@ function setHidden(id: number, hide: boolean): void {
 
 <template>
     <Dialog v-model:open="open">
-        <DialogContent class="sm:max-w-xl" data-flash-popup>
+        <DialogContent class="sm:max-w-xl">
             <DialogHeader>
                 <DialogTitle>{{ trans('communications.popup.title') }}</DialogTitle>
                 <DialogDescription>
