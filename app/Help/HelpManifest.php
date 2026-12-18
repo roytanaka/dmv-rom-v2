@@ -220,8 +220,6 @@ final class HelpManifest
         return [
             // Coming Soon stubs (routes/web.php) — pages that do not exist yet.
             'renew',
-            'officer.communications',
-            'officer.flash-messages',
             // Redirects — Officer Tools › Reports opens Summary Committee Statistics (#1150).
             'officer.reports',
             // CSV export twins — each rides behind a report page an article covers.

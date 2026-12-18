@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\Kind;
 use App\Enums\ListingVisibility;
 use App\Enums\MembershipStatus;
+use App\Features\Communications;
 use App\Help\HelpManifest;
 use App\Http\Controllers\ImpersonationController;
 use App\Models\Applicant;
@@ -26,6 +27,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Inertia\Middleware;
+use Laravel\Pennant\Feature;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 class HandleInertiaRequests extends Middleware
@@ -366,11 +368,10 @@ class HandleInertiaRequests extends Middleware
      *
      * Members maps to an existing Gate ability (Records / member-admin stewardship), and
      * Reports to the org reports' viewOrgReports (#1150, ADR-0022 §4).
-     * Communications and Flash Messages are super-tier-only on an
-     * interim basis (Communications lost its news gate when ADR-0040 retired the role) — they are ComingSoon
-     * stubs with no real ability yet, a placeholder a real gate later replaces (PRD #209).
-     * Super-tier passes the abilities too via the Gate::before short-circuit, so it sees
-     * them all.
+     * Communications (ADR-0043 §1) to an org-wide sender through `enter-communications`, and
+     * only while the `communications` Feature flag is on for the Member (`flag`). Flash Messages
+     * live inside Communications, so they have no row. Super-tier passes the abilities too via
+     * the Gate::before short-circuit, so it sees them all.
      *
      * The Document download log follows (#754, ADR-0030): a localized page behind its own
      * super-tier-only gate.
@@ -383,19 +384,18 @@ class HandleInertiaRequests extends Middleware
      */
     private function officer(Member $member): ?array
     {
-        // Each item, in render order, with the authority that gates it: a Gate ability
-        // (`gate`) or the interim super-tier-only check (no ability yet). A localized
-        // `route` resolves per locale; a fixed `href` is emitted as-is.
+        // Each item, in render order, with the Gate ability that gates it (`gate`) and, for a
+        // flagged screen, its Feature flag (`flag`). A localized `route` resolves per locale; a
+        // fixed `href` is emitted as-is.
         $items = [
             ['key' => 'members', 'route' => 'officer.members', 'labelKey' => 'nav.officer.members', 'gate' => 'administer-members'],
             // Applicants (#928, ADR-0038 §8): for the holder and any active Chair. Member
             // administration (and the super-tier) reach it as the Members item's seventh list, so
             // the item stays off their rail (`unless`).
             ['key' => 'applicants', 'route' => 'officer.members.list.applicants', 'labelKey' => 'nav.officer.applicants', 'gate' => 'viewAny', 'arguments' => [Applicant::class], 'unless' => 'administer-members'],
-            ['key' => 'communications', 'route' => 'officer.communications', 'labelKey' => 'nav.officer.communications'],
+            ['key' => 'communications', 'route' => 'officer.communications', 'labelKey' => 'nav.officer.communications', 'gate' => 'enter-communications', 'flag' => Communications::class],
             // Reports (#1150): the org reports' audience (ADR-0022 §4). It opens Summary Committee Statistics.
             ['key' => 'reports', 'route' => 'officer.reports', 'labelKey' => 'nav.officer.reports', 'gate' => 'viewOrgReports', 'arguments' => [HoursRecord::class]],
-            ['key' => 'flash-messages', 'route' => 'officer.flash-messages', 'labelKey' => 'nav.officer.flash_messages'],
             ['key' => 'settings', 'route' => 'officer.settings', 'labelKey' => 'nav.officer.dmv_settings', 'gate' => 'enter-dmv-settings'],
             ['key' => 'document-downloads', 'route' => 'officer.document-downloads', 'labelKey' => 'nav.officer.document_downloads', 'gate' => 'view-document-downloads'],
             ['key' => 'mail-status', 'href' => route('mail-status', absolute: false), 'labelKey' => 'nav.officer.mail_status', 'gate' => 'view-mail-status'],
@@ -403,10 +403,9 @@ class HandleInertiaRequests extends Middleware
         ];
 
         $visible = collect($items)
-            ->filter(fn (array $spec) => isset($spec['gate'])
-                ? $member->can($spec['gate'], $spec['arguments'] ?? [])
-                : $member->isAllDmv())
+            ->filter(fn (array $spec) => $member->can($spec['gate'], $spec['arguments'] ?? []))
             ->reject(fn (array $spec) => isset($spec['unless']) && $member->can($spec['unless']))
+            ->reject(fn (array $spec) => isset($spec['flag']) && Feature::for($member)->inactive($spec['flag']))
             ->map(fn (array $spec) => $this->destination($spec))
             ->values();
 

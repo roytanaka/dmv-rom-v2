@@ -43,10 +43,6 @@ class LocaleResolutionTest extends TestCase
             // A factory Member (Active, no paid-through year) is Provisional to Active while the Renewal is off (#939).
             'renew' => ['en' => '/renew', 'fr' => '/fr/renouveler', 'component' => 'renew/CodeOfConduct'],
 
-            // Zone C — officer/admin
-            'officer communications' => ['en' => '/officer/communications', 'fr' => '/fr/officier/communications', 'component' => 'ComingSoon'],
-            'officer flash-messages' => ['en' => '/officer/flash-messages', 'fr' => '/fr/officier/messages-eclair', 'component' => 'ComingSoon'],
-
             // Dynamic group route — the {group} slug is content, resolved to a real
             // Group (#188) and rendered as-authored in both locales (ADR-0008); only
             // the /groups segment is translated. The Group is seeded per-test below.
@@ -89,6 +85,8 @@ class LocaleResolutionTest extends TestCase
         return [
             'documents' => ['/documents', '/fr/documents'],
             'profile' => ['/profile', '/fr/profil'],
+            // The Flash Messages stub went into Communications (#1160, ADR-0043).
+            'flash-messages' => ['/officer/flash-messages', '/fr/officier/messages-eclair'],
         ];
     }
 
