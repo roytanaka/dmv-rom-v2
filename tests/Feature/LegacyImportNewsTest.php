@@ -18,6 +18,15 @@ beforeEach(function () {
     LegacyFixture::seedOrg();
 });
 
+/**
+ * The imported Member Ada Byron, with a v2 password chosen: the import leaves a new Member with
+ * none (#1181), and a Member with none is held on Set password (#1177).
+ */
+function newsReader(): Member
+{
+    return tap(Member::where('last_name', 'Byron')->sole(), fn (Member $member) => $member->choosePassword('a-chosen-password'));
+}
+
 /** The latest run's report. */
 function newsImportRun(): LegacyImportRun
 {
@@ -55,7 +64,7 @@ it('imports News as All Members Posts that show on the Dashboard', function () {
         ->and(newsImportRun()->status)->toBe(LegacyImportStatus::Clean)
         ->and(newsImportRun()->counts['posts'])->toBe(['inserted' => 2, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0]);
 
-    $this->actingAs(Member::where('last_name', 'Byron')->sole())
+    $this->actingAs(newsReader())
         ->get(route('dashboard'))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('recentPosts', 2)
@@ -78,7 +87,7 @@ it('signs a News item with no named author as the DMV', function () {
         ->and(Post::where('title', 'Signed by a stranger')->sole()->author_id)->toBeNull()
         ->and(newsImportProblems('warning'))->toBe(['1 News items name an author Legacy has no Member for (News IDs 2): signed as the DMV.']);
 
-    $this->actingAs(Member::where('last_name', 'Byron')->sole())
+    $this->actingAs(newsReader())
         ->get(route('news.show', Post::where('title', 'Unsigned')->sole()))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('post.author.name', 'DMV'));
