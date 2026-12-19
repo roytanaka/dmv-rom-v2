@@ -185,14 +185,23 @@ it('is the last Site status tab while the flag is on', function () {
 
     $this->get(FLAGS_TAB)->assertInertia(fn (Assert $page) => $page
         ->component('FlagStatus')
-        ->where('siteStatusTabs', fn ($tabs) => collect($tabs)->last() === ['href' => '/officer/site-status/flags', 'labelKey' => 'site_status.tab.flags']));
+        ->where('siteStatusTabs', [
+            ['href' => '/officer/site-status', 'labelKey' => 'site_status.tab.mail'],
+            ['href' => '/officer/site-status/help', 'labelKey' => 'site_status.tab.help'],
+            ['href' => '/officer/site-status/downloads', 'labelKey' => 'site_status.tab.downloads'],
+            ['href' => '/officer/site-status/flags', 'labelKey' => 'site_status.tab.flags'],
+        ]));
 });
 
 it('is not sent as a Site status tab while the flag is off', function () {
     $this->actingAs(Member::factory()->superTier()->create());
 
     $this->get('/officer/site-status')->assertInertia(fn (Assert $page) => $page
-        ->where('siteStatusTabs', fn ($tabs) => ! collect($tabs)->contains('href', '/officer/site-status/flags')));
+        ->where('siteStatusTabs', [
+            ['href' => '/officer/site-status', 'labelKey' => 'site_status.tab.mail'],
+            ['href' => '/officer/site-status/help', 'labelKey' => 'site_status.tab.help'],
+            ['href' => '/officer/site-status/downloads', 'labelKey' => 'site_status.tab.downloads'],
+        ]));
 });
 
 it('answers at the French address with French tab hrefs', function () {

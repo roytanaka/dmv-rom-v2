@@ -405,7 +405,6 @@ class HandleInertiaRequests extends Middleware
             // Site status (#1167): one row for the super-tier's site checks, open while any of its
             // tabs is (App\Support\SiteStatus). It opens on the Mail tab.
             ['key' => 'site-status', 'route' => 'officer.site-status', 'labelKey' => 'nav.officer.site_status', 'gate' => 'view-site-status'],
-            ['key' => 'help-status', 'href' => route('help-status', absolute: false), 'labelKey' => 'nav.officer.help_status', 'gate' => 'view-help-ledger'],
         ];
 
         $visible = collect($items)

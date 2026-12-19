@@ -94,11 +94,10 @@ class AppServiceProvider extends ServiceProvider
         // page's Officer Tools rail item (ADR-0027 §4); the route re-checks it.
         Gate::define('view-mail-status', fn (Member $member) => false);
 
-        // The Help ledger at /help-status (ADR-0025 §9) is super-tier only, exactly like
-        // `view-mail-status` above. The definition denies everyone — only the Gate::before
-        // short-circuit grants it, so no Group role or stewardship reaches the ledger. The
-        // controller authorizes it, and the page's Officer Tools rail item (ADR-0027 §4)
-        // gates on it too.
+        // The Help ledger (ADR-0025 §9), the Site status Help ledger tab (#1169), is super-tier
+        // only, exactly like `view-mail-status` above. The definition denies everyone — only the
+        // Gate::before short-circuit grants it, so no Group role or stewardship reaches the
+        // ledger. The controller authorizes it, and the tab strip reads it (App\Support\SiteStatus).
         Gate::define('view-help-ledger', fn (Member $member) => false);
 
         // The Flag status page, Site status › Flags (#1086, #1171, ADR-0042 §10), is super-tier

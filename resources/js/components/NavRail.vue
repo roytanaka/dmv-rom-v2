@@ -11,7 +11,7 @@ import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, Side
 import type { GroupNode, NavNode, RailNode } from '@/chrome/types';
 import type { PhosphorIcon, SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { PhBuildings, PhCaretDown, PhChartBar, PhGear, PhMegaphone, PhPulse, PhQuestion, PhUserPlus } from '@phosphor-icons/vue';
+import { PhBuildings, PhCaretDown, PhChartBar, PhGear, PhMegaphone, PhPulse, PhUserPlus } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 
@@ -44,7 +44,6 @@ const OFFICER_ICONS: Record<string, PhosphorIcon> = {
     reports: PhChartBar,
     settings: PhGear,
     'site-status': PhPulse,
-    'help-status': PhQuestion,
 };
 const officerSection = computed(() => page.props.rail.officer);
 const officerItems = computed<NavNode[]>(() =>

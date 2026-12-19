@@ -70,6 +70,7 @@ it('carries the Site status tabs, the Download log in its place after Mail', fun
             ->component('DocumentDownloadLog')
             ->where('siteStatusTabs', [
                 ['href' => '/officer/site-status', 'labelKey' => 'site_status.tab.mail'],
+                ['href' => '/officer/site-status/help', 'labelKey' => 'site_status.tab.help'],
                 ['href' => '/officer/site-status/downloads', 'labelKey' => 'site_status.tab.downloads'],
             ]));
 });

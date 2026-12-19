@@ -28,6 +28,7 @@ final class SiteStatus
      */
     private const TABS = [
         ['route' => 'officer.site-status', 'labelKey' => 'site_status.tab.mail', 'gate' => 'view-mail-status'],
+        ['route' => 'officer.site-status.help', 'labelKey' => 'site_status.tab.help', 'gate' => 'view-help-ledger'],
         ['route' => 'officer.site-status.downloads', 'labelKey' => 'site_status.tab.downloads', 'gate' => 'view-document-downloads'],
         ['route' => 'officer.site-status.flags', 'labelKey' => 'site_status.tab.flags', 'gate' => 'view-flag-status', 'flag' => FlagStatusPage::class],
     ];

@@ -217,6 +217,10 @@ Route::group([
     // sends a viewer who can't see Mail to their first visible tab.
     Route::get(LaravelLocalization::transRoute('routes.officer.site-status'), MailStatusController::class)
         ->middleware('auth')->name('officer.site-status');
+    // The Help ledger tab (#1169, ADR-0025 §9): the `view-help-ledger` gate, which the controller
+    // authorizes, denies everyone but the super-tier Gate::before short-circuit.
+    Route::get(LaravelLocalization::transRoute('routes.officer.site-status.help'), HelpStatusController::class)
+        ->middleware('auth')->name('officer.site-status.help');
     // The Download log tab (#754, #1170, ADR-0030): who opened which Document, and when.
     // Read-only, super-tier only via the `view-document-downloads` gate.
     Route::get(LaravelLocalization::transRoute('routes.officer.site-status.downloads'), DocumentDownloadLogController::class)
@@ -229,8 +233,7 @@ Route::group([
     // Help centre (#517, PRD #516, ADR-0025). The reader's two surfaces: the index of
     // sections and articles, and one article rendered from its Markdown file. Both are
     // login-only chrome, localized per ADR-0008 (/help ↔ /fr/aide, /help/{article} ↔
-    // /fr/aide/{article}); the article slug is the same identifier in both locales. The
-    // super-tier ledger at /help-status lands in a later ticket. Replaces the earlier
+    // /fr/aide/{article}); the article slug is the same identifier in both locales. Replaces the earlier
     // ComingSoon stub for `help`.
     Route::get(LaravelLocalization::transRoute('routes.help'), [HelpController::class, 'index'])
         ->middleware('auth')->name('help');
@@ -500,13 +503,6 @@ Route::group([
 Route::get('design-system', function () {
     return Inertia::render('DesignSystem');
 })->middleware(['auth'])->name('design-system');
-
-// The Help ledger page (#520, ADR-0025 §9). Non-localized and English-only like the
-// design-system page — a super-tier operations screen, not member-facing
-// chrome. Access is the `view-help-ledger` gate, which the controller authorizes: it denies
-// everyone but the super-tier Gate::before short-circuit.
-Route::get('help-status', HelpStatusController::class)
-    ->middleware(['auth'])->name('help-status');
 
 // Member administration (ADR-0017). Editing a member record is gated by the
 // MemberPolicy via the UpdateMemberRequest: self by default, Records or super-tier
