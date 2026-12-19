@@ -7,6 +7,8 @@ use App\Enums\FrenchState;
 use App\Help\HelpArticle;
 use App\Help\HelpArticleRenderer;
 use App\Help\HelpManifest;
+use App\Support\SiteStatus;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -14,24 +16,25 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The Help ledger at /help-status (ADR-0025 §9) — the super-tier "what have I lost
+ * The Help ledger (ADR-0025 §9) — the super-tier "what have I lost
  * track of" view. It reads the same manifest the reader's index reads, but shows the
  * ledger state readers never see: draft status, French state, file and screenshot
  * presence, and every localized page route no article yet maps.
  *
  * Super-tier only, via the `view-help-ledger` gate, which denies everyone but the
- * Gate::before short-circuit. English-only and non-localized, like the Mail status
- * and Design System pages — an operations screen, not member-facing chrome.
+ * Gate::before short-circuit. It is the Site status row's Help ledger tab (#1169), localized
+ * like the other tabs; article titles and page route names stay as the manifest reports them.
  */
 class HelpStatusController extends Controller
 {
-    public function __invoke(HelpManifest $manifest, HelpArticleRenderer $renderer): Response
+    public function __invoke(Request $request, HelpManifest $manifest, HelpArticleRenderer $renderer): Response
     {
         Gate::authorize('view-help-ledger');
 
         $articles = $manifest->all();
 
         return Inertia::render('HelpStatus', [
+            'siteStatusTabs' => SiteStatus::tabsFor($request->user()),
             'counts' => [
                 'articles' => count($articles),
                 'published' => $this->countBy($articles, fn (HelpArticle $a) => $a->status === ArticleStatus::Published),

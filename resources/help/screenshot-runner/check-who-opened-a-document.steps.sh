@@ -1,6 +1,6 @@
 # Step script for the "Check who opened a Document" article (#754, ADR-0030).
 #
-# Persona: the President — super-tier, so the Download log item and page render.
+# Persona: the President — super-tier, so the Site status row and its Download log tab render.
 # Run: resources/help/screenshot-runner/run.sh check-who-opened-a-document
 #
 # The demo seed writes no download rows. Open a few Documents first, as several
@@ -10,5 +10,5 @@
 persona margaret.chen@dmv.test
 start /dashboard
 
-nav /officer/document-downloads 01            # the Download log: filters above, newest rows first
-nav /officer/document-downloads?group=19 02   # filtered to the Docents Group
+nav /officer/site-status/downloads 01            # the Download log tab: filters above, newest rows first
+nav /officer/site-status/downloads?group=19 02   # filtered to the Docents Group

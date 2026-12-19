@@ -9,18 +9,19 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
-// The Help ledger at /help-status (#520, ADR-0025 §9). Seam A: only super-tier reaches
+// The Help ledger (#520, ADR-0025 §9), the Site status row's second tab at
+// /officer/site-status/help ↔ /fr/officier/etat-du-site/aide (#1169). Seam A: only super-tier reaches
 // it, and its props carry a row per manifest entry plus the gap list of unmapped page
 // routes. Seam B: the exclusion list beside the manifest names only real routes.
 
 it('redirects a guest to the login page', function () {
-    $this->get('/help-status')->assertRedirect('/login');
+    $this->get('/officer/site-status/help')->assertRedirect('/login');
 });
 
 it('forbids an ordinary member', function () {
     $this->actingAs(Member::factory()->create());
 
-    $this->get('/help-status')->assertForbidden();
+    $this->get('/officer/site-status/help')->assertForbidden();
 });
 
 it('forbids a records member without super-tier', function () {
@@ -35,7 +36,7 @@ it('forbids a records member without super-tier', function () {
     expect($member->hasMemberAdminAuthority())->toBeTrue();
 
     $this->actingAs($member);
-    $this->get('/help-status')->assertForbidden();
+    $this->get('/officer/site-status/help')->assertForbidden();
 });
 
 it('carries one row per manifest entry with the ledger fields', function () {
@@ -43,7 +44,7 @@ it('carries one row per manifest entry with the ledger fields', function () {
 
     $expected = (new HelpManifest)->all();
 
-    $this->get('/help-status')
+    $this->get('/officer/site-status/help')
         ->assertInertia(fn (Assert $page) => $page
             ->component('HelpStatus')
             ->has('rows', count($expected))
@@ -66,7 +67,7 @@ it('lists an unmapped page route as a gap and omits excluded and stub routes', f
 
     $this->actingAs(Member::factory()->superTier()->create());
 
-    $this->get('/help-status')
+    $this->get('/officer/site-status/help')
         ->assertInertia(fn (Assert $page) => $page
             ->where('gaps', fn (Collection $gaps) => $gaps
                 // A real localized page route the empty manifest maps nothing to.
@@ -89,10 +90,63 @@ it('counts a secondary route as mapped, so no report view is a gap', function ()
         'hours.zero-hours', 'hours.zero-shift-hours', 'hours.zero-extra-hours',
     ];
 
-    $this->get('/help-status')
+    $this->get('/officer/site-status/help')
         ->assertInertia(fn (Assert $page) => $page
             ->where('gaps', fn (Collection $gaps) => collect($reportViews)
                 ->every(fn (string $route) => ! $gaps->contains($route))));
+});
+
+it('has no old /help-status address', function () {
+    // Site status took the page over (#1169); the old address has no redirect.
+    $this->actingAs(Member::factory()->superTier()->create());
+
+    $this->get('/help-status')->assertNotFound();
+});
+
+it('carries the Site status tabs with the Help ledger second, after Mail', function () {
+    $this->actingAs(Member::factory()->superTier()->create());
+
+    $this->get('/officer/site-status/help')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('siteStatusTabs.0', ['href' => '/officer/site-status', 'labelKey' => 'site_status.tab.mail'])
+            ->where('siteStatusTabs.1', ['href' => '/officer/site-status/help', 'labelKey' => 'site_status.tab.help']));
+});
+
+it('shows the ledger at the French address with French tab hrefs', function () {
+    $member = Member::factory()->superTier()->create();
+
+    $this->withLocaleRoutes('fr', function () use ($member) {
+        $this->actingAs($member)
+            ->get('/fr/officier/etat-du-site/aide')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('HelpStatus')
+                ->where('siteStatusTabs.1.href', '/fr/officier/etat-du-site/aide'));
+    });
+});
+
+it('refuses an ordinary member at the French address', function () {
+    $member = Member::factory()->create();
+
+    $this->withLocaleRoutes('fr', function () use ($member) {
+        $this->actingAs($member)->get('/fr/officier/etat-du-site/aide')->assertForbidden();
+    });
+});
+
+it('reads its own chrome in French at the French address', function () {
+    // The page renders its wording from the help_status lang file in the shared locale, so
+    // the French address must boot in fr, and a heading must read differently there.
+    $member = Member::factory()->superTier()->create();
+
+    $this->withLocaleRoutes('fr', function () use ($member) {
+        $this->actingAs($member)
+            ->get('/fr/officier/etat-du-site/aide')
+            ->assertInertia(fn (Assert $page) => $page->where('locale', 'fr'));
+
+        expect(trans('help_status.gaps.title'))->toBe('Pages sans article');
+    });
+
+    expect(__('help_status.gaps.title', [], 'en'))->toBe('Pages without an article');
 });
 
 it('names only real routes in the ledger exclusion list', function () {

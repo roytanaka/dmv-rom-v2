@@ -4,13 +4,9 @@ Vérifiez que l'application envoie le courriel. Vous avez besoin du grade super-
 
 ## Ouvrir la page
 
-1. Sélectionnez votre avatar à droite de la barre du haut.
+1. Dans le menu latéral, sous **Outils des responsables**, sélectionnez **État du site**. La page s'ouvre sur l'onglet **Courriel**.
 
-    ![Le menu de l'avatar : État du courriel entre Renouveler l'adhésion et Se déconnecter](01.png)
-
-2. Sélectionnez **État du courriel**.
-
-    ![La page d'état du courriel : les quatre valeurs, sans avertissement](02.png)
+    ![La page État du site sur l'onglet Courriel : les quatre valeurs, sans avertissement](01.png)
 
 La page montre la file d'attente du courriel et la tâche qui la vide.
 

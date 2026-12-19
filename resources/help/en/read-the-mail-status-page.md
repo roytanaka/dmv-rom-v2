@@ -4,13 +4,9 @@ Check that the app is sending mail. You need the super-tier grant.
 
 ## Open the page
 
-1. Select your avatar at the right of the top bar.
+1. In the side menu, under **Officer Tools**, select **Site status**. The page opens on the **Mail** tab.
 
-    ![The avatar menu: Mail status between Renew Membership and Log out](01.png)
-
-2. Select **Mail status**.
-
-    ![The Mail status page: the four values, with no warning](02.png)
+    ![The Site status page on the Mail tab: the four values, with no warning](01.png)
 
 The page shows the mail queue and the task that empties it.
 

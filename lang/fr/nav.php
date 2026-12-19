@@ -64,9 +64,7 @@ return [
         'communications' => 'Communications',
         'reports' => 'Rapports',
         'dmv_settings' => 'Paramètres du DMV',
-        'document_downloads' => 'Journal des téléchargements',
-        'mail_status' => 'État du courriel',
-        'help_status' => 'État de l’aide',
+        'site_status' => 'État du site',
     ],
 
     // Nom accessible du chevron qui ouvre/ferme les sous-groupes d'un groupe (#91).

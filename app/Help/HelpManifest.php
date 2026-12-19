@@ -244,6 +244,9 @@ final class HelpManifest
             'help', 'help.show',
             // Tester feedback — a staging tool with no help article (ADR-0029 §14).
             'feedback',
+            // Site status tabs with no help article (#1167): the Help ledger itself and Flags.
+            'officer.site-status.help',
+            'officer.site-status.flags',
         ];
     }
 
@@ -326,7 +329,7 @@ final class HelpManifest
             // Librarian's work on it. Both map the Folder page; the tab itself rides on groups.show.
             new HelpArticle('find-a-document-in-a-groups-library', HelpSection::Groups, status: ArticleStatus::Published, route: 'groups.documents.folder'),
             new HelpArticle('run-your-groups-document-library', HelpSection::Groups, requires: ['librarian', 'chair'], status: ArticleStatus::Published, route: 'groups.documents.folder'),
-            new HelpArticle('check-who-opened-a-document', HelpSection::Groups, requires: ['super_tier'], status: ArticleStatus::Published, route: 'officer.document-downloads'),
+            new HelpArticle('check-who-opened-a-document', HelpSection::Groups, requires: ['super_tier'], status: ArticleStatus::Published, route: 'officer.site-status.downloads'),
             // DMV Settings › Groups (#845, ADR-0036 §2-§5): the tree, create, the structure form, archive.
             new HelpArticle('administer-groups', HelpSection::Groups, requires: ['super_tier'], status: ArticleStatus::Draft, route: 'officer.settings', routes: ['officer.settings.group']),
             // DMV Settings › Stewardships (#846, ADR-0036 §7).
@@ -391,7 +394,7 @@ final class HelpManifest
             new HelpArticle('attach-a-file', HelpSection::Emailing, status: ArticleStatus::Published, route: 'groups.show'),
             new HelpArticle('queued-for-n-members', HelpSection::Emailing, status: ArticleStatus::Published),
             new HelpArticle('set-the-no-email-flag', HelpSection::Emailing, requires: ['records'], status: ArticleStatus::Published, route: 'members.show'),
-            new HelpArticle('read-the-mail-status-page', HelpSection::Emailing, requires: ['super_tier'], status: ArticleStatus::Published, route: 'mail-status'),
+            new HelpArticle('read-the-mail-status-page', HelpSection::Emailing, requires: ['super_tier'], status: ArticleStatus::Published, route: 'officer.site-status'),
             // Communications and Flash Messages (#1163, spec #1158, ADR-0043). Mixed audience: an org-wide
             // sender uses the page, and every Member reads the pop-up. No role token names the org-wide
             // sender, so the article carries no badge.

@@ -67,9 +67,7 @@ return [
         'communications' => 'Communications',
         'reports' => 'Reports',
         'dmv_settings' => 'DMV Settings',
-        'document_downloads' => 'Download log',
-        'mail_status' => 'Mail status',
-        'help_status' => 'Help status',
+        'site_status' => 'Site status',
     ],
 
     // Accessible name for the split-rail chevron that expands/collapses a Group's

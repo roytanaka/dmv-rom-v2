@@ -4,7 +4,8 @@ Find out which Members opened a file, and when. You need the super-tier grant.
 
 ## Open the log
 
-1. In the side menu, under **Officer Tools**, select **Download log**.
+1. In the side menu, under **Officer Tools**, select **Site status**.
+2. Select the **Download log** tab.
 
 The log lists every download and link opened, newest first. Each page shows fifty rows.
 

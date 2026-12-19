@@ -4,7 +4,6 @@
 // Chaînes de l'interface ; les noms de membres, de groupes et de fichiers sont du contenu.
 // Reflète lang/en/document_downloads.php clé pour clé.
 return [
-    'title' => 'Journal des téléchargements',
     'subtitle' => 'Qui a ouvert chaque document, et quand.',
     'filter' => [
         'group' => 'Groupe',

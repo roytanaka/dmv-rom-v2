@@ -3,7 +3,6 @@
 // The Document download log (#754, ADR-0030) — super-tier only. Chrome strings; Member,
 // Group and file names are content. Mirrors lang/fr/document_downloads.php key-for-key.
 return [
-    'title' => 'Download log',
     'subtitle' => 'Who opened each Document, and when.',
     'filter' => [
         'group' => 'Group',
