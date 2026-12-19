@@ -75,6 +75,13 @@ export interface BreadcrumbItem {
     href: string;
 }
 
+// One Site status tab the viewer may open (#1167): the `siteStatusTabs` prop every Site status
+// page receives from App\Support\SiteStatus, in tab order, hrefs already localized.
+export interface SiteStatusTab {
+    href: string;
+    labelKey: string;
+}
+
 // The Help topics list beside a Help article (#619): one published section, its
 // overview row (null when none is published), and its task articles grouped by
 // Required role. Titles and hrefs are resolved at the request locale on the server.

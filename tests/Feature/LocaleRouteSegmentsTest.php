@@ -39,6 +39,8 @@ class LocaleRouteSegmentsTest extends TestCase
                 // DMV Settings' Stewardships section (#841, ADR-0036 §3):
                 // /officer/settings/stewardships → /fr/officier/parametres/intendances.
                 ->where('routeSegments.fr.stewardships', 'intendances')
+                // Site status (#1168): /officer/site-status → /fr/officier/etat-du-site.
+                ->where('routeSegments.fr.site-status', 'etat-du-site')
         );
     }
 

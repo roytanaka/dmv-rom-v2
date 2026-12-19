@@ -95,6 +95,8 @@ return [
     'officer.settings.stewardships' => 'officier/parametres/intendances',
     'officer.settings.group' => 'officier/parametres/groupes/{group}',
     'officer.settings.group-lists' => 'officier/parametres/listes-de-groupes',
+    // État du site (#1167) : une route par onglet ; l'adresse nue est l'onglet Courriel.
+    'officer.site-status' => 'officier/etat-du-site',
     // Le journal des téléchargements de documents (#754, ADR-0030) : super-tier seulement.
     'officer.document-downloads' => 'officier/telechargements-documents',
 

@@ -391,7 +391,7 @@ final class HelpManifest
             new HelpArticle('attach-a-file', HelpSection::Emailing, status: ArticleStatus::Published, route: 'groups.show'),
             new HelpArticle('queued-for-n-members', HelpSection::Emailing, status: ArticleStatus::Published),
             new HelpArticle('set-the-no-email-flag', HelpSection::Emailing, requires: ['records'], status: ArticleStatus::Published, route: 'members.show'),
-            new HelpArticle('read-the-mail-status-page', HelpSection::Emailing, requires: ['super_tier'], status: ArticleStatus::Published, route: 'mail-status'),
+            new HelpArticle('read-the-mail-status-page', HelpSection::Emailing, requires: ['super_tier'], status: ArticleStatus::Published, route: 'officer.site-status'),
             // Communications and Flash Messages (#1163, spec #1158, ADR-0043). Mixed audience: an org-wide
             // sender uses the page, and every Member reads the pop-up. No role token names the org-wide
             // sender, so the article carries no badge.

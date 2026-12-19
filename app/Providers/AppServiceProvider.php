@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Group;
 use App\Models\Member;
 use App\Support\Authorization\GroupWrites;
+use App\Support\SiteStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Support\Facades\Gate;
@@ -108,6 +109,12 @@ class AppServiceProvider extends ServiceProvider
         // pages above: a Group's Librarian or Chair never reads members' download history. Only
         // the Gate::before short-circuit grants it. The controller and the rail item gate on it.
         Gate::define('view-document-downloads', fn (Member $member) => false);
+
+        // The Site status row (#1167, ADR-0027 §4) passes when any of its tabs is visible to the
+        // Member: each tab's own ability, and its Feature flag where it has one. The tab list
+        // lives in App\Support\SiteStatus, so adding a tab there widens this ability too. All
+        // the tab abilities are super-tier only today, so no one's access widens.
+        Gate::define('view-site-status', fn (Member $member) => SiteStatus::visibleTo($member));
 
         // DMV Settings (#841, ADR-0036 §1, §3) — the org's Group structure and Stewardships —
         // is super-tier only, like the pages above. The definition denies everyone; only the

@@ -211,6 +211,13 @@ Route::group([
     Route::get(LaravelLocalization::transRoute('routes.officer.settings.group-lists'), [GroupListController::class, 'index'])
         ->middleware('auth')->name('officer.settings.group-lists');
 
+    // Site status (#1167, ADR-0027 §4): the super-tier's row of site checks, one route per tab
+    // (/officer/site-status ↔ /fr/officier/etat-du-site). The tab list is App\Support\SiteStatus.
+    // Each tab's controller keeps its page's own ability check. The bare address is Mail, which
+    // sends a viewer who can't see Mail to their first visible tab.
+    Route::get(LaravelLocalization::transRoute('routes.officer.site-status'), MailStatusController::class)
+        ->middleware('auth')->name('officer.site-status');
+
     // Help centre (#517, PRD #516, ADR-0025). The reader's two surfaces: the index of
     // sections and articles, and one article rendered from its Markdown file. Both are
     // login-only chrome, localized per ADR-0008 (/help ↔ /fr/aide, /help/{article} ↔
@@ -492,15 +499,8 @@ Route::get('design-system', function () {
     return Inertia::render('DesignSystem');
 })->middleware(['auth'])->name('design-system');
 
-// The Mail status page (#492, ADR-0024 §10). Non-localized like the design-system page —
-// a super-tier-only operations screen, not member-facing chrome. Access is the
-// `view-mail-status` gate, which the controller authorizes: it denies everyone but the
-// super-tier Gate::before short-circuit.
-Route::get('mail-status', MailStatusController::class)
-    ->middleware(['auth'])->name('mail-status');
-
 // The Help ledger page (#520, ADR-0025 §9). Non-localized and English-only like the
-// design-system and mail-status pages — a super-tier operations screen, not member-facing
+// design-system page — a super-tier operations screen, not member-facing
 // chrome. Access is the `view-help-ledger` gate, which the controller authorizes: it denies
 // everyone but the super-tier Gate::before short-circuit.
 Route::get('help-status', HelpStatusController::class)

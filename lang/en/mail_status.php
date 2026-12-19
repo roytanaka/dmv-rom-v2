@@ -3,7 +3,6 @@
 // The Mail status page (#492, ADR-0024 §10) — super-tier only. Chrome strings, keyed so
 // French drops in without touching the component. Mirrors lang/fr/mail_status.php key-for-key.
 return [
-    'title' => 'Mail status',
     'subtitle' => 'The mail queue and the cron that drains it.',
     'never' => 'Never',
     'scheduler_last_ran' => 'Scheduler last ran',

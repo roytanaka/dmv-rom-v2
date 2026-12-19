@@ -605,7 +605,7 @@ it('gives a Group Officer who may post News no Communications item (ADR-0040, AD
         ));
 });
 
-it('gives a super-tier officer all seven Officer Tools items, the status pages last', function () {
+it('gives a super-tier officer all seven Officer Tools items, Site status after DMV Settings and no Mail status row', function () {
     Feature::for(Rollout::SCOPE)->activate('communications', ['everyone' => true]);
 
     $this->actingAs(Member::factory()->superTier()->create())
@@ -616,9 +616,10 @@ it('gives a super-tier officer all seven Officer Tools items, the status pages l
             ->where('rail.officer.items.1', ['key' => 'communications', 'labelKey' => 'nav.officer.communications', 'href' => '/officer/communications'])
             ->where('rail.officer.items.2.key', 'reports')
             ->where('rail.officer.items.3.key', 'settings')
-            ->where('rail.officer.items.4', ['key' => 'document-downloads', 'labelKey' => 'nav.officer.document_downloads', 'href' => '/officer/document-downloads'])
-            ->where('rail.officer.items.5', ['key' => 'mail-status', 'labelKey' => 'nav.officer.mail_status', 'href' => '/mail-status'])
+            ->where('rail.officer.items.4', ['key' => 'site-status', 'labelKey' => 'nav.officer.site_status', 'href' => '/officer/site-status'])
+            ->where('rail.officer.items.5', ['key' => 'document-downloads', 'labelKey' => 'nav.officer.document_downloads', 'href' => '/officer/document-downloads'])
             ->where('rail.officer.items.6', ['key' => 'help-status', 'labelKey' => 'nav.officer.help_status', 'href' => '/help-status'])
+            ->where('rail.officer.items', fn ($items) => ! collect($items)->contains('key', 'mail-status'))
             ->count('rail.officer.items', 7));
 });
 
@@ -632,9 +633,9 @@ it('emits Officer Tools hrefs as French twins under /fr/', function () {
                 ->where('locale', 'fr')
                 ->where('rail.officer.items.0.href', '/fr/officier/membres')
                 ->where('rail.officer.items.1.href', '/fr/officier/rapports')
-                ->where('rail.officer.items.3.href', '/fr/officier/telechargements-documents')
-                // The status pages are non-localized operations screens (ADR-0027 §4).
-                ->where('rail.officer.items.4.href', '/mail-status')
+                ->where('rail.officer.items.3.href', '/fr/officier/etat-du-site')
+                ->where('rail.officer.items.4.href', '/fr/officier/telechargements-documents')
+                // The Help ledger is still a non-localized operations screen (ADR-0027 §4).
                 ->where('rail.officer.items.5.href', '/help-status'));
     });
 });

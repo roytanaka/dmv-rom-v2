@@ -65,7 +65,7 @@ return [
         'reports' => 'Rapports',
         'dmv_settings' => 'Paramètres du DMV',
         'document_downloads' => 'Journal des téléchargements',
-        'mail_status' => 'État du courriel',
+        'site_status' => 'État du site',
         'help_status' => 'État de l’aide',
     ],
 

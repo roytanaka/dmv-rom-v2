@@ -3,7 +3,6 @@
 // La page d'état du courriel (#492, ADR-0024 §10) — réservée au super-palier. Chaîne de
 // chrome. Reflète lang/en/mail_status.php clé pour clé.
 return [
-    'title' => 'État du courriel',
     'subtitle' => "La file d'attente du courriel et le cron qui la vide.",
     'never' => 'Jamais',
     'scheduler_last_ran' => 'Dernière exécution du planificateur',

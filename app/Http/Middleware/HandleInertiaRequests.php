@@ -378,12 +378,15 @@ class HandleInertiaRequests extends Middleware
      * live inside Communications, so they have no row. Super-tier passes the abilities too via
      * the Gate::before short-circuit, so it sees them all.
      *
+     * Site status follows DMV Settings (#1167, ADR-0027 §4): one row for the super-tier's site
+     * checks, gated on `view-site-status`, which passes while any of its tabs is visible.
+     *
      * The Document download log follows (#754, ADR-0030): a localized page behind its own
      * super-tier-only gate.
      *
-     * Mail status and Help status close the cluster (ADR-0027 §4). They are org-wide
-     * operations pages behind the super-tier-only gates their routes already authorize,
-     * and their hrefs are the non-localized routes: the pages have no French twin.
+     * Help status closes the cluster (ADR-0027 §4): an org-wide operations page behind the
+     * super-tier-only gate its route already authorizes, and its href is the non-localized
+     * route: the page has no French twin.
      *
      * @return array{labelKey: string, items: list<array{key: string, labelKey: string, href: string}>}|null
      */
@@ -402,8 +405,10 @@ class HandleInertiaRequests extends Middleware
             // Reports (#1150): the org reports' audience (ADR-0022 §4). It opens Summary Committee Statistics.
             ['key' => 'reports', 'route' => 'officer.reports', 'labelKey' => 'nav.officer.reports', 'gate' => 'viewOrgReports', 'arguments' => [HoursRecord::class]],
             ['key' => 'settings', 'route' => 'officer.settings', 'labelKey' => 'nav.officer.dmv_settings', 'gate' => 'enter-dmv-settings'],
+            // Site status (#1167): one row for the super-tier's site checks, open while any of its
+            // tabs is (App\Support\SiteStatus). It opens on the Mail tab.
+            ['key' => 'site-status', 'route' => 'officer.site-status', 'labelKey' => 'nav.officer.site_status', 'gate' => 'view-site-status'],
             ['key' => 'document-downloads', 'route' => 'officer.document-downloads', 'labelKey' => 'nav.officer.document_downloads', 'gate' => 'view-document-downloads'],
-            ['key' => 'mail-status', 'href' => route('mail-status', absolute: false), 'labelKey' => 'nav.officer.mail_status', 'gate' => 'view-mail-status'],
             ['key' => 'help-status', 'href' => route('help-status', absolute: false), 'labelKey' => 'nav.officer.help_status', 'gate' => 'view-help-ledger'],
         ];
 

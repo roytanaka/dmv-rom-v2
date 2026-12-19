@@ -32,16 +32,59 @@ class MailStatusTest extends TestCase
 
     public function test_guests_are_redirected_to_the_login_page()
     {
-        $this->get('/mail-status')->assertRedirect('/login');
+        $this->get('/officer/site-status')->assertRedirect('/login');
     }
 
     public function test_super_tier_sees_the_mail_status_page()
     {
         $this->actingAs(Member::factory()->superTier()->create());
 
-        $this->get('/mail-status')
+        $this->get('/officer/site-status')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('MailStatus'));
+    }
+
+    public function test_the_old_mail_status_address_is_gone()
+    {
+        // Site status took the page over (#1168); the old address has no redirect.
+        $this->actingAs(Member::factory()->superTier()->create());
+
+        $this->get('/mail-status')->assertNotFound();
+    }
+
+    public function test_the_page_carries_the_site_status_tabs_the_viewer_may_open()
+    {
+        // Only Mail is a Site status tab so far; the page hides a lone tab's strip.
+        $this->actingAs(Member::factory()->superTier()->create());
+
+        $this->get('/officer/site-status')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('siteStatusTabs', [
+                    ['href' => '/officer/site-status', 'labelKey' => 'site_status.tab.mail'],
+                ]));
+    }
+
+    public function test_the_french_address_shows_the_mail_page_with_french_tab_hrefs()
+    {
+        $member = Member::factory()->superTier()->create();
+
+        $this->withLocaleRoutes('fr', function () use ($member) {
+            $this->actingAs($member)
+                ->get('/fr/officier/etat-du-site')
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('MailStatus')
+                    ->where('siteStatusTabs.0.href', '/fr/officier/etat-du-site'));
+        });
+    }
+
+    public function test_the_french_address_refuses_an_ordinary_member()
+    {
+        $member = Member::factory()->create();
+
+        $this->withLocaleRoutes('fr', function () use ($member) {
+            $this->actingAs($member)->get('/fr/officier/etat-du-site')->assertForbidden();
+        });
     }
 
     public function test_a_records_member_without_super_tier_is_forbidden()
@@ -52,7 +95,7 @@ class MailStatusTest extends TestCase
         $this->assertTrue($records->hasMemberAdminAuthority());
 
         $this->actingAs($records);
-        $this->get('/mail-status')->assertForbidden();
+        $this->get('/officer/site-status')->assertForbidden();
     }
 
     public function test_the_four_values_reflect_the_cache_keys_and_delivery_rows()
@@ -72,7 +115,7 @@ class MailStatusTest extends TestCase
         // Two pending rows the queue is holding.
         Delivery::factory()->count(2)->create(['state' => DeliveryState::Pending]);
 
-        $this->get('/mail-status')
+        $this->get('/officer/site-status')
             ->assertInertia(fn (Assert $page) => $page
                 ->component('MailStatus')
                 ->where('schedulerLastRan', $ran->toIso8601String())
@@ -86,7 +129,7 @@ class MailStatusTest extends TestCase
     {
         $this->actingAs(Member::factory()->superTier()->create());
 
-        $this->get('/mail-status')
+        $this->get('/officer/site-status')
             ->assertInertia(fn (Assert $page) => $page->where('warnings.dead', true));
     }
 
@@ -95,7 +138,7 @@ class MailStatusTest extends TestCase
         $this->actingAs(Member::factory()->superTier()->create());
         Cache::forever(DrainDeliveries::SCHEDULER_LAST_RAN, now()->subMinutes(11));
 
-        $this->get('/mail-status')
+        $this->get('/officer/site-status')
             ->assertInertia(fn (Assert $page) => $page->where('warnings.dead', true));
     }
 
@@ -104,7 +147,7 @@ class MailStatusTest extends TestCase
         $this->actingAs(Member::factory()->superTier()->create());
         Cache::forever(DrainDeliveries::SCHEDULER_LAST_RAN, now()->subMinutes(1));
 
-        $this->get('/mail-status')
+        $this->get('/officer/site-status')
             ->assertInertia(fn (Assert $page) => $page->where('warnings.dead', false));
     }
 
@@ -115,7 +158,7 @@ class MailStatusTest extends TestCase
         Delivery::factory()->sent(now()->subMinutes(10))->create();
         Cache::forever(DrainDeliveries::LAST_CONNECTION_ERROR, ['message' => 'nope', 'at' => now()->subMinutes(2)]);
 
-        $this->get('/mail-status')
+        $this->get('/officer/site-status')
             ->assertInertia(fn (Assert $page) => $page->where('warnings.cannotSend', true));
     }
 
@@ -126,7 +169,7 @@ class MailStatusTest extends TestCase
         Cache::forever(DrainDeliveries::LAST_CONNECTION_ERROR, ['message' => 'nope', 'at' => now()->subMinutes(10)]);
         Delivery::factory()->sent(now()->subMinutes(2))->create();
 
-        $this->get('/mail-status')
+        $this->get('/officer/site-status')
             ->assertInertia(fn (Assert $page) => $page->where('warnings.cannotSend', false));
     }
 }
