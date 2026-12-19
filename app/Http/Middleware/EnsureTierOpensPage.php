@@ -43,6 +43,10 @@ class EnsureTierOpensPage
         // registered in production at all.
         'feedback',
         'feedback.*',
+        // Set password (#1177): a tier None Member who signed in with the First sign-in is held
+        // there by EnsurePasswordIsChosen, which runs after this gate, until they save one.
+        'set-password',
+        'set-password.update',
         'logout',
         'impersonation.start',
         'impersonation.stop',

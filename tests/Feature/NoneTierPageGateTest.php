@@ -3,6 +3,7 @@
 use App\Enums\Category;
 use App\Enums\MembershipStatus;
 use App\Http\Controllers\ImpersonationController;
+use App\Http\Middleware\EnsureMemberIsCurrent;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Member;
@@ -155,4 +156,33 @@ it('keeps the whole navigation for a Limited tier Member', function () {
     $this->get('/calendar')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->count('chromeNav.destinations', 5));
+});
+
+// The page gate and Set password (#1176, #1177): a tier None Member who signed in with the
+// First sign-in has no password, so EnsurePasswordIsChosen holds them on Set password. The gate
+// runs first and must let Set password through, or they could never leave it. Until #1179 lets
+// a Donor sign in, EnsureMemberIsCurrent signs them out, so these tests lift it to stand in for
+// that; the Persona switch cannot, since EnsurePasswordIsChosen leaves an operator alone.
+
+it('lets a tier None Member with no password reach and save Set password', function () {
+    $member = Member::factory()->category(Category::Donor)->firstSignIn()->create();
+    $this->withoutMiddleware(EnsureMemberIsCurrent::class)->actingAs($member);
+
+    $this->get('/set-password')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('auth/SetPassword'));
+
+    $this->put('/set-password', ['password' => 'a-long-new-password', 'password_confirmation' => 'a-long-new-password'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    expect($member->fresh()->hasChosenPassword())->toBeTrue();
+});
+
+it('sends a tier None Member with no password from the Calendar and Dashboard to Set password', function () {
+    $this->withoutMiddleware(EnsureMemberIsCurrent::class)
+        ->actingAs(Member::factory()->category(Category::Donor)->firstSignIn()->create());
+
+    $this->get('/calendar')->assertRedirect('/set-password');
+    $this->get('/dashboard')->assertRedirect('/calendar');
 });

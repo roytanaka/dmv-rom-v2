@@ -30,6 +30,17 @@ it('shows the banner on the sign-in, forgot-password and reset pages', function 
     'reset' => '/reset-password/some-token',
 ]);
 
+it('shows the banner on Set password', function () {
+    config(['mail.daily_pass_off' => true]);
+
+    $this->actingAs(Member::factory()->firstSignIn()->create())
+        ->get('/set-password')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/SetPassword')
+            ->where('betaBanner', ['faqHref' => '/help/beta-faq']));
+});
+
 it('links the French Beta FAQ from a French page', function () {
     config(['mail.daily_pass_off' => true]);
 

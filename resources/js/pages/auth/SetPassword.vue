@@ -2,6 +2,7 @@
 // Set password (#1177, ADR-0035 §7): the one page a Member sees after the First sign-in, until
 // they save a v2 password. Every other page sends them back here (EnsurePasswordIsChosen); the
 // header keeps the language switch and Sign out so the page is never a trap.
+import BetaBanner from '@/components/BetaBanner.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ const submit = () => {
     <Head :title="trans('auth.set_password.title')" />
 
     <div class="bg-background flex min-h-svh flex-col">
+        <BetaBanner />
         <header class="flex justify-end gap-6 px-6 pt-4 text-sm sm:px-8">
             <a
                 v-for="option in otherLocales"
