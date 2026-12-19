@@ -64,7 +64,6 @@ return [
         'communications' => 'Communications',
         'reports' => 'Rapports',
         'dmv_settings' => 'Paramètres du DMV',
-        'document_downloads' => 'Journal des téléchargements',
         'site_status' => 'État du site',
     ],
 

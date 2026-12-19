@@ -67,7 +67,6 @@ return [
         'communications' => 'Communications',
         'reports' => 'Reports',
         'dmv_settings' => 'DMV Settings',
-        'document_downloads' => 'Download log',
         'site_status' => 'Site status',
     ],
 

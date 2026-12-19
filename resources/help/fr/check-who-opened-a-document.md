@@ -4,7 +4,8 @@ Découvrez quels membres ont ouvert un fichier, et quand. Vous avez besoin du gr
 
 ## Ouvrir le journal
 
-1. Dans le menu latéral, sous **Outils des responsables**, sélectionnez **Journal des téléchargements**.
+1. Dans le menu latéral, sous **Outils des responsables**, sélectionnez **État du site**.
+2. Sélectionnez l'onglet **Journal des téléchargements**.
 
 Le journal liste chaque téléchargement et chaque lien ouvert, du plus récent au plus ancien. Chaque page montre cinquante lignes.
 

@@ -381,9 +381,6 @@ class HandleInertiaRequests extends Middleware
      * Site status follows DMV Settings (#1167, ADR-0027 §4): one row for the super-tier's site
      * checks, gated on `view-site-status`, which passes while any of its tabs is visible.
      *
-     * The Document download log follows (#754, ADR-0030): a localized page behind its own
-     * super-tier-only gate.
-     *
      * Help status closes the cluster (ADR-0027 §4): an org-wide operations page behind the
      * super-tier-only gate its route already authorizes, and its href is the non-localized
      * route: the page has no French twin.
@@ -408,7 +405,6 @@ class HandleInertiaRequests extends Middleware
             // Site status (#1167): one row for the super-tier's site checks, open while any of its
             // tabs is (App\Support\SiteStatus). It opens on the Mail tab.
             ['key' => 'site-status', 'route' => 'officer.site-status', 'labelKey' => 'nav.officer.site_status', 'gate' => 'view-site-status'],
-            ['key' => 'document-downloads', 'route' => 'officer.document-downloads', 'labelKey' => 'nav.officer.document_downloads', 'gate' => 'view-document-downloads'],
         ];
 
         $visible = collect($items)

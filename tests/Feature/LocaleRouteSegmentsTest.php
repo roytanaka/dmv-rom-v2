@@ -43,6 +43,8 @@ class LocaleRouteSegmentsTest extends TestCase
                 ->where('routeSegments.fr.site-status', 'etat-du-site')
                 // Its Help ledger tab (#1169): /officer/site-status/help → /fr/officier/etat-du-site/aide.
                 ->where('routeSegments.fr.help', 'aide')
+                // The Download log tab (#1170): …/site-status/downloads → …/etat-du-site/telechargements.
+                ->where('routeSegments.fr.downloads', 'telechargements')
         );
     }
 

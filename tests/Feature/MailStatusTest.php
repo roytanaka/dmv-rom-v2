@@ -62,6 +62,7 @@ class MailStatusTest extends TestCase
                 ->where('siteStatusTabs', [
                     ['href' => '/officer/site-status', 'labelKey' => 'site_status.tab.mail'],
                     ['href' => '/officer/site-status/help', 'labelKey' => 'site_status.tab.help'],
+                    ['href' => '/officer/site-status/downloads', 'labelKey' => 'site_status.tab.downloads'],
                 ]));
     }
 
