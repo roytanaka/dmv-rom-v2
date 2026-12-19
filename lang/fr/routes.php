@@ -97,8 +97,8 @@ return [
     'officer.settings.group-lists' => 'officier/parametres/listes-de-groupes',
     // État du site (#1167) : une route par onglet ; l'adresse nue est l'onglet Courriel.
     'officer.site-status' => 'officier/etat-du-site',
-    // Le journal des téléchargements de documents (#754, ADR-0030) : super-tier seulement.
-    'officer.document-downloads' => 'officier/telechargements-documents',
+    // L'onglet Journal des téléchargements (#754, #1170, ADR-0030) : super-tier seulement.
+    'officer.site-status.downloads' => 'officier/etat-du-site/telechargements',
 
     // Dynamic group route. The {group} slug echoes back as-authored even under
     // /fr/ (/fr/groupes/docents) — no per-record slug translation (ADR-0008).

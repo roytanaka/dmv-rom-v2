@@ -54,13 +54,13 @@ class MailStatusTest extends TestCase
 
     public function test_the_page_carries_the_site_status_tabs_the_viewer_may_open()
     {
-        // Only Mail is a Site status tab so far; the page hides a lone tab's strip.
         $this->actingAs(Member::factory()->superTier()->create());
 
         $this->get('/officer/site-status')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('siteStatusTabs', [
                     ['href' => '/officer/site-status', 'labelKey' => 'site_status.tab.mail'],
+                    ['href' => '/officer/site-status/downloads', 'labelKey' => 'site_status.tab.downloads'],
                 ]));
     }
 
