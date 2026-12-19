@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Enums\Category;
-use App\Enums\CategoryGroup;
+use App\Models\Member;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,14 +45,14 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        // Only a Member in the Current Category group may sign in (#920, ADR-0038 §4); every
-        // other standing fails exactly like a wrong password, so the form leaks nothing.
+        // Only a Member who can sign in may sign in (#1179, ADR-0035 §7): Resigned, Withdrawn and
+        // Deceased fail exactly like a wrong password, so the form leaks nothing.
         $credentials = [
             ...$this->only('email', 'password'),
-            fn (Builder $query) => $query->whereIn('category', Category::inGroup(CategoryGroup::Current)),
+            fn (Builder $query) => $query->whereIn('category', Category::signingIn()),
         ];
 
-        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
+        if (! Auth::attempt($credentials, $this->boolean('remember')) && ! $this->attemptFirstSignIn($credentials)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -61,6 +61,37 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+    }
+
+    /**
+     * The First sign-in (#1177, ADR-0035 §7): a Member who has never chosen a v2 password signs in
+     * with the last 4 characters of their Membership number. It ignores Remember me, so a
+     * 4-character sign-in never outlives the session; Auth::login fires Login, so the Sign-in log
+     * row is written as for any sign-in.
+     *
+     * @param  array<int|string, mixed>  $credentials
+     */
+    private function attemptFirstSignIn(array $credentials): bool
+    {
+        /** @var Member|null $member */
+        $member = Auth::guard('web')->getProvider()->retrieveByCredentials($credentials);
+
+        if ($member === null) {
+            return false;
+        }
+
+        // Wrong tries count towards the lock (#1180); a right one starts the count again.
+        if (! $member->passesFirstSignIn($this->string('password')->value())) {
+            $member->recordFailedFirstSignIn();
+
+            return false;
+        }
+
+        $member->clearFirstSignInFailures();
+
+        Auth::guard('web')->login($member);
+
+        return true;
     }
 
     /**

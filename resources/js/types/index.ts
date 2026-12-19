@@ -199,6 +199,8 @@ export interface SharedData {
     flags: string[];
     /** The Beta mail switch is on: composer email is written but never sent (ADR-0043 §7). */
     composerEmailHeld: boolean;
+    /** The Beta banner (ADR-0035 §6): null with the Beta mail switch off, else the Beta FAQ's link in this page's language. */
+    betaBanner: { faqHref: string } | null;
     /** The Flash Message pop-up (ADR-0043 §5): the Member's live, unhidden messages on the first page of a visit, else empty. */
     flashMessages: Array<{ id: number; to: string; from: string | null; body: string }>;
     /**

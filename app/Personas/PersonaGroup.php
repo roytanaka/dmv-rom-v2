@@ -18,6 +18,7 @@ enum PersonaGroup: string
     case Standings = 'standings';
     case Members = 'members';
     case Negative = 'negative';
+    case FirstSignIn = 'first_sign_in';
 
     /** A short human label for the picker section heading (dev-only, English). */
     public function label(): string
@@ -31,6 +32,7 @@ enum PersonaGroup: string
             self::Standings => 'Standings',
             self::Members => 'Members',
             self::Negative => 'Negative',
+            self::FirstSignIn => 'First sign-in',
         };
     }
 }

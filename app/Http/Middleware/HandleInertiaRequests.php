@@ -18,6 +18,7 @@ use App\Personas\PersonaCatalogue;
 use App\Personas\PersonaDrift;
 use App\Support\AppVersion;
 use App\Support\Authorization\GatedEntry;
+use App\Support\Authorization\NoneTierPages;
 use App\Support\Communications\FlashMessagePopup;
 use App\Support\FeedbackIdentity;
 use App\Support\Flags\Flags;
@@ -135,6 +136,12 @@ class HandleInertiaRequests extends Middleware
             // Composer email is held on Beta (ADR-0043 §7): every composer sheet that can send
             // email says so while the mail switch is on. Invitation sheets are exempt.
             'composerEmailHeld' => BetaMailSwitch::on(),
+            // The Beta banner (ADR-0035 §6, #1178): on every page, the sign-in pages too, while
+            // the Beta mail switch is on, so Beta has one switch. It cannot be closed. Null
+            // turns it off; else the Beta FAQ's link in the page's language, readable by a guest.
+            'betaBanner' => BetaMailSwitch::on()
+                ? ['faqHref' => $this->localizedPath('routes.help.show', ['article' => HelpManifest::BETA_FAQ])]
+                : null,
             // The Flash Message pop-up (ADR-0043 §5): the Member's live, unhidden messages on the
             // first page of a visit, then empty. A closure, so only a rendered page uses up the
             // visit, not a redirect.
@@ -255,7 +262,9 @@ class HandleInertiaRequests extends Middleware
     {
         $member = $request->user();
 
-        if ($member === null) {
+        // A tier None Member opens no Group page and no Officer Tool (#1176), so the rail
+        // has nothing to offer them.
+        if ($member === null || NoneTierPages::restricts($member)) {
             return [];
         }
 
@@ -855,11 +864,19 @@ class HandleInertiaRequests extends Middleware
      * gating resolves server-side, never from client-supplied flags. Destinations
      * with no `gate` are always shown.
      *
-     * @param  array{gate?: string}  $spec
+     * A tier None Member sees only the destinations their page gate opens (#1176).
+     *
+     * @param  array{route: string, gate?: string}  $spec
      */
     private function destinationVisible(Request $request, array $spec): bool
     {
-        return ! isset($spec['gate']) || (bool) $request->user()?->can($spec['gate']);
+        $member = $request->user();
+
+        if ($member !== null && ! NoneTierPages::lets($member, $spec['route'])) {
+            return false;
+        }
+
+        return ! isset($spec['gate']) || (bool) $member?->can($spec['gate']);
     }
 
     /**

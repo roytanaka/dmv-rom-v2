@@ -50,6 +50,7 @@ use App\Models\ShiftKind;
 use App\Models\SignUp;
 use App\Models\Skill;
 use App\Models\Tour;
+use App\Personas\Persona;
 use App\Personas\PersonaCatalogue;
 use App\Support\Audiences\AudienceContext;
 use App\Support\Audiences\AudienceResolver;
@@ -461,6 +462,32 @@ it('excludes the departed Persona from the Directory and My-Groups sources', fun
         true,
     ));
     expect($qualifying)->toBeEmpty();
+});
+
+it('seeds First sign-in Personas with no password and known Membership numbers', function () {
+    $personas = array_values(array_filter(PersonaCatalogue::all(), fn (Persona $persona) => $persona->isFirstSignIn()));
+
+    expect($personas)->toHaveCount(3);
+
+    foreach ($personas as $persona) {
+        $lastFour = mb_substr(trim($persona->membershipNumber), -4);
+        $usable = mb_strlen(trim($persona->membershipNumber)) >= 4;
+
+        $this->post(route('login'), ['email' => $persona->email, 'password' => mb_strtolower($lastFour)]);
+
+        if ($usable) {
+            $this->assertAuthenticated();
+            $this->get(route('dashboard'))->assertRedirect(route('set-password'));
+            $this->post(route('logout'));
+        } else {
+            $this->assertGuest();
+        }
+    }
+
+    // One ends in letters and one is too short for the First sign-in (#1177).
+    $numbers = array_map(fn (Persona $persona) => trim($persona->membershipNumber), $personas);
+    expect(array_filter($numbers, fn (string $number) => ctype_alpha(mb_substr($number, -1))))->not->toBeEmpty()
+        ->and(array_filter($numbers, fn (string $number) => mb_strlen($number) < 4))->not->toBeEmpty();
 });
 
 it('seeds a Donor Persona that One Category reaches and the Directory does not', function () {

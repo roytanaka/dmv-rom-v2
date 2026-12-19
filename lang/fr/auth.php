@@ -41,4 +41,22 @@ return [
         'photo_location' => 'Royal Ontario Museum · Toronto',
         'photo_credit' => 'Photo : Narciso Arellano / Unsplash',
     ],
+
+    // Définir le mot de passe (#1177, ADR-0035 §7) : la seule page qu'un membre voit après la
+    // première connexion, jusqu'à ce qu'il enregistre un mot de passe v2.
+    'set_password' => [
+        'title' => 'Définir le mot de passe',
+        'heading' => 'Bienvenue, :name',
+        'intro' => 'Choisissez un nouveau mot de passe. Désormais, vous vous connecterez avec lui au lieu de votre numéro de membre.',
+        'password' => 'Nouveau mot de passe',
+        'password_hint' => 'Au moins :min caractères.',
+        'confirm' => 'Confirmez le nouveau mot de passe',
+        'submit' => 'Enregistrer le mot de passe',
+        'sign_out' => 'Se déconnecter',
+        'errors' => [
+            'required' => 'Entrez un nouveau mot de passe.',
+            'confirmed' => 'Les deux mots de passe ne correspondent pas.',
+            'min' => 'Votre mot de passe doit comporter au moins :min caractères.',
+        ],
+    ],
 ];

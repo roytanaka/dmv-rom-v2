@@ -28,7 +28,17 @@ final class Persona
         public readonly bool $superTier = false,
         public readonly bool $operator = false,
         public readonly array $placements = [],
+        // The First sign-in Personas (#1177, ADR-0035 §7): seeded with no password and this
+        // Membership number, so a tester signs in with its last 4 characters. Null for every
+        // other Persona.
+        public readonly ?string $membershipNumber = null,
     ) {}
+
+    /** Whether this is a First sign-in Persona: seeded with no password (#1177, ADR-0035 §7). */
+    public function isFirstSignIn(): bool
+    {
+        return $this->membershipNumber !== null;
+    }
 
     /** The display name — "First Last" — shown in the switcher's picker row. */
     public function name(): string

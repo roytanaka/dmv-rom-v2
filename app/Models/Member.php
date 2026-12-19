@@ -24,7 +24,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 class Member extends Authenticatable implements HasLocalePreference
@@ -66,6 +68,12 @@ class Member extends Authenticatable implements HasLocalePreference
         'education',
         'photo_public',
     ];
+
+    /**
+     * Wrong First sign-in tries that lock the First sign-in until a password reset (#1180,
+     * ADR-0035 §7).
+     */
+    public const FIRST_SIGN_IN_TRIES = 10;
 
     /**
      * The fields the Records office keeps (ADR-0038 §3): Records-only tier. Hidden from every
@@ -116,6 +124,8 @@ class Member extends Authenticatable implements HasLocalePreference
     protected $hidden = [
         'password',
         'remember_token',
+        'first_sign_in_failures',
+        'first_sign_in_locked_at',
         'created_by',
         'updated_by',
         'languages',
@@ -157,6 +167,8 @@ class Member extends Authenticatable implements HasLocalePreference
             'newsletter_opt_in' => 'boolean',
             'status_date' => 'date',
             'last_sign_in_at' => 'datetime',
+            'first_sign_in_failures' => 'integer',
+            'first_sign_in_locked_at' => 'datetime',
             'photo_public' => 'boolean',
         ];
     }
@@ -385,12 +397,89 @@ class Member extends Authenticatable implements HasLocalePreference
     }
 
     /**
-     * Whether this Member is in the Current Category group: the only standing that may sign in or
-     * stay signed in (ADR-0038 §4).
+     * Whether this Member is in the Current Category group: the standing Flash Messages reach
+     * (ADR-0038 §4). Who may sign in is wider: see canSignIn().
      */
     public function isCurrent(): bool
     {
         return $this->category->group() === CategoryGroup::Current;
+    }
+
+    /**
+     * Whether this Member may sign in and stay signed in (#1179): see Category::canSignIn().
+     */
+    public function canSignIn(): bool
+    {
+        return $this->category->canSignIn();
+    }
+
+    /**
+     * Whether this Member has chosen a v2 password. Null means never (#1177, ADR-0035 §7): they
+     * sign in with the First sign-in and are held on Set password until they save one.
+     */
+    public function hasChosenPassword(): bool
+    {
+        return $this->password !== null;
+    }
+
+    /**
+     * Whether the typed value passes the First sign-in (#1177, ADR-0035 §7): the last 4 characters
+     * of the trimmed Membership number, in any letter case, compared timing-safe. Only a Member
+     * with no password may use it, and a number missing or shorter than 4 characters never matches.
+     */
+    public function passesFirstSignIn(string $typed): bool
+    {
+        $number = trim((string) $this->membership_number);
+
+        if ($this->hasChosenPassword() || $this->first_sign_in_locked_at !== null || mb_strlen($number) < 4) {
+            return false;
+        }
+
+        return hash_equals(mb_strtolower(mb_substr($number, -4)), mb_strtolower($typed));
+    }
+
+    /**
+     * Save the password this Member chose (#1177, #1180, ADR-0035 §7): hashed, with a new remember
+     * token so other remembered devices sign out. A chosen password ends the First sign-in, so its
+     * wrong-try count and lock go too; that makes a password reset the way out of the lock.
+     */
+    public function choosePassword(string $plain): void
+    {
+        $this->forceFill([
+            'password' => Hash::make($plain),
+            'remember_token' => Str::random(60),
+            'first_sign_in_failures' => 0,
+            'first_sign_in_locked_at' => null,
+        ])->save();
+    }
+
+    /**
+     * Start the First sign-in's wrong-try count again after a right try (#1180, ADR-0035 §7).
+     */
+    public function clearFirstSignInFailures(): void
+    {
+        $this->forceFill(['first_sign_in_failures' => 0])->save();
+    }
+
+    /**
+     * Count one wrong First sign-in try (#1180, ADR-0035 §7). The 10th locks the First sign-in
+     * until a password reset; there is no time-out and no unlock. A Member who has a password, or
+     * is already locked, is not counted.
+     */
+    public function recordFailedFirstSignIn(): void
+    {
+        if ($this->hasChosenPassword() || $this->first_sign_in_locked_at !== null) {
+            return;
+        }
+
+        // Counted in the database, so tries racing in from several networks all add up.
+        static::whereKey($this->getKey())->whereNull('first_sign_in_locked_at')->increment('first_sign_in_failures');
+
+        $this->refresh();
+
+        if ($this->first_sign_in_failures >= self::FIRST_SIGN_IN_TRIES && $this->first_sign_in_locked_at === null) {
+            $this->forceFill(['first_sign_in_locked_at' => now()])->save();
+        }
     }
 
     /**

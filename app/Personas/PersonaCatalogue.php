@@ -237,6 +237,21 @@ final class PersonaCatalogue
             // A non-member standing: no access tier, no Directory listing, no Group,
             // reached only through the "one Category" Audience (ADR-0038 §4).
             new Persona('harriet.osei@dmv.test', 'Harriet', 'Osei', PersonaGroup::Negative, 'Donor · non-member', category: Category::Donor),
+
+            // First sign-in — no v2 password yet (#1177, ADR-0035 §7). Sign in at /login with the
+            // email and the last 4 characters of the Membership number (any letter case), then
+            // Set password. Every reseed takes the password away again. Ruth's number ends in
+            // letters (type "07ab"); Kenji's has spaces around it in the record (type "4321");
+            // Agnes's is too short, so only "Forgot password" gets her in.
+            new Persona('ruth.ibrahim@dmv.test', 'Ruth', 'Ibrahim', PersonaGroup::FirstSignIn, 'First sign-in · number ends in letters', placements: [
+                new PersonaPlacement(self::RECEPTION),
+            ], membershipNumber: 'R5507AB'),
+            new Persona('kenji.watanabe@dmv.test', 'Kenji', 'Watanabe', PersonaGroup::FirstSignIn, 'First sign-in · digits, padded', placements: [
+                new PersonaPlacement(self::DOCENTS),
+            ], membershipNumber: '  R0984321  '),
+            new Persona('agnes.mercier@dmv.test', 'Agnes', 'Mercier', PersonaGroup::FirstSignIn, 'First sign-in · number too short', placements: [
+                new PersonaPlacement(self::RECEPTION),
+            ], membershipNumber: 'R12'),
         ];
     }
 

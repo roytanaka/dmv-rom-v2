@@ -73,7 +73,8 @@ it('shares the active state to a Persona being impersonated, even with no author
     $this->actingAs($operator)
         ->post(route('impersonation.start'), ['email' => $departed->email]);
 
-    $this->get('/dashboard')
+    // A Resigned Persona is tier None, so the page gate (#1176) sends it to the Calendar.
+    $this->get('/calendar')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('impersonation.active.as.name', 'Sven Larsson')

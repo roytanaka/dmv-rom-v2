@@ -7,12 +7,14 @@ use App\Enums\HelpSection;
 use App\Help\HelpArticle;
 use App\Help\HelpArticleRenderer;
 use App\Help\HelpManifest;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
  * The help centre (ADR-0025, PRD #516) — in-app Markdown articles, chrome for every
- * logged-in Member. The index shows one card per section;
+ * logged-in Member. The Beta FAQ alone is also open to a guest (ADR-0035 §6). The index shows one card per section;
  * the article page renders one article's Markdown to a breadcrumb, title, and body.
  * Both are localized (ADR-0008): `/help` ↔ `/fr/aide`, `/help/{article}` ↔
  * `/fr/aide/{article}`, with the article slug the same string in both locales.
@@ -59,8 +61,15 @@ class HelpController extends Controller
         ]);
     }
 
-    public function show(string $article, HelpManifest $manifest, HelpArticleRenderer $renderer): Response
+    public function show(Request $request, string $article, HelpManifest $manifest, HelpArticleRenderer $renderer): Response
     {
+        // Help is for signed-in Members (ADR-0025 §1), except the Beta FAQ, which a guest can
+        // read so a Member who cannot sign in can still find help (ADR-0035 §6, #1178). A guest
+        // asking for any other article is sent to sign in, as the `auth` middleware would.
+        if ($request->user() === null && $article !== HelpManifest::BETA_FAQ) {
+            throw new AuthenticationException;
+        }
+
         $entry = $manifest->find($article);
         abort_if($entry === null, 404);
 
@@ -68,6 +77,21 @@ class HelpController extends Controller
         $locale = app()->getLocale();
         $rendered = $renderer->render($entry->slug, $locale);
         abort_if($rendered === null, 404);
+
+        $props = [
+            'slug' => $entry->slug,
+            'title' => $rendered->title,
+            'html' => $rendered->html,
+            // "On this page" (#621): the level-two headings (text and id), in order.
+            'headings' => $rendered->headings,
+            // The Required-role badge's tokens (ADR-0025 §6); empty means every Member.
+            'requires' => $entry->requires,
+        ];
+
+        // A guest gets the Beta FAQ alone: the help centre around it is for signed-in Members.
+        if ($request->user() === null) {
+            return Inertia::render('help/Article', $props);
+        }
 
         // Previous and Next (#620): the published neighbours in display order, or null.
         [$previous, $next] = $manifest->publishedNeighbours($entry->slug);
@@ -78,13 +102,7 @@ class HelpController extends Controller
         ];
 
         return Inertia::render('help/Article', [
-            'slug' => $entry->slug,
-            'title' => $rendered->title,
-            'html' => $rendered->html,
-            // "On this page" (#621): the level-two headings (text and id), in order.
-            'headings' => $rendered->headings,
-            // The Required-role badge's tokens (ADR-0025 §6); empty means every Member.
-            'requires' => $entry->requires,
+            ...$props,
             'topics' => $this->topics($manifest, $renderer, $entry, $locale),
             'sectionArticles' => $entry->isOverview ? $this->sectionArticles($manifest, $renderer, $entry, $locale) : null,
             // Breadcrumb resolved server-side at the request locale (Help › Section ›

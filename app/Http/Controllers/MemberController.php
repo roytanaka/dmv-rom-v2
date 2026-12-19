@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateMemberRequest;
 use App\Http\Resources\MemberResource;
 use App\Models\Member;
 use App\Support\Audiences\AudienceResolver;
+use App\Support\Authorization\NoneTierPages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -73,6 +74,12 @@ class MemberController extends Controller
 
         return Inertia::render('members/Show', [
             'member' => (new MemberResource($member))->withRecordsFields(),
+            // The onward links the viewer's page gate opens: a tier None Member sees their own
+            // page with no Directory crumb and no Group links (#1176).
+            'links' => [
+                'directory' => NoneTierPages::lets($request->user(), 'directory'),
+                'groups' => NoneTierPages::lets($request->user(), 'groups.show'),
+            ],
         ]);
     }
 

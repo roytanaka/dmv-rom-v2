@@ -3,6 +3,7 @@
 namespace App\Help;
 
 use App\Enums\ArticleStatus;
+use App\Enums\FrenchState;
 use App\Enums\HelpSection;
 use App\Enums\Role;
 use Illuminate\Support\Collection;
@@ -18,6 +19,12 @@ use Illuminate\Support\Collection;
  */
 final class HelpManifest
 {
+    /**
+     * The Beta FAQ, linked from the Beta banner (ADR-0035 §6, #1178). The one article a guest
+     * can read, so a Member who cannot sign in can still find help (the exception to ADR-0025 §1).
+     */
+    public const BETA_FAQ = 'beta-faq';
+
     /**
      * The org reports' badge — the viewOrgReports audience (ADR-0022 §4): the DMV root's Chair,
      * Secretary and Statistician, a Records steward, and the super-tier. A role token names the
@@ -261,6 +268,10 @@ final class HelpManifest
         return [
             new HelpArticle('getting-started', HelpSection::GettingStarted, isOverview: true, status: ArticleStatus::Published, route: 'dashboard'),
             new HelpArticle('change-your-language', HelpSection::GettingStarted, status: ArticleStatus::Published),
+            // The First sign-in and Set password (#1177, ADR-0035 §7).
+            new HelpArticle('set-your-password', HelpSection::GettingStarted, status: ArticleStatus::Draft, route: 'set-password'),
+            // The Beta FAQ (#1178): linked from the Beta banner, and the one article a guest can read.
+            new HelpArticle(self::BETA_FAQ, HelpSection::GettingStarted, fr: FrenchState::MachineTranslated),
 
             // Volunteer basics (#524) — the everyday pages, one section per app area.
             new HelpArticle('dashboard', HelpSection::Dashboard, isOverview: true, status: ArticleStatus::Published, route: 'dashboard'),

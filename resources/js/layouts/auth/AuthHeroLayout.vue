@@ -2,6 +2,7 @@
 // ROM auth layout (#157): full-bleed ceiling photo with a floating login Card
 // shifted left, so the architecture reads on the open right side. Photo captions
 // sit in the viewport's bottom corners.
+import BetaBanner from '@/components/BetaBanner.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
 import { Card, CardContent } from '@/components/ui/card';
 import { type SharedData } from '@/types';
@@ -36,6 +37,11 @@ const otherLocales = computed(() => page.props.localeSwitcher.options.filter((op
         </picture>
         <!-- Bottom scrim keeps the corner captions legible over any photo. -->
         <div class="absolute inset-0 bg-linear-to-t from-black/50 to-black/30" />
+
+        <!-- The Beta banner (#1178), full width above the card; relative so it sits over the scrim. -->
+        <div class="relative w-full">
+            <BetaBanner />
+        </div>
 
         <!-- Floating card — vertically centered, shifted left. shadow-2xl lifts it
              off the photo (the Card default shadow-xs is too quiet over imagery);

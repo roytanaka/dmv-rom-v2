@@ -4,6 +4,7 @@ import AppFooter from '@/components/AppFooter.vue';
 import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
+import BetaBanner from '@/components/BetaBanner.vue';
 import FlashMessagesPopup from '@/components/FlashMessagesPopup.vue';
 import ImpersonationToolbar from '@/components/ImpersonationToolbar.vue';
 import TopBar from '@/components/TopBar.vue';
@@ -27,6 +28,9 @@ withDefaults(defineProps<Props>(), {
         <div class="flex w-full flex-1">
             <AppSidebar />
             <AppContent>
+                <!-- The Beta banner (#1178) heads the content column, not the page: above the
+                     sticky top bar it would push the bar down past the fixed rail's offset. -->
+                <BetaBanner />
                 <AppSidebarHeader :breadcrumbs="breadcrumbs" />
                 <slot />
                 <AppFooter />

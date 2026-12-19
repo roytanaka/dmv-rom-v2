@@ -2,9 +2,9 @@
 
 namespace App\Support\Audiences;
 
-use App\Enums\AccessTier;
 use App\Enums\AudienceKey;
 use App\Enums\Category;
+use App\Enums\CategoryGroup;
 use App\Enums\ContextType;
 use App\Enums\Kind;
 use App\Enums\MembershipStatus;
@@ -572,18 +572,18 @@ class AudienceResolver
     }
 
     /**
-     * The current DMV-wide Categories — those with an access tier (§5). Without LOA
+     * The current DMV-wide Categories — the Current Category group (§5). Without LOA
      * for "All Members"; with it for "All Members and on leave", the six current
-     * Categories.
+     * Categories. Not "any access tier": Admin, Security and Volunteer have one since
+     * #1176, and an all-Members send must not reach them.
      *
      * @return list<Category>
      */
     private function currentCategories(bool $withLoa): array
     {
         return array_values(array_filter(
-            Category::cases(),
-            fn (Category $category): bool => $category->accessTier() !== AccessTier::None
-                && ($withLoa || $category !== Category::Loa),
+            Category::inGroup(CategoryGroup::Current),
+            fn (Category $category): bool => $withLoa || $category !== Category::Loa,
         ));
     }
 

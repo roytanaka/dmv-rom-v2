@@ -42,7 +42,12 @@ interface Member {
     no_email?: boolean;
 }
 
-const props = defineProps<{ member: Member }>();
+const props = defineProps<{
+    member: Member;
+    // The onward links the viewer's page gate opens (#1176): a tier None Member on their own page
+    // gets neither. The server decides; the page never works out the tier.
+    links: { directory: boolean; groups: boolean };
+}>();
 
 // The no-email control is Records-only. The MemberResource omits `no_email` entirely
 // for anyone who may not see it, so its mere presence is the authority signal — the
@@ -67,7 +72,7 @@ const fullName = computed(() => `${props.member.first_name} ${props.member.last_
 const initials = computed(() => `${props.member.first_name.charAt(0)}${props.member.last_name.charAt(0)}`.toUpperCase());
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
-    { title: trans('directory.title'), href: route('directory') },
+    ...(props.links.directory ? [{ title: trans('directory.title'), href: route('directory') }] : []),
     { title: fullName.value, href: '#' },
 ]);
 
@@ -165,7 +170,10 @@ const senderName = computed(() => `${page.props.auth.user.first_name} ${page.pro
                     <CardContent>
                         <ul v-if="member.groups && member.groups.length" class="flex flex-col gap-3 text-sm">
                             <li v-for="group in member.groups" :key="group.slug" class="flex flex-col gap-1.5">
-                                <TextLink :href="route('groups.show', { group: group.slug })" class="font-medium">{{ group.name }}</TextLink>
+                                <TextLink v-if="links.groups" :href="route('groups.show', { group: group.slug })" class="font-medium">{{
+                                    group.name
+                                }}</TextLink>
+                                <span v-else class="font-medium">{{ group.name }}</span>
                                 <div v-if="group.roles.length" class="flex flex-wrap gap-1.5">
                                     <Badge v-for="role in group.roles" :key="role" variant="secondary">{{ role }}</Badge>
                                 </div>

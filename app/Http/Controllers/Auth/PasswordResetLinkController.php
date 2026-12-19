@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\Category;
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -33,9 +35,12 @@ class PasswordResetLinkController extends Controller
             'email' => 'required|email',
         ]);
 
-        Password::sendResetLink(
-            $request->only('email')
-        );
+        // A link goes only to a Member who can sign in (#1179, ADR-0035 §7); the message below is
+        // the same either way, so the form leaks nothing.
+        Password::sendResetLink([
+            ...$request->only('email'),
+            fn (Builder $query) => $query->whereIn('category', Category::signingIn()),
+        ]);
 
         return back()->with('status', __('A reset link will be sent if the account exists.'));
     }

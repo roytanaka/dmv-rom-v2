@@ -31,15 +31,17 @@ enum Category: string
     /**
      * The breadth-of-access tier this DMV-wide Category resolves to (ADR-0017).
      * Independent of the sign-up floor: LOA keeps Full view while barred from
-     * signing up (see canSignUp()).
+     * signing up (see canSignUp()). The non-member standings follow the Legacy app
+     * (ADR-0038 §4, amended 2026-12-19, #1117): Admin is Full, Security and Volunteer Limited,
+     * Donor and Guest None.
      */
     public function accessTier(): AccessTier
     {
         return match ($this) {
-            self::Active, self::Honourary, self::Sustaining, self::Loa => AccessTier::Full,
-            self::Provisional, self::PreActive => AccessTier::Limited,
+            self::Active, self::Honourary, self::Sustaining, self::Loa, self::Admin => AccessTier::Full,
+            self::Provisional, self::PreActive, self::Security, self::Volunteer => AccessTier::Limited,
             self::Withdrawn, self::Resigned, self::Deceased,
-            self::Donor, self::Guest, self::Volunteer, self::Admin, self::Security => AccessTier::None,
+            self::Donor, self::Guest => AccessTier::None,
         };
     }
 
@@ -70,6 +72,31 @@ enum Category: string
     public function canBeGuest(): bool
     {
         return $this->grantsDirectoryListing() || $this === self::Provisional;
+    }
+
+    /**
+     * Whether a Member in this Category may sign in and stay signed in: whoever can sign in to the
+     * Legacy app (ADR-0035 §7, amended 2026-12-19, #1117; #1179). Every Category but Resigned, Withdrawn and
+     * Deceased. Sign-in, the reset link, the session gate, the Sign-in log and the Remember me
+     * rotation all key off this; Flash Messages keep their Current-only rule.
+     */
+    public function canSignIn(): bool
+    {
+        return match ($this) {
+            self::Withdrawn, self::Resigned, self::Deceased => false,
+            self::Active, self::PreActive, self::Provisional, self::Sustaining, self::Honourary, self::Loa,
+            self::Donor, self::Guest, self::Volunteer, self::Admin, self::Security => true,
+        };
+    }
+
+    /**
+     * The Categories that can sign in ({@see canSignIn()}).
+     *
+     * @return list<self>
+     */
+    public static function signingIn(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $category) => $category->canSignIn()));
     }
 
     /**
