@@ -100,6 +100,10 @@ _Avoid_: "fees not paid" (the legacy name of the expiry notice, which is not abo
 One row per sign-in: Member, time, IP address, user agent. After a year the IP address and user agent are blanked; the row stays for statistics and "last sign-in". Read by **member administration**.
 _Avoid_: "audit log" (it records sign-ins, not changes) and keeping the IP forever.
 
+**First sign-in**:
+A Current Member's first sign-in to v2, with their email and the last 4 characters of their **Membership number**, the same characters they use in the **Legacy app**. Then they must choose a new password before they do anything else. After 10 wrong tries it stops working for that Member until they use "Forgot password". It keeps working after **Cutover** for any Member who has not chosen a password yet ([ADR-0035 §7](docs/adr/0035-beta-and-cutover.md)).
+_Avoid_: "legacy password", "PIN" and "4-digit code" (the characters are not always digits), "first login".
+
 **Officer**:
 A Member who holds at least one authority-bearing **role** (Chair, Secretary, Scheduler, Booker, Statistician, Vetting, Librarian, Treasurer) in a given **Group**. Always **per-Group** — a Member can be an officer of one Group and an ordinary member of another; there is no global officer status. A departed Membership (Resigned or Deceased) holds no role: resigning or dying removes the roles, and reinstating brings none back. See [ADR-0011](docs/adr/0011-authorization-model.md).
 _Avoid_: using "officer" as an org-wide rank or as a synonym for the all-DMV grant (that is the **super-tier** — see **Admin**).
