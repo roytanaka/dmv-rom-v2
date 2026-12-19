@@ -3,12 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Member;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -45,14 +44,9 @@ class NewPasswordController extends Controller
         // database. Otherwise we will parse the error and return the response.
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user) use ($request) {
-                $user->forceFill([
-                    'password' => Hash::make($request->password),
-                    'remember_token' => Str::random(60),
-                    // A reset is the way out of the First sign-in lock (#1180, ADR-0035 §7).
-                    'first_sign_in_failures' => 0,
-                    'first_sign_in_locked_at' => null,
-                ])->save();
+            function (Member $user) use ($request) {
+                // Also the way out of the First sign-in lock (#1180, ADR-0035 §7).
+                $user->choosePassword($request->string('password')->value());
 
                 event(new PasswordReset($user));
             }

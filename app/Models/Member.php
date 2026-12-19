@@ -24,7 +24,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 class Member extends Authenticatable implements HasLocalePreference
@@ -434,6 +436,29 @@ class Member extends Authenticatable implements HasLocalePreference
         }
 
         return hash_equals(mb_strtolower(mb_substr($number, -4)), mb_strtolower($typed));
+    }
+
+    /**
+     * Save the password this Member chose (#1177, #1180, ADR-0035 §7): hashed, with a new remember
+     * token so other remembered devices sign out. A chosen password ends the First sign-in, so its
+     * wrong-try count and lock go too; that makes a password reset the way out of the lock.
+     */
+    public function choosePassword(string $plain): void
+    {
+        $this->forceFill([
+            'password' => Hash::make($plain),
+            'remember_token' => Str::random(60),
+            'first_sign_in_failures' => 0,
+            'first_sign_in_locked_at' => null,
+        ])->save();
+    }
+
+    /**
+     * Start the First sign-in's wrong-try count again after a right try (#1180, ADR-0035 §7).
+     */
+    public function clearFirstSignInFailures(): void
+    {
+        $this->forceFill(['first_sign_in_failures' => 0])->save();
     }
 
     /**

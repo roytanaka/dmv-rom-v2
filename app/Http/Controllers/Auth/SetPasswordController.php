@@ -6,8 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Member;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -51,13 +49,7 @@ class SetPasswordController extends Controller
             'password.min' => __('auth.set_password.errors.min'),
         ]);
 
-        $member->forceFill([
-            'password' => Hash::make($validated['password']),
-            'remember_token' => Str::random(60),
-            // A chosen password ends the First sign-in, so its wrong-try count and lock go too (#1180).
-            'first_sign_in_failures' => 0,
-            'first_sign_in_locked_at' => null,
-        ])->save();
+        $member->choosePassword($validated['password']);
 
         $request->session()->regenerate();
 
