@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import DesignSystemLayout from '@/layouts/DesignSystemLayout.vue';
+import SiteStatusTabs from '@/components/SiteStatusTabs.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
+import { type BreadcrumbItem, type SiteStatusTab } from '@/types';
 import { Head } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import { computed } from 'vue';
 
-// The Help ledger at /help-status (#520, ADR-0025 §9) — the super-tier "what have I lost
-// track of" view. English-only on the bare layout, like the Design System page: an
-// operations screen, not member-facing chrome. The controller does all the judging; this
-// screen only lays the manifest state out in one place.
+// The Help ledger (#520, ADR-0025 §9) — the super-tier "what have I lost track of" view, and
+// the Site status row's Help ledger tab (#1169), so it carries the Site status title,
+// breadcrumb and tab strip. The controller does all the judging; this screen only lays the
+// manifest state out in one place. Its wording is translated; article slugs and page route
+// names stay as the ledger reports them.
 interface Row {
     slug: string;
     section: string;
@@ -22,6 +27,7 @@ interface Row {
 }
 
 interface Props {
+    siteStatusTabs: SiteStatusTab[];
     counts: {
         articles: number;
         published: number;
@@ -32,47 +38,58 @@ interface Props {
     gaps: string[];
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
-const summary = (counts: Props['counts']) => [
-    { label: 'Articles', value: counts.articles },
-    { label: 'Published', value: counts.published },
-    { label: 'Drafts', value: counts.drafts },
-    { label: 'French reviewed', value: counts.frenchReviewed },
-];
+// `computed` so the labels survive a full-page locale switch (the messages load async).
+const title = computed(() => trans('site_status.title'));
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: props.siteStatusTabs[0]?.href ?? '' }]);
+
+const summary = computed(() => [
+    { key: 'articles', label: trans('help_status.counts.articles'), value: props.counts.articles },
+    { key: 'published', label: trans('help_status.counts.published'), value: props.counts.published },
+    { key: 'drafts', label: trans('help_status.counts.drafts'), value: props.counts.drafts },
+    { key: 'french-reviewed', label: trans('help_status.counts.french_reviewed'), value: props.counts.frenchReviewed },
+]);
+
+const sectionLabel = (section: string) => trans(`help.section.${section}`);
+const statusLabel = (status: string) => trans(status === 'published' ? 'help_status.status.published' : 'help_status.status.draft');
+const frLabel = (fr: string) => trans(fr === 'reviewed' ? 'help_status.fr.reviewed' : 'help_status.fr.machine');
+const requiresLabel = (requires: string[]) => (requires.length ? requires.join(', ') : trans('help_status.every_member'));
 </script>
 
 <template>
-    <Head title="Help ledger" />
+    <Head :title="title" />
 
-    <DesignSystemLayout>
-        <div class="flex flex-col gap-10">
-            <header>
-                <h1 class="text-2xl font-semibold">Help ledger</h1>
-                <p class="text-muted-foreground mt-1 text-sm">What documentation exists, what state it is in, and which pages have none.</p>
-            </header>
+    <AppLayout :breadcrumbs="breadcrumbs">
+        <div class="flex h-full flex-1 flex-col gap-6 p-4 sm:p-6">
+            <div>
+                <h1 class="text-2xl font-semibold">{{ title }}</h1>
+                <p class="text-muted-foreground mt-1 text-sm">{{ trans('help_status.subtitle') }}</p>
+            </div>
+
+            <SiteStatusTabs :tabs="siteStatusTabs" />
 
             <section class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <div v-for="stat in summary(counts)" :key="stat.label" class="rounded-lg border p-4">
+                <div v-for="stat in summary" :key="stat.key" class="rounded-lg border p-4">
                     <div class="text-2xl font-semibold">{{ stat.value }}</div>
                     <div class="text-muted-foreground mt-1 text-sm">{{ stat.label }}</div>
                 </div>
             </section>
 
             <section class="flex flex-col gap-3">
-                <h2 class="text-lg font-semibold">Articles</h2>
+                <h2 class="text-lg font-semibold">{{ trans('help_status.articles') }}</h2>
                 <div class="overflow-x-auto rounded-lg border">
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Article</TableHead>
-                                <TableHead class="hidden md:table-cell">Section</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead class="hidden md:table-cell">French</TableHead>
-                                <TableHead class="hidden lg:table-cell">Required role</TableHead>
-                                <TableHead class="hidden lg:table-cell">Page</TableHead>
-                                <TableHead class="hidden md:table-cell">Files</TableHead>
-                                <TableHead class="hidden md:table-cell">Screenshots</TableHead>
+                                <TableHead>{{ trans('help_status.column.article') }}</TableHead>
+                                <TableHead class="hidden md:table-cell">{{ trans('help_status.column.section') }}</TableHead>
+                                <TableHead>{{ trans('help_status.column.status') }}</TableHead>
+                                <TableHead class="hidden md:table-cell">{{ trans('help_status.column.french') }}</TableHead>
+                                <TableHead class="hidden lg:table-cell">{{ trans('help_status.column.required_role') }}</TableHead>
+                                <TableHead class="hidden lg:table-cell">{{ trans('help_status.column.page') }}</TableHead>
+                                <TableHead class="hidden md:table-cell">{{ trans('help_status.column.files') }}</TableHead>
+                                <TableHead class="hidden md:table-cell">{{ trans('help_status.column.screenshots') }}</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -81,10 +98,10 @@ const summary = (counts: Props['counts']) => [
                                     <span class="font-medium">{{ row.slug }}</span>
                                     <!-- On a phone the other columns hide; their facts ride under the name. -->
                                     <div class="text-muted-foreground mt-1 flex flex-col gap-1 text-sm md:hidden">
-                                        <span>{{ row.section }}</span>
+                                        <span>{{ sectionLabel(row.section) }}</span>
                                         <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                             <Badge :variant="row.fr === 'reviewed' ? 'success' : 'warning'">
-                                                FR {{ row.fr === 'reviewed' ? 'reviewed' : 'machine' }}
+                                                {{ trans('help_status.fr_badge', { state: frLabel(row.fr) }) }}
                                             </Badge>
                                             <span>
                                                 <span :class="row.enFile ? '' : 'text-destructive'">EN</span>
@@ -92,29 +109,34 @@ const summary = (counts: Props['counts']) => [
                                                 <span :class="row.frFile ? '' : 'text-destructive'">FR</span>
                                             </span>
                                             <span :class="row.screenshotsPresent < row.screenshotsReferenced ? 'text-destructive' : ''">
-                                                {{ row.screenshotsPresent }} / {{ row.screenshotsReferenced }} screenshots
+                                                {{
+                                                    trans('help_status.screenshots_count', {
+                                                        present: String(row.screenshotsPresent),
+                                                        referenced: String(row.screenshotsReferenced),
+                                                    })
+                                                }}
                                             </span>
                                         </span>
                                     </div>
                                     <div class="text-muted-foreground mt-1 flex flex-col gap-1 text-sm wrap-anywhere lg:hidden">
-                                        <span>{{ row.requires.length ? row.requires.join(', ') : 'Every Member' }}</span>
+                                        <span>{{ requiresLabel(row.requires) }}</span>
                                         <span v-if="row.route" class="font-mono">{{ row.route }}</span>
                                     </div>
                                 </TableCell>
-                                <TableCell class="hidden md:table-cell">{{ row.section }}</TableCell>
+                                <TableCell class="hidden md:table-cell">{{ sectionLabel(row.section) }}</TableCell>
                                 <TableCell>
                                     <Badge :variant="row.status === 'published' ? 'success' : 'secondary'">
-                                        {{ row.status }}
+                                        {{ statusLabel(row.status) }}
                                     </Badge>
                                 </TableCell>
                                 <TableCell class="hidden md:table-cell">
                                     <Badge :variant="row.fr === 'reviewed' ? 'success' : 'warning'">
-                                        {{ row.fr === 'reviewed' ? 'reviewed' : 'machine' }}
+                                        {{ frLabel(row.fr) }}
                                     </Badge>
                                 </TableCell>
                                 <TableCell class="hidden lg:table-cell">
                                     <span v-if="row.requires.length">{{ row.requires.join(', ') }}</span>
-                                    <span v-else class="text-muted-foreground">Every Member</span>
+                                    <span v-else class="text-muted-foreground">{{ trans('help_status.every_member') }}</span>
                                 </TableCell>
                                 <TableCell class="hidden lg:table-cell">
                                     <span v-if="row.route" class="font-mono text-sm">{{ row.route }}</span>
@@ -137,17 +159,15 @@ const summary = (counts: Props['counts']) => [
             </section>
 
             <section class="flex flex-col gap-3">
-                <h2 class="text-lg font-semibold">Pages without an article</h2>
-                <p class="text-muted-foreground text-sm">
-                    Localized page routes that no article maps yet. This list leaves out auth pages, CSV exports, and Coming Soon stubs.
-                </p>
+                <h2 class="text-lg font-semibold">{{ trans('help_status.gaps.title') }}</h2>
+                <p class="text-muted-foreground text-sm">{{ trans('help_status.gaps.body') }}</p>
                 <ul v-if="gaps.length" class="flex flex-wrap gap-2">
                     <li v-for="name in gaps" :key="name">
                         <span class="bg-muted rounded px-2 py-1 font-mono text-sm">{{ name }}</span>
                     </li>
                 </ul>
-                <p v-else class="text-muted-foreground text-sm">Every page has an article.</p>
+                <p v-else class="text-muted-foreground text-sm">{{ trans('help_status.gaps.none') }}</p>
             </section>
         </div>
-    </DesignSystemLayout>
+    </AppLayout>
 </template>

@@ -11,6 +11,7 @@ use App\Models\GroupMember;
 use App\Models\Member;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -54,14 +55,24 @@ class MailStatusTest extends TestCase
 
     public function test_the_page_carries_the_site_status_tabs_the_viewer_may_open()
     {
-        // Only Mail is a Site status tab so far; the page hides a lone tab's strip.
         $this->actingAs(Member::factory()->superTier()->create());
 
         $this->get('/officer/site-status')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('siteStatusTabs', [
                     ['href' => '/officer/site-status', 'labelKey' => 'site_status.tab.mail'],
+                    ['href' => '/officer/site-status/help', 'labelKey' => 'site_status.tab.help'],
                 ]));
+    }
+
+    public function test_a_viewer_who_cannot_see_mail_lands_on_their_first_visible_tab()
+    {
+        // A future viewer granted only the Help ledger's ability: the bare address sends them
+        // to that tab rather than refusing them (#1167 story 16).
+        Gate::define('view-help-ledger', fn () => true);
+        $this->actingAs(Member::factory()->create());
+
+        $this->get('/officer/site-status')->assertRedirect('/officer/site-status/help');
     }
 
     public function test_the_french_address_shows_the_mail_page_with_french_tab_hrefs()

@@ -69,7 +69,6 @@ return [
         'dmv_settings' => 'DMV Settings',
         'document_downloads' => 'Download log',
         'site_status' => 'Site status',
-        'help_status' => 'Help status',
     ],
 
     // Accessible name for the split-rail chevron that expands/collapses a Group's

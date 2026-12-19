@@ -409,7 +409,6 @@ class HandleInertiaRequests extends Middleware
             // tabs is (App\Support\SiteStatus). It opens on the Mail tab.
             ['key' => 'site-status', 'route' => 'officer.site-status', 'labelKey' => 'nav.officer.site_status', 'gate' => 'view-site-status'],
             ['key' => 'document-downloads', 'route' => 'officer.document-downloads', 'labelKey' => 'nav.officer.document_downloads', 'gate' => 'view-document-downloads'],
-            ['key' => 'help-status', 'href' => route('help-status', absolute: false), 'labelKey' => 'nav.officer.help_status', 'gate' => 'view-help-ledger'],
         ];
 
         $visible = collect($items)

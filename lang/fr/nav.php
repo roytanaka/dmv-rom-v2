@@ -66,7 +66,6 @@ return [
         'dmv_settings' => 'Paramètres du DMV',
         'document_downloads' => 'Journal des téléchargements',
         'site_status' => 'État du site',
-        'help_status' => 'État de l’aide',
     ],
 
     // Nom accessible du chevron qui ouvre/ferme les sous-groupes d'un groupe (#91).

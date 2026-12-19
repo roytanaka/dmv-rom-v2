@@ -244,6 +244,8 @@ final class HelpManifest
             'help', 'help.show',
             // Tester feedback — a staging tool with no help article (ADR-0029 §14).
             'feedback',
+            // Site status tabs with no help article (#1167): the Help ledger itself.
+            'officer.site-status.help',
         ];
     }
 
