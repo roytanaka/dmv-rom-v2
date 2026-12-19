@@ -48,7 +48,7 @@ The record gains these Legacy-sourced fields: ROM membership number, ROM members
 
 ### 4. Category and Category history
 
-The `Category` enum gains **Donor**, **Guest**, **Volunteer**, **Admin** and **Security**, all with access tier None, outside the Directory, reachable by an Audience. The Admin rows are ROM staff mailboxes; whether they survive Cutover is a migration-spec question. **Resigned** and **Withdrawn** gain a **departure reason**: family, job, health, moved, none given, age, schedule, stopped, other, involuntary. This replaces the Legacy app's eighteen reason-coded categories with two categories and one reason.
+The `Category` enum gains **Donor**, **Guest**, **Volunteer**, **Admin** and **Security**, all with access tier None, outside the Directory, reachable by an Audience. The Admin rows are ROM staff mailboxes; whether they survive Cutover is a migration-spec question. _(Amended 2026-12-19, [#1117](https://github.com/roytanaka/dmv-rom-v2/issues/1117): access now follows the Legacy app, so whoever signs in to the Legacy app sees in v2 what they saw there. **Admin** gets Full: the 15 Admin rows are ROM staff, and the Legacy app gives them all access. **Security** and **Volunteer** get Limited (the Legacy app's "Committee-Members" and "Limited"). **Donor** and **Guest** stay None but can sign in. For a Member who can sign in, None means their own Profile, Calendar, Hours and News, as the Legacy app's home pages. Resigned, Withdrawn and Deceased cannot sign in. All five stay outside the Directory.)_ **Resigned** and **Withdrawn** gain a **departure reason**: family, job, health, moved, none given, age, schedule, stopped, other, involuntary. This replaces the Legacy app's eighteen reason-coded categories with two categories and one reason.
 
 A **Category group** is derived from the Category: Current (Active, Provisional, Honourary, Sustaining, LOA, Pre-active), Resigned (Resigned, Withdrawn), Deceased, Admin, Non-member (Donor, Guest, Volunteer), Security. **Past** is a Resigned or Deceased Member whose personal data was removed (§6). It replaces the Legacy app's "expired retired" group, which only Remove personal data ever set.
 
@@ -110,18 +110,18 @@ v2 records every sign-in: Member, time, IP address, user agent. After one year a
 
 The import overwrites Legacy-sourced fields on every run and never touches v2-only fields ([ADR-0035 §4](0035-beta-and-cutover.md)).
 
-| Legacy-sourced (import overwrites)                                                       | v2-only (import leaves alone)                                 |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| first name, last name, email, phones (3), address (5)                                    | password, remember token, email verified at                   |
-| Category, departure reason, status date, Category history                                | first-sign-in hash (import writes it once, never restores it) |
-| membership number, ROM membership expiry                                                 | `support_operator`, `no_email`, `super_tier`                  |
-| amount paid, paid-through year, fee category                                             | locale                                                        |
-| entry year, service awards, last and next award year, other awards                       | personal data removed at                                      |
-| emergency contact and number, newsletter opt-in                                          | `created_by`, `updated_by`                                    |
-| code of conduct year, renewal year, renewal status, placements (4)                       | Sign-in log rows written by v2                                |
-| photo, photo-public flag, mentor, experience and education, notes                        |                                                               |
-| languages (parsed), skills                                                               |                                                               |
-| board positions, Applicants and their fields, Saved queries, Renewal settings, fee table |                                                               |
+| Legacy-sourced (import overwrites)                                                       | v2-only (import leaves alone)                                                                                     |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| first name, last name, email, phones (3), address (5)                                    | password, remember token, email verified at                                                                       |
+| Category, departure reason, status date, Category history                                | first-sign-in lock and wrong-try count (no hash: §13 amended 2026-12-19, [ADR-0035 §7](0035-beta-and-cutover.md)) |
+| membership number, ROM membership expiry                                                 | `support_operator`, `no_email`, `super_tier`                                                                      |
+| amount paid, paid-through year, fee category                                             | locale                                                                                                            |
+| entry year, service awards, last and next award year, other awards                       | personal data removed at                                                                                          |
+| emergency contact and number, newsletter opt-in                                          | `created_by`, `updated_by`                                                                                        |
+| code of conduct year, renewal year, renewal status, placements (4)                       | Sign-in log rows written by v2                                                                                    |
+| photo, photo-public flag, mentor, experience and education, notes                        |                                                                                                                   |
+| languages (parsed), skills                                                               |                                                                                                                   |
+| board positions, Applicants and their fields, Saved queries, Renewal settings, fee table |                                                                                                                   |
 
 The Sign-in log is Legacy-sourced for rows before Cutover and v2-only after. The departure reason comes from the eighteen legacy reason codes. The Past list comes from the legacy "expired retired" group.
 
@@ -148,7 +148,7 @@ The password column (the Legacy app compares the membership number instead), `Mo
 
 ## Interaction with Beta and the import
 
-- The import derives the first-sign-in hash from the last four characters of the membership number on the first run only ([ADR-0035 §7](0035-beta-and-cutover.md)).
+- The first sign-in checks the last four characters of the membership number while a Member has no v2 password. The import stores no hash and inserts new Members with no password ([ADR-0035 §7](0035-beta-and-cutover.md), amended 2026-12-19).
 - The import maps the eighteen reason-coded legacy categories to Resigned or Withdrawn plus a departure reason, and the "expired retired" group to the personal-data-removed marker.
 - The import parses the two legacy language columns into language rows, and the applicant status table's duplicate New rows into one.
 - Every Notice, renewal reminder and the ROM-expiry notice is off during Beta.

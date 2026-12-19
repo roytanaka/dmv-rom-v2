@@ -17,7 +17,7 @@ Optional free text on a **Membership** that says, in the Group's own words, what
 _Avoid_: confusing it with a **role** (a closed permission set), a board position (a history on the Member, not a Membership), or the legacy scheduling "position" (a **shift kind**).
 
 **Category** (of a Member):
-A Member's standing in DMV _as a whole_ — Active, Sustaining, Honourary, Provisional, Pre-active, LOA, Resigned, Withdrawn, Deceased, and the non-member standings Donor, Guest, Volunteer, Admin and Security. Lives once on the `members` record and sets the base access tier (Full / Limited / None). **Independent of the per-Group status a Membership carries** — a Member can be DMV-wide Active yet on leave from one Group. A Category changes only through a **Category history** entry. Resigned and Withdrawn carry a **departure reason**. See [ADR-0038](docs/adr/0038-records-office-tools.md).
+A Member's standing in DMV _as a whole_ — Active, Sustaining, Honourary, Provisional, Pre-active, LOA, Resigned, Withdrawn, Deceased, and the non-member standings Donor, Guest, Volunteer, Admin and Security. Lives once on the `members` record and sets the base access tier (Full / Limited / None) and whether the Member can sign in: every Category but Resigned, Withdrawn and Deceased can, as in the **Legacy app**. **Independent of the per-Group status a Membership carries** — a Member can be DMV-wide Active yet on leave from one Group. A Category changes only through a **Category history** entry. Resigned and Withdrawn carry a **departure reason**. See [ADR-0038](docs/adr/0038-records-office-tools.md).
 _Avoid_: conflating with a **Membership**'s within-Group status; they are different facts set by different officers. And the Legacy app's eighteen reason-coded categories: a reason is a field beside the Category, not a Category.
 
 **Category group**:
@@ -41,7 +41,7 @@ One of seven Records office rosters under **Officer Tools** → Members: Current
 _Avoid_: the **Directory**, which is for every Member and never an editing surface.
 
 **Membership number**:
-A Member's ROM membership card number, with its expiry date or "Life". Records-only field-visibility tier. Its last four characters are the Legacy app's password and the Beta first-sign-in secret ([ADR-0035 §7](docs/adr/0035-beta-and-cutover.md)), so it is never a **Saved query** output field.
+A Member's ROM membership card number, with its expiry date or "Life". Records-only field-visibility tier. Its last four characters are the Legacy app's password and what a Member types at their **First sign-in** ([ADR-0035 §7](docs/adr/0035-beta-and-cutover.md)), so it is never a **Saved query** output field.
 _Avoid_: "Museum ID" (the legacy column name) and "member ID" (the row key).
 
 **Paid-through year**:
@@ -99,6 +99,10 @@ _Avoid_: "fees not paid" (the legacy name of the expiry notice, which is not abo
 **Sign-in log**:
 One row per sign-in: Member, time, IP address, user agent. After a year the IP address and user agent are blanked; the row stays for statistics and "last sign-in". Read by **member administration**.
 _Avoid_: "audit log" (it records sign-ins, not changes) and keeping the IP forever.
+
+**First sign-in**:
+A Member's first sign-in to v2, with their email and the last 4 characters of their **Membership number**, the same characters they use in the **Legacy app**. Then they must choose a new password before they do anything else. After 10 wrong tries it stops working for that Member until they use "Forgot password". It keeps working after **Cutover** for any Member who has not chosen a password yet ([ADR-0035 §7](docs/adr/0035-beta-and-cutover.md)).
+_Avoid_: "legacy password", "PIN" and "4-digit code" (the characters are not always digits), "first login".
 
 **Officer**:
 A Member who holds at least one authority-bearing **role** (Chair, Secretary, Scheduler, Booker, Statistician, Vetting, Librarian, Treasurer) in a given **Group**. Always **per-Group** — a Member can be an officer of one Group and an ordinary member of another; there is no global officer status. A departed Membership (Resigned or Deceased) holds no role: resigning or dying removes the roles, and reinstating brings none back. See [ADR-0011](docs/adr/0011-authorization-model.md).
