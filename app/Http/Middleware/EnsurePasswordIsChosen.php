@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Controllers\ImpersonationController;
 use App\Models\Member;
+use App\Support\Authorization\AlwaysOpenRoutes;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,9 +20,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsurePasswordIsChosen
 {
-    /** The routes a Member with no password may still reach. */
-    private const OPEN_ROUTES = ['set-password', 'set-password.update', 'logout', 'impersonation.stop'];
-
     public function handle(Request $request, Closure $next): Response
     {
         /** @var Member|null $member */
@@ -29,7 +27,7 @@ class EnsurePasswordIsChosen
 
         if ($member === null
             || $member->hasChosenPassword()
-            || $request->routeIs(...self::OPEN_ROUTES)
+            || $request->routeIs(...AlwaysOpenRoutes::NAMES)
             || $request->session()->has(ImpersonationController::OPERATOR_KEY)) {
             return $next($request);
         }
