@@ -111,6 +111,22 @@ it('stops the 4 characters working once a password is saved', function () {
     $this->assertAuthenticatedAs($member);
 });
 
+it('clears the First sign-in wrong-try count and lock when the password is saved', function () {
+    $member = firstTimer();
+    signInFirstTime($member);
+
+    // Wrong tries can still come in from elsewhere while the Member is on Set password (#1180).
+    $member->forceFill(['first_sign_in_failures' => Member::FIRST_SIGN_IN_TRIES, 'first_sign_in_locked_at' => now()])->save();
+    $this->actingAs($member->fresh());
+
+    $this->put(route('set-password.update'), ['password' => 'a-new-password', 'password_confirmation' => 'a-new-password'])
+        ->assertSessionHasNoErrors();
+
+    $member->refresh();
+    expect($member->first_sign_in_failures)->toBe(0)
+        ->and($member->first_sign_in_locked_at)->toBeNull();
+});
+
 it('shows a mismatch and the rules', function (array $input, string $message) {
     signInFirstTime(firstTimer());
 

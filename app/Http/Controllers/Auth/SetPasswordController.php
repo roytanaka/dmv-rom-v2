@@ -54,6 +54,9 @@ class SetPasswordController extends Controller
         $member->forceFill([
             'password' => Hash::make($validated['password']),
             'remember_token' => Str::random(60),
+            // A chosen password ends the First sign-in, so its wrong-try count and lock go too (#1180).
+            'first_sign_in_failures' => 0,
+            'first_sign_in_locked_at' => null,
         ])->save();
 
         $request->session()->regenerate();
