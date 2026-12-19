@@ -77,9 +77,20 @@ it('imports a Member with their name, contact details and address', function () 
         ->and(lastRun()->status)->toBe(LegacyImportStatus::Clean)
         ->and(lastRun()->counts['members'])->toBe(['inserted' => 1, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0]);
 
-    // Nobody knows a new Member's password: they sign in through "Forgot password" (#1117).
-    expect(Hash::check('', $ada->password))->toBeFalse()
-        ->and(Hash::check('password', $ada->password))->toBeFalse();
+    // A new Member has no v2 password yet, so they use the First sign-in (#1181, ADR-0038 §13).
+    expect($ada->password)->toBeNull();
+});
+
+it('lets a new Member from the import use the First sign-in', function () {
+    LegacyFixture::member([
+        'MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron', 'EMail' => 'ada@example.com', 'Museum_ID' => ' 1234-56ab ',
+    ]);
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $this->post(route('login'), ['email' => 'ada@example.com', 'password' => '56AB']);
+
+    $this->assertAuthenticatedAs(importedMember('Byron'));
+    $this->get(route('dashboard'))->assertRedirect(route('set-password'));
 });
 
 it('finds a Member again by MemberID when Legacy changes their email', function () {
@@ -104,11 +115,14 @@ it('leaves the columns v2 owns alone', function () {
     LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron', 'EMail' => 'ada@example.com']);
     $this->artisan('legacy:import')->assertSuccessful();
 
-    // What v2 writes on a Member: a password, Remember me, the markers, the language, a sign-in, a photo.
+    // What v2 writes on a Member: a password, the First sign-in count and lock, Remember me, the
+    // markers, the language, a sign-in, a photo.
     $signedInAt = now()->subDay()->startOfSecond();
     $ada = importedMember('Byron');
     $ada->forceFill([
         'password' => Hash::make('chosen in v2'),
+        'first_sign_in_failures' => 10,
+        'first_sign_in_locked_at' => $signedInAt,
         'remember_token' => 'remember-me-token',
         'super_tier' => true,
         'support_operator' => true,
@@ -125,6 +139,8 @@ it('leaves the columns v2 owns alone', function () {
     $ada->refresh();
     expect($ada->phone)->toBe('416-555-0101')
         ->and(Hash::check('chosen in v2', $ada->password))->toBeTrue()
+        ->and($ada->first_sign_in_failures)->toBe(10)
+        ->and($ada->first_sign_in_locked_at->equalTo($signedInAt))->toBeTrue()
         ->and($ada->remember_token)->toBe('remember-me-token')
         ->and($ada->super_tier)->toBeTrue()
         ->and($ada->support_operator)->toBeTrue()
