@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Auth;
 
 use App\Enums\Category;
-use App\Enums\CategoryGroup;
 use App\Models\Member;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -46,11 +45,11 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        // Only a Member in the Current Category group may sign in (#920, ADR-0038 §4); every
-        // other standing fails exactly like a wrong password, so the form leaks nothing.
+        // Only a Member who can sign in may sign in (#1179, ADR-0035 §7): Resigned, Withdrawn and
+        // Deceased fail exactly like a wrong password, so the form leaks nothing.
         $credentials = [
             ...$this->only('email', 'password'),
-            fn (Builder $query) => $query->whereIn('category', Category::inGroup(CategoryGroup::Current)),
+            fn (Builder $query) => $query->whereIn('category', Category::signingIn()),
         ];
 
         if (! Auth::attempt($credentials, $this->boolean('remember')) && ! $this->attemptFirstSignIn($credentials)) {
