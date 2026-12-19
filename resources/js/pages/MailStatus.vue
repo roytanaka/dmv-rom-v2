@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import SiteStatusTabs from '@/components/SiteStatusTabs.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type BreadcrumbItem, type SharedData, type SiteStatusTab } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { PhWarning } from '@phosphor-icons/vue';
@@ -9,13 +10,15 @@ import { computed } from 'vue';
 
 // The Mail status page (#492, ADR-0024 §10) — super-tier only. The controller judges the two
 // warnings and hands the four values as plain ISO strings; this screen only formats and shows
-// them. "Mail last sent" is shown, never judged.
+// them. "Mail last sent" is shown, never judged. It is the Site status row's Mail tab (#1168),
+// so it carries the Site status title, breadcrumb and tab strip.
 interface ConnectionError {
     message: string;
     at: string | null;
 }
 
 interface Props {
+    siteStatusTabs: SiteStatusTab[];
     schedulerLastRan: string | null;
     mailLastSent: string | null;
     lastConnectionError: ConnectionError | null;
@@ -30,7 +33,9 @@ const props = defineProps<Props>();
 
 const page = usePage<SharedData>();
 
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: trans('mail_status.title'), href: '/mail-status' }]);
+// `computed` so the labels survive a full-page locale switch (the messages load async).
+const title = computed(() => trans('site_status.title'));
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: props.siteStatusTabs[0]?.href ?? '' }]);
 
 // Pin the wall clock to the org timezone the server shares, as the meetings screen does: a
 // heartbeat at 11:00 is 11:00 at the museum for whoever reads it, not the reader's local zone.
@@ -47,14 +52,16 @@ const errorAt = computed(() => (props.lastConnectionError?.at ? formatInstant(pr
 </script>
 
 <template>
-    <Head :title="trans('mail_status.title')" />
+    <Head :title="title" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-4 sm:p-6">
             <div>
-                <h1 class="text-2xl font-semibold">{{ trans('mail_status.title') }}</h1>
+                <h1 class="text-2xl font-semibold">{{ title }}</h1>
                 <p class="text-muted-foreground mt-1 text-sm">{{ trans('mail_status.subtitle') }}</p>
             </div>
+
+            <SiteStatusTabs :tabs="siteStatusTabs" />
 
             <!-- Warnings first, loudest. Dead: the cron heartbeat is stale or missing. Cannot
                  send: the last connection error stands newer than the last good send. -->

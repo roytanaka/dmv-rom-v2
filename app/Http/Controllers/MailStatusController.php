@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Console\Commands\DrainDeliveries;
 use App\Enums\DeliveryState;
 use App\Models\Delivery;
+use App\Support\SiteStatus;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
@@ -21,17 +24,26 @@ use Inertia\Response;
  * older than ten minutes or was never written (a deploy's cache clear wipes it; the next pass
  * rewrites it within a minute), and **Cannot send** when the last connection error is newer than
  * the last successful send. "Mail last sent" is shown, never judged.
+ *
+ * It is the Site status row's Mail tab and bare address (#1168): a viewer who can't see Mail
+ * lands on their first visible tab instead, and one with no visible tab is refused.
  */
 class MailStatusController extends Controller
 {
     /** A heartbeat older than this many minutes reads as a dead cron. */
     private const DEAD_AFTER_MINUTES = 10;
 
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         // The gate returns false for everyone; only the super-tier Gate::before short-circuit
-        // grants it (ADR-0024 §10). Records authority is not enough.
-        Gate::authorize('view-mail-status');
+        // grants it (ADR-0024 §10). Records authority is not enough. The bare Site status address
+        // sends a viewer who may open another tab there, in tab order.
+        if (Gate::denies('view-mail-status')) {
+            $landing = SiteStatus::landingHref($request->user());
+            abort_if($landing === null, 403);
+
+            return redirect($landing);
+        }
 
         $schedulerLastRan = Cache::get(DrainDeliveries::SCHEDULER_LAST_RAN);
         $connectionError = Cache::get(DrainDeliveries::LAST_CONNECTION_ERROR);
@@ -42,6 +54,7 @@ class MailStatusController extends Controller
         $errorAt = isset($connectionError['at']) ? Carbon::parse($connectionError['at']) : null;
 
         return Inertia::render('MailStatus', [
+            'siteStatusTabs' => SiteStatus::tabsFor($request->user()),
             'schedulerLastRan' => $schedulerLastRan?->toIso8601String(),
             'mailLastSent' => $mailLastSent?->toIso8601String(),
             'lastConnectionError' => $connectionError ? [

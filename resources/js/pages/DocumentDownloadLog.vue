@@ -4,6 +4,9 @@
 // parameters, so a filtered list has a URL: the selects and dates apply on change, the filename
 // search on submit. A row outlives its Document, Member and Group: the filename is a snapshot,
 // and the link and names drop away once their record is gone. Names are content, shown as stored.
+// It is the Site status row's Download log tab (#1170), so it carries the Site status title,
+// breadcrumb and tab strip.
+import SiteStatusTabs from '@/components/SiteStatusTabs.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type BreadcrumbItem, type SharedData, type SiteStatusTab } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
@@ -39,6 +42,7 @@ interface Option {
 }
 
 const props = defineProps<{
+    siteStatusTabs: SiteStatusTab[];
     downloads: {
         data: DownloadRow[];
         current_page: number;
@@ -55,8 +59,8 @@ const props = defineProps<{
 const page = usePage<SharedData>();
 
 // `computed` so the label survives a full-page locale switch (the messages load async).
-const title = computed(() => trans('document_downloads.title'));
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: props.listHref }]);
+const title = computed(() => trans('site_status.title'));
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: props.siteStatusTabs[0]?.href ?? '' }]);
 
 // Download times read in the org timezone, like every other instant in the app.
 const formatWhen = (iso: string): string =>
@@ -101,9 +105,11 @@ const clearFilters = (): void => applyFilters({ group: null, member: null, from:
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-4 sm:p-6">
             <div>
-                <h1 class="text-rom-ink text-lg font-semibold">{{ title }}</h1>
+                <h1 class="text-2xl font-semibold">{{ title }}</h1>
                 <p class="text-muted-foreground mt-1 text-sm">{{ trans('document_downloads.subtitle') }}</p>
             </div>
+
+            <SiteStatusTabs :tabs="siteStatusTabs" />
 
             <form class="flex flex-wrap items-end gap-4" @submit.prevent="submitSearch">
                 <div class="grid w-full gap-2 sm:w-56">

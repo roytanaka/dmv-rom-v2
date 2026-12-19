@@ -211,11 +211,29 @@ Route::group([
     Route::get(LaravelLocalization::transRoute('routes.officer.settings.group-lists'), [GroupListController::class, 'index'])
         ->middleware('auth')->name('officer.settings.group-lists');
 
+    // Site status (#1167, ADR-0027 §4): the super-tier's row of site checks, one route per tab
+    // (/officer/site-status ↔ /fr/officier/etat-du-site). The tab list is App\Support\SiteStatus.
+    // Each tab's controller keeps its page's own ability check. The bare address is Mail, which
+    // sends a viewer who can't see Mail to their first visible tab.
+    Route::get(LaravelLocalization::transRoute('routes.officer.site-status'), MailStatusController::class)
+        ->middleware('auth')->name('officer.site-status');
+    // The Help ledger tab (#1169, ADR-0025 §9): the `view-help-ledger` gate, which the controller
+    // authorizes, denies everyone but the super-tier Gate::before short-circuit.
+    Route::get(LaravelLocalization::transRoute('routes.officer.site-status.help'), HelpStatusController::class)
+        ->middleware('auth')->name('officer.site-status.help');
+    // The Download log tab (#754, #1170, ADR-0030): who opened which Document, and when.
+    // Read-only, super-tier only via the `view-document-downloads` gate.
+    Route::get(LaravelLocalization::transRoute('routes.officer.site-status.downloads'), DocumentDownloadLogController::class)
+        ->middleware('auth')->name('officer.site-status.downloads');
+    // Site status › Flags (#1171, ADR-0042 §10): 404 while the `flag-status-page` flag is off
+    // for the Member, then the `view-flag-status` gate in the controller (super-tier only).
+    Route::get(LaravelLocalization::transRoute('routes.officer.site-status.flags'), FlagStatusController::class)
+        ->middleware(['auth', EnsureFeaturesAreActive::using(FlagStatusPage::class)])->name('officer.site-status.flags');
+
     // Help centre (#517, PRD #516, ADR-0025). The reader's two surfaces: the index of
     // sections and articles, and one article rendered from its Markdown file. Both are
     // login-only chrome, localized per ADR-0008 (/help ↔ /fr/aide, /help/{article} ↔
-    // /fr/aide/{article}); the article slug is the same identifier in both locales. The
-    // super-tier ledger at /help-status lands in a later ticket. Replaces the earlier
+    // /fr/aide/{article}); the article slug is the same identifier in both locales. Replaces the earlier
     // ComingSoon stub for `help`.
     Route::get(LaravelLocalization::transRoute('routes.help'), [HelpController::class, 'index'])
         ->middleware('auth')->name('help');
@@ -259,12 +277,6 @@ Route::group([
     // ↔ /fr/documents/{id}/telecharger); a logged-out visitor lands on login, then the file.
     Route::get(LaravelLocalization::transRoute('routes.documents.download'), DownloadDocumentController::class)
         ->middleware('auth')->name('documents.download');
-
-    // The Document download log (#754, spec #290 story 55, ADR-0030): who opened which
-    // Document, and when. Read-only, super-tier only via the `view-document-downloads` gate.
-    // Localized (/officer/document-downloads ↔ /fr/officier/telechargements-documents).
-    Route::get(LaravelLocalization::transRoute('routes.officer.document-downloads'), DocumentDownloadLogController::class)
-        ->middleware('auth')->name('officer.document-downloads');
 
     // My Hours (#409, PRD #406, ADR-0022 §8). A Member's own hours, gathered from every
     // Group they have hours in, broken out by month across a fiscal year with a year-to-date
@@ -491,26 +503,6 @@ Route::group([
 Route::get('design-system', function () {
     return Inertia::render('DesignSystem');
 })->middleware(['auth'])->name('design-system');
-
-// The Mail status page (#492, ADR-0024 §10). Non-localized like the design-system page —
-// a super-tier-only operations screen, not member-facing chrome. Access is the
-// `view-mail-status` gate, which the controller authorizes: it denies everyone but the
-// super-tier Gate::before short-circuit.
-Route::get('mail-status', MailStatusController::class)
-    ->middleware(['auth'])->name('mail-status');
-
-// The Help ledger page (#520, ADR-0025 §9). Non-localized and English-only like the
-// design-system and mail-status pages — a super-tier operations screen, not member-facing
-// chrome. Access is the `view-help-ledger` gate, which the controller authorizes: it denies
-// everyone but the super-tier Gate::before short-circuit.
-Route::get('help-status', HelpStatusController::class)
-    ->middleware(['auth'])->name('help-status');
-
-// The Flag status page (#1086, ADR-0042 §10), behind the first Feature flag: 404 while the
-// flag is off for the Member, then the `view-flag-status` gate in the controller (super-tier
-// only). Non-localized and English-only like the two status pages above.
-Route::get('flag-status', FlagStatusController::class)
-    ->middleware(['auth', EnsureFeaturesAreActive::using(FlagStatusPage::class)])->name('flag-status');
 
 // Member administration (ADR-0017). Editing a member record is gated by the
 // MemberPolicy via the UpdateMemberRequest: self by default, Records or super-tier

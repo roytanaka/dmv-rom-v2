@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Group;
 use App\Models\Member;
 use App\Support\Authorization\GroupWrites;
+use App\Support\SiteStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Support\Facades\Gate;
@@ -89,25 +90,32 @@ class AppServiceProvider extends ServiceProvider
 
         // The Mail status page (ADR-0024 §10) is super-tier only. Like `manage-super-tier`
         // above, the definition denies everyone — the Gate::before short-circuit is the only
-        // grant, so Records stewardship or any Group role buys nothing. It also gates the
-        // page's Officer Tools rail item (ADR-0027 §4); the route re-checks it.
+        // grant, so Records stewardship or any Group role buys nothing. The controller
+        // authorizes it, and the Site status tab strip reads it (App\Support\SiteStatus).
         Gate::define('view-mail-status', fn (Member $member) => false);
 
-        // The Help ledger at /help-status (ADR-0025 §9) is super-tier only, exactly like
-        // `view-mail-status` above. The definition denies everyone — only the Gate::before
-        // short-circuit grants it, so no Group role or stewardship reaches the ledger. The
-        // controller authorizes it, and the page's Officer Tools rail item (ADR-0027 §4)
-        // gates on it too.
+        // The Help ledger (ADR-0025 §9), the Site status Help ledger tab (#1169), is super-tier
+        // only, exactly like `view-mail-status` above. The definition denies everyone — only the
+        // Gate::before short-circuit grants it, so no Group role or stewardship reaches the
+        // ledger. The controller authorizes it, and the tab strip reads it (App\Support\SiteStatus).
         Gate::define('view-help-ledger', fn (Member $member) => false);
 
-        // The Flag status page at /flag-status (#1086, ADR-0042 §10) is super-tier only, exactly
-        // like the two status pages above: only the Gate::before short-circuit grants it.
+        // The Flag status page, Site status › Flags (#1086, #1171, ADR-0042 §10), is super-tier
+        // only, exactly like the two status pages above: only the Gate::before short-circuit
+        // grants it. `view-site-status` counts it only while its Feature flag is on.
         Gate::define('view-flag-status', fn (Member $member) => false);
 
         // The Document download log (#754, ADR-0030) is super-tier only, like the two status
         // pages above: a Group's Librarian or Chair never reads members' download history. Only
-        // the Gate::before short-circuit grants it. The controller and the rail item gate on it.
+        // the Gate::before short-circuit grants it. The controller authorizes it, and the Site
+        // status tab strip reads it (App\Support\SiteStatus).
         Gate::define('view-document-downloads', fn (Member $member) => false);
+
+        // The Site status row (#1167, ADR-0027 §4) passes when any of its tabs is visible to the
+        // Member: each tab's own ability, and its Feature flag where it has one. The tab list
+        // lives in App\Support\SiteStatus, so adding a tab there widens this ability too. All
+        // the tab abilities are super-tier only today, so no one's access widens.
+        Gate::define('view-site-status', fn (Member $member) => SiteStatus::visibleTo($member));
 
         // DMV Settings (#841, ADR-0036 §1, §3) — the org's Group structure and Stewardships —
         // is super-tier only, like the pages above. The definition denies everyone; only the
