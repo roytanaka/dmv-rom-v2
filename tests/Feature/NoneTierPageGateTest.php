@@ -12,7 +12,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 /*
  * A signed-in Member at access tier None — a Donor or Guest — sees only what the Legacy
- * app's home pages showed them (ADR-0038 §4, amended #1174; #1176): their own Profile,
+ * app's home pages showed them (ADR-0038 §4, amended 2026-12-19, #1117; #1176): their own Profile,
  * the Calendar, their own Hours and News, plus Help and sign-out. Every other page answers
  * 403, and the navigation leaves it out. Donors and Guests sign in like anyone else (#1179).
  */

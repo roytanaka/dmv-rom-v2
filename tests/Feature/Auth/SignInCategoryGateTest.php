@@ -7,7 +7,7 @@ use App\Personas\Persona;
 use App\Personas\PersonaCatalogue;
 
 /*
- * Whoever can sign in to the Legacy app can sign in to v2 (ADR-0035 §7, amended #1174; #1179):
+ * Whoever can sign in to the Legacy app can sign in to v2 (ADR-0035 §7, amended 2026-12-19, #1117; #1179):
  * every Category except Resigned, Withdrawn and Deceased. Those three fail exactly as a wrong
  * password does, so the form leaks nothing.
  */

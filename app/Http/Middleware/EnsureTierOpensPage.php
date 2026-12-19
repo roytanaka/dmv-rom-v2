@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A signed-in Member at access tier None (a Donor or Guest) sees what the Legacy app's home
- * pages showed them, and nothing else (ADR-0038 §4, amended #1174; #1176): their own Profile,
+ * pages showed them, and nothing else (ADR-0038 §4, amended 2026-12-19, #1117; #1176): their own Profile,
  * the Calendar, their own Hours and News, plus Help, sign-out and the Persona switch. Every
  * other page answers 403. The Dashboard sends them to the Calendar, so signing in lands on a
  * page they can open.
