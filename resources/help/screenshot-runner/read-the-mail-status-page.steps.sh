@@ -5,9 +5,6 @@
 #
 # Drain the queue just before, so the page shows a fresh scheduler time and a recent send
 # with no warning. See README.md, "Shots that send mail".
-#
-# Needs a reshoot (#1168): Mail status moved into Site status (/officer/site-status), so
-# 01.png is the old Mail status page shot (title, breadcrumb and rail row predate the move).
 
 persona margaret.chen@dmv.test
 start /dashboard

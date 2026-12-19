@@ -6,10 +6,6 @@
 # The demo seed writes no download rows. Open a few Documents first, as several
 # Personas in more than one Group, so the log has rows to show. Shot 02 filters on
 # the Docents Group by its seeded id (19); check it after a seeder change.
-#
-# Needs a reshoot (#1170): the Download log moved into Site status
-# (/officer/site-status/downloads), so 01.png and 02.png are the old Download log page
-# shots (title, breadcrumb, rail row and missing tab strip predate the move).
 
 persona margaret.chen@dmv.test
 start /dashboard
