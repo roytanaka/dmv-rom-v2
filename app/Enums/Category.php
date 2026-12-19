@@ -32,7 +32,7 @@ enum Category: string
      * The breadth-of-access tier this DMV-wide Category resolves to (ADR-0017).
      * Independent of the sign-up floor: LOA keeps Full view while barred from
      * signing up (see canSignUp()). The non-member standings follow the Legacy app
-     * (ADR-0038 §4, amended #1174): Admin is Full, Security and Volunteer Limited,
+     * (ADR-0038 §4, amended 2026-12-19, #1117): Admin is Full, Security and Volunteer Limited,
      * Donor and Guest None.
      */
     public function accessTier(): AccessTier
@@ -76,7 +76,7 @@ enum Category: string
 
     /**
      * Whether a Member in this Category may sign in and stay signed in: whoever can sign in to the
-     * Legacy app (ADR-0035 §7, amended #1174; #1179). Every Category but Resigned, Withdrawn and
+     * Legacy app (ADR-0035 §7, amended 2026-12-19, #1117; #1179). Every Category but Resigned, Withdrawn and
      * Deceased. Sign-in, the reset link, the session gate, the Sign-in log and the Remember me
      * rotation all key off this; Flash Messages keep their Current-only rule.
      */

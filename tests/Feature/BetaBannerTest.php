@@ -79,6 +79,19 @@ it('lets a guest read the Beta FAQ', function () {
             ->where('title', 'Beta questions and answers'));
 });
 
+it('gives a guest the Beta FAQ alone, without the help centre around it', function () {
+    $this->get('/help/beta-faq')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('help/Article')
+            ->has('html')
+            ->missing('topics')
+            ->missing('breadcrumb')
+            ->missing('previous')
+            ->missing('next')
+            ->missing('sectionArticles'));
+});
+
 it('lets a guest read the Beta FAQ in French', function () {
     $this->withLocaleRoutes('fr', function () {
         $this->get('/fr/aide/beta-faq')
@@ -97,4 +110,20 @@ it('still sends a guest to sign in for every other help article', function () {
     $this->withLocaleRoutes('fr', function () {
         $this->get('/fr/aide/change-your-language')->assertRedirect('/login');
     });
+});
+
+// The banner's "Read more" works on Set password too (#1178): a Member with no password may open
+// the Beta FAQ, but every other help page still sends them back to Set password.
+
+it('lets a Member with no password read the Beta FAQ from Set password', function () {
+    $this->actingAs(Member::factory()->firstSignIn()->create());
+
+    $this->get('/help/beta-faq')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('help/Article')
+            ->where('slug', 'beta-faq'));
+
+    $this->get('/help/change-your-language')->assertRedirect(route('set-password'));
+    $this->get('/help')->assertRedirect(route('set-password'));
 });

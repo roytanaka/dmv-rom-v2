@@ -78,6 +78,21 @@ class HelpController extends Controller
         $rendered = $renderer->render($entry->slug, $locale);
         abort_if($rendered === null, 404);
 
+        $props = [
+            'slug' => $entry->slug,
+            'title' => $rendered->title,
+            'html' => $rendered->html,
+            // "On this page" (#621): the level-two headings (text and id), in order.
+            'headings' => $rendered->headings,
+            // The Required-role badge's tokens (ADR-0025 §6); empty means every Member.
+            'requires' => $entry->requires,
+        ];
+
+        // A guest gets the Beta FAQ alone: the help centre around it is for signed-in Members.
+        if ($request->user() === null) {
+            return Inertia::render('help/Article', $props);
+        }
+
         // Previous and Next (#620): the published neighbours in display order, or null.
         [$previous, $next] = $manifest->publishedNeighbours($entry->slug);
         $neighbour = fn (?HelpArticle $article) => $article === null ? null : [
@@ -87,13 +102,7 @@ class HelpController extends Controller
         ];
 
         return Inertia::render('help/Article', [
-            'slug' => $entry->slug,
-            'title' => $rendered->title,
-            'html' => $rendered->html,
-            // "On this page" (#621): the level-two headings (text and id), in order.
-            'headings' => $rendered->headings,
-            // The Required-role badge's tokens (ADR-0025 §6); empty means every Member.
-            'requires' => $entry->requires,
+            ...$props,
             'topics' => $this->topics($manifest, $renderer, $entry, $locale),
             'sectionArticles' => $entry->isOverview ? $this->sectionArticles($manifest, $renderer, $entry, $locale) : null,
             // Breadcrumb resolved server-side at the request locale (Help › Section ›

@@ -15,6 +15,7 @@ import { computed } from 'vue';
 
 defineProps<{
     firstName: string;
+    passwordMin: number;
 }>();
 
 const page = usePage<SharedData>();
@@ -77,7 +78,9 @@ const submit = () => {
                             v-model="form.password"
                             aria-describedby="password-hint"
                         />
-                        <p id="password-hint" class="text-muted-foreground text-sm">{{ trans('auth.set_password.password_hint') }}</p>
+                        <p id="password-hint" class="text-muted-foreground text-sm">
+                            {{ trans('auth.set_password.password_hint', { min: String(passwordMin) }) }}
+                        </p>
                         <InputError :message="form.errors.password" />
                     </div>
 

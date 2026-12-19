@@ -245,13 +245,13 @@ final class PersonaCatalogue
             // Agnes's is too short, so only "Forgot password" gets her in.
             new Persona('ruth.ibrahim@dmv.test', 'Ruth', 'Ibrahim', PersonaGroup::FirstSignIn, 'First sign-in · number ends in letters', placements: [
                 new PersonaPlacement(self::RECEPTION),
-            ], firstSignIn: true, membershipNumber: 'R5507AB'),
+            ], membershipNumber: 'R5507AB'),
             new Persona('kenji.watanabe@dmv.test', 'Kenji', 'Watanabe', PersonaGroup::FirstSignIn, 'First sign-in · digits, padded', placements: [
                 new PersonaPlacement(self::DOCENTS),
-            ], firstSignIn: true, membershipNumber: '  R0984321  '),
+            ], membershipNumber: '  R0984321  '),
             new Persona('agnes.mercier@dmv.test', 'Agnes', 'Mercier', PersonaGroup::FirstSignIn, 'First sign-in · number too short', placements: [
                 new PersonaPlacement(self::RECEPTION),
-            ], firstSignIn: true, membershipNumber: 'R12'),
+            ], membershipNumber: 'R12'),
         ];
     }
 

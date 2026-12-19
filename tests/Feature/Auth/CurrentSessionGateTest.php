@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 
 /*
  * Access closes when a Member moves to a Category that cannot sign in — Resigned, Withdrawn or
- * Deceased (ADR-0035 §7, amended #1174; #1179). Sign-in already refuses them; this covers a
+ * Deceased (ADR-0035 §7, amended 2026-12-19, #1117; #1179). Sign-in already refuses them; this covers a
  * session already open and a Remember me cookie. Their next request signs them out and sends them
  * to sign-in. A move between two Categories that can sign in leaves them signed in.
  */

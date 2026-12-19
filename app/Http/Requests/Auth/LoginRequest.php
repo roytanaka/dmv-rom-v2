@@ -87,7 +87,7 @@ class LoginRequest extends FormRequest
             return false;
         }
 
-        $member->forceFill(['first_sign_in_failures' => 0])->save();
+        $member->clearFirstSignInFailures();
 
         Auth::guard('web')->login($member);
 

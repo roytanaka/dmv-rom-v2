@@ -465,7 +465,7 @@ it('excludes the departed Persona from the Directory and My-Groups sources', fun
 });
 
 it('seeds First sign-in Personas with no password and known Membership numbers', function () {
-    $personas = array_values(array_filter(PersonaCatalogue::all(), fn (Persona $persona) => $persona->firstSignIn));
+    $personas = array_values(array_filter(PersonaCatalogue::all(), fn (Persona $persona) => $persona->isFirstSignIn()));
 
     expect($personas)->toHaveCount(3);
 

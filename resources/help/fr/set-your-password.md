@@ -15,7 +15,7 @@ La page **Définir le mot de passe** s'ouvre et vous accueille par votre prénom
 
 ## Choisir votre mot de passe
 
-1. Tapez votre nouveau mot de passe. Il lui faut au moins 8 caractères.
+1. Tapez votre nouveau mot de passe. La page indique combien de caractères il lui faut.
 2. Tapez-le de nouveau dans **Confirmez le nouveau mot de passe**.
 3. Sélectionnez **Enregistrer le mot de passe**.
 

@@ -18,6 +18,7 @@ use App\Personas\PersonaCatalogue;
 use App\Personas\PersonaDrift;
 use App\Support\AppVersion;
 use App\Support\Authorization\GatedEntry;
+use App\Support\Authorization\NoneTierPages;
 use App\Support\Communications\FlashMessagePopup;
 use App\Support\FeedbackIdentity;
 use App\Support\Flags\Flags;
@@ -263,7 +264,7 @@ class HandleInertiaRequests extends Middleware
 
         // A tier None Member opens no Group page and no Officer Tool (#1176), so the rail
         // has nothing to offer them.
-        if ($member === null || EnsureTierOpensPage::restricts($member)) {
+        if ($member === null || NoneTierPages::restricts($member)) {
             return [];
         }
 
@@ -871,7 +872,7 @@ class HandleInertiaRequests extends Middleware
     {
         $member = $request->user();
 
-        if ($member !== null && EnsureTierOpensPage::restricts($member) && ! EnsureTierOpensPage::opensName($spec['route'])) {
+        if ($member !== null && ! NoneTierPages::lets($member, $spec['route'])) {
             return false;
         }
 

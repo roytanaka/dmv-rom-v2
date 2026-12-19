@@ -791,7 +791,7 @@ class DemoSeeder extends Seeder
     private function firstSignInPersonas(): void
     {
         foreach (PersonaCatalogue::all() as $persona) {
-            if (! $persona->firstSignIn) {
+            if (! $persona->isFirstSignIn()) {
                 continue;
             }
 

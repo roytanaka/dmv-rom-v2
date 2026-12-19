@@ -27,7 +27,8 @@ it('sends a Member signed in with the 4 characters to Set password', function ()
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('auth/SetPassword')
-            ->where('firstName', 'Margaret'));
+            ->where('firstName', 'Margaret')
+            ->where('passwordMin', 8));
 });
 
 function firstTimer(array $attributes = []): Member
