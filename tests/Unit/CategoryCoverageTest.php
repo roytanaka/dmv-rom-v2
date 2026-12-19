@@ -5,7 +5,8 @@ use App\Enums\Category;
 use App\Enums\CategoryGroup;
 
 /*
- * Every Category answers every question the app asks of it (#916, ADR-0038 §4). The
+ * Every Category answers every question the app asks of it (#916, ADR-0038 §4). Access
+ * tiers follow the Legacy app (#1176): Admin is Full, Security and Volunteer Limited. The
  * table is written out by hand, and a guard fails when a case is missing from it, so a
  * new Category cannot slip past.
  */
@@ -27,9 +28,9 @@ function categoryTable(): array
         'deceased' => [AccessTier::None, false, false, CategoryGroup::Deceased],
         'donor' => [AccessTier::None, false, false, CategoryGroup::NonMember],
         'guest' => [AccessTier::None, false, false, CategoryGroup::NonMember],
-        'volunteer' => [AccessTier::None, false, false, CategoryGroup::NonMember],
-        'admin' => [AccessTier::None, false, false, CategoryGroup::Admin],
-        'security' => [AccessTier::None, false, false, CategoryGroup::Security],
+        'volunteer' => [AccessTier::Limited, false, false, CategoryGroup::NonMember],
+        'admin' => [AccessTier::Full, false, false, CategoryGroup::Admin],
+        'security' => [AccessTier::Limited, false, false, CategoryGroup::Security],
     ];
 }
 

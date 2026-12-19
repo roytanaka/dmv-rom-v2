@@ -31,15 +31,17 @@ enum Category: string
     /**
      * The breadth-of-access tier this DMV-wide Category resolves to (ADR-0017).
      * Independent of the sign-up floor: LOA keeps Full view while barred from
-     * signing up (see canSignUp()).
+     * signing up (see canSignUp()). The non-member standings follow the Legacy app
+     * (ADR-0038 §4, amended #1174): Admin is Full, Security and Volunteer Limited,
+     * Donor and Guest None.
      */
     public function accessTier(): AccessTier
     {
         return match ($this) {
-            self::Active, self::Honourary, self::Sustaining, self::Loa => AccessTier::Full,
-            self::Provisional, self::PreActive => AccessTier::Limited,
+            self::Active, self::Honourary, self::Sustaining, self::Loa, self::Admin => AccessTier::Full,
+            self::Provisional, self::PreActive, self::Security, self::Volunteer => AccessTier::Limited,
             self::Withdrawn, self::Resigned, self::Deceased,
-            self::Donor, self::Guest, self::Volunteer, self::Admin, self::Security => AccessTier::None,
+            self::Donor, self::Guest => AccessTier::None,
         };
     }
 
