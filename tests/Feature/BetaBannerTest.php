@@ -79,6 +79,19 @@ it('lets a guest read the Beta FAQ', function () {
             ->where('title', 'Beta questions and answers'));
 });
 
+it('gives a guest the Beta FAQ alone, without the help centre around it', function () {
+    $this->get('/help/beta-faq')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('help/Article')
+            ->has('html')
+            ->missing('topics')
+            ->missing('breadcrumb')
+            ->missing('previous')
+            ->missing('next')
+            ->missing('sectionArticles'));
+});
+
 it('lets a guest read the Beta FAQ in French', function () {
     $this->withLocaleRoutes('fr', function () {
         $this->get('/fr/aide/beta-faq')

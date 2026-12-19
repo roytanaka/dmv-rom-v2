@@ -51,12 +51,13 @@ defineProps<{
     title: string;
     html: string;
     requires: string[];
-    breadcrumb: BreadcrumbItem[];
     headings: HelpHeading[];
-    previous: HelpNeighbour | null;
-    next: HelpNeighbour | null;
-    topics: HelpTopic[];
-    sectionArticles: HelpSectionArticles | null;
+    // The help centre around the article: only a signed-in Member gets it, never a guest.
+    breadcrumb?: BreadcrumbItem[];
+    previous?: HelpNeighbour | null;
+    next?: HelpNeighbour | null;
+    topics?: HelpTopic[];
+    sectionArticles?: HelpSectionArticles | null;
 }>();
 
 const guest = !usePage<SharedData>().props.auth.user;
@@ -89,7 +90,7 @@ const neighbourClass = 'h-auto w-full flex-col gap-1 py-3 whitespace-normal';
                     </Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                    <HelpTopics :topics="topics" class="border-x border-b p-3" />
+                    <HelpTopics :topics="topics ?? []" class="border-x border-b p-3" />
                 </CollapsibleContent>
             </Collapsible>
 
@@ -157,7 +158,7 @@ const neighbourClass = 'h-auto w-full flex-col gap-1 py-3 whitespace-normal';
             <aside
                 class="sticky top-[calc(var(--header-height)+1.5rem)] hidden max-h-[calc(100svh-var(--header-height)-3rem)] w-72 shrink-0 overflow-y-auto lg:block"
             >
-                <HelpTopics :topics="topics" />
+                <HelpTopics :topics="topics ?? []" />
             </aside>
         </div>
     </AppLayout>
