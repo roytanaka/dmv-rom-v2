@@ -498,6 +498,7 @@ class DemoSeeder extends Seeder
         $this->roster();
         $this->bulkRoster();
         $this->memberRecords();
+        $this->firstSignInPersonas();
         $this->personaRecordLists();
         $this->savedQueries();
         $this->departedMembers();
@@ -780,6 +781,25 @@ class DemoSeeder extends Seeder
         }
 
         $member->forceFill(['status_date' => end($entries)[1], 'departure_reason' => $reason])->saveQuietly();
+    }
+
+    /**
+     * The First sign-in Personas (#1177, ADR-0035 §7): no password and the catalogued Membership
+     * number, set after {@see memberRecords()} deals every Member a number. Every reseed takes the
+     * password away again, so the First sign-in and Set password can be tried once more.
+     */
+    private function firstSignInPersonas(): void
+    {
+        foreach (PersonaCatalogue::all() as $persona) {
+            if (! $persona->firstSignIn) {
+                continue;
+            }
+
+            Member::where('email', $persona->email)->firstOrFail()->forceFill([
+                'password' => null,
+                'membership_number' => $persona->membershipNumber,
+            ])->save();
+        }
     }
 
     /**

@@ -57,6 +57,17 @@ class MemberFactory extends Factory
     }
 
     /**
+     * Indicate that the Member has never chosen a v2 password, so they sign in with the First
+     * sign-in (#1177, ADR-0035 §7).
+     */
+    public function firstSignIn(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'password' => null,
+        ]);
+    }
+
+    /**
      * Indicate that the Member holds the org-wide "all-DMV" access grant.
      */
     public function superTier(): static

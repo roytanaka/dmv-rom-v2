@@ -178,4 +178,7 @@ return [
     'settings.profile.photo' => 'parametres/profil/photo',
     'settings.password' => 'parametres/mot-de-passe',
     'settings.skills' => 'parametres/competences',
+
+    // Set password (#1177, ADR-0035 §7): the First sign-in's one page.
+    'set-password' => 'definir-mot-de-passe',
 ];

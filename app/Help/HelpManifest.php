@@ -261,6 +261,8 @@ final class HelpManifest
         return [
             new HelpArticle('getting-started', HelpSection::GettingStarted, isOverview: true, status: ArticleStatus::Published, route: 'dashboard'),
             new HelpArticle('change-your-language', HelpSection::GettingStarted, status: ArticleStatus::Published),
+            // The First sign-in and Set password (#1177, ADR-0035 §7).
+            new HelpArticle('set-your-password', HelpSection::GettingStarted, route: 'set-password'),
 
             // Volunteer basics (#524) — the everyday pages, one section per app area.
             new HelpArticle('dashboard', HelpSection::Dashboard, isOverview: true, status: ArticleStatus::Published, route: 'dashboard'),

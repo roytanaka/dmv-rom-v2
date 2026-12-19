@@ -394,6 +394,31 @@ class Member extends Authenticatable implements HasLocalePreference
     }
 
     /**
+     * Whether this Member has chosen a v2 password. Null means never (#1177, ADR-0035 §7): they
+     * sign in with the First sign-in and are held on Set password until they save one.
+     */
+    public function hasChosenPassword(): bool
+    {
+        return $this->password !== null;
+    }
+
+    /**
+     * Whether the typed value passes the First sign-in (#1177, ADR-0035 §7): the last 4 characters
+     * of the trimmed Membership number, in any letter case, compared timing-safe. Only a Member
+     * with no password may use it, and a number missing or shorter than 4 characters never matches.
+     */
+    public function passesFirstSignIn(string $typed): bool
+    {
+        $number = trim((string) $this->membership_number);
+
+        if ($this->hasChosenPassword() || mb_strlen($number) < 4) {
+            return false;
+        }
+
+        return hash_equals(mb_strtolower(mb_substr($number, -4)), mb_strtolower($typed));
+    }
+
+    /**
      * The Member's full name, first and last, for a mail's display name and a sender
      * copy's roll of who was not reached (ADR-0024 §3, §4). Trimmed so a missing part
      * leaves no stray space.
