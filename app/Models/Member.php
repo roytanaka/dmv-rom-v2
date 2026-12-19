@@ -68,6 +68,12 @@ class Member extends Authenticatable implements HasLocalePreference
     ];
 
     /**
+     * Wrong First sign-in tries that lock the First sign-in until a password reset (#1180,
+     * ADR-0035 §7).
+     */
+    public const FIRST_SIGN_IN_TRIES = 10;
+
+    /**
      * The fields the Records office keeps (ADR-0038 §3): Records-only tier. Hidden from every
      * serialized Member, the shared `auth.user` included; they travel only through
      * `MemberResource::withRecordsFields()`, behind `viewRecordsFields`, so a Member passed whole
@@ -116,6 +122,8 @@ class Member extends Authenticatable implements HasLocalePreference
     protected $hidden = [
         'password',
         'remember_token',
+        'first_sign_in_failures',
+        'first_sign_in_locked_at',
         'created_by',
         'updated_by',
         'languages',
@@ -157,6 +165,8 @@ class Member extends Authenticatable implements HasLocalePreference
             'newsletter_opt_in' => 'boolean',
             'status_date' => 'date',
             'last_sign_in_at' => 'datetime',
+            'first_sign_in_failures' => 'integer',
+            'first_sign_in_locked_at' => 'datetime',
             'photo_public' => 'boolean',
         ];
     }
@@ -419,11 +429,32 @@ class Member extends Authenticatable implements HasLocalePreference
     {
         $number = trim((string) $this->membership_number);
 
-        if ($this->hasChosenPassword() || mb_strlen($number) < 4) {
+        if ($this->hasChosenPassword() || $this->first_sign_in_locked_at !== null || mb_strlen($number) < 4) {
             return false;
         }
 
         return hash_equals(mb_strtolower(mb_substr($number, -4)), mb_strtolower($typed));
+    }
+
+    /**
+     * Count one wrong First sign-in try (#1180, ADR-0035 §7). The 10th locks the First sign-in
+     * until a password reset; there is no time-out and no unlock. A Member who has a password, or
+     * is already locked, is not counted.
+     */
+    public function recordFailedFirstSignIn(): void
+    {
+        if ($this->hasChosenPassword() || $this->first_sign_in_locked_at !== null) {
+            return;
+        }
+
+        // Counted in the database, so tries racing in from several networks all add up.
+        static::whereKey($this->getKey())->whereNull('first_sign_in_locked_at')->increment('first_sign_in_failures');
+
+        $this->refresh();
+
+        if ($this->first_sign_in_failures >= self::FIRST_SIGN_IN_TRIES && $this->first_sign_in_locked_at === null) {
+            $this->forceFill(['first_sign_in_locked_at' => now()])->save();
+        }
     }
 
     /**
