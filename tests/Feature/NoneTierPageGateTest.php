@@ -169,3 +169,27 @@ it('sends a tier None Member with no password from the Calendar and Dashboard to
     $this->get('/calendar')->assertRedirect('/set-password');
     $this->get('/dashboard')->assertRedirect('/calendar');
 });
+
+// Their own Member page links only what the gate opens (#1176): no Directory crumb, no Group
+// links. The server says so; the page does not work out the tier itself.
+
+it('tells a tier None Member’s own Member page not to link the Directory or Groups', function () {
+    $member = Member::factory()->category(Category::Donor)->create();
+
+    $this->actingAs($member)
+        ->get("/members/{$member->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('members/Show')
+            ->where('links', ['directory' => false, 'groups' => false]));
+});
+
+it('lets every other Member’s Member page link the Directory and Groups', function () {
+    $member = Member::factory()->create();
+
+    $this->actingAs($member)
+        ->get("/members/{$member->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('links', ['directory' => true, 'groups' => true]));
+});

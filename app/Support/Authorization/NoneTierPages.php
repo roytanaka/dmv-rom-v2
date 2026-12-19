@@ -72,6 +72,15 @@ final class NoneTierPages
     }
 
     /**
+     * Whether this Member may open a route by name: anyone the rule does not restrict, or a
+     * restricted Member when the name is open to them. For a link or a menu entry to offer.
+     */
+    public static function lets(Member $member, string $name): bool
+    {
+        return ! self::restricts($member) || self::opensName($name);
+    }
+
+    /**
      * Whether a route name is one a restricted Member may open.
      */
     public static function opensName(string $name): bool

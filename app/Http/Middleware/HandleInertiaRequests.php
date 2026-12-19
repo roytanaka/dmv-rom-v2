@@ -872,7 +872,7 @@ class HandleInertiaRequests extends Middleware
     {
         $member = $request->user();
 
-        if ($member !== null && NoneTierPages::restricts($member) && ! NoneTierPages::opensName($spec['route'])) {
+        if ($member !== null && ! NoneTierPages::lets($member, $spec['route'])) {
             return false;
         }
 
