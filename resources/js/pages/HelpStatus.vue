@@ -53,8 +53,14 @@ const summary = computed(() => [
 
 const sectionLabel = (section: string) => trans(`help.section.${section}`);
 const statusLabel = (status: string) => trans(status === 'published' ? 'help_status.status.published' : 'help_status.status.draft');
-const frLabel = (fr: string) => trans(fr === 'reviewed' ? 'help_status.fr.reviewed' : 'help_status.fr.machine');
-const requiresLabel = (requires: string[]) => (requires.length ? requires.join(', ') : trans('help_status.every_member'));
+const frReviewed = (fr: string) => fr === 'reviewed';
+const frLabel = (fr: string) => trans(frReviewed(fr) ? 'help_status.fr.reviewed' : 'help_status.fr.machine');
+const frVariant = (fr: string) => (frReviewed(fr) ? 'success' : 'warning');
+// The Required role badge's wording (help.required_role), so a role reads as it does on the article.
+const requiresLabel = (requires: string[]) =>
+    requires.length
+        ? requires.map((role) => trans(`help.required_role.role.${role}`)).join(` ${trans('help.required_role.or')} `)
+        : trans('help_status.every_member');
 </script>
 
 <template>
@@ -100,7 +106,7 @@ const requiresLabel = (requires: string[]) => (requires.length ? requires.join('
                                     <div class="text-muted-foreground mt-1 flex flex-col gap-1 text-sm md:hidden">
                                         <span>{{ sectionLabel(row.section) }}</span>
                                         <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                            <Badge :variant="row.fr === 'reviewed' ? 'success' : 'warning'">
+                                            <Badge :variant="frVariant(row.fr)">
                                                 {{ trans('help_status.fr_badge', { state: frLabel(row.fr) }) }}
                                             </Badge>
                                             <span>
@@ -130,13 +136,12 @@ const requiresLabel = (requires: string[]) => (requires.length ? requires.join('
                                     </Badge>
                                 </TableCell>
                                 <TableCell class="hidden md:table-cell">
-                                    <Badge :variant="row.fr === 'reviewed' ? 'success' : 'warning'">
+                                    <Badge :variant="frVariant(row.fr)">
                                         {{ frLabel(row.fr) }}
                                     </Badge>
                                 </TableCell>
                                 <TableCell class="hidden lg:table-cell">
-                                    <span v-if="row.requires.length">{{ row.requires.join(', ') }}</span>
-                                    <span v-else class="text-muted-foreground">{{ trans('help_status.every_member') }}</span>
+                                    <span :class="row.requires.length ? '' : 'text-muted-foreground'">{{ requiresLabel(row.requires) }}</span>
                                 </TableCell>
                                 <TableCell class="hidden lg:table-cell">
                                     <span v-if="row.route" class="font-mono text-sm">{{ row.route }}</span>

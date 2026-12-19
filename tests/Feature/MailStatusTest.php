@@ -90,6 +90,26 @@ class MailStatusTest extends TestCase
         });
     }
 
+    public function test_the_language_switcher_links_each_address_to_its_twin()
+    {
+        // #1168: switching language on a Site status tab stays on that tab.
+        $member = Member::factory()->superTier()->create();
+
+        $this->actingAs($member)
+            ->get('/officer/site-status')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('localeSwitcher.options.0', ['code' => 'en', 'label' => 'English', 'url' => null])
+                ->where('localeSwitcher.options.1', ['code' => 'fr', 'label' => 'Français', 'url' => url('/fr/officier/etat-du-site')]));
+
+        $this->withLocaleRoutes('fr', function () use ($member) {
+            $this->actingAs($member)
+                ->get('/fr/officier/etat-du-site')
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('localeSwitcher.options.0', ['code' => 'en', 'label' => 'English', 'url' => url('/officer/site-status')])
+                    ->where('localeSwitcher.options.1', ['code' => 'fr', 'label' => 'Français', 'url' => null]));
+        });
+    }
+
     public function test_the_french_address_refuses_an_ordinary_member()
     {
         $member = Member::factory()->create();

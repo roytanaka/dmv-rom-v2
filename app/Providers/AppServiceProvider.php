@@ -90,8 +90,8 @@ class AppServiceProvider extends ServiceProvider
 
         // The Mail status page (ADR-0024 §10) is super-tier only. Like `manage-super-tier`
         // above, the definition denies everyone — the Gate::before short-circuit is the only
-        // grant, so Records stewardship or any Group role buys nothing. It also gates the
-        // page's Officer Tools rail item (ADR-0027 §4); the route re-checks it.
+        // grant, so Records stewardship or any Group role buys nothing. The controller
+        // authorizes it, and the Site status tab strip reads it (App\Support\SiteStatus).
         Gate::define('view-mail-status', fn (Member $member) => false);
 
         // The Help ledger (ADR-0025 §9), the Site status Help ledger tab (#1169), is super-tier
@@ -107,7 +107,8 @@ class AppServiceProvider extends ServiceProvider
 
         // The Document download log (#754, ADR-0030) is super-tier only, like the two status
         // pages above: a Group's Librarian or Chair never reads members' download history. Only
-        // the Gate::before short-circuit grants it. The controller and the rail item gate on it.
+        // the Gate::before short-circuit grants it. The controller authorizes it, and the Site
+        // status tab strip reads it (App\Support\SiteStatus).
         Gate::define('view-document-downloads', fn (Member $member) => false);
 
         // The Site status row (#1167, ADR-0027 §4) passes when any of its tabs is visible to the

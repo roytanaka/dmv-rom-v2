@@ -36,7 +36,7 @@ return [
     'screenshots_count' => ':present / :referenced screenshots',
     'gaps' => [
         'title' => 'Pages without an article',
-        'body' => 'Localized page routes that no article maps yet. This list leaves out auth pages, CSV exports, and Coming Soon stubs.',
+        'body' => 'Localized page routes that no article maps yet. This list leaves out auth pages, CSV exports, Coming Soon stubs, and pages with no article by design.',
         'none' => 'Every page has an article.',
     ],
 ];

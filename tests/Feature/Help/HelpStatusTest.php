@@ -133,11 +133,20 @@ it('refuses an ordinary member at the French address', function () {
     });
 });
 
-it('reads its own chrome in French', function () {
-    // The page's wording lives in the help_status lang file; a translated heading is enough.
-    expect(__('help_status.articles', [], 'fr'))->toBe('Articles')
-        ->and(__('help_status.gaps.title', [], 'fr'))->toBe('Pages sans article')
-        ->and(__('help_status.gaps.title', [], 'en'))->toBe('Pages without an article');
+it('reads its own chrome in French at the French address', function () {
+    // The page renders its wording from the help_status lang file in the shared locale, so
+    // the French address must boot in fr, and a heading must read differently there.
+    $member = Member::factory()->superTier()->create();
+
+    $this->withLocaleRoutes('fr', function () use ($member) {
+        $this->actingAs($member)
+            ->get('/fr/officier/etat-du-site/aide')
+            ->assertInertia(fn (Assert $page) => $page->where('locale', 'fr'));
+
+        expect(trans('help_status.gaps.title'))->toBe('Pages sans article');
+    });
+
+    expect(__('help_status.gaps.title', [], 'en'))->toBe('Pages without an article');
 });
 
 it('names only real routes in the ledger exclusion list', function () {

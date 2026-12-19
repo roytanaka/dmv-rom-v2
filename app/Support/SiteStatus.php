@@ -4,7 +4,7 @@ namespace App\Support;
 
 use App\Features\FlagStatusPage;
 use App\Models\Member;
-use Laravel\Pennant\Feature;
+use App\Support\Authorization\GatedEntry;
 
 /**
  * The Site status row's tabs (#1167, GLOSSARY "Site status", ADR-0027 §4): one place that
@@ -15,8 +15,17 @@ use Laravel\Pennant\Feature;
  * - each tab's page, which sends {@see self::tabsFor()} as its `siteStatusTabs` prop;
  * - the bare address, which lands a viewer who can't see Mail on their first visible tab.
  *
- * To add a tab, append one entry to {@see self::TABS}; the gate, the strip and the landing
- * redirect follow.
+ * A new tab needs, besides its entry in {@see self::TABS}:
+ *
+ * - its Gate ability, defined in AppServiceProvider;
+ * - a localized `officer.site-status.*` route beside the others in routes/web.php, with its
+ *   path in `lang/{en,fr}/routes.php` (RouteSegments derives the French segment from there);
+ * - a controller that authorizes the ability and sends `siteStatusTabs`;
+ * - a page that renders the Site status title, breadcrumb and SiteStatusTabs strip;
+ * - its tab label in `lang/{en,fr}/site_status.php`;
+ * - a help article for the route, or an entry in HelpManifest::ledgerRouteExclusions().
+ *
+ * The rail row, the strip and the landing redirect then follow on their own.
  */
 final class SiteStatus
 {
@@ -42,17 +51,19 @@ final class SiteStatus
     public static function tabsFor(Member $member): array
     {
         return collect(self::TABS)
-            ->filter(fn (array $tab) => $member->can($tab['gate']))
-            ->reject(fn (array $tab) => isset($tab['flag']) && Feature::for($member)->inactive($tab['flag']))
+            ->filter(fn (array $tab) => GatedEntry::visibleTo($member, $tab))
             ->map(fn (array $tab) => ['href' => route($tab['route'], [], false), 'labelKey' => $tab['labelKey']])
             ->values()
             ->all();
     }
 
-    /** Whether this Member may open at least one tab: the `view-site-status` ability. */
+    /**
+     * Whether this Member may open at least one tab: the `view-site-status` ability. It runs on
+     * every Inertia request (the rail), so it stops at the first visible tab and builds no href.
+     */
     public static function visibleTo(Member $member): bool
     {
-        return self::tabsFor($member) !== [];
+        return collect(self::TABS)->contains(fn (array $tab) => GatedEntry::visibleTo($member, $tab));
     }
 
     /** The Member's first visible tab's href, or null when they may open none. */

@@ -17,6 +17,7 @@ use App\Personas\Persona;
 use App\Personas\PersonaCatalogue;
 use App\Personas\PersonaDrift;
 use App\Support\AppVersion;
+use App\Support\Authorization\GatedEntry;
 use App\Support\Communications\FlashMessagePopup;
 use App\Support\FeedbackIdentity;
 use App\Support\Flags\Flags;
@@ -378,20 +379,15 @@ class HandleInertiaRequests extends Middleware
      * live inside Communications, so they have no row. Super-tier passes the abilities too via
      * the Gate::before short-circuit, so it sees them all.
      *
-     * Site status follows DMV Settings (#1167, ADR-0027 §4): one row for the super-tier's site
+     * Site status closes the cluster (#1167, ADR-0027 §4): one row for the super-tier's site
      * checks, gated on `view-site-status`, which passes while any of its tabs is visible.
-     *
-     * Help status closes the cluster (ADR-0027 §4): an org-wide operations page behind the
-     * super-tier-only gate its route already authorizes, and its href is the non-localized
-     * route: the page has no French twin.
      *
      * @return array{labelKey: string, items: list<array{key: string, labelKey: string, href: string}>}|null
      */
     private function officer(Member $member): ?array
     {
         // Each item, in render order, with the Gate ability that gates it (`gate`) and, for a
-        // flagged screen, its Feature flag (`flag`). A localized `route` resolves per locale; a
-        // fixed `href` is emitted as-is.
+        // flagged screen, its Feature flag (`flag`). Each `route` resolves per locale.
         $items = [
             ['key' => 'members', 'route' => 'officer.members', 'labelKey' => 'nav.officer.members', 'gate' => 'administer-members'],
             // Applicants (#928, ADR-0038 §8): for the holder and any active Chair. Member
@@ -408,9 +404,8 @@ class HandleInertiaRequests extends Middleware
         ];
 
         $visible = collect($items)
-            ->filter(fn (array $spec) => $member->can($spec['gate'], $spec['arguments'] ?? []))
+            ->filter(fn (array $spec) => GatedEntry::visibleTo($member, $spec))
             ->reject(fn (array $spec) => isset($spec['unless']) && $member->can($spec['unless']))
-            ->reject(fn (array $spec) => isset($spec['flag']) && Feature::for($member)->inactive($spec['flag']))
             ->map(fn (array $spec) => $this->destination($spec))
             ->values();
 
@@ -819,11 +814,10 @@ class HandleInertiaRequests extends Middleware
     /**
      * Resolve one global destination to its shareable shape: a stable key, its chrome
      * label key (translated client-side via the i18n bridge), and the active locale's
-     * localized path for the destination's route (ADR-0008). A spec carrying a fixed
-     * `href` instead — a non-localized page with no French twin — keeps it verbatim. A spec's
-     * `within` route names, pages the destination owns outside its own path, resolve the same way.
+     * localized path for the destination's route (ADR-0008). A spec's `within` route names,
+     * pages the destination owns outside its own path, resolve the same way.
      *
-     * @param  array{key: string, labelKey: string, route?: string, href?: string, within?: list<string>}  $spec
+     * @param  array{key: string, labelKey: string, route: string, within?: list<string>}  $spec
      * @return array{key: string, labelKey: string, href: string, within?: list<string>}
      */
     private function destination(array $spec): array
@@ -831,7 +825,7 @@ class HandleInertiaRequests extends Middleware
         $destination = [
             'key' => $spec['key'],
             'labelKey' => $spec['labelKey'],
-            'href' => $spec['href'] ?? $this->localizedPath("routes.{$spec['route']}"),
+            'href' => $this->localizedPath("routes.{$spec['route']}"),
         ];
 
         if (isset($spec['within'])) {

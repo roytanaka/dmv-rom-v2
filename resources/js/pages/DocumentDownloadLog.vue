@@ -105,7 +105,7 @@ const clearFilters = (): void => applyFilters({ group: null, member: null, from:
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-6 p-4 sm:p-6">
             <div>
-                <h1 class="text-rom-ink text-lg font-semibold">{{ title }}</h1>
+                <h1 class="text-2xl font-semibold">{{ title }}</h1>
                 <p class="text-muted-foreground mt-1 text-sm">{{ trans('document_downloads.subtitle') }}</p>
             </div>
 
