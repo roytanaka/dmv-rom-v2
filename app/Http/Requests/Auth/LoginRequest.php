@@ -77,9 +77,18 @@ class LoginRequest extends FormRequest
         /** @var Member|null $member */
         $member = Auth::guard('web')->getProvider()->retrieveByCredentials($credentials);
 
-        if ($member === null || ! $member->passesFirstSignIn($this->string('password')->value())) {
+        if ($member === null) {
             return false;
         }
+
+        // Wrong tries count towards the lock (#1180); a right one starts the count again.
+        if (! $member->passesFirstSignIn($this->string('password')->value())) {
+            $member->recordFailedFirstSignIn();
+
+            return false;
+        }
+
+        $member->forceFill(['first_sign_in_failures' => 0])->save();
 
         Auth::guard('web')->login($member);
 

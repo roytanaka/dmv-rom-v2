@@ -49,6 +49,9 @@ class NewPasswordController extends Controller
                 $user->forceFill([
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
+                    // A reset is the way out of the First sign-in lock (#1180, ADR-0035 §7).
+                    'first_sign_in_failures' => 0,
+                    'first_sign_in_locked_at' => null,
                 ])->save();
 
                 event(new PasswordReset($user));
