@@ -70,7 +70,7 @@ it('lets a super-tier Member and a support operator sign in', function () {
     }
 });
 
-it('lands a Donor who signs in on the Calendar and keeps them there', function () {
+it('lands a Donor who signs in on the Dashboard', function () {
     $member = Member::factory()->category(Category::Donor)->create();
 
     $this->followingRedirects()
@@ -78,5 +78,5 @@ it('lands a Donor who signs in on the Calendar and keeps them there', function (
         ->assertOk();
 
     $this->assertAuthenticatedAs($member);
-    $this->get('/calendar')->assertOk();
+    $this->get('/dashboard')->assertOk();
 });

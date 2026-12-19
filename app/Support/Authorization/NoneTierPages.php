@@ -9,7 +9,7 @@ use Illuminate\Routing\Route;
 /**
  * Which pages a signed-in Member at access tier None (a Donor or Guest) may open (ADR-0038 §4,
  * amended 2026-12-19, #1117; #1176): what the Legacy app's home pages showed them, and nothing
- * else. Their own Profile, the Calendar, their own Hours and News, plus Help, sign-out and the
+ * else. The Dashboard, their own Profile, the Calendar, their own Hours and News, plus Help, sign-out and the
  * Persona switch. A route allowlist, so a new page is closed to them until it is listed here.
  *
  * Super-tier is unaffected, as is a support operator in their own session. A Persona the operator
@@ -29,6 +29,7 @@ final class NoneTierPages
      */
     private const OPEN = [
         'home',
+        'dashboard',
         'settings.*',
         'calendar',
         'hours',

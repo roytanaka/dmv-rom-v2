@@ -86,10 +86,10 @@ it('refuses a tier None Member the Hours entry form', function () {
     $this->post('/groups/docents/hours', ['month' => now()->format('Y-m'), 'hours' => 2])->assertForbidden();
 });
 
-it('sends a tier None Member from the Dashboard to the Calendar', function () {
+it('opens the Dashboard to a tier None Member', function () {
     $this->actingAs(Member::factory()->category(Category::Donor)->create());
 
-    $this->get('/dashboard')->assertRedirect('/calendar');
+    $this->get('/dashboard')->assertOk();
 });
 
 it('lets the support operator switch back from a tier None Persona', function () {
@@ -167,7 +167,7 @@ it('sends a tier None Member with no password from the Calendar and Dashboard to
     $this->actingAs(Member::factory()->category(Category::Donor)->firstSignIn()->create());
 
     $this->get('/calendar')->assertRedirect('/set-password');
-    $this->get('/dashboard')->assertRedirect('/calendar');
+    $this->get('/dashboard')->assertRedirect('/set-password');
 });
 
 // Their own Member page links only what the gate opens (#1176): no Directory crumb, no Group

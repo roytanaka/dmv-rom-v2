@@ -271,7 +271,7 @@ final class HelpManifest
             // The First sign-in and Set password (#1177, ADR-0035 §7).
             new HelpArticle('set-your-password', HelpSection::GettingStarted, status: ArticleStatus::Draft, route: 'set-password'),
             // The Beta FAQ (#1178): linked from the Beta banner, and the one article a guest can read.
-            new HelpArticle(self::BETA_FAQ, HelpSection::GettingStarted, status: ArticleStatus::Draft, fr: FrenchState::MachineTranslated),
+            new HelpArticle(self::BETA_FAQ, HelpSection::GettingStarted, fr: FrenchState::MachineTranslated),
 
             // Volunteer basics (#524) — the everyday pages, one section per app area.
             new HelpArticle('dashboard', HelpSection::Dashboard, isOverview: true, status: ArticleStatus::Published, route: 'dashboard'),
