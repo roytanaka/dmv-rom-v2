@@ -49,7 +49,7 @@ return [
         'heading' => 'Welcome, :name',
         'intro' => 'Choose a new password. From now on you sign in with it instead of your membership number.',
         'password' => 'New password',
-        'password_hint' => 'At least 8 characters.',
+        'password_hint' => 'At least :min characters.',
         'confirm' => 'Confirm new password',
         'submit' => 'Save password',
         'sign_out' => 'Sign out',

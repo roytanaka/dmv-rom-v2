@@ -49,7 +49,7 @@ return [
         'heading' => 'Bienvenue, :name',
         'intro' => 'Choisissez un nouveau mot de passe. Désormais, vous vous connecterez avec lui au lieu de votre numéro de membre.',
         'password' => 'Nouveau mot de passe',
-        'password_hint' => 'Au moins 8 caractères.',
+        'password_hint' => 'Au moins :min caractères.',
         'confirm' => 'Confirmez le nouveau mot de passe',
         'submit' => 'Enregistrer le mot de passe',
         'sign_out' => 'Se déconnecter',

@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\SetPasswordRequest;
 use App\Models\Member;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,6 +29,8 @@ class SetPasswordController extends Controller
 
         return Inertia::render('auth/SetPassword', [
             'firstName' => $member->first_name,
+            // The shortest password the rules take, for the hint, so it never drifts from them.
+            'passwordMin' => Password::defaults()->appliedRules()['min'],
         ]);
     }
 
