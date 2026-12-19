@@ -1,9 +1,10 @@
 // The section index's rules (#1073), pure so they test without a DOM.
 
-// A page with fewer sections than this shows no index: two cards need no map.
+// A page with fewer sections than this shows no index: two cards need no map. A page whose
+// sections are separate tools (Communications, #1160) may lower it.
 export const MIN_INDEXED_SECTIONS = 3;
 
-export const showsSectionIndex = (count: number): boolean => count >= MIN_INDEXED_SECTIONS;
+export const showsSectionIndex = (count: number, min: number = MIN_INDEXED_SECTIONS): boolean => count >= min;
 
 export interface SectionPosition {
     id: string;

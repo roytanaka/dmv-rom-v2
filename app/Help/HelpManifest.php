@@ -220,8 +220,6 @@ final class HelpManifest
         return [
             // Coming Soon stubs (routes/web.php) — pages that do not exist yet.
             'renew',
-            'officer.communications',
-            'officer.flash-messages',
             // Redirects — Officer Tools › Reports opens Summary Committee Statistics (#1150).
             'officer.reports',
             // CSV export twins — each rides behind a report page an article covers.
@@ -394,6 +392,10 @@ final class HelpManifest
             new HelpArticle('queued-for-n-members', HelpSection::Emailing, status: ArticleStatus::Published),
             new HelpArticle('set-the-no-email-flag', HelpSection::Emailing, requires: ['records'], status: ArticleStatus::Published, route: 'members.show'),
             new HelpArticle('read-the-mail-status-page', HelpSection::Emailing, requires: ['super_tier'], status: ArticleStatus::Published, route: 'mail-status'),
+            // Communications and Flash Messages (#1163, spec #1158, ADR-0043). Mixed audience: an org-wide
+            // sender uses the page, and every Member reads the pop-up. No role token names the org-wide
+            // sender, so the article carries no badge.
+            new HelpArticle('communications-and-flash-messages', HelpSection::Emailing, status: ArticleStatus::Published, route: 'officer.communications'),
 
             new HelpArticle('settings', HelpSection::Settings, isOverview: true, status: ArticleStatus::Published, route: 'settings.profile'),
             new HelpArticle('update-your-profile', HelpSection::Settings, status: ArticleStatus::Published, route: 'settings.profile'),

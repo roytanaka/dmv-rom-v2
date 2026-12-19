@@ -83,7 +83,7 @@ it('resolves every flag on by default on staging', function () {
 
     $this->get('/flag-status')
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('flags', ['flag-status-page']));
+        ->assertInertia(fn (Assert $page) => $page->where('flags', ['communications', 'flag-status-page']));
 });
 
 it('lets a switch on staging turn a flag off', function () {
@@ -105,10 +105,11 @@ it('lists the flags with their state on the page', function () {
     $this->actingAs(Member::factory()->superTier()->create());
 
     $this->get('/flag-status')->assertInertia(fn (Assert $page) => $page
-        ->has('rows', 1)
-        ->where('rows.0.name', 'flag-status-page')
-        ->where('rows.0.cleanupIssue', FlagStatusPage::CLEANUP_ISSUE)
-        ->where('rows.0.everyone', true)
+        // Sorted by name: the communications flag (#1160) comes first.
+        ->has('rows', 2)
+        ->where('rows.1.name', 'flag-status-page')
+        ->where('rows.1.cleanupIssue', FlagStatusPage::CLEANUP_ISSUE)
+        ->where('rows.1.everyone', true)
         ->where('issuesUrl', config('app.issues_url')));
 });
 
@@ -171,6 +172,6 @@ it('lists the Groups a flag is on for on the page', function () {
     $this->actingAs(flaggedGroupMember($officers));
 
     $this->get('/flag-status')->assertInertia(fn (Assert $page) => $page
-        ->where('rows.0.everyone', false)
-        ->where('rows.0.groups', ['Officers']));
+        ->where('rows.1.everyone', false)
+        ->where('rows.1.groups', ['Officers']));
 });

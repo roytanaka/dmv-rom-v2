@@ -30,6 +30,7 @@ use App\Models\Document;
 use App\Models\DocumentFolder;
 use App\Models\ExhibitionRevenue;
 use App\Models\Favourite;
+use App\Models\FlashMessage;
 use App\Models\Group;
 use App\Models\GroupList;
 use App\Models\GroupMember;
@@ -511,6 +512,7 @@ class DemoSeeder extends Seeder
         $this->afterShiftRecords();
         $this->hours();
         $this->posts();
+        $this->flashMessages();
         $this->meetings();
         $this->invitations();
         $this->documentLibraries();
@@ -3521,6 +3523,56 @@ class DemoSeeder extends Seeder
                 $post->pin();
             }
         }
+    }
+
+    /**
+     * Three live Flash Messages (ADR-0043 §3–§5), so the pop-up shows on staging and in the help
+     * shots (#1163): two to All Members, one of them long enough for Read more, and one to
+     * Docents, which the Member Persona reads. Keyed on (author, Group) so a reseed heals rather
+     * than duplicates; the end date moves with the reseed, so they stay live.
+     */
+    private function flashMessages(): void
+    {
+        $today = OrgTime::today();
+
+        foreach ($this->flashMessageItems() as [$email, $groupSlug, $days, $body]) {
+            $author = Member::where('email', $email)->first();
+            $group = $groupSlug === null ? null : $this->findGroup($groupSlug);
+
+            if ($author === null || ($groupSlug !== null && $group === null)) {
+                continue;
+            }
+
+            $message = FlashMessage::firstOrNew(['author_id' => $author->id, 'group_id' => $group?->id]);
+            $message->audience = $group === null ? PostAudience::AllMembers : PostAudience::Group;
+            $message->body = $body;
+            $message->ends_on = $today->addDays($days);
+            $message->ended_at = null;
+            $message->save();
+        }
+    }
+
+    /**
+     * The demo Flash Messages: author email, Group slug (null for All Members), days left, body.
+     *
+     * @return list<array{string, string|null, int, string}>
+     */
+    private function flashMessageItems(): array
+    {
+        return [
+            [
+                'margaret.chen@dmv.test', null, 10,
+                '<p>The DMV Executive invites you to the Service Recognition Awards and Seasonal Celebration <strong>next Tuesday, from 4:00 to 6:00 p.m.</strong> in the Education Centre.</p><p>We will honour Members reaching 5, 10, 15, 20, 25 and 30 years of service, and the recipients of this year’s special awards. Light refreshments will be served.</p><p>Please reply on the Invitations page by Friday so we can plan for numbers. If you need help replying, call DMV Reception.</p><p>We look forward to celebrating with you.</p>',
+            ],
+            [
+                self::CHAIR_EMAIL, null, 5,
+                '<p>The holiday schedules are posted. Several Groups need help over the last week of the year: please check your Group’s Schedule and sign up if you can.</p>',
+            ],
+            [
+                self::CHAIR_EMAIL, 'docents', 14,
+                '<p>The January training session moves to Room 4. Bring your tour binder.</p>',
+            ],
+        ];
     }
 
     /**

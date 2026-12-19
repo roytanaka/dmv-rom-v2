@@ -21,6 +21,14 @@ class BroadcastAttachmentStorage
     public const DIRECTORY = 'broadcast-attachments';
 
     /**
+     * The combined attachment ceiling in megabytes, for every composer (ADR-0024 §4): 10 MB
+     * together, any number of files (ADR-0043).
+     */
+    public const MAX_MEGABYTES = 10;
+
+    public const MAX_BYTES = self::MAX_MEGABYTES * 1024 * 1024;
+
+    /**
      * Store the uploaded files and return the manifest to persist on the Broadcast row: one
      * entry per file with the display `name`, the `size` in bytes, and the private-disk `path`.
      *

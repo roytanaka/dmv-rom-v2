@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import AttachmentPicker from '@/emailing/AttachmentPicker.vue';
 import RichTextEditor from '@/emailing/RichTextEditor.vue';
 import {
     audienceEdits,
@@ -29,7 +30,7 @@ import {
 } from '@/emailing/composer';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
-import { PhMagnifyingGlass, PhPaperclip, PhX } from '@phosphor-icons/vue';
+import { PhMagnifyingGlass, PhX } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 
@@ -219,20 +220,6 @@ function toggleAll(on: boolean): void {
         remaining.delete(id);
     }
     retick(remaining);
-}
-
-function onFiles(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    attachments.value = [...attachments.value, ...Array.from(input.files ?? [])];
-    input.value = '';
-}
-
-function removeAttachment(index: number): void {
-    attachments.value = attachments.value.filter((_, i) => i !== index);
-}
-
-function formatSize(bytes: number): string {
-    return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 // The CSRF token Laravel puts on the XSRF-TOKEN cookie, for the one POST — the read seams are
@@ -431,26 +418,7 @@ function close(): void {
 
                 <div>
                     <Label class="mb-1 block">{{ trans('broadcasts.composer.attachments') }}</Label>
-                    <ul v-if="attachments.length" class="mb-2 flex flex-col gap-1">
-                        <li v-for="(file, index) in attachments" :key="index" class="flex items-center justify-between text-sm">
-                            <span
-                                >{{ file.name }} <span class="text-muted-foreground">({{ formatSize(file.size) }})</span></span
-                            >
-                            <button
-                                type="button"
-                                class="text-muted-foreground hover:text-foreground"
-                                :aria-label="trans('broadcasts.composer.attachment_remove', { name: file.name })"
-                                @click="removeAttachment(index)"
-                            >
-                                <PhX class="size-3" />
-                            </button>
-                        </li>
-                    </ul>
-                    <label class="text-rom-slate inline-flex cursor-pointer items-center gap-1.5 text-sm">
-                        <PhPaperclip class="size-4" />
-                        {{ trans('broadcasts.composer.attach') }}
-                        <input type="file" multiple class="hidden" @change="onFiles" />
-                    </label>
+                    <AttachmentPicker v-model="attachments" />
                 </div>
 
                 <p v-if="errorMessage" class="text-destructive text-sm">{{ errorMessage }}</p>
