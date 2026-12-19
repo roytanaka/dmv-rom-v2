@@ -135,6 +135,12 @@ class HandleInertiaRequests extends Middleware
             // Composer email is held on Beta (ADR-0043 §7): every composer sheet that can send
             // email says so while the mail switch is on. Invitation sheets are exempt.
             'composerEmailHeld' => BetaMailSwitch::on(),
+            // The Beta banner (ADR-0035 §6, #1178): on every page, the sign-in pages too, while
+            // the Beta mail switch is on, so Beta has one switch. It cannot be closed. Null
+            // turns it off; else the Beta FAQ's link in the page's language, readable by a guest.
+            'betaBanner' => BetaMailSwitch::on()
+                ? ['faqHref' => $this->localizedPath('routes.help.show', ['article' => HelpManifest::BETA_FAQ])]
+                : null,
             // The Flash Message pop-up (ADR-0043 §5): the Member's live, unhidden messages on the
             // first page of a visit, then empty. A closure, so only a rendered page uses up the
             // visit, not a redirect.

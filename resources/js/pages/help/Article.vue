@@ -12,15 +12,18 @@
 // right column pushed to the far edge and stays in view while the page scrolls;
 // below `lg` it folds into one outline button above the article. An overview ends
 // with a linked list of its section's published articles (#622), officer groups
-// under their Required-role badge.
+// under their Required-role badge. A guest reads only the Beta FAQ (ADR-0035 §6, #1178): it
+// renders in the sign-in page's shell, with the language switch and a Sign in link, and none
+// of the help centre's links, which all need sign-in.
 import HelpTopics from '@/components/HelpTopics.vue';
 import RequiredRoleBadge from '@/components/RequiredRoleBadge.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type HelpTopic } from '@/types';
-import { Head, Link } from '@inertiajs/vue3';
+import AuthHeroLayout from '@/layouts/auth/AuthHeroLayout.vue';
+import { type BreadcrumbItem, type HelpTopic, type SharedData } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { PhCaretDown, PhCaretLeft, PhCaretRight } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
 
@@ -56,6 +59,8 @@ defineProps<{
     sectionArticles: HelpSectionArticles | null;
 }>();
 
+const guest = !usePage<SharedData>().props.auth.user;
+
 // Two-line large outline buttons: the label and section on top, the title below.
 const neighbourClass = 'h-auto w-full flex-col gap-1 py-3 whitespace-normal';
 </script>
@@ -63,7 +68,18 @@ const neighbourClass = 'h-auto w-full flex-col gap-1 py-3 whitespace-normal';
 <template>
     <Head :title="title" />
 
-    <AppLayout :breadcrumbs="breadcrumb">
+    <AuthHeroLayout v-if="guest" wide locale-switch>
+        <article class="help-article">
+            <h1 class="text-rom-ink mb-4 text-xl font-semibold">{{ title }}</h1>
+            <!-- eslint-disable-next-line vue/no-v-html -- body is server-sanitized chrome (ADR-0025) -->
+            <div class="text-rom-ink flex flex-col gap-4 text-base" v-html="html" />
+        </article>
+        <p class="mt-8">
+            <TextLink :href="route('login')">{{ trans('auth.login.heading') }}</TextLink>
+        </p>
+    </AuthHeroLayout>
+
+    <AppLayout v-else :breadcrumbs="breadcrumb">
         <div class="flex h-full flex-1 flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:items-start lg:justify-between lg:gap-12">
             <Collapsible class="group/topics lg:hidden">
                 <CollapsibleTrigger as-child>

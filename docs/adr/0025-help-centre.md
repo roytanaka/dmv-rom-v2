@@ -25,6 +25,7 @@ Browser automation in this repo is the `agent-browser` CLI, allowlisted but with
 ## Decision
 
 1. **One help centre, inside the app, at `/help`** (`/fr/aide`). Login required. No public pages: sign-in is standard and volunteers get told how by email. It replaces the Coming Soon stub and the top-bar link.
+    - _(Amended 2026-12-19, [#1178](https://github.com/roytanaka/dmv-rom-v2/issues/1178).)_ One exception: the Beta FAQ (`beta-faq`), linked from the Beta banner, is readable without signing in ([ADR-0035 §6](0035-beta-and-cutover.md)). Every other article still needs sign-in.
 
 2. **Help articles are chrome.** They ship in both locales and follow ADR-0004's workflow: the French article is machine-translated in the same PR as the English one and shipped unreviewed, flagged as such until a human reviews it. This **amends ADR-0004**: chrome now has a second source of truth beyond `lang/`, the help article tree. An amendment note is folded onto that ADR.
 
