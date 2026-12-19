@@ -234,11 +234,13 @@ Route::group([
     // sections and articles, and one article rendered from its Markdown file. Both are
     // login-only chrome, localized per ADR-0008 (/help ↔ /fr/aide, /help/{article} ↔
     // /fr/aide/{article}); the article slug is the same identifier in both locales. Replaces the earlier
-    // ComingSoon stub for `help`.
+    // ComingSoon stub for `help`. The article route has no `auth` middleware because the Beta
+    // FAQ is readable by a guest (ADR-0035 §6, #1178); the controller sends a guest to sign in
+    // for every other article.
     Route::get(LaravelLocalization::transRoute('routes.help'), [HelpController::class, 'index'])
         ->middleware('auth')->name('help');
     Route::get(LaravelLocalization::transRoute('routes.help.show'), [HelpController::class, 'show'])
-        ->middleware('auth')->name('help.show');
+        ->name('help.show');
 
     // Tester feedback (#676, #677, #678, #679, ADR-0029). The Feedback page, the path the send dialog
     // posts to, one item's page, its comments, and each screenshot's download. Localized (/feedback ↔ /fr/retroaction)
