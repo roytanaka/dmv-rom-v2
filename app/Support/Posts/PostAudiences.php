@@ -9,6 +9,7 @@ use App\Models\GroupMember;
 use App\Models\Member;
 use App\Models\Post;
 use App\Policies\PostPolicy;
+use App\Support\Communications\FlashMessageSection;
 
 /**
  * The Audiences a Member may post to on News (ADR-0040): the options for the composer's
@@ -52,11 +53,11 @@ final class PostAudiences
     /**
      * The Groups worth asking about, by label (so a sub-team sits under its program): every active Group that takes Posts for the
      * super-tier (whom `Gate::before` grants everything), otherwise the active Groups where the
-     * Member holds a role.
+     * Member holds a role. Flash Messages ask the same Groups ({@see FlashMessageSection}).
      *
      * @return iterable<Group>
      */
-    private static function candidateGroups(Member $member): iterable
+    public static function candidateGroups(Member $member): iterable
     {
         if ($member->isAllDmv()) {
             return Group::query()->active()

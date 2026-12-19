@@ -10,7 +10,9 @@ use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
 use App\Models\GroupStewardship;
 use App\Models\Member;
+use App\Support\Flags\Rollout;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Pennant\Feature;
 
 /*
  * The grouping rail (PRD #209), built server-side and server-pruned in
@@ -591,7 +593,9 @@ it('gives the Chair of an ordinary Group no Reports row', function () {
         ));
 });
 
-it('gives a Group Officer who may post News no Communications item (ADR-0040)', function () {
+it('gives a Group Officer who may post News no Communications item (ADR-0040, ADR-0043 §1)', function () {
+    Feature::for(Rollout::SCOPE)->activate('communications', ['everyone' => true]);
+
     $this->actingAs(groupSecretary())
         ->get('/dashboard')
         ->assertOk()
@@ -601,20 +605,21 @@ it('gives a Group Officer who may post News no Communications item (ADR-0040)', 
         ));
 });
 
-it('gives a super-tier officer all eight Officer Tools items, the status pages last', function () {
+it('gives a super-tier officer all seven Officer Tools items, the status pages last', function () {
+    Feature::for(Rollout::SCOPE)->activate('communications', ['everyone' => true]);
+
     $this->actingAs(Member::factory()->superTier()->create())
         ->get('/dashboard')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('rail.officer.items.0.key', 'members')
-            ->where('rail.officer.items.1.key', 'communications')
+            ->where('rail.officer.items.1', ['key' => 'communications', 'labelKey' => 'nav.officer.communications', 'href' => '/officer/communications'])
             ->where('rail.officer.items.2.key', 'reports')
-            ->where('rail.officer.items.3.key', 'flash-messages')
-            ->where('rail.officer.items.4.key', 'settings')
-            ->where('rail.officer.items.5', ['key' => 'document-downloads', 'labelKey' => 'nav.officer.document_downloads', 'href' => '/officer/document-downloads'])
-            ->where('rail.officer.items.6', ['key' => 'mail-status', 'labelKey' => 'nav.officer.mail_status', 'href' => '/mail-status'])
-            ->where('rail.officer.items.7', ['key' => 'help-status', 'labelKey' => 'nav.officer.help_status', 'href' => '/help-status'])
-            ->count('rail.officer.items', 8));
+            ->where('rail.officer.items.3.key', 'settings')
+            ->where('rail.officer.items.4', ['key' => 'document-downloads', 'labelKey' => 'nav.officer.document_downloads', 'href' => '/officer/document-downloads'])
+            ->where('rail.officer.items.5', ['key' => 'mail-status', 'labelKey' => 'nav.officer.mail_status', 'href' => '/mail-status'])
+            ->where('rail.officer.items.6', ['key' => 'help-status', 'labelKey' => 'nav.officer.help_status', 'href' => '/help-status'])
+            ->count('rail.officer.items', 7));
 });
 
 it('emits Officer Tools hrefs as French twins under /fr/', function () {
@@ -626,11 +631,11 @@ it('emits Officer Tools hrefs as French twins under /fr/', function () {
             ->assertInertia(fn (Assert $page) => $page
                 ->where('locale', 'fr')
                 ->where('rail.officer.items.0.href', '/fr/officier/membres')
-                ->where('rail.officer.items.2.href', '/fr/officier/rapports')
-                ->where('rail.officer.items.5.href', '/fr/officier/telechargements-documents')
+                ->where('rail.officer.items.1.href', '/fr/officier/rapports')
+                ->where('rail.officer.items.3.href', '/fr/officier/telechargements-documents')
                 // The status pages are non-localized operations screens (ADR-0027 §4).
-                ->where('rail.officer.items.6.href', '/mail-status')
-                ->where('rail.officer.items.7.href', '/help-status'));
+                ->where('rail.officer.items.4.href', '/mail-status')
+                ->where('rail.officer.items.5.href', '/help-status'));
     });
 });
 

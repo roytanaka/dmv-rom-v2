@@ -100,7 +100,6 @@ return [
     'officer.members.queries.labels' => 'officer/members/queries/{savedQuery}/labels',
     'officer.communications' => 'officer/communications',
     'officer.reports' => 'officer/reports',
-    'officer.flash-messages' => 'officer/flash-messages',
     'officer.settings' => 'officer/settings',
     // DMV Settings (#841, ADR-0036 §3): the Stewardships section and one Group's structure form.
     'officer.settings.stewardships' => 'officer/settings/stewardships',

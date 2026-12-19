@@ -9,7 +9,8 @@ const SECTIONS = [
     { id: 'listing', title: 'Listing', hasError: true },
     { id: 'dates', title: 'Dates' },
 ];
-const mountIndex = (sections = SECTIONS) => mount(FormSectionIndex, { props: { sections, label: 'Sections', errorLabel: 'Has a problem' } });
+const mountIndex = (sections = SECTIONS, minSections?: number) =>
+    mount(FormSectionIndex, { props: { sections, label: 'Sections', errorLabel: 'Has a problem', minSections } });
 const currentEntries = (wrapper: ReturnType<typeof mountIndex>) => wrapper.findAll('a[aria-current="location"]').map((a) => a.text());
 
 describe('FormSectionIndex', () => {
@@ -33,5 +34,9 @@ describe('FormSectionIndex', () => {
 
     it('renders no index for fewer than three sections', () => {
         expect(mountIndex(SECTIONS.slice(0, 2)).find('nav').exists()).toBe(false);
+    });
+
+    it('renders an index for two sections on a page that asks for one', () => {
+        expect(mountIndex(SECTIONS.slice(0, 2), 2).find('nav').exists()).toBe(true);
     });
 });

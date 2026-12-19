@@ -4,7 +4,7 @@
 // with a 3px bar on the rule and aria-current="location". The marker follows scroll; a click
 // marks its entry at once and holds it while the jump scrolls. A red dot marks a section with
 // a validation error. A page with fewer than three sections gets no index (the page checks
-// `showsSectionIndex` for its own grid too).
+// `showsSectionIndex` for its own grid too), unless it lowers the bar with `minSections`.
 import { currentSectionId, showsSectionIndex } from '@/lib/formSectionIndex';
 import { useEventListener } from '@vueuse/core';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -15,9 +15,9 @@ export interface IndexedSection {
     hasError?: boolean;
 }
 
-const props = defineProps<{ sections: readonly IndexedSection[]; label: string; errorLabel: string }>();
+const props = defineProps<{ sections: readonly IndexedSection[]; label: string; errorLabel: string; minSections?: number }>();
 
-const shown = computed(() => showsSectionIndex(props.sections.length));
+const shown = computed(() => showsSectionIndex(props.sections.length, props.minSections));
 const current = ref<string | null>(props.sections[0]?.id ?? null);
 
 // After a click, the jump's own scroll events must not move the marker off the clicked entry

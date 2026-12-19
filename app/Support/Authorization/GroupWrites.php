@@ -7,6 +7,7 @@ use App\Models\BookingType;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\DocumentFolder;
+use App\Models\FlashMessage;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\HandlingObject;
@@ -73,6 +74,7 @@ final class GroupWrites
         'enterExhibitionRevenue',
         'recalculate',
         'pin',
+        'end',
     ];
 
     /**
@@ -141,7 +143,8 @@ final class GroupWrites
             $model instanceof ShiftKind,
             $model instanceof HandlingObject,
             $model instanceof HoursRecord,
-            $model instanceof Post => $model->group,
+            $model instanceof Post,
+            $model instanceof FlashMessage => $model->group,
             default => null,
         };
     }

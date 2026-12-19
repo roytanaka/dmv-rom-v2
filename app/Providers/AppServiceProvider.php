@@ -128,6 +128,9 @@ class AppServiceProvider extends ServiceProvider
         // Entering DMV Settings at all: the Member administers some active Group (root,
         // Containers aside). One exists query, as the rail asks on every request.
         Gate::define('enter-dmv-settings', fn (Member $member) => $member->administersAnyGroup());
+        // Entering Officer Tools › Communications (ADR-0043 §1): an org-wide sender; the
+        // super-tier passes through Gate::before. The rail row and the page both ask it.
+        Gate::define('enter-communications', fn (Member $member) => $member->isOrgWideSender());
         // Creating a sub-group under $parent: their own Group or one below it, never a Container.
         Gate::define('create-sub-group', fn (Member $member, Group $parent) => $parent->isStructurallyEditable()
             && $member->administersOrOversees($parent));

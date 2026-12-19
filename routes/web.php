@@ -1,5 +1,6 @@
 <?php
 
+use App\Features\Communications;
 use App\Features\FlagStatusPage;
 use App\Http\Controllers\ApplicantCodeController;
 use App\Http\Controllers\ApplicantController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\BookingMailController;
 use App\Http\Controllers\BookingTypeController;
 use App\Http\Controllers\BroadcastController;
 use App\Http\Controllers\CategoryChangeController;
+use App\Http\Controllers\CommunicationsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DmvSettingsController;
 use App\Http\Controllers\DocumentCategoryController;
@@ -29,6 +31,8 @@ use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackTriageController;
 use App\Http\Controllers\FeedbackUnfollowController;
 use App\Http\Controllers\FlagStatusController;
+use App\Http\Controllers\FlashMessageController;
+use App\Http\Controllers\FlashMessageHiddenController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\GroupListController;
 use App\Http\Controllers\GroupMemberController;
@@ -96,21 +100,12 @@ Route::group([
     Route::get(LaravelLocalization::transRoute('routes.dashboard'), DashboardController::class)
         ->middleware('auth')->name('dashboard');
 
-    // Route stubs (#109). Representative Zone A (personal) and Zone C (officer)
-    // routes, each with a French twin whose segments are translated words —
-    // exercising the translated-segment pipeline end-to-end before the real pages
-    // exist. They all render one shared "coming soon" placeholder.
-    $stubRoutes = [
-        // Zone C — officer/admin
-        'officer.communications',
-        'officer.flash-messages',
-    ];
-
-    foreach ($stubRoutes as $name) {
-        Route::get(LaravelLocalization::transRoute("routes.$name"), fn () => Inertia::render('ComingSoon'))
-            ->middleware('auth')
-            ->name($name);
-    }
+    // Officer Tools › Communications (#1160, ADR-0043): Post or email and Flash Messages
+    // (/officer/communications ↔ /fr/officier/communications). 404 while the `communications`
+    // flag is off for the Member; the controller then asks `enter-communications`.
+    Route::get(LaravelLocalization::transRoute('routes.officer.communications'), [CommunicationsController::class, 'show'])
+        ->middleware(['auth', EnsureFeaturesAreActive::using(Communications::class)])
+        ->name('officer.communications');
 
     // My Calendar (spec #898, #1044): the Member's Sign-ups across every Group, a month at a
     // time (/calendar ↔ /fr/calendrier).
@@ -665,6 +660,28 @@ Route::delete('news/posts/{post}', [NewsController::class, 'destroy'])
 Route::patch('news/posts/{post}/pin', [NewsController::class, 'pin'])
     ->middleware(['auth'])
     ->name('posts.pin');
+
+// Communications › Post or email (#1160, ADR-0043 §2): one message as a Post on News, a
+// Broadcast, or both. The non-localized write seam beside the page; flagged like the page.
+Route::post('officer/communications', [CommunicationsController::class, 'store'])
+    ->middleware(['auth', EnsureFeaturesAreActive::using(Communications::class)])
+    ->name('communications.store');
+
+// Communications › Flash Messages (#1161, ADR-0043 §3–§4): write, edit and End now. Same flag as
+// the page; the FlashMessagePolicy decides each write.
+Route::middleware(['auth', EnsureFeaturesAreActive::using(Communications::class)])->group(function () {
+    Route::post('officer/communications/flash-messages', [FlashMessageController::class, 'store'])
+        ->name('flash-messages.store');
+    Route::put('officer/communications/flash-messages/{flashMessage}', [FlashMessageController::class, 'update'])
+        ->name('flash-messages.update');
+    Route::post('officer/communications/flash-messages/{flashMessage}/end', [FlashMessageController::class, 'end'])
+        ->name('flash-messages.end');
+    // The pop-up's Don't show again and Undo (#1162, ADR-0043 §5), for the reader themselves.
+    Route::post('flash-messages/{flashMessage}/hidden', [FlashMessageHiddenController::class, 'store'])
+        ->name('flash-messages.hide');
+    Route::delete('flash-messages/{flashMessage}/hidden', [FlashMessageHiddenController::class, 'destroy'])
+        ->name('flash-messages.unhide');
+});
 
 // Group officer edits (#191, PRD #186). The first group-officer write seam:
 // inline About Us text and the curated banner selection, structurally authorized

@@ -192,6 +192,8 @@ export interface SharedData {
     flags: string[];
     /** The Beta mail switch is on: composer email is written but never sent (ADR-0043 §7). */
     composerEmailHeld: boolean;
+    /** The Flash Message pop-up (ADR-0043 §5): the Member's live, unhidden messages on the first page of a visit, else empty. */
+    flashMessages: Array<{ id: number; to: string; from: string | null; body: string }>;
     /**
      * Flashed one-shot output that survives a redirect (#362 / #363, PRD #352). A bulk
      * Shift or Sign-up run is N single writes plus a report; the controller flashes it and
