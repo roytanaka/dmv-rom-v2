@@ -13,6 +13,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter;
 use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes;
 use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath;
@@ -69,6 +70,17 @@ return Application::configure(basePath: dirname(__DIR__))
         // signed-in member goes back to that page with a fresh token. 303 so
         // Inertia follows with a GET after a PUT/PATCH/DELETE.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
+            // An Inertia visit that ends in 403, 404 or 500 would show the error page in
+            // Inertia's modal over the old page. Send the browser to the URL itself instead,
+            // so it gets the full branded page (resources/views/errors, #1183). Writes keep
+            // their response, so the visit doesn't repeat a POST as a GET.
+            if ($request->isMethod('GET')
+                && $request->header('X-Inertia')
+                && ! $request->expectsJson()
+                && in_array($response->getStatusCode(), [403, 404, 500], true)) {
+                return Inertia::location($request->fullUrl());
+            }
+
             if ($response->getStatusCode() !== 419 || $request->expectsJson()) {
                 return $response;
             }

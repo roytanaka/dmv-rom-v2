@@ -136,7 +136,7 @@ Bilingual URL strategy is fixed by [ADR-0008](adr/0008-bilingual-url-routing.md)
 - No per-record translated slugs in v1 — dynamic resources use IDs (`/fr/exhibits/123`, not `/fr/exhibits/vikings-au-rom`). No `slug_en`/`slug_fr` columns.
 - The `Volunteer` model has a `locale` column (default `'en'`). Post-login redirects and system-generated URLs (password resets, notification emails, calendar links) read it; the toolbar selector writes it when authenticated.
 - Direct visits are URL-authoritative — no auto-redirect based on saved preference. Bookmarks always render the locale in their URL.
-- A `/fr/...` request for an untranslated route returns a locale-aware 404 with a "request translation" CTA, not the English page.
+- A `/fr/...` request for a missing page returns the branded 404, which shows English then French at every URL ([ADR-0008](adr/0008-bilingual-url-routing.md) §11, amended).
 - Every translatable route should have a smoke test that hits both `/x` and `/fr/x-translated` and asserts the resolved Eloquent model is the same.
 
 ## Frontend (Vue + Inertia)
