@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureCodeOfConductAccepted;
 use App\Http\Middleware\EnsureMemberIsCurrent;
+use App\Http\Middleware\EnsurePasswordIsChosen;
 use App\Http\Middleware\EnsureSessionIdentity;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LocalizeFromReferer;
@@ -33,6 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // Before Inertia shares props, so a departed Member is never served a page.
             EnsureMemberIsCurrent::class,
             HandleInertiaRequests::class,
+            // After Inertia, so a visit gets Inertia's redirect to Set password (#1177).
+            EnsurePasswordIsChosen::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 

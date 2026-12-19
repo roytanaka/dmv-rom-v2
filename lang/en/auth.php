@@ -41,4 +41,22 @@ return [
         'photo_location' => 'Royal Ontario Museum · Toronto',
         'photo_credit' => 'Photo: Narciso Arellano / Unsplash',
     ],
+
+    // Set password (#1177, ADR-0035 §7): the one page a Member sees after the First sign-in,
+    // until they save a v2 password.
+    'set_password' => [
+        'title' => 'Set password',
+        'heading' => 'Welcome, :name',
+        'intro' => 'Choose a new password. From now on you sign in with it instead of your membership number.',
+        'password' => 'New password',
+        'password_hint' => 'At least 8 characters.',
+        'confirm' => 'Confirm new password',
+        'submit' => 'Save password',
+        'sign_out' => 'Sign out',
+        'errors' => [
+            'required' => 'Enter a new password.',
+            'confirmed' => 'The two passwords don’t match.',
+            'min' => 'Your password must be at least :min characters.',
+        ],
+    ],
 ];

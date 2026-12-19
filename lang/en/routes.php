@@ -197,4 +197,7 @@ return [
     'settings.profile.photo' => 'settings/profile/photo',
     'settings.password' => 'settings/password',
     'settings.skills' => 'settings/skills',
+
+    // Set password (#1177, ADR-0035 §7): the First sign-in's one page.
+    'set-password' => 'set-password',
 ];
