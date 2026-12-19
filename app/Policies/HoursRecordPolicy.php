@@ -17,8 +17,9 @@ use App\Models\Member;
  * help anyone else. The two clauses:
  *
  * - **Category participates.** A Member whose Category has withdrawn from the DMV
- *   (Withdrawn / Resigned / Deceased — {@see AccessTier::None}) gets no entry form and
- *   cannot write; a departed person cannot accrue hours. LOA keeps its Full standing and
+ *   (Withdrawn / Resigned / Deceased) or never joined it (Donor / Guest), all
+ *   {@see AccessTier::None}, gets no entry form and cannot write; a departed person cannot
+ *   accrue hours, and a Donor or Guest only reads their own (#1176). LOA keeps its Full standing and
  *   may still enter, deliberately unlike the sign-up floor.
  * - **Can open the Group.** Entry follows the page's own openability — a Private Group
  *   discloses nothing to a non-member, so its Hours surface (and its write seam) is closed

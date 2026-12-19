@@ -255,7 +255,9 @@ class HandleInertiaRequests extends Middleware
     {
         $member = $request->user();
 
-        if ($member === null) {
+        // A tier None Member opens no Group page and no Officer Tool (#1176), so the rail
+        // has nothing to offer them.
+        if ($member === null || EnsureTierOpensPage::restricts($member)) {
             return [];
         }
 
@@ -855,11 +857,19 @@ class HandleInertiaRequests extends Middleware
      * gating resolves server-side, never from client-supplied flags. Destinations
      * with no `gate` are always shown.
      *
-     * @param  array{gate?: string}  $spec
+     * A tier None Member sees only the destinations their page gate opens (#1176).
+     *
+     * @param  array{route: string, gate?: string}  $spec
      */
     private function destinationVisible(Request $request, array $spec): bool
     {
-        return ! isset($spec['gate']) || (bool) $request->user()?->can($spec['gate']);
+        $member = $request->user();
+
+        if ($member !== null && EnsureTierOpensPage::restricts($member) && ! EnsureTierOpensPage::opensName($spec['route'])) {
+            return false;
+        }
+
+        return ! isset($spec['gate']) || (bool) $member?->can($spec['gate']);
     }
 
     /**
