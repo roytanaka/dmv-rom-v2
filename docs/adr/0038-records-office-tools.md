@@ -110,18 +110,18 @@ v2 records every sign-in: Member, time, IP address, user agent. After one year a
 
 The import overwrites Legacy-sourced fields on every run and never touches v2-only fields ([ADR-0035 §4](0035-beta-and-cutover.md)).
 
-| Legacy-sourced (import overwrites)                                                       | v2-only (import leaves alone)                                 |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| first name, last name, email, phones (3), address (5)                                    | password, remember token, email verified at                   |
+| Legacy-sourced (import overwrites)                                                       | v2-only (import leaves alone)                                                                                     |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| first name, last name, email, phones (3), address (5)                                    | password, remember token, email verified at                                                                       |
 | Category, departure reason, status date, Category history                                | first-sign-in lock and wrong-try count (no hash: §13 amended 2026-12-19, [ADR-0035 §7](0035-beta-and-cutover.md)) |
-| membership number, ROM membership expiry                                                 | `support_operator`, `no_email`, `super_tier`                  |
-| amount paid, paid-through year, fee category                                             | locale                                                        |
-| entry year, service awards, last and next award year, other awards                       | personal data removed at                                      |
-| emergency contact and number, newsletter opt-in                                          | `created_by`, `updated_by`                                    |
-| code of conduct year, renewal year, renewal status, placements (4)                       | Sign-in log rows written by v2                                |
-| photo, photo-public flag, mentor, experience and education, notes                        |                                                               |
-| languages (parsed), skills                                                               |                                                               |
-| board positions, Applicants and their fields, Saved queries, Renewal settings, fee table |                                                               |
+| membership number, ROM membership expiry                                                 | `support_operator`, `no_email`, `super_tier`                                                                      |
+| amount paid, paid-through year, fee category                                             | locale                                                                                                            |
+| entry year, service awards, last and next award year, other awards                       | personal data removed at                                                                                          |
+| emergency contact and number, newsletter opt-in                                          | `created_by`, `updated_by`                                                                                        |
+| code of conduct year, renewal year, renewal status, placements (4)                       | Sign-in log rows written by v2                                                                                    |
+| photo, photo-public flag, mentor, experience and education, notes                        |                                                                                                                   |
+| languages (parsed), skills                                                               |                                                                                                                   |
+| board positions, Applicants and their fields, Saved queries, Renewal settings, fee table |                                                                                                                   |
 
 The Sign-in log is Legacy-sourced for rows before Cutover and v2-only after. The departure reason comes from the eighteen legacy reason codes. The Past list comes from the legacy "expired retired" group.
 
