@@ -4,7 +4,6 @@
 // canadien traduit à la machine (ADR-0004), à réviser. Les noms de drapeaux, les courriels
 // des membres et les noms de groupes sont des données et ne sont jamais traduits.
 return [
-    'title' => 'Drapeaux de fonctionnalité',
     'intro' => 'Chaque drapeau, pour qui il est activé, et le billet qui le retire.',
     'column' => [
         'flag' => 'Drapeau',

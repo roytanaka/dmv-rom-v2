@@ -107,6 +107,7 @@ return [
     'officer.settings.group-lists' => 'officer/settings/group-lists',
     // Site status (#1167): one route per tab; the bare address is the Mail tab.
     'officer.site-status' => 'officer/site-status',
+    'officer.site-status.flags' => 'officer/site-status/flags',
     // The Document download log (#754, ADR-0030): super-tier only, read-only.
     'officer.document-downloads' => 'officer/document-downloads',
 

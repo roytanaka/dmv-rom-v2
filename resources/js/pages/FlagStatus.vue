@@ -1,13 +1,17 @@
 <script setup lang="ts">
+import SiteStatusTabs from '@/components/SiteStatusTabs.vue';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import DesignSystemLayout from '@/layouts/DesignSystemLayout.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
+import { type BreadcrumbItem, type SiteStatusTab } from '@/types';
 import { Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+import { computed } from 'vue';
 
-// The Flag status page at /flag-status (#1086, ADR-0042 §10) — super-tier only, behind the
-// first Feature flag, on the bare layout. Read-only: flags are switched with `flags:switch` or
-// the MCP tool. Cleanup issues link under `issuesUrl` (config `app.issues_url`).
+// The Flag status page (#1086, ADR-0042 §10) — super-tier only, behind the first Feature flag.
+// It is the Site status row's Flags tab (#1171), so it carries the Site status title, breadcrumb
+// and tab strip. Read-only: flags are switched with `flags:switch` or the MCP tool. Cleanup
+// issues link under `issuesUrl` (config `app.issues_url`).
 interface Row {
     name: string;
     cleanupIssue: number | null;
@@ -16,18 +20,24 @@ interface Row {
     groups: string[];
 }
 
-defineProps<{ rows: Row[]; issuesUrl: string }>();
+const props = defineProps<{ siteStatusTabs: SiteStatusTab[]; rows: Row[]; issuesUrl: string }>();
+
+// `computed` so the labels survive a full-page locale switch (the messages load async).
+const title = computed(() => trans('site_status.title'));
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href: props.siteStatusTabs[0]?.href ?? '' }]);
 </script>
 
 <template>
-    <Head :title="trans('flag_status.title')" />
+    <Head :title="title" />
 
-    <DesignSystemLayout>
-        <div class="flex flex-col gap-10">
-            <header>
-                <h1 class="text-2xl font-semibold">{{ trans('flag_status.title') }}</h1>
+    <AppLayout :breadcrumbs="breadcrumbs">
+        <div class="flex h-full flex-1 flex-col gap-6 p-4 sm:p-6">
+            <div>
+                <h1 class="text-2xl font-semibold">{{ title }}</h1>
                 <p class="text-muted-foreground mt-1 text-sm">{{ trans('flag_status.intro') }}</p>
-            </header>
+            </div>
+
+            <SiteStatusTabs :tabs="siteStatusTabs" />
 
             <div class="overflow-x-auto rounded-lg border">
                 <Table>
@@ -60,5 +70,5 @@ defineProps<{ rows: Row[]; issuesUrl: string }>();
                 </Table>
             </div>
         </div>
-    </DesignSystemLayout>
+    </AppLayout>
 </template>

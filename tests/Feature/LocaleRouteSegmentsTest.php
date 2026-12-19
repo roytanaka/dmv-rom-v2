@@ -41,6 +41,8 @@ class LocaleRouteSegmentsTest extends TestCase
                 ->where('routeSegments.fr.stewardships', 'intendances')
                 // Site status (#1168): /officer/site-status → /fr/officier/etat-du-site.
                 ->where('routeSegments.fr.site-status', 'etat-du-site')
+                // Site status › Flags (#1171): /officer/site-status/flags → …/etat-du-site/indicateurs.
+                ->where('routeSegments.fr.flags', 'indicateurs')
         );
     }
 

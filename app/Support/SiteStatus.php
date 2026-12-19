@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Features\FlagStatusPage;
 use App\Models\Member;
 use Laravel\Pennant\Feature;
 
@@ -27,6 +28,7 @@ final class SiteStatus
      */
     private const TABS = [
         ['route' => 'officer.site-status', 'labelKey' => 'site_status.tab.mail', 'gate' => 'view-mail-status'],
+        ['route' => 'officer.site-status.flags', 'labelKey' => 'site_status.tab.flags', 'gate' => 'view-flag-status', 'flag' => FlagStatusPage::class],
     ];
 
     /**

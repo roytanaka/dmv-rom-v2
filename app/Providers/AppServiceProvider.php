@@ -101,8 +101,9 @@ class AppServiceProvider extends ServiceProvider
         // gates on it too.
         Gate::define('view-help-ledger', fn (Member $member) => false);
 
-        // The Flag status page at /flag-status (#1086, ADR-0042 §10) is super-tier only, exactly
-        // like the two status pages above: only the Gate::before short-circuit grants it.
+        // The Flag status page, Site status › Flags (#1086, #1171, ADR-0042 §10), is super-tier
+        // only, exactly like the two status pages above: only the Gate::before short-circuit
+        // grants it. `view-site-status` counts it only while its Feature flag is on.
         Gate::define('view-flag-status', fn (Member $member) => false);
 
         // The Document download log (#754, ADR-0030) is super-tier only, like the two status
