@@ -14,8 +14,6 @@ use App\Models\FeeCategory;
 use App\Models\Member;
 use App\Models\ServiceAward;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -25,8 +23,9 @@ use Throwable;
  *
  * The import owns the Legacy-sourced fields of the Member record (ADR-0038 §13): identity,
  * contact, address, Category and the Records fields. Everything else is v2's and survives each
- * run: the password, the remember token, `super_tier`, `support_operator`, the locale, the last
- * sign-in and the photo.
+ * run: the password, the First sign-in wrong-try count and lock, the remember token, `super_tier`,
+ * `support_operator`, the locale, the last sign-in and the photo. A new Member is inserted with no
+ * password, so they sign in with the First sign-in until they choose one (ADR-0035 §7, #1181).
  *
  * v2 allows an email once, so {@see MemberEmails::assign()} decides which row keeps a shared
  * address. Legacy keeps dates and years as free text; {@see DateText} parses the known shapes
@@ -59,8 +58,6 @@ final class MemberImporter implements Importer
 
     /** @var array<int, string> a Service award's years => its v2 code */
     private array $serviceAwards = [];
-
-    private ?string $unusablePassword = null;
 
     /**
      * The v2 Member a Legacy MemberID names, for every importer whose rows point at a Member.
@@ -95,7 +92,6 @@ final class MemberImporter implements Importer
                 self::SOURCE,
                 $row->MemberID,
                 owned: $this->owned($row, $assigned['emails'][(int) $row->MemberID]),
-                onInsert: ['password' => $this->unusablePassword ??= Hash::make(Str::random(64))],
             );
         }
     }

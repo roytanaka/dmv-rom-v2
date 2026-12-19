@@ -77,9 +77,20 @@ it('imports a Member with their name, contact details and address', function () 
         ->and(lastRun()->status)->toBe(LegacyImportStatus::Clean)
         ->and(lastRun()->counts['members'])->toBe(['inserted' => 1, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0]);
 
-    // Nobody knows a new Member's password: they sign in through "Forgot password" (#1117).
-    expect(Hash::check('', $ada->password))->toBeFalse()
-        ->and(Hash::check('password', $ada->password))->toBeFalse();
+    // A new Member has no v2 password yet, so they use the First sign-in (#1181, ADR-0038 §13).
+    expect($ada->password)->toBeNull();
+});
+
+it('lets a new Member from the import use the First sign-in', function () {
+    LegacyFixture::member([
+        'MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron', 'EMail' => 'ada@example.com', 'Museum_ID' => ' 1234-56ab ',
+    ]);
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $this->post(route('login'), ['email' => 'ada@example.com', 'password' => '56AB']);
+
+    $this->assertAuthenticatedAs(importedMember('Byron'));
+    $this->get(route('dashboard'))->assertRedirect(route('set-password'));
 });
 
 it('finds a Member again by MemberID when Legacy changes their email', function () {
@@ -104,11 +115,14 @@ it('leaves the columns v2 owns alone', function () {
     LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron', 'EMail' => 'ada@example.com']);
     $this->artisan('legacy:import')->assertSuccessful();
 
-    // What v2 writes on a Member: a password, Remember me, the markers, the language, a sign-in, a photo.
+    // What v2 writes on a Member: a password, the First sign-in count and lock, Remember me, the
+    // markers, the language, a sign-in, a photo.
     $signedInAt = now()->subDay()->startOfSecond();
     $ada = importedMember('Byron');
     $ada->forceFill([
         'password' => Hash::make('chosen in v2'),
+        'first_sign_in_failures' => 10,
+        'first_sign_in_locked_at' => $signedInAt,
         'remember_token' => 'remember-me-token',
         'super_tier' => true,
         'support_operator' => true,
@@ -125,6 +139,8 @@ it('leaves the columns v2 owns alone', function () {
     $ada->refresh();
     expect($ada->phone)->toBe('416-555-0101')
         ->and(Hash::check('chosen in v2', $ada->password))->toBeTrue()
+        ->and($ada->first_sign_in_failures)->toBe(10)
+        ->and($ada->first_sign_in_locked_at->equalTo($signedInAt))->toBeTrue()
         ->and($ada->remember_token)->toBe('remember-me-token')
         ->and($ada->super_tier)->toBeTrue()
         ->and($ada->support_operator)->toBeTrue()
@@ -140,11 +156,9 @@ it('gives a same-person duplicate email to the highest-ranked row', function () 
     LegacyFixture::member(['MemberID' => 21, 'First_Name' => 'Cy', 'Last_Name' => 'Security', 'EMail' => 'cy@example.com', 'Category_Group' => 'S']);
     LegacyFixture::member(['MemberID' => 22, 'First_Name' => 'Cy', 'Last_Name' => 'Admin', 'EMail' => 'cy@example.com', 'Category_Group' => 'A']);
     LegacyFixture::member(['MemberID' => 23, 'First_Name' => 'cy ', 'Last_Name' => 'Current', 'EMail' => 'CY@example.com', 'Category_Group' => 'C']);
-    // Two Current rows of one person: the lower MemberID. Two Donor rows of different people too.
+    // Two Current rows of one person: the lower MemberID.
     LegacyFixture::member(['MemberID' => 31, 'First_Name' => 'Di', 'Last_Name' => 'Later', 'EMail' => 'di@example.com']);
     LegacyFixture::member(['MemberID' => 30, 'First_Name' => 'Di', 'Last_Name' => 'Earlier', 'EMail' => 'di@example.com']);
-    LegacyFixture::member(['MemberID' => 40, 'First_Name' => 'Ed', 'Last_Name' => 'Giver', 'EMail' => 'home@example.com', 'Category_Group' => 'N']);
-    LegacyFixture::member(['MemberID' => 41, 'First_Name' => 'Flo', 'Last_Name' => 'Spouse', 'EMail' => 'home@example.com', 'Category_Group' => 'N']);
 
     $this->artisan('legacy:import')->assertSuccessful();
 
@@ -156,8 +170,6 @@ it('gives a same-person duplicate email to the highest-ranked row', function () 
         ->and(importedMember('Donor')->email)->toBeNull()
         ->and(importedMember('Earlier')->email)->toBe('di@example.com')
         ->and(importedMember('Later')->email)->toBeNull()
-        ->and(importedMember('Giver')->email)->toBe('home@example.com')
-        ->and(importedMember('Spouse')->email)->toBeNull()
         ->and(lastRun()->status)->toBe(LegacyImportStatus::Clean);
 
     // Admin outranks Security once the Current row is gone from the address.
@@ -169,20 +181,40 @@ it('gives a same-person duplicate email to the highest-ranked row', function () 
         ->and(importedMember('Current')->email)->toBeNull();
 });
 
-it('leaves an email shared with past or Donor rows with the sign-in row', function () {
-    // Another person's Retired, Past, Deceased and Donor rows hold the Security row's address.
+it('leaves an email shared with past rows with the sign-in row', function () {
+    // Another person's Retired, Past and Deceased rows hold the Non-member row's address.
     LegacyFixture::member(['MemberID' => 50, 'First_Name' => 'Gil', 'Last_Name' => 'Retired', 'EMail' => 'shared@example.com', 'Category_Group' => 'R']);
     LegacyFixture::member(['MemberID' => 51, 'First_Name' => 'Hal', 'Last_Name' => 'Past', 'EMail' => 'shared@example.com', 'Category_Group' => 'X']);
     LegacyFixture::member(['MemberID' => 52, 'First_Name' => 'Ida', 'Last_Name' => 'Deceased', 'EMail' => 'shared@example.com', 'Category_Group' => 'D']);
-    LegacyFixture::member(['MemberID' => 53, 'First_Name' => 'Jo', 'Last_Name' => 'Donor', 'EMail' => 'shared@example.com', 'Category_Group' => 'N']);
-    LegacyFixture::member(['MemberID' => 54, 'First_Name' => 'Kim', 'Last_Name' => 'Guard', 'EMail' => 'shared@example.com', 'Category_Group' => 'S']);
+    LegacyFixture::member(['MemberID' => 54, 'First_Name' => 'Kim', 'Last_Name' => 'Donor', 'EMail' => 'shared@example.com', 'Category_Group' => 'N']);
 
     $this->artisan('legacy:import')->assertSuccessful();
 
-    expect(importedMember('Guard')->email)->toBe('shared@example.com')
-        ->and(Member::whereNull('email')->pluck('last_name')->sort()->values()->all())->toBe(['Deceased', 'Donor', 'Past', 'Retired'])
+    expect(importedMember('Donor')->email)->toBe('shared@example.com')
+        ->and(Member::whereNull('email')->pluck('last_name')->sort()->values()->all())->toBe(['Deceased', 'Past', 'Retired'])
         ->and(lastRun()->status)->toBe(LegacyImportStatus::Clean);
 });
+
+it('holds Non-member rows to the sign-in email rules', function (string $group) {
+    // A Non-member row sharing an address with another person's sign-in row no longer loses it
+    // to that row: the import does not guess, and reports the pair for Records.
+    LegacyFixture::member(['MemberID' => 55, 'First_Name' => 'Lia', 'Last_Name' => 'Member', 'EMail' => 'family@example.com', 'Category_Group' => $group]);
+    LegacyFixture::member(['MemberID' => 56, 'First_Name' => 'Mel', 'Last_Name' => 'Donor', 'EMail' => 'family@example.com', 'Category_Group' => 'N']);
+    // Two Non-member rows of different people on one address: the same.
+    LegacyFixture::member(['MemberID' => 57, 'First_Name' => 'Ed', 'Last_Name' => 'Giver', 'EMail' => 'home@example.com', 'Category_Group' => 'N']);
+    LegacyFixture::member(['MemberID' => 58, 'First_Name' => 'Flo', 'Last_Name' => 'Spouse', 'EMail' => 'home@example.com', 'Category_Group' => 'N']);
+
+    $this->artisan('legacy:import')->assertFailed();
+
+    expect(importedMember('Member')->email)->toBeNull()
+        ->and(importedMember('Donor')->email)->toBeNull()
+        ->and(importedMember('Giver')->email)->toBeNull()
+        ->and(importedMember('Spouse')->email)->toBeNull()
+        ->and(lastRun()->status)->toBe(LegacyImportStatus::Errors)
+        ->and(problems('error'))->toHaveCount(2)
+        ->and(problems('error')[0])->toContain('family@example.com', '55, 56')
+        ->and(problems('error')[1])->toContain('home@example.com', '57, 58');
+})->with(['C', 'A', 'S']);
 
 it('imports a @noemail.com placeholder as no email', function () {
     LegacyFixture::member(['MemberID' => 60, 'First_Name' => 'Lu', 'Last_Name' => 'Offline', 'EMail' => 'Lu.Offline@NoEmail.com']);
@@ -198,7 +230,7 @@ it('imports a @noemail.com placeholder as no email', function () {
 });
 
 it('imports two sign-in rows that still share an email with none, as an error', function () {
-    // A household: two people who both sign in, and the Donor row of one of them.
+    // A household: two people who both sign in, and the Donor row of one of them, which signs in too.
     LegacyFixture::member(['MemberID' => 70, 'First_Name' => 'Ann', 'Last_Name' => 'Lee', 'EMail' => 'lees@example.com']);
     LegacyFixture::member(['MemberID' => 71, 'First_Name' => 'Bob', 'Last_Name' => 'Leeson', 'EMail' => ' Lees@Example.com', 'Category_Group' => 'A']);
     LegacyFixture::member(['MemberID' => 72, 'First_Name' => 'Ann', 'Last_Name' => 'Leedonor', 'EMail' => 'lees@example.com', 'Category_Group' => 'N']);
@@ -214,8 +246,8 @@ it('imports two sign-in rows that still share an email with none, as an error', 
         ->and(importedMember('Fine')->email)->toBe('cat@example.com')
         ->and(lastRun()->status)->toBe(LegacyImportStatus::Errors)
         ->and(problems('error'))->toHaveCount(1)
-        ->and(problems('error')[0])->toContain('lees@example.com', '70, 71')
-        ->and(problems('error')[0])->not->toContain('72');
+        ->and(problems('error')[0])->toContain('lees@example.com', '70, 71, 72')
+        ->and(problems('error')[0])->not->toContain('73');
 });
 
 it('moves an email from one Member to another', function () {

@@ -5,9 +5,9 @@ namespace App\Legacy;
 use Illuminate\Support\Str;
 
 /**
- * The email rules for Legacy Member rows (spec #1114 § Members and emails). Only sign-in rows
- * (Category_Group C, A, S) need a unique, real address; Donors (N) and past rows (R, X, D) do
- * not sign in to v2. `legacy:audit-emails` lists what still breaks these rules, and the Members
+ * The email rules for Legacy Member rows (spec #1114 § Members and emails, #1181). Only sign-in
+ * rows (Category_Group C, A, S, N) need a unique, real address; past rows (R, X, D) do not sign
+ * in to v2. `legacy:audit-emails` lists what still breaks these rules, and the Members
  * importer applies them.
  *
  * Rows are Legacy `Members` rows as {@see LegacyDatabase::rows()} gives them: objects with at
@@ -15,8 +15,11 @@ use Illuminate\Support\Str;
  */
 final class MemberEmails
 {
-    /** The Category_Groups that sign in: Current, Admin, Security. */
-    public const SIGN_IN_GROUPS = ['C', 'A', 'S'];
+    /**
+     * The Category_Groups that sign in, highest claim on a shared address first: Current, Admin,
+     * Security and Non-member (Donor, Guest, Volunteer).
+     */
+    public const SIGN_IN_GROUPS = ['C', 'A', 'S', 'N'];
 
     /** Legacy's stand-in for "this Member has no email". */
     public const PLACEHOLDER_DOMAIN = '@noemail.com';
@@ -62,10 +65,12 @@ final class MemberEmails
      * - An address only one row has: that row's.
      * - A shared address goes to the highest-ranked row (C > A > S > N, then the past groups; in
      *   one group, the lowest MemberID), the row Legacy's own sign-in picks. The others import
-     *   with none. So a sign-in row keeps the address it shares with a Donor or a past row.
-     * - Two sign-in rows of different people on one address (a household): the import does not
-     *   guess. Every row on that address imports with none, and the address is in `conflicts`
-     *   with its sign-in rows' MemberIDs, for the run to report as an error.
+     *   with none. So one person's Member row keeps the address their Donor row shares, and a
+     *   sign-in row keeps the address it shares with a past row.
+     * - Two sign-in rows of different people on one address (a household, a Member and another
+     *   person's Donor row): the import does not guess. Every row on that address imports with
+     *   none, and the address is in `conflicts` with its sign-in rows' MemberIDs, for the run to
+     *   report as an error. The audit lists the same rows for Records to fix.
      *
      * @param  iterable<object>  $rows
      * @return array{emails: array<int, ?string>, conflicts: array<string, list<int>>}
@@ -107,9 +112,9 @@ final class MemberEmails
     /** A row's claim on a shared address: lower wins. */
     private static function rank(object $row): int
     {
-        $rank = array_search(strtoupper(trim((string) $row->Category_Group)), [...self::SIGN_IN_GROUPS, 'N'], true);
+        $rank = array_search(strtoupper(trim((string) $row->Category_Group)), self::SIGN_IN_GROUPS, true);
 
-        return $rank === false ? 4 : $rank;
+        return $rank === false ? count(self::SIGN_IN_GROUPS) : $rank;
     }
 
     /**

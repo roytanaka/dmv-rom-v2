@@ -7,9 +7,9 @@ use App\Legacy\MemberEmails;
 use Illuminate\Console\Command;
 
 /**
- * `legacy:audit-emails` (spec #1114): which Legacy sign-in rows still need a unique, real email
- * before they can sign in to v2. Records fixes them in Legacy and runs it again until every list
- * reads zero. It reads Legacy live and imports nothing.
+ * `legacy:audit-emails` (spec #1114, #1181): which Legacy sign-in rows (Category_Group C, A, S,
+ * N) still need a unique, real email before they can sign in to v2. Records fixes them in Legacy
+ * and runs it again until every list reads zero. It reads Legacy live and imports nothing.
  *
  * It fails (exit code 1) while any list has rows.
  */
