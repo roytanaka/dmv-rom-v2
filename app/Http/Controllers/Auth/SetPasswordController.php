@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\SetPasswordRequest;
 use App\Models\Member;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rules;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,7 +31,7 @@ class SetPasswordController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(SetPasswordRequest $request): RedirectResponse
     {
         /** @var Member $member */
         $member = $request->user();
@@ -40,16 +40,7 @@ class SetPasswordController extends Controller
             return to_route('dashboard');
         }
 
-        // The reset form's rules (NewPasswordController), with messages in the page's language.
-        $validated = $request->validate([
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ], [
-            'password.required' => __('auth.set_password.errors.required'),
-            'password.confirmed' => __('auth.set_password.errors.confirmed'),
-            'password.min' => __('auth.set_password.errors.min'),
-        ]);
-
-        $member->choosePassword($validated['password']);
+        $member->choosePassword($request->validated('password'));
 
         $request->session()->regenerate();
 
