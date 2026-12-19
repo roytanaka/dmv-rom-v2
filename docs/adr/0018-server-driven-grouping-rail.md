@@ -12,6 +12,8 @@ accepted: 2026-06-30
 
 > **Amendment (2026-07-07, [ADR-0020](0020-groups-nav-partition-and-sidebar-shape.md)).** The "Option C" All-Groups shape in §Decision is **superseded** for the browse zone: the root **DMV** node is dropped (it becomes the My-Groups-only org node); **Governance & Operations** is promoted to a top-level container peer; the **programs are re-nested** under a **Programs** container (reversing the promotion decided here); and **Friends** becomes a real container peer. "All Groups" becomes **Other Groups** — a partition that **never lists a Group the Member belongs to** — and My Groups **nests one level**. A client-side rail filter is added. The `listing_visibility` prune (PR #274) is unchanged. See ADR-0020.
 
+> **Amendment (2026-12-18, Site status).** §4's list of names is out of date. The Officer Tools rows are now Members, Applicants, Reports, Communications, DMV Settings and **Site status**. Flash Messages moved into Communications ([ADR-0043](0043-communications-and-flash-messages.md)). Site status is one super-tier row with four tabs (Mail, Help ledger, Download log, Flags) that replaces the separate Mail status, Help status and Document downloads rows; see the amendment on [ADR-0027 §4](0027-group-settings-tab.md). §4's vocabulary rule stands.
+
 ## Context
 
 The grouping rail (left sidebar) carries the app's primary navigation: the Groups a
