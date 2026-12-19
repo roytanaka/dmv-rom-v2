@@ -85,7 +85,7 @@ class ChangeCategory
     /**
      * The newest entry that names a Category becomes the Category, the status date and the
      * reason. With no such entry left the Category stays as it was and the status date clears.
-     * A move out of Current cycles the remember token.
+     * A move to a Category that cannot sign in cycles the remember token.
      */
     private function recompute(Member $member): void
     {
@@ -94,7 +94,7 @@ class ChangeCategory
             ->get()
             ->first(fn (CategoryChange $change) => $change->toCategory() !== null);
 
-        $wasCurrent = $member->isCurrent();
+        $couldSignIn = $member->canSignIn();
 
         $member->forceFill([
             'category' => $newest?->toCategory() ?? $member->category,
@@ -102,8 +102,9 @@ class ChangeCategory
             'departure_reason' => $newest?->departure_reason,
         ]);
 
-        // Leaving Current closes access: a Remember me cookie stops matching (ADR-0038 §4).
-        if ($wasCurrent && ! $member->isCurrent()) {
+        // Leaving the Categories that can sign in closes access: a Remember me cookie stops
+        // matching (#1179, ADR-0035 §7).
+        if ($couldSignIn && ! $member->canSignIn()) {
             $member->setRememberToken(Str::random(60));
         }
 

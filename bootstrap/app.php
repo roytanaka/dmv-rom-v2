@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureCodeOfConductAccepted;
-use App\Http\Middleware\EnsureMemberIsCurrent;
+use App\Http\Middleware\EnsureMemberCanSignIn;
 use App\Http\Middleware\EnsurePasswordIsChosen;
 use App\Http\Middleware\EnsureSessionIdentity;
 use App\Http\Middleware\EnsureTierOpensPage;
@@ -33,7 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // A session kept across a staging reseed must still be the same person (#1022).
             EnsureSessionIdentity::class,
             // Before Inertia shares props, so a departed Member is never served a page.
-            EnsureMemberIsCurrent::class,
+            EnsureMemberCanSignIn::class,
             // A tier None Member opens only their Legacy home pages (#1176).
             EnsureTierOpensPage::class,
             HandleInertiaRequests::class,

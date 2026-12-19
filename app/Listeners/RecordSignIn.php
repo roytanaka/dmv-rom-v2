@@ -18,7 +18,8 @@ class RecordSignIn
     public function handle(Login $event): void
     {
         // A support operator becoming a Persona, or coming back, is not a sign-in (ADR-0009). Nor
-        // is a Remember me cookie of a Member who has left Current: the next step signs them out.
+        // is a Remember me cookie of a Member who can no longer sign in: the next step signs them
+        // out (#1179).
         if ($this->request->routeIs('impersonation.*')) {
             return;
         }
@@ -26,7 +27,7 @@ class RecordSignIn
         /** @var Member $member */
         $member = $event->user;
 
-        if (! $member->isCurrent()) {
+        if (! $member->canSignIn()) {
             return;
         }
 

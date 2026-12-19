@@ -75,6 +75,31 @@ enum Category: string
     }
 
     /**
+     * Whether a Member in this Category may sign in and stay signed in: whoever can sign in to the
+     * Legacy app (ADR-0035 §7, amended #1174; #1179). Every Category but Resigned, Withdrawn and
+     * Deceased. Sign-in, the reset link, the session gate, the Sign-in log and the Remember me
+     * rotation all key off this; Flash Messages keep their Current-only rule.
+     */
+    public function canSignIn(): bool
+    {
+        return match ($this) {
+            self::Withdrawn, self::Resigned, self::Deceased => false,
+            self::Active, self::PreActive, self::Provisional, self::Sustaining, self::Honourary, self::Loa,
+            self::Donor, self::Guest, self::Volunteer, self::Admin, self::Security => true,
+        };
+    }
+
+    /**
+     * The Categories that can sign in ({@see canSignIn()}).
+     *
+     * @return list<self>
+     */
+    public static function signingIn(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $category) => $category->canSignIn()));
+    }
+
+    /**
      * Whether members in this Category may sign up for shifts — the floor the
      * sign-up gate checks before any role check. Orthogonal to accessTier():
      * LOA has Full view but cannot sign up.

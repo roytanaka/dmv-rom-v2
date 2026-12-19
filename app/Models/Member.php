@@ -385,12 +385,20 @@ class Member extends Authenticatable implements HasLocalePreference
     }
 
     /**
-     * Whether this Member is in the Current Category group: the only standing that may sign in or
-     * stay signed in (ADR-0038 §4).
+     * Whether this Member is in the Current Category group: the standing Flash Messages reach
+     * (ADR-0038 §4). Who may sign in is wider: see canSignIn().
      */
     public function isCurrent(): bool
     {
         return $this->category->group() === CategoryGroup::Current;
+    }
+
+    /**
+     * Whether this Member may sign in and stay signed in (#1179): see Category::canSignIn().
+     */
+    public function canSignIn(): bool
+    {
+        return $this->category->canSignIn();
     }
 
     /**

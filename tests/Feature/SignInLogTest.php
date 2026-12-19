@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Category;
 use App\Enums\MembershipStatus;
 use App\Enums\StewardshipFunction;
 use App\Models\Group;
@@ -36,6 +37,18 @@ it('writes a row and the last sign-in on a login', function () {
         ->and($signIn->signed_in_at->toDateTimeString())->toBe('2026-11-03 14:30:00')
         ->and($member->fresh()->last_sign_in_at->toDateTimeString())->toBe('2026-11-03 14:30:00');
 });
+
+it('writes a row for every Member who can sign in', function (Category $category) {
+    $member = Member::factory()->create(['category' => $category]);
+
+    $this->post('/login', ['email' => $member->email, 'password' => 'password'])->assertRedirect();
+
+    expect(SignIn::where('member_id', $member->id)->count())->toBe(1)
+        ->and($member->fresh()->last_sign_in_at)->not->toBeNull();
+})->with(fn () => array_values(array_filter(
+    Category::cases(),
+    fn (Category $category) => ! in_array($category, [Category::Resigned, Category::Withdrawn, Category::Deceased], true),
+)));
 
 it('takes a user agent of any length', function () {
     $member = Member::factory()->create();
