@@ -7,6 +7,7 @@ use App\Models\DocumentDownload;
 use App\Models\Group;
 use App\Models\Member;
 use App\Support\OrgTime;
+use App\Support\SiteStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -23,6 +24,8 @@ use Inertia\Response;
  * timezone, and a filename search), so a filtered list has a URL. A malformed value is ignored,
  * not an error. A row outlives its Document, Member and Group: the filename is the snapshot, the
  * Document link is dropped once the Document is gone, and a missing Member or Group sends null.
+ *
+ * It is the Site status row's Download log tab (#1170), so it sends the tab strip.
  */
 class DocumentDownloadLogController extends Controller
 {
@@ -63,6 +66,7 @@ class DocumentDownloadLogController extends Controller
             ]);
 
         return Inertia::render('DocumentDownloadLog', [
+            'siteStatusTabs' => SiteStatus::tabsFor($request->user()),
             'downloads' => $downloads,
             'filters' => $filters,
             'groups' => Group::query()
@@ -76,7 +80,7 @@ class DocumentDownloadLogController extends Controller
                 ->orderBy('first_name')
                 ->get(['id', 'first_name', 'last_name'])
                 ->map(fn (Member $member) => ['value' => $member->id, 'label' => $member->fullName()]),
-            'listHref' => route('officer.document-downloads', [], false),
+            'listHref' => route('officer.site-status.downloads', [], false),
         ]);
     }
 

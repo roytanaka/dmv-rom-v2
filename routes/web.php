@@ -217,6 +217,10 @@ Route::group([
     // sends a viewer who can't see Mail to their first visible tab.
     Route::get(LaravelLocalization::transRoute('routes.officer.site-status'), MailStatusController::class)
         ->middleware('auth')->name('officer.site-status');
+    // The Download log tab (#754, #1170, ADR-0030): who opened which Document, and when.
+    // Read-only, super-tier only via the `view-document-downloads` gate.
+    Route::get(LaravelLocalization::transRoute('routes.officer.site-status.downloads'), DocumentDownloadLogController::class)
+        ->middleware('auth')->name('officer.site-status.downloads');
     // Site status › Flags (#1171, ADR-0042 §10): 404 while the `flag-status-page` flag is off
     // for the Member, then the `view-flag-status` gate in the controller (super-tier only).
     Route::get(LaravelLocalization::transRoute('routes.officer.site-status.flags'), FlagStatusController::class)
@@ -270,12 +274,6 @@ Route::group([
     // ↔ /fr/documents/{id}/telecharger); a logged-out visitor lands on login, then the file.
     Route::get(LaravelLocalization::transRoute('routes.documents.download'), DownloadDocumentController::class)
         ->middleware('auth')->name('documents.download');
-
-    // The Document download log (#754, spec #290 story 55, ADR-0030): who opened which
-    // Document, and when. Read-only, super-tier only via the `view-document-downloads` gate.
-    // Localized (/officer/document-downloads ↔ /fr/officier/telechargements-documents).
-    Route::get(LaravelLocalization::transRoute('routes.officer.document-downloads'), DocumentDownloadLogController::class)
-        ->middleware('auth')->name('officer.document-downloads');
 
     // My Hours (#409, PRD #406, ADR-0022 §8). A Member's own hours, gathered from every
     // Group they have hours in, broken out by month across a fiscal year with a year-to-date

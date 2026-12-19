@@ -33,7 +33,7 @@ function downloadLogRow(Member $member, Document $document, string $at, array $a
 // --- Access ---------------------------------------------------------------------------
 
 it('sends a guest to the login page', function () {
-    $this->get('/officer/document-downloads')->assertRedirect('/login');
+    $this->get('/officer/site-status/downloads')->assertRedirect('/login');
 });
 
 it('resolves the French twin under /fr/', function () {
@@ -41,7 +41,7 @@ it('resolves the French twin under /fr/', function () {
 
     $this->withLocaleRoutes('fr', function () use ($member) {
         $this->actingAs($member)
-            ->get('/fr/officier/telechargements-documents')
+            ->get('/fr/officier/etat-du-site/telechargements')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('DocumentDownloadLog')->where('locale', 'fr'));
     });
@@ -49,8 +49,50 @@ it('resolves the French twin under /fr/', function () {
 
 it('forbids a plain Member', function () {
     $this->actingAs(Member::factory()->create())
-        ->get('/officer/document-downloads')
+        ->get('/officer/site-status/downloads')
         ->assertForbidden();
+});
+
+it('forbids a plain Member at the French address', function () {
+    $member = Member::factory()->create();
+
+    $this->withLocaleRoutes('fr', function () use ($member) {
+        $this->actingAs($member)->get('/fr/officier/etat-du-site/telechargements')->assertForbidden();
+    });
+});
+
+it('carries the Site status tabs, the Download log in its place after Mail', function () {
+    // The Download log is a Site status tab (#1170): the page sends the strip in tab order.
+    $this->actingAs(Member::factory()->superTier()->create())
+        ->get('/officer/site-status/downloads')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('DocumentDownloadLog')
+            ->where('siteStatusTabs', [
+                ['href' => '/officer/site-status', 'labelKey' => 'site_status.tab.mail'],
+                ['href' => '/officer/site-status/downloads', 'labelKey' => 'site_status.tab.downloads'],
+            ]));
+});
+
+it('gives the French tab strip French hrefs', function () {
+    $member = Member::factory()->superTier()->create();
+
+    $this->withLocaleRoutes('fr', function () use ($member) {
+        $this->actingAs($member)
+            ->get('/fr/officier/etat-du-site/telechargements')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('siteStatusTabs', fn ($tabs) => collect($tabs)->contains('href', '/fr/officier/etat-du-site/telechargements')));
+    });
+});
+
+it('drops the old addresses, with no redirect', function () {
+    $member = Member::factory()->superTier()->create();
+
+    $this->actingAs($member)->get('/officer/document-downloads')->assertNotFound();
+
+    $this->withLocaleRoutes('fr', function () use ($member) {
+        $this->actingAs($member)->get('/fr/officier/telechargements-documents')->assertNotFound();
+    });
 });
 
 it('forbids a Records Member and a Group Librarian or Chair', function (Role|string $authority) {
@@ -65,7 +107,7 @@ it('forbids a Records Member and a Group Librarian or Chair', function (Role|str
     }
 
     $this->actingAs($member)
-        ->get('/officer/document-downloads')
+        ->get('/officer/site-status/downloads')
         ->assertForbidden();
 })->with(['records', Role::Librarian, Role::Chair]);
 
@@ -74,8 +116,8 @@ it('offers no write route', function () {
 
     $this->actingAs(Member::factory()->superTier()->create());
 
-    $this->delete('/officer/document-downloads')->assertMethodNotAllowed();
-    $this->post('/officer/document-downloads')->assertMethodNotAllowed();
+    $this->delete('/officer/site-status/downloads')->assertMethodNotAllowed();
+    $this->post('/officer/site-status/downloads')->assertMethodNotAllowed();
     expect(DocumentDownload::find($row->id))->not->toBeNull();
 });
 
@@ -90,7 +132,7 @@ it('lists rows newest first with when, Member, Group, filename and a library lin
     $newest = downloadLogRow($reader, $document, '2026-09-03 12:00');
 
     $this->actingAs(Member::factory()->superTier()->create())
-        ->get('/officer/document-downloads')
+        ->get('/officer/site-status/downloads')
         ->assertInertia(fn (Assert $page) => $page
             ->component('DocumentDownloadLog')
             ->count('downloads.data', 2)
@@ -111,7 +153,7 @@ it('links a Document in a Folder to that Folder, not to the download', function 
     downloadLogRow(Member::factory()->create(), $document, '2026-09-01 12:00');
 
     $this->actingAs(Member::factory()->superTier()->create())
-        ->get('/officer/document-downloads')
+        ->get('/officer/site-status/downloads')
         ->assertInertia(fn (Assert $page) => $page
             ->where('downloads.data.0.libraryHref', route('groups.documents.folder', ['group' => $document->group, 'folder' => $folder], false)));
 });
@@ -122,7 +164,7 @@ it('keeps a deleted Document row with its snapshotted filename and no link', fun
     $document->delete();
 
     $this->actingAs(Member::factory()->superTier()->create())
-        ->get('/officer/document-downloads')
+        ->get('/officer/site-status/downloads')
         ->assertInertia(fn (Assert $page) => $page
             ->count('downloads.data', 1)
             ->where('downloads.data.0.filename', 'members-pii.xlsx')
@@ -137,7 +179,7 @@ it('shows a null name for a deleted Member and a deleted Group', function () {
     $group->delete();
 
     $this->actingAs(Member::factory()->superTier()->create())
-        ->get('/officer/document-downloads')
+        ->get('/officer/site-status/downloads')
         ->assertInertia(fn (Assert $page) => $page
             ->where('downloads.data.0.memberName', null)
             ->where('downloads.data.0.groupName', null));
@@ -153,14 +195,14 @@ it('pages the rows fifty at a time', function () {
     $actor = Member::factory()->superTier()->create();
 
     $this->actingAs($actor)
-        ->get('/officer/document-downloads')
+        ->get('/officer/site-status/downloads')
         ->assertInertia(fn (Assert $page) => $page
             ->count('downloads.data', 50)
             ->where('downloads.current_page', 1)
             ->where('downloads.last_page', 2));
 
     $this->actingAs($actor)
-        ->get('/officer/document-downloads?page=2')
+        ->get('/officer/site-status/downloads?page=2')
         ->assertInertia(fn (Assert $page) => $page->count('downloads.data', 1));
 });
 
@@ -191,10 +233,12 @@ it('filters by Group, Member, date range and filename together', function () {
     ]);
 
     $this->actingAs(Member::factory()->superTier()->create())
-        ->get("/officer/document-downloads?{$query}")
+        ->get("/officer/site-status/downloads?{$query}")
         ->assertInertia(fn (Assert $page) => $page
             ->count('downloads.data', 1)
             ->where('downloads.data.0.id', $match->id)
+            // The filter form posts back to the Site status address (#1170).
+            ->where('listHref', '/officer/site-status/downloads')
             ->where('filters', [
                 'group' => $wayfinders->id,
                 'member' => $ada->id,
@@ -218,7 +262,7 @@ it('reads the date range as whole days in the org timezone', function () {
     downloadLogRow($member, $document, '2026-09-01 03:30:00');
 
     $this->actingAs(Member::factory()->superTier()->create())
-        ->get('/officer/document-downloads?from=2026-09-01&to=2026-09-20')
+        ->get('/officer/site-status/downloads?from=2026-09-01&to=2026-09-20')
         ->assertInertia(fn (Assert $page) => $page
             ->count('downloads.data', 2)
             ->where('downloads.data.0.id', $lateEvening->id)
@@ -229,7 +273,7 @@ it('ignores malformed filter values', function () {
     downloadLogRow(Member::factory()->create(), Document::factory()->create(), '2026-09-01 12:00');
 
     $this->actingAs(Member::factory()->superTier()->create())
-        ->get('/officer/document-downloads?group=abc&member[]=1&from=yesterday&to=2026-02-31')
+        ->get('/officer/site-status/downloads?group=abc&member[]=1&from=yesterday&to=2026-02-31')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->count('downloads.data', 1)
@@ -244,7 +288,7 @@ it('offers the Groups and Members that appear in the log as filter options', fun
     downloadLogRow($ada, Document::factory()->create(['group_id' => $wayfinders->id]), '2026-09-01 12:00');
 
     $this->actingAs(Member::factory()->superTier()->create())
-        ->get('/officer/document-downloads')
+        ->get('/officer/site-status/downloads')
         ->assertInertia(fn (Assert $page) => $page
             ->where('groups', [['value' => $wayfinders->id, 'label' => 'Wayfinders']])
             ->where('members', [['value' => $ada->id, 'label' => 'Ada Lovelace']]));

@@ -107,9 +107,9 @@ return [
     'officer.settings.group-lists' => 'officer/settings/group-lists',
     // Site status (#1167): one route per tab; the bare address is the Mail tab.
     'officer.site-status' => 'officer/site-status',
+    // The Download log tab (#754, #1170, ADR-0030): super-tier only, read-only.
+    'officer.site-status.downloads' => 'officer/site-status/downloads',
     'officer.site-status.flags' => 'officer/site-status/flags',
-    // The Document download log (#754, ADR-0030): super-tier only, read-only.
-    'officer.document-downloads' => 'officer/document-downloads',
 
     // Dynamic group route. The {group} slug is content and echoes back
     // as-authored — it is NOT resolved against a Group model (ADR-0008).
