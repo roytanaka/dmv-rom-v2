@@ -1516,6 +1516,61 @@
         return clickAndSettle(buttonLabelled(/^undo$/i, (element) => element.closest('[role="dialog"]')));
     }
 
+    // People records (#1216; #1208, #1210, #1212, #1213, #1215, ADR-0038 §4, §5, §16).
+
+    // Emergency information: a last-name start typed into the search, which filters on the client.
+    function searchEmergencyLastName() {
+        if (!typeInto(document.getElementById('emergency-search'), 'Ch')) return false;
+        return settle();
+    }
+
+    // Add donor with the Donor Persona's names typed, so Already on file lists her, flagged as
+    // already on the roster. The matches come by partial reload a beat after the last key.
+    async function searchDonorMatches() {
+        if (!(await clickAndWaitFor(pageButtonLabelled(/^add donor$/i), () => document.getElementById('new-donor-first_name')))) return false;
+        typeInto(document.getElementById('new-donor-first_name'), 'Harriet');
+        typeInto(document.getElementById('new-donor-last_name'), 'Osei');
+        return waitFor(() => /already on file/i.test(document.querySelector('[role="dialog"]')?.textContent ?? ''));
+    }
+
+    // The Donor Persona's roster row, found by her last name.
+    function donorRow() {
+        return Array.from(document.querySelectorAll('tbody tr')).find((row) => row.textContent.includes('Osei'));
+    }
+
+    function openDonorRowMenu() {
+        return openMenuFrom(donorRow()?.querySelector('[aria-haspopup="menu"]'));
+    }
+
+    // Her row menu, then Donations, which opens the membership's Donations dialog.
+    async function openDonorDonations() {
+        if (!(await openDonorRowMenu())) return false;
+        return clickAndSettle(menuItems().find((element) => /^donations$/i.test(element.textContent.trim())));
+    }
+
+    // One click on the Last donation heading: newest first.
+    function sortByLastDonation() {
+        return clickAndSettle(pageButtonLabelled(/^last donation/i));
+    }
+
+    // My Hours: frame the viewer's own Donations section.
+    function showOwnDonations() {
+        const heading = Array.from(document.querySelectorAll('h2')).find((element) => element.textContent.trim() === 'Donations');
+        if (!heading) return false;
+        scrollUnderStickyStrip(heading.closest('section') ?? heading, 16);
+        return settle();
+    }
+
+    // Add member on the Current list, with the Donor Persona's names typed so Already in the
+    // records lists her record, and Active picked as the starting Category.
+    async function searchAddMemberMatches() {
+        if (!(await clickAndWaitFor(pageButtonLabelled(/^add member$/i), () => document.getElementById('add-member-first-name')))) return false;
+        typeInto(document.getElementById('add-member-first-name'), 'Harriet');
+        typeInto(document.getElementById('add-member-last-name'), 'Osei');
+        setControl(document.getElementById('add-member-category'), 'active', 'change');
+        return waitFor(() => /already in the records/i.test(document.querySelector('[role="dialog"]')?.textContent ?? ''));
+    }
+
     window.__help = {
         openFirstMemberRecord,
         openEmailResults,
@@ -1665,5 +1720,12 @@
         waitForFlashPopup,
         hideFirstFlashMessage,
         undoFlashMessage,
+        searchEmergencyLastName,
+        searchDonorMatches,
+        openDonorRowMenu,
+        openDonorDonations,
+        sortByLastDonation,
+        showOwnDonations,
+        searchAddMemberMatches,
     };
 })();
