@@ -41,6 +41,7 @@ use App\Support\Audiences\AudienceResolver;
 use App\Support\Authorization\NoneTierPages;
 use App\Support\Bookings\BookingPayloads;
 use App\Support\DocumentLibrary;
+use App\Support\Groups\DonorRoster;
 use App\Support\Meetings\MeetingParticipants;
 use App\Support\Objects\FavouritePayloads;
 use App\Support\Objects\ObjectPayloads;
@@ -349,6 +350,9 @@ class GroupController extends Controller
                 // `viewDonations` drives the roster's Last donation column and Donations dialog
                 // (#1212, ADR-0038 §16). UI hint only; the Donation Form Requests re-check.
                 'viewDonations' => $this->viewsDonations($request, $group),
+                // `addDonor` drives the Roster tab's Add donor (#1210, ADR-0038 §16): a Group that
+                // takes donors, behind the `people-records` flag. UI hint only; StoreDonorRequest re-checks.
+                'addDonor' => DonorRoster::canAdd($request->user(), $group),
                 'createSchedule' => $group->has_scheduling && $request->user()->can('create', [Schedule::class, $group]),
                 // `viewPastSchedules` drives the Scheduling tab's "Past schedules" link (ADR-0037
                 // §4) — the Group's Chair, Statistician or Scheduler, or the super-tier. UI hint
@@ -431,6 +435,15 @@ class GroupController extends Controller
             // The Participant picker's options (#1194, ADR-0044 §2), asked for by the meeting dialog
             // when it opens (ADR-0005: a partial reload, not a JSON endpoint). Meeting managers only,
             // behind the `meetings` flag; anyone else gets none.
+            // The Add donor search's matches (#1210, ADR-0038 §16), asked for by the dialog as the
+            // officer types the new Donor's names or email (a partial reload). Add donor officers only.
+            'donorMatches' => Inertia::optional(fn (): array => DonorRoster::matches(
+                $request->user(),
+                $group,
+                $request->string('donor_first_name')->value(),
+                $request->string('donor_last_name')->value(),
+                $request->string('donor_email')->value(),
+            )),
             'meetingParticipantOptions' => Inertia::optional(fn (): array => Meetings::isOnFor($request->user())
                 && $request->user()->can('create', [Meeting::class, $group])
                     ? MeetingParticipants::options()
@@ -821,6 +834,9 @@ class GroupController extends Controller
                 'loa_end' => $membership->loa_end?->toDateString(),
                 'can_hard_remove' => $canManage && $membership->roles->isEmpty(),
                 ...($viewsDonations ? $this->donationColumns($membership) : []),
+                // The Edit donor dialog's fields (#1210), or null when the viewer may not edit
+                // this Donor. UI hint only; UpdateDonorRequest re-checks.
+                'donor_fields' => $canManage ? DonorRoster::fields($request->user(), $group, $membership) : null,
             ])
             ->values()
             ->all();
