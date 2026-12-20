@@ -46,6 +46,15 @@ class MemberPolicy
     }
 
     /**
+     * Who may Add member (#1215, ADR-0038 §5): member-administration authority. Super-tier passes
+     * via the Gate::before short-circuit.
+     */
+    public function create(Member $actor): bool
+    {
+        return $actor->hasMemberAdminAuthority();
+    }
+
+    /**
      * Who may Reinstate a Member (ADR-0038 §4, §5): member-administration authority, and only for
      * a Member in the Resigned group, the list that offers it. Super-tier skips this method via
      * Gate::before, so the Form Request checks {@see reinstatable()} again.

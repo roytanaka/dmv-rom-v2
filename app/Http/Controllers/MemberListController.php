@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Category;
 use App\Enums\MemberList;
+use App\Features\PeopleRecords;
 use App\Http\Resources\MemberResource;
 use App\Models\Member;
 use App\Support\RouteSegments;
@@ -43,6 +45,11 @@ class MemberListController extends Controller
             'tabs' => MemberList::tabs(),
             'actions' => $memberList->rowActions(),
             'canSendEmail' => $memberList->offersSendEmail(),
+            // Add member (#1215): on the Current list, behind PeopleRecords.
+            'canAddMember' => $memberList === MemberList::Current
+                && PeopleRecords::isOnFor($request->user())
+                && $request->user()->can('create', Member::class),
+            'categories' => array_map(fn (Category $category) => $category->value, Category::cases()),
             'search' => $search,
             'members' => $members
                 ->when($search, fn ($rows, string $term) => $rows->whereLike('last_name', addcslashes($term, '%_\\').'%'))

@@ -4,6 +4,7 @@ use App\Features\Communications;
 use App\Features\FlagStatusPage;
 use App\Features\Meetings;
 use App\Features\PeopleRecords;
+use App\Http\Controllers\AddMemberController;
 use App\Http\Controllers\ApplicantCodeController;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\ApplicantDeletionController;
@@ -536,6 +537,13 @@ Route::patch('members/{member}', [MemberController::class, 'update'])
 Route::patch('members/{member}/record', [MemberRecordController::class, 'update'])
     ->middleware(['auth'])
     ->name('members.record.update');
+
+// Add member (#1215, ADR-0038 §5): save a new Member, and the name and email search the form runs
+// first. Member administration or super-tier, via `MemberPolicy::create`. Behind PeopleRecords.
+Route::middleware(['auth', 'localizeFromReferer', EnsureFeaturesAreActive::using(PeopleRecords::class)])->group(function () {
+    Route::get('member-matches', [AddMemberController::class, 'matches'])->name('members.matches');
+    Route::post('members', [AddMemberController::class, 'store'])->name('members.store');
+});
 
 // The Category history (#920, ADR-0038 §4): add an entry, remove a wrong one, and Reinstate a
 // Resigned Member. Member administration or super-tier, via the Form Requests.
