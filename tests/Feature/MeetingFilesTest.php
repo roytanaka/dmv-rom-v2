@@ -96,6 +96,7 @@ it('attaches the agenda when a Secretary creates the meeting', function () {
             'title' => 'March general meeting',
             'held_at' => '2027-03-04T14:00',
             'agenda' => meetingFilesPdf('March agenda.pdf'),
+            'participants' => [['type' => 'group', 'id' => $group->id]],
         ])
         ->assertSessionHasNoErrors()
         ->assertRedirect();
@@ -115,7 +116,7 @@ it('creates a meeting without an agenda', function () {
     $group = meetingFilesGroup();
 
     $this->actingAs(meetingFilesMemberOf($group, Role::Secretary))
-        ->post(route('meetings.store', $group), ['title' => 'No agenda yet', 'held_at' => '2027-03-04T14:00'])
+        ->post(route('meetings.store', $group), ['title' => 'No agenda yet', 'held_at' => '2027-03-04T14:00', 'participants' => [['type' => 'group', 'id' => $group->id]]])
         ->assertSessionHasNoErrors();
 
     expect(Meeting::count())->toBe(1)->and(MeetingFile::count())->toBe(0);

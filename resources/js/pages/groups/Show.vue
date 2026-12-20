@@ -44,6 +44,7 @@ import {
     type GroupHours as GroupHoursData,
     type GroupLibrary,
     type Meeting,
+    type MeetingParticipant,
     type ObjectsFavourites,
     type ObjectsTab,
     type RosterMember,
@@ -159,6 +160,8 @@ const props = defineProps<{
     // Booking form's client suggestions and a seat-holder's substitutes. Absent on a visit.
     bookingClients?: string[];
     substitutes?: { id: number; name: string }[];
+    // The meeting dialog's Participant picker options (#1194), loaded the same way.
+    meetingParticipantOptions?: MeetingParticipant[];
     hours: GroupHoursData;
     // A qualification screen's payload (#789) — by Tour or by Member — or null on every other page.
     qualifications: QualificationScreen | null;
@@ -600,6 +603,7 @@ const pickBanner = (key: string | null) => {
                     :group-slug="group.slug"
                     :group-id="group.id"
                     :group-name="group.name"
+                    :participant-options="meetingParticipantOptions ?? null"
                 />
 
                 <!-- Documents (#712, ADR-0030) — the Group's Document library: the root Documents the
