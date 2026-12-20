@@ -57,6 +57,8 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // Talk to the server in UTC, the app timezone: see the mariadb connection.
+            'timezone' => '+00:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
@@ -77,6 +79,12 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // The session talks UTC, the app timezone (config/app.php). Without it the session
+            // takes the server's zone (America/Toronto on Stormweb): a TIMESTAMP column then
+            // reads Laravel's UTC strings as Toronto wall-clock time, shifts them, and rejects
+            // the ones that fall in the spring-forward gap ('2014-03-09 02:19:37', the first
+            // Beta import). Docker's MariaDB runs in UTC, so this never shows locally or in CI.
+            'timezone' => '+00:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
@@ -99,6 +107,8 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // UTC, like the mariadb connection.
+            'timezone' => '+00:00',
             'foreign_key_constraints' => true,
         ],
 
