@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\MeetingFileKind;
-use App\Enums\ParticipantType;
 use App\Http\Requests\DeleteMeetingRequest;
 use App\Http\Requests\PublishMeetingRequest;
 use App\Http\Requests\StoreMeetingRequest;
@@ -12,6 +11,7 @@ use App\Models\Group;
 use App\Models\Meeting;
 use App\Policies\MeetingPolicy;
 use App\Support\Meetings\MeetingFiles;
+use App\Support\Meetings\MeetingParticipants;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -31,25 +31,26 @@ class MeetingController extends Controller
      * agenda / minutes / report set) are written alongside the meeting.
      *
      * Behind the `meetings` flag (ADR-0044 §2, §5) the meeting starts as a draft, whatever the
-     * request says, with its own Group as its one Participant entry.
+     * request says, with the picked Participant entries (the dialog starts them as its own Group).
      */
     public function store(StoreMeetingRequest $request, Group $group, MeetingFiles $files): RedirectResponse
     {
         $data = $request->validated();
         $links = $data['links'] ?? [];
-        unset($data['links'], $data['agenda']);
+        $participants = $data['participants'] ?? [];
+        unset($data['links'], $data['agenda'], $data['participants']);
 
         $flagOn = MeetingPolicy::flagOn($request->user());
         if ($flagOn) {
             $data['is_published'] = false;
         }
 
-        $meeting = DB::transaction(function () use ($group, $data, $links, $flagOn): Meeting {
+        $meeting = DB::transaction(function () use ($group, $data, $links, $participants, $flagOn): Meeting {
             $meeting = $group->meetings()->create($data);
             $this->syncLinks($meeting, $links);
 
             if ($flagOn) {
-                $meeting->participants()->create(['type' => ParticipantType::Group, 'group_id' => $group->id]);
+                MeetingParticipants::sync($meeting, $participants);
             }
 
             return $meeting;
@@ -73,7 +74,8 @@ class MeetingController extends Controller
         $data = $request->validated();
         $hasLinks = array_key_exists('links', $data);
         $links = $data['links'] ?? [];
-        unset($data['links']);
+        $participants = $data['participants'] ?? null;
+        unset($data['links'], $data['participants']);
 
         // Behind the `meetings` flag, publishing has its own actions (ADR-0044 §5).
         if (MeetingPolicy::flagOn($request->user())) {
@@ -84,6 +86,11 @@ class MeetingController extends Controller
 
         if ($hasLinks) {
             $this->syncLinks($meeting, $links);
+        }
+
+        // Only present behind the `meetings` flag; left out, the entries stay as they are.
+        if ($participants !== null) {
+            MeetingParticipants::sync($meeting, $participants);
         }
 
         return back();
