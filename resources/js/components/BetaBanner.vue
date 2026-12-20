@@ -19,7 +19,7 @@ const banner = computed(() => page.props.betaBanner);
         class="border-warning/40 bg-warning-bg text-warning-foreground flex w-full items-start gap-3 border-b px-4 py-3 sm:px-8"
     >
         <PhInfo class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        <p class="text-sm leading-normal sm:text-base">
+        <p class="text-sm leading-snug">
             <strong class="font-semibold">{{ trans('beta.banner.lead') }}</strong>
             {{ trans('beta.banner.body') }}
             <Link :href="banner.faqHref" class="font-semibold underline underline-offset-4">{{ trans('beta.banner.read_more') }}</Link>
