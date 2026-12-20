@@ -11,12 +11,14 @@ use App\Enums\Role;
 use App\Enums\ScheduleState;
 use App\Enums\ShiftAudience;
 use App\Features\Meetings;
+use App\Features\PeopleRecords;
 use App\Http\Requests\UpdateGroupRequest;
 use App\Http\Resources\MemberResource;
 use App\Models\Booking;
 use App\Models\BookingType;
 use App\Models\Document;
 use App\Models\DocumentFolder;
+use App\Models\Donation;
 use App\Models\Group;
 use App\Models\GroupList;
 use App\Models\GroupMember;
@@ -333,6 +335,9 @@ class GroupController extends Controller
                 'update' => $request->user()->can('update', $group),
                 'createMeeting' => $group->has_meetings && $request->user()->can('create', [Meeting::class, $group]),
                 'manageRoster' => $this->managesRoster($request, $group),
+                // `viewDonations` drives the roster's Last donation column and Donations dialog
+                // (#1212, ADR-0038 §16). UI hint only; the Donation Form Requests re-check.
+                'viewDonations' => $this->viewsDonations($request, $group),
                 'createSchedule' => $group->has_scheduling && $request->user()->can('create', [Schedule::class, $group]),
                 // `viewPastSchedules` drives the Scheduling tab's "Past schedules" link (ADR-0037
                 // §4) — the Group's Chair, Statistician or Scheduler, or the super-tier. UI hint
@@ -770,6 +775,11 @@ class GroupController extends Controller
 
         $canManage = $this->managesRoster($request, $group);
 
+        $viewsDonations = $this->viewsDonations($request, $group);
+        if ($viewsDonations) {
+            $group->loadMissing('memberships.donations');
+        }
+
         // Deceased is always hidden; Resigned only when an officer asks to see past
         // members. A non-officer can never reveal Resigned, whatever the query says.
         $hidden = $canManage && $request->boolean('past')
@@ -799,6 +809,7 @@ class GroupController extends Controller
                 'loa_start' => $membership->loa_start?->toDateString(),
                 'loa_end' => $membership->loa_end?->toDateString(),
                 'can_hard_remove' => $canManage && $membership->roles->isEmpty(),
+                ...($viewsDonations ? $this->donationColumns($membership) : []),
             ])
             ->values()
             ->all();
@@ -850,6 +861,42 @@ class GroupController extends Controller
     {
         return ! $group->isRoot()
             && $request->user()->can('create', [GroupMember::class, $group]);
+    }
+
+    /**
+     * Whether the viewer reads this Group's Donations (#1212, ADR-0038 §16): the flag is on, the
+     * Group takes donors, and the DonationPolicy lets them. The Group check sits outside the Gate,
+     * as the Form Requests have it, so the super-tier sees no column on another Group either.
+     */
+    private function viewsDonations(Request $request, Group $group): bool
+    {
+        return $group->takes_donors
+            && PeopleRecords::isOnFor($request->user())
+            && $request->user()->can('viewAny', [Donation::class, $group]);
+    }
+
+    /**
+     * A roster row's Donations (#1212): the Last donation (the newest date) for the column, and
+     * the full list, newest first, for the Donations dialog.
+     *
+     * @return array{last_donation: string|null, donations: list<array{id: int, date: string, amount: string|null}>}
+     */
+    private function donationColumns(GroupMember $membership): array
+    {
+        $donations = $membership->donations
+            ->sortBy([['date', 'desc'], ['id', 'desc']])
+            ->map(fn (Donation $donation) => [
+                'id' => $donation->id,
+                'date' => $donation->date->toDateString(),
+                'amount' => $donation->amount,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'last_donation' => $donations[0]['date'] ?? null,
+            'donations' => $donations,
+        ];
     }
 
     /**

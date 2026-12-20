@@ -20,6 +20,7 @@
 // the added-in-error hard-remove). Every mutation is enforced by the
 // GroupMemberPolicy regardless of what renders.
 import AlphaJumpRail from '@/components/AlphaJumpRail.vue';
+import DonationsDialog from '@/components/DonationsDialog.vue';
 import GroupStandingBadge from '@/components/GroupStandingBadge.vue';
 import MemberPickList from '@/components/MemberPickList.vue';
 import StandingBadge from '@/components/StandingBadge.vue';
@@ -36,11 +37,12 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import EmailMenu from '@/emailing/EmailMenu.vue';
 import { telHref } from '@/directory/contact';
+import { formatDateOnly } from '@/lib/dates';
 import { dmvStandingMarker, rosterMembershipActions } from '@/directory/rosterStanding';
 import { type EmailReason, type Recipient } from '@/emailing/composer';
-import { type RosterMember, type RosterMeta } from '@/types';
-import { router, useForm } from '@inertiajs/vue3';
-import { PhDotsThree, PhMagnifyingGlass, PhPlus } from '@phosphor-icons/vue';
+import { type RosterMember, type RosterMeta, type SharedData } from '@/types';
+import { router, useForm, usePage } from '@inertiajs/vue3';
+import { PhCaretDown, PhCaretUp, PhDotsThree, PhMagnifyingGlass, PhPlus } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 
@@ -56,6 +58,9 @@ const props = defineProps<{
     // A Vetting officer, the Chair or super-tier (#789): each row links to the by-Member
     // qualification screen.
     canManageTours: boolean;
+    // Whoever keeps the Group's Donations (#1212): the Last donation column and the row's
+    // Donations dialog.
+    canViewDonations: boolean;
 }>();
 
 // The Group's roster as the composer's hand-pick pool (#490, ADR-0024 §6.2): the same
@@ -127,8 +132,34 @@ const dmvStanding = (member: RosterMember) => dmvStandingMarker(member.standing,
 
 // Empty-state colspan tracks the optional officer columns: DMV standing (#877) and Actions.
 // The Actions column carries the roster CRUD (#192) and the Tours link (#789).
-const hasActions = computed(() => props.canManage || props.canManageTours);
-const columnCount = computed(() => 5 + (props.canManage ? 1 : 0) + (hasActions.value ? 1 : 0));
+const hasActions = computed(() => props.canManage || props.canManageTours || props.canViewDonations);
+const columnCount = computed(() => 5 + (props.canManage ? 1 : 0) + (props.canViewDonations ? 1 : 0) + (hasActions.value ? 1 : 0));
+
+// --- Donations (#1212) -----------------------------------------------------------
+
+const page = usePage<SharedData>();
+
+// Sorting by Last donation: off (A–Z), newest first, then oldest first with those who never gave
+// at the top, so lapsed donors are easy to find. The A–Z rail hides while it is on.
+const donationSort = ref<'desc' | 'asc' | null>(null);
+
+const toggleDonationSort = () => {
+    donationSort.value = donationSort.value === null ? 'desc' : donationSort.value === 'desc' ? 'asc' : null;
+};
+
+const displayedMembers = computed(() => {
+    const direction = donationSort.value;
+    if (direction === null) return filteredMembers.value;
+    return [...filteredMembers.value].sort((a, b) => {
+        const left = a.last_donation ?? '';
+        const right = b.last_donation ?? '';
+        return direction === 'desc' ? right.localeCompare(left) : left.localeCompare(right);
+    });
+});
+
+// The open Donations dialog, by membership, re-read from the roster so a save shows at once.
+const donationsMembershipId = ref<number | null>(null);
+const donationsMember = computed(() => props.members.find((member) => member.membership_id === donationsMembershipId.value) ?? null);
 
 // --- Officer CRUD (#192) ----------------------------------------------------
 
@@ -293,6 +324,21 @@ const hardRemove = (member: RosterMember) => {
                             <TableHead class="hidden md:table-cell">{{
                                 trans(canManage ? 'group.roster.column.group_standing' : 'group.roster.column.standing')
                             }}</TableHead>
+                            <TableHead
+                                v-if="canViewDonations"
+                                :aria-sort="donationSort === 'desc' ? 'descending' : donationSort === 'asc' ? 'ascending' : 'none'"
+                            >
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center gap-1"
+                                    :title="trans('group.donations.sort')"
+                                    @click="toggleDonationSort"
+                                >
+                                    {{ trans('group.donations.last_donation') }}
+                                    <PhCaretDown v-if="donationSort === 'desc'" class="size-3.5" />
+                                    <PhCaretUp v-else-if="donationSort === 'asc'" class="size-3.5" />
+                                </button>
+                            </TableHead>
                             <TableHead v-if="hasActions" class="w-12 text-right"
                                 ><span class="sr-only">{{ trans('group.roster.column.actions') }}</span></TableHead
                             >
@@ -300,7 +346,7 @@ const hardRemove = (member: RosterMember) => {
                     </TableHeader>
                     <TableBody>
                         <TableRow
-                            v-for="member in filteredMembers"
+                            v-for="member in displayedMembers"
                             :id="anchorId(member)"
                             :key="member.id"
                             class="scroll-mt-[calc(var(--header-height)+var(--section-bar-height,0px)+2rem)]"
@@ -367,6 +413,9 @@ const hardRemove = (member: RosterMember) => {
                                 <StandingBadge v-if="dmvStanding(member)" :standing="member.standing" />
                             </TableCell>
                             <TableCell class="hidden md:table-cell"><GroupStandingBadge :standing="member.group_standing" /></TableCell>
+                            <TableCell v-if="canViewDonations" class="text-sm whitespace-nowrap">{{
+                                member.last_donation ? formatDateOnly(member.last_donation, page.props.locale) : ''
+                            }}</TableCell>
                             <TableCell v-if="hasActions" class="text-right">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger as-child>
@@ -391,6 +440,11 @@ const hardRemove = (member: RosterMember) => {
                                                 >{{ trans('group.roster.reinstate') }}</DropdownMenuItem
                                             >
                                         </template>
+                                        <DropdownMenuItem
+                                            v-if="canViewDonations && member.membership_id"
+                                            @select="donationsMembershipId = member.membership_id"
+                                            >{{ trans('group.donations.roster_link') }}</DropdownMenuItem
+                                        >
                                         <DropdownMenuItem
                                             v-if="canManageTours"
                                             @select="
@@ -423,6 +477,7 @@ const hardRemove = (member: RosterMember) => {
                  It rides just below whatever part of the sticky bars is on screen; a
                  jumped-to row clears the full stack, shown or hidden (#740). -->
             <AlphaJumpRail
+                v-if="donationSort === null"
                 :available="availableLetters"
                 class="sticky top-[calc(var(--header-offset)+var(--section-bar-offset,0px)+2rem)] hidden self-start transition-[top] duration-200 ease-out motion-reduce:transition-none sm:flex"
                 @jump="jumpTo"
@@ -480,6 +535,9 @@ const hardRemove = (member: RosterMember) => {
                 </form>
             </DialogContent>
         </Dialog>
+
+        <!-- A membership's Donations (#1212) — the list plus add, edit and delete. -->
+        <DonationsDialog v-if="canViewDonations" :member="donationsMember" @close="donationsMembershipId = null" />
 
         <!-- Manage membership dialog (#192) — standing, leave window, roles. -->
         <Dialog v-if="canManage" v-model:open="editOpen">

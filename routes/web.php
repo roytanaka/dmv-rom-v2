@@ -3,6 +3,7 @@
 use App\Features\Communications;
 use App\Features\FlagStatusPage;
 use App\Features\Meetings;
+use App\Features\PeopleRecords;
 use App\Http\Controllers\ApplicantCodeController;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\ApplicantDeletionController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\DocumentCategoryController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentDownloadLogController;
 use App\Http\Controllers\DocumentFolderController;
+use App\Http\Controllers\DonationController;
 use App\Http\Controllers\DownloadDocumentController;
 use App\Http\Controllers\DownloadFeedbackCommentImageController;
 use App\Http\Controllers\DownloadFeedbackScreenshotController;
@@ -1116,6 +1118,19 @@ Route::patch('memberships/{membership}', [GroupMemberController::class, 'update'
 Route::delete('memberships/{membership}', [GroupMemberController::class, 'destroy'])
     ->middleware(['auth'])
     ->name('group-members.destroy');
+
+// Donations (#1212, ADR-0038 §16) — the roster's Donations dialog adds, changes and deletes a
+// membership's gifts. Add nests under the membership; the rest bind the Donation by id. Each is
+// authorized in its Form Request through the DonationPolicy. Behind PeopleRecords.
+Route::post('memberships/{membership}/donations', [DonationController::class, 'store'])
+    ->middleware(['auth', EnsureFeaturesAreActive::using(PeopleRecords::class)])
+    ->name('donations.store');
+Route::patch('donations/{donation}', [DonationController::class, 'update'])
+    ->middleware(['auth', EnsureFeaturesAreActive::using(PeopleRecords::class)])
+    ->name('donations.update');
+Route::delete('donations/{donation}', [DonationController::class, 'destroy'])
+    ->middleware(['auth', EnsureFeaturesAreActive::using(PeopleRecords::class)])
+    ->name('donations.destroy');
 
 // Extra-hours entry (#408, PRD #406, ADR-0022 §2). A Member records the hours they spent
 // helping a Group, on that Group's Hours tab — additive, floored at zero, current or

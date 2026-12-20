@@ -271,6 +271,16 @@ export interface RosterMember {
     loa_start: string | null;
     loa_end: string | null;
     can_hard_remove: boolean;
+    // Donations (#1212, ADR-0038 §16), present only for a viewer who keeps the Group's Donations:
+    // the newest date for the Last donation column and the list, newest first, for the dialog.
+    last_donation?: string | null;
+    donations?: RosterDonation[];
+}
+
+export interface RosterDonation {
+    id: number;
+    date: string;
+    amount: string | null;
 }
 
 // The Roster tab's officer-CRUD scaffolding (#192) — withheld (empty) from a
