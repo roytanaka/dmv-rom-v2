@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Category;
+use App\Enums\LifecycleState;
 use App\Enums\ListingVisibility;
 use App\Enums\MeetingLinkKind;
 use App\Enums\MembershipStatus;
@@ -524,4 +525,110 @@ it('gives the papers to the Group managers and the super-tier, not to a parent G
     expect(meetingsTabFor(meetingsRoleHolderIn($group, Role::Secretary), $group)['meetings'][0]['description'])->toBe('Private notes')
         ->and(meetingsTabFor(Member::factory()->superTier()->create(), $group)['meetings'][0]['description'])->toBe('Private notes')
         ->and(meetingsTabFor(meetingsRoleHolderIn($parent, Role::Chair), $group)['meetings'][0])->not->toHaveKey('description');
+});
+
+// --- Copy a meeting (#1197, ADR-0044 §5) ----------------------------------------------------
+
+/** A published meeting with papers, links and one Participant entry of each type. */
+function copyMeetingSource(Group $group, Member $named): Meeting
+{
+    $meeting = meetingsWithPapers($group, ['title' => 'Monthly meeting', 'location' => 'Room 204', 'held_at' => '2027-02-01 19:00:00']);
+    $meeting->links()->create(['kind' => MeetingLinkKind::Agenda, 'url' => 'https://example.test/agenda']);
+    $meeting->participants()->create(['type' => 'executive', 'group_id' => $group->id]);
+    $meeting->participants()->create(['type' => 'member', 'member_id' => $named->id]);
+
+    return $meeting;
+}
+
+it('copies a meeting into a new draft with its title, Participants, location and video link', function () {
+    meetingsFlagOn();
+    $group = Group::factory()->workingGroup()->create(['name' => 'Gallery Interpreters']);
+    $named = Member::factory()->create(['first_name' => 'Ada', 'last_name' => 'Board']);
+    $source = copyMeetingSource($group, $named);
+    $secretary = meetingsRoleHolderIn($group, Role::Secretary);
+
+    expect(meetingsTabFor($secretary, $group)['meetings'][0]['can']['copy'])->toBeTrue();
+
+    $this->actingAs($secretary)
+        ->post(route('meetings.copy', $source), [
+            'title' => 'Monthly meeting',
+            'held_at' => '2027-03-01 19:00',
+            'location' => 'Room 204',
+            'video_url' => 'https://example.test/call',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    $copy = collect(meetingsTabFor($secretary, $group)['meetings'])->firstWhere('id', '!=', $source->id);
+
+    expect($copy)->toMatchArray([
+        'title' => 'Monthly meeting',
+        'location' => 'Room 204',
+        'video_url' => 'https://example.test/call',
+        'description' => null,
+        'links' => [],
+        'is_published' => false,
+    ])->and($copy['participants'])->toEqualCanonicalizing([
+        ['type' => 'group', 'id' => $group->id, 'label' => 'Gallery Interpreters'],
+        ['type' => 'executive', 'id' => $group->id, 'label' => 'Gallery Interpreters · Executive'],
+        ['type' => 'member', 'id' => $named->id, 'label' => $named->fullName()],
+    ]);
+
+    // The source is unchanged.
+    $source->refresh();
+    expect($source->is_published)->toBeTrue()
+        ->and($source->description)->toBe('Private notes')
+        ->and($source->links)->toHaveCount(1)
+        ->and($source->participants)->toHaveCount(3);
+});
+
+it('requires a date before it saves the copy', function () {
+    meetingsFlagOn();
+    $group = Group::factory()->workingGroup()->create();
+    $source = copyMeetingSource($group, Member::factory()->create());
+
+    $this->actingAs(meetingsRoleHolderIn($group, Role::Secretary))
+        ->post(route('meetings.copy', $source), ['title' => 'Monthly meeting', 'held_at' => ''])
+        ->assertSessionHasErrors('held_at');
+
+    expect(Meeting::count())->toBe(1);
+});
+
+it('lets the Chair and the super-tier copy, and refuses a parent Group Chair, an ordinary member and an archived Group', function () {
+    meetingsFlagOn();
+    $parent = Group::factory()->workingGroup()->create();
+    $group = Group::factory()->workingGroup()->create(['parent_id' => $parent->id]);
+    $source = copyMeetingSource($group, Member::factory()->create());
+    $payload = ['title' => 'Monthly meeting', 'held_at' => '2027-03-01 19:00'];
+
+    foreach ([meetingsRoleHolderIn($parent, Role::Chair), memberOf($group)] as $actor) {
+        $this->actingAs($actor)->post(route('meetings.copy', $source), $payload)->assertForbidden();
+        expect(meetingsTabFor($actor, $group)['meetings'][0]['can']['copy'])->toBeFalse();
+    }
+    expect(Meeting::count())->toBe(1);
+
+    foreach ([meetingsRoleHolderIn($group, Role::Chair), Member::factory()->superTier()->create()] as $actor) {
+        $this->actingAs($actor)->post(route('meetings.copy', $source), $payload)->assertRedirect();
+    }
+    expect(Meeting::count())->toBe(3);
+
+    $group->update(['lifecycle_state' => LifecycleState::Archived]);
+    $this->actingAs(Member::factory()->superTier()->create())->post(route('meetings.copy', $source), $payload)->assertForbidden();
+    expect(Meeting::count())->toBe(3);
+});
+
+it('404s Copy with the flag off, and on a Group that no longer runs meetings', function () {
+    $group = Group::factory()->workingGroup()->create();
+    $source = copyMeetingSource($group, Member::factory()->create());
+    $payload = ['title' => 'Monthly meeting', 'held_at' => '2027-03-01 19:00'];
+    $secretary = meetingsRoleHolderIn($group, Role::Secretary);
+
+    $this->actingAs($secretary)->post(route('meetings.copy', $source), $payload)->assertNotFound();
+    expect(meetingsTabFor($secretary, $group)['meetings'][0]['can'])->not->toHaveKey('copy');
+
+    meetingsFlagOn();
+    $group->update(['has_meetings' => false]);
+    $this->actingAs(Member::factory()->superTier()->create())->post(route('meetings.copy', $source), $payload)->assertNotFound();
+
+    expect(Meeting::count())->toBe(1);
 });

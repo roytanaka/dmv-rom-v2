@@ -11,7 +11,7 @@ use Laravel\Pennant\Feature;
 
 /**
  * Authorization for a Group's meetings (#190, #193, PRD #186; #1193, ADR-0044). Managing
- * meetings (create / update / publish / unpublish / delete) is for a Secretary or Chair of the
+ * meetings (create / update / publish / unpublish / copy / delete) is for a Secretary or Chair of the
  * Group (plus the super-tier), never a parent Group's officers.
  *
  * Behind the `meetings` flag (ADR-0044 §3): any signed-in Member sees the list, drafts stay with
@@ -84,6 +84,14 @@ class MeetingPolicy
      * Who may move a published meeting back to draft (ADR-0044 §5): those who manage the Group.
      */
     public function unpublish(Member $actor, Meeting $meeting): bool
+    {
+        return $this->canManageMeetingsFor($actor, $meeting->group);
+    }
+
+    /**
+     * Who may copy a meeting into a new draft (ADR-0044 §5): those who manage the Group.
+     */
+    public function copy(Member $actor, Meeting $meeting): bool
     {
         return $this->canManageMeetingsFor($actor, $meeting->group);
     }
