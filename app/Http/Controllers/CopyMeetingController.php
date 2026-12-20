@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CopyMeetingRequest;
 use App\Models\Meeting;
-use App\Models\MeetingParticipant;
 use App\Support\Meetings\MeetingParticipants;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -36,9 +35,7 @@ class CopyMeetingController extends Controller
                 return;
             }
 
-            $copy->participants()->createMany($meeting->participants
-                ->map(fn (MeetingParticipant $entry) => $entry->only(['type', 'group_id', 'member_id']))
-                ->all());
+            MeetingParticipants::copy($meeting, $copy);
         });
 
         return back();

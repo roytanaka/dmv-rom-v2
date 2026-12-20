@@ -154,7 +154,11 @@ const showEmpty = computed(() => (view.value === 'agenda' ? shownDays.value.leng
                 </p>
             </header>
 
-            <section v-if="view === 'agenda'" class="flex flex-col gap-4" :aria-label="trans('my_calendar.agenda_label')">
+            <section
+                v-if="view === 'agenda'"
+                class="flex flex-col gap-4"
+                :aria-label="trans(meetingsOption ? 'my_calendar.agenda_label_meetings' : 'my_calendar.agenda_label')"
+            >
                 <Button v-if="!showEarlier && split.earlier.length" type="button" variant="link" class="self-start px-0" @click="showEarlier = true">
                     {{ trans('my_calendar.show_earlier') }}
                 </Button>
@@ -165,7 +169,7 @@ const showEmpty = computed(() => (view.value === 'agenda' ? shownDays.value.leng
                 </div>
             </section>
 
-            <MyCalendarMonth v-else :days="days" :month="month" :today="today" />
+            <MyCalendarMonth v-else :days="days" :month="month" :today="today" :meetings-option="meetingsOption" />
 
             <!-- A plain line, so an empty month never reads as a broken page. With nothing ahead
                  at all, it points at the Member's own Groups' Schedules. -->

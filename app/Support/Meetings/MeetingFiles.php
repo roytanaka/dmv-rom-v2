@@ -3,6 +3,7 @@
 namespace App\Support\Meetings;
 
 use App\Enums\MeetingFileKind;
+use App\Models\Document;
 use App\Models\Meeting;
 use App\Models\MeetingFile;
 use App\Models\Member;
@@ -40,26 +41,40 @@ final class MeetingFiles
     }
 
     /**
-     * Remove one file and its stored copy.
+     * Remove one file, and its stored copy unless another row still points at it.
      */
     public function remove(MeetingFile $file): void
     {
         $file->delete();
 
         if ($file->storage_path !== null) {
-            $this->storage->delete($file->storage_path);
+            $this->deleteStored($file->storage_path);
         }
     }
 
     /**
-     * Delete a meeting and every stored file it held. The rows cascade at the database.
+     * Delete a meeting and every stored file it held that no other row points at. The rows
+     * cascade at the database.
      */
     public function deleteMeeting(Meeting $meeting): void
     {
-        $paths = $meeting->files()->whereNotNull('storage_path')->pluck('storage_path');
+        $paths = $meeting->files()->whereNotNull('storage_path')->distinct()->pluck('storage_path');
 
         $meeting->delete();
 
-        $paths->each(fn (string $path) => $this->storage->delete($path));
+        $paths->each(fn (string $path) => $this->deleteStored($path));
+    }
+
+    /**
+     * Delete a stored file once no meeting file or Document row names it. The Legacy import
+     * names a stored file after its Legacy path, so two rows may share one.
+     */
+    private function deleteStored(string $path): void
+    {
+        if (MeetingFile::where('storage_path', $path)->exists() || Document::where('storage_path', $path)->exists()) {
+            return;
+        }
+
+        $this->storage->delete($path);
     }
 }

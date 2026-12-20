@@ -7,7 +7,6 @@ use App\Models\Group;
 use App\Models\Meeting;
 use App\Models\Member;
 use App\Support\Meetings\MeetingParticipants;
-use Laravel\Pennant\Feature;
 
 /**
  * Authorization for a Group's meetings (#190, #193, PRD #186; #1193, #1195, ADR-0044). Managing
@@ -37,7 +36,7 @@ class MeetingPolicy
             return false;
         }
 
-        return self::flagOn($actor) || $actor->isMemberOf($group);
+        return Meetings::isOnFor($actor) || $actor->isMemberOf($group);
     }
 
     /**
@@ -120,7 +119,7 @@ class MeetingPolicy
      */
     public function delete(Member $actor, Meeting $meeting): bool
     {
-        if (self::flagOn($actor) && $meeting->is_published) {
+        if (Meetings::isOnFor($actor) && $meeting->is_published) {
             return false;
         }
 
@@ -128,11 +127,13 @@ class MeetingPolicy
     }
 
     /**
-     * Whether the `meetings` flag is on for the actor.
+     * 404 unless the meeting's Group still runs meetings, as its Meetings tab answers. Every
+     * meeting route calls it before the policy: the super-tier's `Gate::before` grant skips the
+     * policy's capability guard.
      */
-    public static function flagOn(Member $actor): bool
+    public static function abortUnlessGroupRunsMeetings(Meeting $meeting): void
     {
-        return Feature::for($actor)->active(Meetings::class);
+        abort_unless($meeting->group->has_meetings, 404);
     }
 
     /**

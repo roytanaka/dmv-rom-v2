@@ -7,7 +7,11 @@ use App\Models\HoursRecord;
 use App\Models\LegacyImportRun;
 use App\Models\Meeting;
 use App\Models\MeetingParticipant;
+use App\Models\Member;
+use App\Support\Flags\Rollout;
+use App\Support\OrgTime;
 use Illuminate\Support\Facades\DB;
+use Laravel\Pennant\Feature;
 use Tests\Fixtures\LegacyFixture;
 
 /*
@@ -141,4 +145,51 @@ it('gives Executive meetings the Executive and every other meeting the whole Gro
     expect(importParticipantsOf($general))->toBe([[ParticipantType::Executive->value, $walks->id, null]])
         ->and(MeetingParticipant::count())->toBe(3)
         ->and(importParticipantsRun()->counts['meeting_participants'])->toBe(['inserted' => 0, 'updated' => 1, 'deleted' => 1, 'unchanged' => 2]);
+});
+
+/** Save an imported meeting through the edit dialog's route with the given entries, flag on. */
+function importParticipantsEdit(Meeting $meeting, array $entries): void
+{
+    Feature::for(Rollout::SCOPE)->activate('meetings', ['everyone' => true]);
+
+    test()->actingAs(Member::factory()->superTier()->create())
+        ->patch(route('meetings.update', $meeting), [
+            'title' => $meeting->title,
+            'held_at' => OrgTime::toLocal($meeting->held_at)->format('Y-m-d\TH:i'),
+            'participants' => $entries,
+        ])
+        ->assertSessionHasNoErrors();
+}
+
+it('keeps an imported meeting\'s entry through a v2 save of the same Participants and the next run', function () {
+    $legacyId = LegacyFixture::meeting(['committee' => 'walker', 'SectionID' => -1]);
+    $this->artisan('legacy:import')->assertSuccessful();
+    $walks = importParticipantsCommittee('walker');
+    $entry = importParticipantsMeeting($legacyId)->participants()->sole();
+
+    importParticipantsEdit(importParticipantsMeeting($legacyId), [['type' => 'group', 'id' => $walks->id]]);
+
+    expect(importParticipantsMeeting($legacyId)->participants()->sole()->id)->toBe($entry->id);
+
+    // The mass-delete pass is for the v2-made super-tier editor, not for the meeting.
+    $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
+
+    expect(importParticipantsOf($legacyId))->toBe([[ParticipantType::Group->value, $walks->id, null]])
+        ->and(importParticipantsMeeting($legacyId)->participants()->sole()->id)->toBe($entry->id)
+        ->and(importParticipantsRun()->counts['meeting_participants'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 1]);
+});
+
+it('gives an imported meeting Legacy\'s entry back on the next run after a v2 save changed it', function () {
+    $legacyId = LegacyFixture::meeting(['committee' => 'walker', 'SectionID' => -1]);
+    $this->artisan('legacy:import')->assertSuccessful();
+    $walks = importParticipantsCommittee('walker');
+
+    // v2 swaps the whole Group for its Executive; meanwhile Legacy moves the meeting there too.
+    // (The mass-delete pass below is for the v2-made super-tier editor.)
+    importParticipantsEdit(importParticipantsMeeting($legacyId), [['type' => 'executive', 'id' => $walks->id]]);
+    LegacyFixture::table('Meeting')->where('ID', $legacyId)->update(['SectionID' => -2]);
+
+    $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
+
+    expect(importParticipantsOf($legacyId))->toBe([[ParticipantType::Executive->value, $walks->id, null]]);
 });

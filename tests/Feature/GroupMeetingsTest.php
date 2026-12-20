@@ -5,6 +5,7 @@ use App\Enums\LifecycleState;
 use App\Enums\ListingVisibility;
 use App\Enums\MeetingLinkKind;
 use App\Enums\MembershipStatus;
+use App\Enums\ParticipantType;
 use App\Enums\Role;
 use App\Models\Group;
 use App\Models\GroupMember;
@@ -422,13 +423,19 @@ it('keeps Publish and Unpublish 404 and today\'s Meetings tab with the flag off'
     $this->actingAs($secretary)->post(route('meetings.publish', $meeting))->assertNotFound();
     $this->actingAs($secretary)->post(route('meetings.unpublish', $meeting))->assertNotFound();
 
-    // Publish on save, a published meeting deletes, and no Participant entries.
-    $this->actingAs($secretary)->post(route('meetings.store', $group), ['title' => 'Old way', 'held_at' => '2027-03-01 14:00']);
+    // Publish on save, a published meeting deletes, and no Participant entries on the tab. The
+    // meeting is stored with its own Group as its Participant all the same, for when the flag
+    // turns on, and the agenda upload is not looked at.
+    $this->actingAs($secretary)
+        ->post(route('meetings.store', $group), ['title' => 'Old way', 'held_at' => '2027-03-01 14:00', 'agenda' => 'not a file'])
+        ->assertSessionHasNoErrors();
     $tab = meetingsTabFor($secretary, $group);
     $saved = collect($tab['meetings'])->firstWhere('title', 'Old way');
     expect($saved['is_published'])->toBeTrue()
         ->and($saved)->not->toHaveKey('participants')
-        ->and($saved['can'])->toBe(['update' => true, 'delete' => true]);
+        ->and($saved['can'])->toBe(['update' => true, 'delete' => true])
+        ->and(Meeting::find($saved['id'])->participants->map->only(['type', 'group_id', 'member_id'])->all())
+        ->toBe([['type' => ParticipantType::Group, 'group_id' => $group->id, 'member_id' => null]]);
 
     expect(meetingsTabFor(Member::factory()->create(), $group))->toMatchArray(['joinNotice' => true, 'meetings' => []]);
 });

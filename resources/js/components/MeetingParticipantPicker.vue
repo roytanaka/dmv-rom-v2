@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { type MeetingParticipant } from '@/types';
 import { PhX } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps<{ options: MeetingParticipant[] | null; inputId: string }>();
 const model = defineModel<MeetingParticipant[]>({ required: true });
@@ -28,6 +28,30 @@ const matches = computed(() => {
     if (needle === '' || props.options === null) return [];
     return props.options.filter((option) => !picked.value.has(keyOf(option)) && option.label.toLowerCase().includes(needle)).slice(0, MAX_ROWS);
 });
+
+// The list is a listbox under a combobox input: Arrow keys move the active option, Enter picks it.
+// Focus stays in the input throughout (aria-activedescendant), so typing goes on narrowing.
+const listId = computed(() => `${props.inputId}-options`);
+const optionId = (option: MeetingParticipant) => `${props.inputId}-${keyOf(option)}`;
+const open = computed(() => search.value.trim() !== '' && props.options !== null);
+const active = ref(0);
+
+watch(matches, () => {
+    active.value = 0;
+});
+
+const activeId = computed(() => (open.value && matches.value[active.value] ? optionId(matches.value[active.value]) : undefined));
+
+const move = (step: number) => {
+    if (!matches.value.length) return;
+    active.value = (active.value + step + matches.value.length) % matches.value.length;
+    document.getElementById(optionId(matches.value[active.value]))?.scrollIntoView({ block: 'nearest' });
+};
+
+const pickActive = () => {
+    const option = matches.value[active.value];
+    if (option) add(option);
+};
 
 const add = (option: MeetingParticipant) => {
     model.value = [...model.value, option];
@@ -54,18 +78,39 @@ const remove = (entry: MeetingParticipant) => {
                 </button>
             </Badge>
         </div>
-        <Input :id="inputId" v-model="search" type="search" autocomplete="off" :placeholder="trans('group.meetings.participant_search')" />
-        <ul v-if="search.trim() !== '' && options !== null" class="max-h-48 overflow-y-auto border">
-            <li v-for="option in matches" :key="keyOf(option)">
-                <button
-                    type="button"
-                    class="hover:bg-muted focus-visible:bg-muted flex w-full px-3 py-2 text-left text-sm focus-visible:outline-hidden pointer-coarse:min-h-11"
-                    @click="add(option)"
-                >
-                    {{ option.label }}
-                </button>
+        <Input
+            :id="inputId"
+            v-model="search"
+            type="search"
+            role="combobox"
+            autocomplete="off"
+            aria-autocomplete="list"
+            :aria-expanded="open"
+            :aria-controls="listId"
+            :aria-activedescendant="activeId"
+            :placeholder="trans('group.meetings.participant_search')"
+            @keydown.down.prevent="move(1)"
+            @keydown.up.prevent="move(-1)"
+            @keydown.enter.prevent="pickActive"
+        />
+        <ul v-if="open" :id="listId" role="listbox" class="max-h-48 overflow-y-auto border">
+            <li
+                v-for="(option, index) in matches"
+                :id="optionId(option)"
+                :key="keyOf(option)"
+                role="option"
+                :aria-selected="index === active"
+                class="flex w-full cursor-pointer px-3 py-2 text-left text-sm pointer-coarse:min-h-11"
+                :class="index === active ? 'bg-muted' : 'hover:bg-muted'"
+                @mousedown.prevent
+                @mousemove="active = index"
+                @click="add(option)"
+            >
+                {{ option.label }}
             </li>
-            <li v-if="!matches.length" class="text-muted-foreground px-3 py-2 text-sm">{{ trans('group.meetings.participant_no_matches') }}</li>
+            <li v-if="!matches.length" role="presentation" class="text-muted-foreground px-3 py-2 text-sm">
+                {{ trans('group.meetings.participant_no_matches') }}
+            </li>
         </ul>
     </div>
 </template>

@@ -3,16 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Enums\MeetingFileKind;
+use App\Enums\ParticipantType;
+use App\Features\Meetings;
 use App\Http\Requests\DeleteMeetingRequest;
 use App\Http\Requests\PublishMeetingRequest;
 use App\Http\Requests\StoreMeetingRequest;
 use App\Http\Requests\UpdateMeetingRequest;
 use App\Models\Group;
 use App\Models\Meeting;
-use App\Policies\MeetingPolicy;
 use App\Support\Meetings\MeetingFiles;
 use App\Support\Meetings\MeetingParticipants;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -31,27 +33,22 @@ class MeetingController extends Controller
      * agenda / minutes / report set) are written alongside the meeting.
      *
      * Behind the `meetings` flag (ADR-0044 §2, §5) the meeting starts as a draft, whatever the
-     * request says, with the picked Participant entries (the dialog starts them as its own Group).
+     * request says, with the picked Participant entries and perhaps its agenda. Flag off, it is
+     * for its own Group, so it has its Participants when the flag turns on.
      */
     public function store(StoreMeetingRequest $request, Group $group, MeetingFiles $files): RedirectResponse
     {
-        $data = $request->validated();
-        $links = $data['links'] ?? [];
-        $participants = $data['participants'] ?? [];
-        unset($data['links'], $data['agenda'], $data['participants']);
+        $flagOn = Meetings::isOnFor($request->user());
+        $data = Arr::except($request->validated(), ['links', 'agenda', 'participants']);
 
-        $flagOn = MeetingPolicy::flagOn($request->user());
         if ($flagOn) {
             $data['is_published'] = false;
         }
 
-        $meeting = DB::transaction(function () use ($group, $data, $links, $participants, $flagOn): Meeting {
+        $meeting = DB::transaction(function () use ($request, $group, $data): Meeting {
             $meeting = $group->meetings()->create($data);
-            $this->syncLinks($meeting, $links);
-
-            if ($flagOn) {
-                MeetingParticipants::sync($meeting, $participants);
-            }
+            $this->syncLinks($meeting, $request->validated('links', []));
+            MeetingParticipants::sync($meeting, $request->validated('participants', [['type' => ParticipantType::Group->value, 'id' => $group->id]]));
 
             return $meeting;
         });
@@ -78,7 +75,7 @@ class MeetingController extends Controller
         unset($data['links'], $data['participants']);
 
         // Behind the `meetings` flag, publishing has its own actions (ADR-0044 §5).
-        if (MeetingPolicy::flagOn($request->user())) {
+        if (Meetings::isOnFor($request->user())) {
             unset($data['is_published']);
         }
 

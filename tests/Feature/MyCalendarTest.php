@@ -806,7 +806,7 @@ it('lists a published meeting of the Member\'s Group with its start, place and G
                 'starts_at' => '2026-09-14T22:00:00+00:00',
                 'ends_at' => null,
                 'title' => 'September board meeting',
-                'href' => '/groups/programme-board/meetings',
+                'href' => "/groups/programme-board/meetings#meeting-{$meeting->id}",
                 'is_past' => false,
                 'group' => 'Programme Board',
                 'location' => 'Boardroom',
@@ -947,13 +947,13 @@ it('links a meeting to its Group\'s French Meetings tab', function () {
     $member = Member::factory()->create();
     $board = calMeetingGroup('Programme Board', 'programme-board');
     myCalendarJoin($member, $board);
-    calMeeting($board, '2026-09-14 22:00');
+    $meeting = calMeeting($board, '2026-09-14 22:00');
     $this->actingAs($member);
 
-    $this->withLocaleRoutes('fr', function () {
+    $this->withLocaleRoutes('fr', function () use ($meeting) {
         $this->get('/fr/calendrier')
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('entries.0.href', '/fr/groupes/programme-board/reunions'));
+            ->assertInertia(fn (Assert $page) => $page->where('entries.0.href', "/fr/groupes/programme-board/reunions#meeting-{$meeting->id}"));
     });
 });
 
