@@ -36,6 +36,7 @@ use App\Models\SignUp;
 use App\Models\Tour;
 use App\Support\Audiences\AudienceContext;
 use App\Support\Audiences\AudienceResolver;
+use App\Support\Authorization\NoneTierPages;
 use App\Support\Bookings\BookingPayloads;
 use App\Support\DocumentLibrary;
 use App\Support\Meetings\MeetingParticipants;
@@ -250,6 +251,12 @@ class GroupController extends Controller
             abort_unless($canManageSettings, 403);
         }
 
+        // A Donor on their Friends Group (#1209) opens only these sections; the page gate already
+        // refused the rest. Null for everyone else: every tab their authority gives them.
+        $openSections = NoneTierPages::opensFriendsGroup($request->user(), $group)
+            ? NoneTierPages::FRIENDS_GROUP_SECTIONS
+            : null;
+
         $group->load([
             'parent',
             // Only active children are navigable — an archived child still renders
@@ -307,6 +314,9 @@ class GroupController extends Controller
                 'selfServeUnitMinutes' => $group->self_serve_unit_minutes,
             ],
             'section' => $section,
+            // The sections a Donor opens on their Friends Group (#1209), or null for every tab.
+            // The page drops the other tabs, the Email control and the Member links for them.
+            'openSections' => $openSections,
             // The Email control's empty state (#513, ADR-0024 §6) — the reason the viewer can
             // pick no Audience on this Group-scoped surface, or null when at least one is
             // pickable. Asked of the resolver once here; the strip, roster, and Schedule
@@ -322,7 +332,8 @@ class GroupController extends Controller
                 // row (identity, photo, within-Group standing; never an address) drawn
                 // from the already-loaded memberships; the server re-resolves who is
                 // actually reached at send time (§5).
-                'roster' => $this->emailRoster($group, $request->user()),
+                // Never to a Donor on their Friends Group (#1209): they never see its roster.
+                'roster' => $openSections === null ? $this->emailRoster($group, $request->user()) : [],
             ],
             // UI hints only — the server enforces in the Form Requests. `update`
             // drives the Overview's inline About Us edit and banner picker;
