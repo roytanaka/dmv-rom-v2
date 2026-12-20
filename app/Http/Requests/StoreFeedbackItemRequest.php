@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\FeedbackType;
 use App\Http\Requests\Concerns\FollowsFeedbackItem;
+use App\Http\Requests\Concerns\NamesFeedbackTester;
 use App\Rules\FeedbackScreenshotImage;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,9 +15,10 @@ use Illuminate\Validation\Rule;
  * `authorize()` needs only the signed-in user the `auth` middleware already guarantees.
  *
  * `rules()` is a whitelist of what the Tester types (name, type, message) and the client
- * context only the browser knows (page URL, user agent, viewport). The context is optional
+ * context only the browser knows (page URL, user agent, viewport). On Beta the name is the
+ * account's ({@see NamesFeedbackTester}). The context is optional
  * and length-capped, and the server trusts it for display only. Status and every
- * server-captured field (route, locale, Member, impersonator, version) are not in the
+ * server-captured field (route, locale, Member, impersonator, version, environment) are not in the
  * whitelist, so a request cannot set them.
  *
  * Screenshots (#678, §9) are optional: at most 3, each a PNG, JPEG, WebP, or GIF image of at
@@ -28,6 +30,7 @@ use Illuminate\Validation\Rule;
 class StoreFeedbackItemRequest extends FormRequest
 {
     use FollowsFeedbackItem;
+    use NamesFeedbackTester;
 
     public const MAX_SCREENSHOTS = 3;
 

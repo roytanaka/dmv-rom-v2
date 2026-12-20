@@ -10,9 +10,9 @@ namespace App\Support;
  * type. On Beta, each Tester signs in as themselves, so the tool "uses account identity":
  * a Tester reads only their own items, and a Follower's address is the account's email.
  *
- * This is the one predicate for that. It is off until the Beta spec adds the Beta setting
- * (ADR-0035 §6) and wires it to {@see self::CONFIG_KEY}. Tests force it on with
- * `TestCase::forceAccountIdentity()`.
+ * This is the one predicate for that. Beta is the production install (ADR-0035), so it is
+ * on in production and off everywhere else (#1186). {@see self::CONFIG_KEY}, when set, wins:
+ * tests force it on with `TestCase::forceAccountIdentity()`.
  */
 final class FeedbackIdentity
 {
@@ -20,6 +20,6 @@ final class FeedbackIdentity
 
     public static function usesAccountIdentity(): bool
     {
-        return (bool) config(self::CONFIG_KEY, false);
+        return (bool) config(self::CONFIG_KEY, app()->isProduction());
     }
 }

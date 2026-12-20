@@ -124,7 +124,8 @@ function submit(): void {
                 @dragover="picker?.onFormDragOver($event)"
                 @drop="picker?.onFormDrop($event)"
             >
-                <div class="grid gap-2">
+                <!-- On Beta the server names the Tester from their account (#1186). -->
+                <div v-if="!page.props.feedbackUsesAccountIdentity" class="grid gap-2">
                     <Label for="feedback-name">{{ trans('feedback.dialog.name') }}</Label>
                     <Input
                         id="feedback-name"

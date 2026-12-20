@@ -12,15 +12,14 @@ use App\Models\FeedbackCommentImage;
 use App\Models\FeedbackItem;
 use App\Models\FeedbackScreenshot;
 use App\Models\Member;
+use App\Models\Scopes\FeedbackEnvironmentScope;
 use App\Policies\FeedbackItemPolicy;
 use App\Support\AppVersion;
 use App\Support\FeedbackFollowerMail;
 use App\Support\FeedbackScreenshotStorage;
 use App\Support\Flags\Flags;
-use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -35,22 +34,12 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * logged-in Member may send; reading and commenting follow {@see FeedbackItemPolicy::view()}
  * (every item on staging, their own on Beta, ADR-0035 §8).
  *
- * The environment boundary has two layers, like the Role-switcher (ADR-0009):
- *   1. the routes are registered only outside production (routes/web.php);
- *   2. this controller's middleware returns 404 in production, before any validation,
- *      so a future refactor that registers the routes everywhere still refuses.
+ * It runs in every environment, Beta included (#1186, ADR-0035 §8). Beta and staging share
+ * the feedback database, and each app reads only its own side ({@see FeedbackEnvironmentScope}),
+ * so an item from the other side never lists and its page answers 404.
  */
-class FeedbackController extends Controller implements HasMiddleware
+class FeedbackController extends Controller
 {
-    public static function middleware(): array
-    {
-        return [
-            fn (Request $request, Closure $next) => app()->environment('production')
-                ? abort(404)
-                : $next($request),
-        ];
-    }
-
     /**
      * The Feedback page: every item, newest first, filtered by type and by status (§13),
      * each with its comment count (#701), counted in the one query. The status filter also

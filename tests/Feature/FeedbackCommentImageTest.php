@@ -5,10 +5,8 @@ use App\Models\FeedbackCommentImage;
 use App\Models\FeedbackItem;
 use App\Models\Member;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -351,26 +349,6 @@ it('sends a guest to login from the comment image route', function () {
     $image = FeedbackCommentImage::factory()->create();
 
     $this->get("/feedback/comment-images/{$image->id}")->assertRedirect(route('login'));
-});
-
-it('does not register the comment image route in production (route layer)', function () {
-    $this->app->detectEnvironment(fn () => 'production');
-
-    $router = $this->app['router'];
-    $router->setRoutes(new RouteCollection);
-    Route::middleware('web')->group(base_path('routes/web.php'));
-
-    expect(Route::has('feedback.comment-images.download'))->toBeFalse();
-});
-
-it('returns 404 from the comment image action in production (controller layer)', function () {
-    $image = FeedbackCommentImage::factory()->create();
-    Storage::disk('local')->put($image->storage_path, 'png-bytes');
-    $this->app->detectEnvironment(fn () => 'production');
-
-    $this->actingAs(Member::factory()->create())
-        ->get("/feedback/comment-images/{$image->id}")
-        ->assertNotFound();
 });
 
 // --- Migration ----------------------------------------------------------------

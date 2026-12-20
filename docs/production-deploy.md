@@ -52,6 +52,22 @@ A restore loses every change made since the snapshot. On Beta that is only Teste
 
 Then fix forward on `main` and cut a patch Release.
 
+## Feedback
+
+Beta runs the Feedback tool (#1186, [ADR-0035](adr/0035-beta-and-cutover.md) §8) on the **same feedback database as staging**. Each item records the environment that sent it, and each app reads only its own items, so Beta items (real Member data) never show on staging. `shared/.env` points the feedback connection at staging's database, with the same values as the staging `.env`:
+
+```
+FEEDBACK_DB_HOST=localhost
+FEEDBACK_DB_PORT=3306
+FEEDBACK_DB_DATABASE=dmvromca_v2_feedback
+FEEDBACK_DB_USERNAME=<staging's FEEDBACK_DB_USERNAME>
+FEEDBACK_DB_PASSWORD=<staging's FEEDBACK_DB_PASSWORD>
+```
+
+Optional: `FEEDBACK_NOTIFY_ADDRESS` emails each new Beta item there (ADR-0029 §16). Leave out `FEEDBACK_MCP_TOKEN` and `SESSION_CONNECTION=feedback`: the Feedback MCP server is off in production (ADR-0041), and Beta keeps its sessions in its own database.
+
+Staging's deploy runs the feedback migrations; production's never does. On Beta, a Tester reads their own items, super-tier reads every Beta item, and only the Support-operator (`members:grant-operator`) changes status or deletes.
+
 ## Scheduler
 
 One cron line runs the scheduler, including the nightly `legacy:import` at 04:30 when `LEGACY_IMPORT_ENABLED=true`:

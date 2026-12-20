@@ -12,18 +12,15 @@ use App\Models\FeedbackScreenshot;
 use App\Models\Member;
 use App\Support\Flags\FlagTarget;
 use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
-use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
  * Tester feedback: send and list (#676, ADR-0029). A Tester sends a Feedback item from the
  * help menu and sees it on the Feedback page. Items live on the `feedback` connection, a
- * second database that deploys never reset. Outside production only, in two layers: the
- * routes are not registered in production, and the controller returns 404 there.
+ * second database that deploys never reset. Production (Beta) is covered in
+ * FeedbackOnBetaTest.
  *
  * Asserted from outside: the HTTP response, the Inertia props, and the rows on the
  * feedback connection.
@@ -300,32 +297,4 @@ it('keeps Feedback items through a migrate:fresh of the default connection', fun
     $connection->beginTransaction();
 
     expect(FeedbackItem::sole()->tester_name)->toBe('Survivor');
-});
-
-// --- Production hard-off (two-layer environment boundary) -------------------
-
-it('does not register the feedback routes in production (route layer)', function () {
-    $this->app->detectEnvironment(fn () => 'production');
-
-    $router = $this->app['router'];
-    $router->setRoutes(new RouteCollection);
-    Route::middleware('web')->group(base_path('routes/web.php'));
-
-    expect(Route::has('feedback'))->toBeFalse()
-        ->and(Route::has('feedback.store'))->toBeFalse();
-});
-
-it('returns 404 from the feedback controller in production (controller layer)', function () {
-    $this->app->detectEnvironment(fn () => 'production');
-    $this->actingAs(Member::factory()->create());
-
-    $this->get('/feedback')->assertNotFound();
-
-    // CSRF skips itself only in the testing environment; drop it so the request
-    // reaches the controller and its own production check answers.
-    $this->withoutMiddleware(ValidateCsrfToken::class)
-        ->post('/feedback', feedbackPayload())
-        ->assertNotFound();
-
-    expect(FeedbackItem::count())->toBe(0);
 });

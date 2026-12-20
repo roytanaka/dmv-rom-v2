@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\FeedbackEnvironmentScope;
 use Database\Factories\FeedbackScreenshotFactory;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * (`storage_path`); the original filename is kept only for the download
  * (docs/conventions.md § Documents).
  */
+#[ScopedBy(FeedbackEnvironmentScope::class)]
 class FeedbackScreenshot extends Model
 {
     /** @use HasFactory<FeedbackScreenshotFactory> */

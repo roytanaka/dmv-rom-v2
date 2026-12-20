@@ -11,10 +11,9 @@ use App\Models\FeedbackComment;
 use App\Models\FeedbackCommentImage;
 use App\Models\FeedbackItem;
 use App\Models\Member;
-use Closure;
+use App\Models\Scopes\FeedbackEnvironmentScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -29,21 +28,11 @@ use Illuminate\Support\Facades\Storage;
  * must not get the maintainer's triage. While the operator impersonates, the request's
  * Member is the Persona, so the Persona's answer applies.
  *
- * The same two-layer environment boundary as {@see FeedbackController}: the routes are
- * registered only outside production, and this middleware returns 404 in production,
- * before the Form Request resolves.
+ * Every environment serves it, Beta included (#1186), and only on this app's own side of the
+ * shared feedback database ({@see FeedbackEnvironmentScope}).
  */
-class FeedbackTriageController extends Controller implements HasMiddleware
+class FeedbackTriageController extends Controller
 {
-    public static function middleware(): array
-    {
-        return [
-            fn (Request $request, Closure $next) => app()->environment('production')
-                ? abort(404)
-                : $next($request),
-        ];
-    }
-
     /**
      * Set an item's status through {@see TriageFeedbackItem::setStatus()}, shared with the MCP tools.
      */

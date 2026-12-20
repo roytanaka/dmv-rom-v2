@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Actions\TriageFeedbackItem;
 use App\Enums\FeedbackStatus;
 use App\Enums\FeedbackType;
+use App\Models\Scopes\FeedbackEnvironmentScope;
 use App\Support\LocalizedUrl;
 use Database\Factories\FeedbackItemFactory;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,13 +17,16 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Str;
 
 /**
- * A Feedback item (ADR-0029): one thing a Tester sends from a non-production app. It lives
- * on the `feedback` connection, a second database that deploys never reset, so it survives
- * staging's `migrate:fresh --seed`.
+ * A Feedback item (ADR-0029): one thing a Tester sends from staging, local, or Beta
+ * (ADR-0035 §8). It lives on the `feedback` connection, a second database that deploys never
+ * reset, so it survives staging's `migrate:fresh --seed`. Beta shares that database with
+ * staging: each item stores the environment that sent it, and
+ * {@see FeedbackEnvironmentScope} keeps each app to its own side (#1186).
  *
  * It holds no ids into the main database (§2). The Tester, the logged-in Member, and the
  * impersonator are plain-text names, because a reseed gives every Member a new id.
  */
+#[ScopedBy(FeedbackEnvironmentScope::class)]
 class FeedbackItem extends Model
 {
     /** @use HasFactory<FeedbackItemFactory> */
@@ -81,11 +86,13 @@ class FeedbackItem extends Model
 
     /**
      * A new item's last activity is its creation (#1033). Comments and status changes move
-     * it on, in {@see TriageFeedbackItem}.
+     * it on, in {@see TriageFeedbackItem}. It records the environment that sent it (#1186),
+     * which the request cannot set: `environment` is not fillable.
      */
     protected static function booted(): void
     {
         static::creating(function (FeedbackItem $item) {
+            $item->environment ??= app()->environment();
             $item->last_activity_at ??= $item->freshTimestamp();
         });
     }

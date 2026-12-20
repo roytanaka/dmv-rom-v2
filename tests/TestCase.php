@@ -130,8 +130,8 @@ abstract class TestCase extends BaseTestCase
 
     /**
      * Force the Feedback tool's "uses account identity" predicate on, the Beta path
-     * ({@see FeedbackIdentity}). The Beta spec owns the real setting; until then it is
-     * off everywhere, and this is how a test reaches the Beta rules.
+     * ({@see FeedbackIdentity}), without switching the environment to production. It is on
+     * in production by itself (#1186).
      */
     protected function forceAccountIdentity(): void
     {

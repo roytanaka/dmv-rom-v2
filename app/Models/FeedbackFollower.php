@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\FeedbackEnvironmentScope;
 use App\Support\LocalizedUrl;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * so the same address typed with capitals or spaces is one Follower. The locale is the one the Tester used when they followed; every
  * email to this Follower renders in it.
  */
+#[ScopedBy(FeedbackEnvironmentScope::class)]
 class FeedbackFollower extends Model
 {
     protected $connection = 'feedback';

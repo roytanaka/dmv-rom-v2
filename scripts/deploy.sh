@@ -133,8 +133,9 @@ if [[ "$ENVIRONMENT" == "staging" ]]; then
     $ARTISAN config:clear
 
     # Tester feedback (ADR-0029 §1) lives in a second database that deploys never
-    # reset: a plain migrate from its own folder, NEVER fresh. Production has no
-    # feedback database and skips this. It runs before the reseed: staging sessions
+    # reset: a plain migrate from its own folder, NEVER fresh. Production (Beta) shares
+    # this database (ADR-0035 §8, #1186) but staging owns its migrations, so production
+    # skips this: every main push reaches staging before any Release tag reaches Beta. It runs before the reseed: staging sessions
     # (SESSION_CONNECTION=feedback) and the saved remember tokens below live in that
     # database (#1022).
     echo "==> Step 3a: php artisan migrate --database=feedback (staging — never fresh)"
