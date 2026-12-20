@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Category;
 use App\Enums\Kind;
 use App\Enums\ListingVisibility;
+use App\Enums\MeetingFileKind;
 use App\Enums\MembershipStatus;
 use App\Enums\ParticipantType;
 use App\Enums\Role;
@@ -23,6 +24,7 @@ use App\Models\GroupMemberRole;
 use App\Models\HandlingObject;
 use App\Models\HoursRecord;
 use App\Models\Meeting;
+use App\Models\MeetingFile;
 use App\Models\MeetingLink;
 use App\Models\MeetingParticipant;
 use App\Models\Member;
@@ -955,7 +957,11 @@ class GroupController extends Controller
                 $canManage,
                 fn (Builder $query) => $query->published(),
             )
-            ->with($flagOn && $canManage ? ['links', 'participants.group', 'participants.member'] : ['links'])
+            ->with(match (true) {
+                $flagOn && $canManage => ['links', 'files', 'participants.group', 'participants.member'],
+                $flagOn => ['links', 'files'],
+                default => ['links'],
+            })
             ->orderBy('held_at')
             ->get();
 
@@ -1000,7 +1006,7 @@ class GroupController extends Controller
             return [
                 ...$this->meetingSummary($meeting, $now),
                 'group' => ['name' => $group->name, 'slug' => $group->slug],
-                ...($viewFiles ? $this->meetingPapers($meeting) : []),
+                ...($viewFiles ? $this->meetingPapers($meeting, withFiles: true) : []),
                 // The Participant entries, for the edit dialog — managers only.
                 ...($canManage ? ['participants' => $meeting->participants
                     ->map(fn (MeetingParticipant $entry) => [
@@ -1044,12 +1050,13 @@ class GroupController extends Controller
     }
 
     /**
-     * A meeting's papers: its description, video link and links. Behind the `meetings` flag these
-     * ride only for a viewer the MeetingPolicy's `viewFiles` opens them to (ADR-0044 §3).
+     * A meeting's papers: its description, video link and links, and behind the `meetings` flag
+     * its files (#1195), agenda first, then minutes, then reports in upload order. Behind the flag
+     * these ride only for a viewer the MeetingPolicy's `viewFiles` opens them to (ADR-0044 §3).
      *
      * @return array<string, mixed>
      */
-    private function meetingPapers(Meeting $meeting): array
+    private function meetingPapers(Meeting $meeting, bool $withFiles = false): array
     {
         return [
             'description' => $meeting->description,
@@ -1060,6 +1067,20 @@ class GroupController extends Controller
                     'url' => $link->url,
                 ])
                 ->all(),
+            ...($withFiles ? ['files' => $meeting->files
+                ->sortBy([
+                    fn (MeetingFile $a, MeetingFile $b) => array_search($a->kind, MeetingFileKind::cases(), true) <=> array_search($b->kind, MeetingFileKind::cases(), true),
+                    ['id', 'asc'],
+                ])
+                ->map(fn (MeetingFile $file) => [
+                    'id' => $file->id,
+                    'kind' => $file->kind->value,
+                    'name' => $file->name,
+                    'filename' => $file->original_filename,
+                    'href' => route('meeting-files.download', $file, absolute: false),
+                ])
+                ->values()
+                ->all()] : []),
         ];
     }
 

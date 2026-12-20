@@ -87,6 +87,17 @@ class Meeting extends Model
     }
 
     /**
+     * The meeting's files (ADR-0044 §4): at most one agenda, at most one minutes, and any number
+     * of named reports.
+     *
+     * @return HasMany<MeetingFile, $this>
+     */
+    public function files(): HasMany
+    {
+        return $this->hasMany(MeetingFile::class);
+    }
+
+    /**
      * Limit the query to published meetings — the only ones an ordinary member may
      * see. Hidden meetings are drafts (officer drafting affordances land in #193).
      *

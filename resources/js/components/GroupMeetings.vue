@@ -19,11 +19,15 @@
 // (`can.viewFiles`). The dialog keeps one section per concern so the Participant picker
 // (#1194) and the agenda upload (#1195) slot in beside the fields.
 //
+// Files (#1195, ADR-0044 §4), behind the flag: the pasted links give way to uploads. The New
+// meeting dialog takes an optional agenda; Edit lists the meeting's files with Remove and uploads
+// one at a time (an agenda or minutes replaces the earlier one; reports take a name). Each file
+// opens through its policy-checked download route.
+//
 // Copy (#1197): the dialog opens on a copy of a meeting, with its title, location, video link and
 // Participants and a blank date. Nothing is saved until the date is chosen; the server copies
 // the Participant entries from the source and never the description or files.
 import DateTimeField from '@/components/DateTimeField.vue';
-import InputError from '@/components/InputError.vue';
 import MeetingParticipantPicker from '@/components/MeetingParticipantPicker.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Badge } from '@/components/ui/badge';
@@ -31,10 +35,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import InputError from '@/components/InputError.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
-import { type Meeting, type MeetingParticipant, type SharedData } from '@/types';
+import { type Meeting, type MeetingFile, type MeetingParticipant, type SharedData } from '@/types';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import {
     PhArrowCounterClockwise,
@@ -123,6 +130,8 @@ const form = useForm<{
     links: Record<LinkKind, string>;
     // Who the meeting is for (ADR-0044 §2), edited with the picker (#1194).
     participants: MeetingParticipant[];
+    // Behind the flag, the New meeting dialog's optional agenda (#1195).
+    agenda: File | null;
 }>({
     title: '',
     description: '',
@@ -132,6 +141,7 @@ const form = useForm<{
     is_published: true,
     links: { agenda: '', minutes: '', report: '' },
     participants: [],
+    agenda: null,
 });
 
 // Shape the payload the server expects: optional text fields collapse empty strings
@@ -145,7 +155,13 @@ form.transform((data) => ({
     video_url: data.video_url || null,
     // Behind the flag publishing has its own actions; the server ignores the field there.
     ...(meetingsFlag.value ? {} : { is_published: data.is_published }),
-    links: LINK_KINDS.filter((kind) => data.links[kind].trim() !== '').map((kind) => ({ kind, url: data.links[kind].trim() })),
+    // Behind the flag files replace the pasted links, so none are sent and the server keeps any
+    // already stored; a new meeting may carry its agenda (#1195).
+    ...(meetingsFlag.value
+        ? mode.value === 'create' && data.agenda
+            ? { agenda: data.agenda }
+            : {}
+        : { links: LINK_KINDS.filter((kind) => data.links[kind].trim() !== '').map((kind) => ({ kind, url: data.links[kind].trim() })) }),
     // Behind the flag, the picked Participant entries (#1194), as `{ type, id }`.
     ...(meetingsFlag.value ? { participants: data.participants.map(({ type, id }) => ({ type, id })) } : {}),
 }));
@@ -215,6 +231,48 @@ const openCopy = (meeting: Meeting) => {
 const close = () => {
     mode.value = null;
     form.reset();
+    fileForm.reset();
+    fileForm.clearErrors();
+};
+
+// --- Files (#1195) ----------------------------------------------------------------------
+
+// The meeting open in Edit, read from the props so its file list follows each upload or removal.
+const editing = computed(() => (typeof mode.value === 'number' ? props.meetings.find((meeting) => meeting.id === mode.value) : undefined));
+
+const fileLabel = (file: MeetingFile) => (file.kind === 'report' && file.name ? file.name : trans(`group.meetings.link.${file.kind}`));
+
+const fileForm = useForm<{ kind: MeetingFile['kind']; name: string; file: File | null }>({ kind: 'minutes', name: '', file: null });
+
+// Bumped after an upload so the file input renders empty again.
+const fileInputKey = ref(0);
+
+const pickAgenda = (event: Event) => {
+    form.agenda = (event.target as HTMLInputElement).files?.[0] ?? null;
+};
+
+const pickFile = (event: Event) => {
+    fileForm.file = (event.target as HTMLInputElement).files?.[0] ?? null;
+};
+
+const uploadFile = () => {
+    if (!editing.value) return;
+    fileForm
+        .transform((data) => ({ kind: data.kind, file: data.file, ...(data.kind === 'report' ? { name: data.name } : {}) }))
+        .post(route('meeting-files.store', { meeting: editing.value.id }), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                fileForm.reset();
+                fileInputKey.value++;
+            },
+        });
+};
+
+const removeFile = (file: MeetingFile) => {
+    if (window.confirm(trans('group.meetings.confirm_remove_file'))) {
+        router.delete(route('meeting-files.destroy', { meetingFile: file.id }), { preserveScroll: true });
+    }
 };
 
 const submit = () => {
@@ -321,6 +379,19 @@ const destroy = (meeting: Meeting) => {
                         </TextLink>
                     </p>
 
+                    <!-- Behind the flag (#1195): the files, each through its policy-checked download. -->
+                    <ul v-if="meeting.files?.length" class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+                        <li v-for="file in meeting.files" :key="file.id">
+                            <a
+                                :href="file.href"
+                                class="text-rom-slate decoration-rom-slate/40 hover:text-rom-slate-700 inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
+                            >
+                                <PhFileText class="size-4 shrink-0" />
+                                {{ fileLabel(file) }}
+                            </a>
+                        </li>
+                    </ul>
+
                     <ul v-if="meeting.links?.length" class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
                         <li v-for="link in meeting.links" :key="`${link.kind}-${link.url}`">
                             <TextLink :href="link.url" class="inline-flex items-center gap-1.5">
@@ -371,7 +442,53 @@ const destroy = (meeting: Meeting) => {
                         <InputError :message="participantsError" />
                     </div>
 
-                    <fieldset v-if="!copying" class="grid gap-2">
+                    <!-- The agenda may come with a new meeting (#1195); minutes and reports come from Edit. -->
+                    <div v-if="meetingsFlag && mode === 'create'" class="grid gap-2">
+                        <Label for="meeting-agenda">{{ trans('group.meetings.link.agenda') }}</Label>
+                        <Input id="meeting-agenda" type="file" @change="pickAgenda" />
+                        <Progress v-if="form.progress" :model-value="form.progress.percentage ?? 0" class="h-1.5" />
+                        <InputError :message="form.errors.agenda" />
+                    </div>
+
+                    <!-- Edit's files (#1195): each saves on its own, apart from the meeting's fields. -->
+                    <div v-if="meetingsFlag && editing" class="grid gap-3">
+                        <span class="text-sm font-medium">{{ trans('group.meetings.files') }}</span>
+                        <ul v-if="editing.files?.length" class="flex flex-col gap-1.5 text-sm">
+                            <li v-for="file in editing.files" :key="file.id" class="flex items-center justify-between gap-2">
+                                <span class="min-w-0 truncate">
+                                    {{ fileLabel(file) }}<span v-if="file.filename" class="text-muted-foreground"> · {{ file.filename }}</span>
+                                </span>
+                                <Button type="button" variant="ghost" size="sm" class="gap-1.5" @click="removeFile(file)">
+                                    <PhTrash class="size-4" />
+                                    {{ trans('group.meetings.remove_file') }}
+                                </Button>
+                            </li>
+                        </ul>
+                        <div class="grid gap-2">
+                            <Label for="meeting-file-kind">{{ trans('group.meetings.field.file_kind') }}</Label>
+                            <NativeSelect id="meeting-file-kind" v-model="fileForm.kind" class="w-full">
+                                <option v-for="kind in LINK_KINDS" :key="kind" :value="kind">{{ trans(`group.meetings.link.${kind}`) }}</option>
+                            </NativeSelect>
+                        </div>
+                        <div v-if="fileForm.kind === 'report'" class="grid gap-2">
+                            <Label for="meeting-file-name">{{ trans('group.meetings.field.report_name') }}</Label>
+                            <Input id="meeting-file-name" v-model="fileForm.name" />
+                            <InputError :message="fileForm.errors.name" />
+                        </div>
+                        <div class="grid gap-2">
+                            <Label for="meeting-file">{{ trans('group.meetings.field.file') }}</Label>
+                            <Input id="meeting-file" :key="fileInputKey" type="file" @change="pickFile" />
+                            <Progress v-if="fileForm.progress" :model-value="fileForm.progress.percentage ?? 0" class="h-1.5" />
+                            <InputError :message="fileForm.errors.file" />
+                        </div>
+                        <div>
+                            <Button type="button" variant="outline" size="sm" :disabled="fileForm.processing || !fileForm.file" @click="uploadFile">
+                                {{ trans('group.meetings.upload') }}
+                            </Button>
+                        </div>
+                    </div>
+
+                    <fieldset v-if="!copying && !meetingsFlag" class="grid gap-2">
                         <legend class="text-muted-foreground mb-2 text-sm font-medium">{{ trans('group.meetings.field.links') }}</legend>
                         <div v-for="kind in LINK_KINDS" :key="kind" class="grid gap-2 sm:grid-cols-[6rem_1fr] sm:items-center">
                             <Label :for="`meeting-link-${kind}`">{{ trans(`group.meetings.link.${kind}`) }}</Label>

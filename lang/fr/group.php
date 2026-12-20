@@ -139,6 +139,11 @@ return [
         'participant_remove' => 'Retirer :name',
         'participants_required' => 'Ajoutez au moins une personne participante.',
         'participant_unknown' => 'Choisissez un groupe ou une personne dans la liste.',
+        // Fichiers de réunion (#1195, ADR-0044 §4). Les types utilisent `link.*`.
+        'files' => 'Fichiers',
+        'upload' => 'Téléverser',
+        'remove_file' => 'Retirer',
+        'confirm_remove_file' => 'Retirer ce fichier? Cette action est irréversible.',
         'save' => 'Enregistrer',
         'cancel' => 'Annuler',
         'field' => [
@@ -149,6 +154,9 @@ return [
             'video_url' => 'Lien vidéo',
             'published' => 'Publiée (visible aux membres)',
             'links' => 'Liens de documents',
+            'file_kind' => 'Type',
+            'report_name' => 'Nom du rapport',
+            'file' => 'Fichier',
         ],
     ],
 

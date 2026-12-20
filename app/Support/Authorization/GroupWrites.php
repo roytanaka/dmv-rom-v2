@@ -53,6 +53,8 @@ final class GroupWrites
         'publish',
         'unpublish',
         'copy',
+        'uploadFile',
+        'removeFile',
         'move',
         'manage',
         'manageRules',

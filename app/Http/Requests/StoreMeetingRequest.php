@@ -6,6 +6,7 @@ use App\Enums\MeetingLinkKind;
 use App\Models\Group;
 use App\Models\Meeting;
 use App\Policies\MeetingPolicy;
+use App\Rules\DocumentFile;
 use App\Rules\MeetingParticipantEntry;
 use App\Rules\OnMinuteGrid;
 use App\Support\OrgTime;
@@ -68,6 +69,9 @@ class StoreMeetingRequest extends FormRequest
             'links.*.url' => ['required', 'url', 'max:2048'],
             // Behind the `meetings` flag, who the meeting is for (#1194, ADR-0044 §2).
             ...(MeetingPolicy::flagOn($this->user()) ? MeetingParticipantEntry::fieldRules(required: true) : []),
+            // Behind the `meetings` flag (#1195, ADR-0044 §4): an optional agenda, with the
+            // Document library's types and size limit. Skipped when none is sent.
+            'agenda' => [Rule::excludeIf(! $this->hasFile('agenda') && blank($this->input('agenda'))), new DocumentFile],
         ];
     }
 

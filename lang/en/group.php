@@ -161,6 +161,11 @@ return [
         'participant_remove' => 'Remove :name',
         'participants_required' => 'Add at least one Participant.',
         'participant_unknown' => 'Pick a Group or person from the list.',
+        // Meeting files (#1195, ADR-0044 §4), behind the `meetings` flag. Kinds use `link.*`.
+        'files' => 'Files',
+        'upload' => 'Upload',
+        'remove_file' => 'Remove',
+        'confirm_remove_file' => 'Remove this file? This cannot be undone.',
         'save' => 'Save',
         'cancel' => 'Cancel',
         'field' => [
@@ -171,6 +176,9 @@ return [
             'video_url' => 'Video link',
             'published' => 'Published (visible to members)',
             'links' => 'Document links',
+            'file_kind' => 'Kind',
+            'report_name' => 'Report name',
+            'file' => 'File',
         ],
     ],
 
