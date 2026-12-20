@@ -8,9 +8,6 @@ use App\Models\FeedbackFollower;
 use App\Models\FeedbackItem;
 use App\Models\FeedbackScreenshot;
 use App\Models\Member;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
-use Illuminate\Routing\RouteCollection;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -20,8 +17,7 @@ use Inertia\Testing\AssertableInertia as Assert;
  * comment. The check is `isSupportOperator()` on the request's Member, never a Gate
  * (ADR-0017 §5), so a super-tier executive who is not an operator is refused, and during
  * impersonation the Persona's answer applies. Testers filter the Feedback page by type and
- * status through query parameters. Outside production only, in the same two layers as the
- * rest of the feedback routes.
+ * status through query parameters.
  *
  * Asserted from outside: the HTTP response, the Inertia props, the rows on the feedback
  * connection, and the files on the faked private disk.
@@ -408,36 +404,4 @@ it('gives the Feedback page the type and status options for its filters', functi
                 'labelKey' => $status->labelKey(),
             ])->all())
             ->where('listHref', '/feedback'));
-});
-
-// --- Production hard-off (two-layer environment boundary) -------------------
-
-it('does not register the triage routes in production (route layer)', function () {
-    $this->app->detectEnvironment(fn () => 'production');
-
-    $router = $this->app['router'];
-    $router->setRoutes(new RouteCollection);
-    Route::middleware('web')->group(base_path('routes/web.php'));
-
-    expect(Route::has('feedback.status.update'))->toBeFalse()
-        ->and(Route::has('feedback.destroy'))->toBeFalse()
-        ->and(Route::has('feedback.comments.destroy'))->toBeFalse();
-});
-
-it('returns 404 from the triage actions in production (controller layer)', function () {
-    $item = FeedbackItem::factory()->create();
-    $comment = FeedbackComment::factory()->for($item)->create();
-    $this->app->detectEnvironment(fn () => 'production');
-
-    // CSRF skips itself only in the testing environment; drop it so the request
-    // reaches the controller and its own production check answers.
-    $this->actingAs(Member::factory()->operator()->create())
-        ->withoutMiddleware(ValidateCsrfToken::class);
-
-    $this->patch("/feedback/{$item->id}/status", ['status' => 'fixed'])->assertNotFound();
-    $this->delete("/feedback/{$item->id}/comments/{$comment->id}")->assertNotFound();
-    $this->delete("/feedback/{$item->id}")->assertNotFound();
-
-    expect($item->fresh()->status)->toBe(FeedbackStatus::New)
-        ->and($comment->fresh())->not->toBeNull();
 });

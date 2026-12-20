@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\FollowsFeedbackItem;
+use App\Http\Requests\Concerns\NamesFeedbackTester;
 use App\Policies\FeedbackItemPolicy;
 use App\Rules\FeedbackScreenshotImage;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -11,7 +12,8 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Commenting on a Feedback item (#677, ADR-0029 §8). A Member may comment on any item they
  * may view ({@see FeedbackItemPolicy::view()}): every item on staging, their own on Beta
- * (ADR-0035 §8). The Tester's typed name, the body, and the images are the whole whitelist.
+ * (ADR-0035 §8). The Tester's name (typed on staging, the account's on Beta, per
+ * {@see NamesFeedbackTester}), the body, and the images are the whole whitelist.
  *
  * Images (#778) follow the item's screenshot rules ({@see StoreFeedbackItemRequest}): at
  * most 3, each a PNG, JPEG, WebP, or GIF of at most 5 MB. A comment needs text, an image,
@@ -23,6 +25,7 @@ use Illuminate\Foundation\Http\FormRequest;
 class StoreFeedbackCommentRequest extends FormRequest
 {
     use FollowsFeedbackItem;
+    use NamesFeedbackTester;
 
     public function authorize(): bool
     {

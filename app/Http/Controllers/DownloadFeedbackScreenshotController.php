@@ -3,11 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\FeedbackScreenshot;
+use App\Models\Scopes\FeedbackEnvironmentScope;
 use App\Policies\FeedbackScreenshotPolicy;
 use App\Support\FeedbackScreenshotStorage;
-use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -24,20 +23,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * item page loads every screenshot as an image, so a log line would record page views, and
  * a Tester's screenshot is not Member data.
  *
- * The same two-layer environment boundary as {@see FeedbackController}: the route is
- * registered only outside production, and this middleware returns 404 in production.
+ * Every environment serves it, Beta included (#1186, ADR-0035 §8). A screenshot whose item is
+ * on the other side of the shared feedback database does not bind, so it answers 404
+ * ({@see FeedbackEnvironmentScope}).
  */
-class DownloadFeedbackScreenshotController extends Controller implements HasMiddleware
+class DownloadFeedbackScreenshotController extends Controller
 {
-    public static function middleware(): array
-    {
-        return [
-            fn (Request $request, Closure $next) => app()->environment('production')
-                ? abort(404)
-                : $next($request),
-        ];
-    }
-
     public function __invoke(Request $request, FeedbackScreenshot $feedbackScreenshot, FeedbackScreenshotStorage $storage): StreamedResponse
     {
         Gate::authorize('download', $feedbackScreenshot);

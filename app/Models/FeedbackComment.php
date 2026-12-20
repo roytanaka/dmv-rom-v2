@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\FeedbackEnvironmentScope;
 use Database\Factories\FeedbackCommentFactory;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * signed-in Support-operator on the website (#1036). It clears the item's flag, and no page
  * shows it, so a Tester sees nothing that sets such a reply apart.
  */
+#[ScopedBy(FeedbackEnvironmentScope::class)]
 class FeedbackComment extends Model
 {
     /** @use HasFactory<FeedbackCommentFactory> */

@@ -259,35 +259,33 @@ Route::group([
 
     // Tester feedback (#676, #677, #678, #679, ADR-0029). The Feedback page, the path the send dialog
     // posts to, one item's page, its comments, and each screenshot's download. Localized (/feedback ↔ /fr/retroaction)
-    // so a send records the page's locale. Layer one of the two-layer environment boundary, like the Role-switcher:
-    // registered only outside production. The controller refuses production as layer two.
-    if (! app()->environment('production')) {
-        Route::get(LaravelLocalization::transRoute('routes.feedback'), [FeedbackController::class, 'index'])
-            ->middleware('auth')->name('feedback');
-        Route::post(LaravelLocalization::transRoute('routes.feedback'), [FeedbackController::class, 'store'])
-            ->middleware('auth')->name('feedback.store');
-        Route::get(LaravelLocalization::transRoute('routes.feedback.show'), [FeedbackController::class, 'show'])
-            ->middleware('auth')->name('feedback.show');
-        Route::post(LaravelLocalization::transRoute('routes.feedback.comments'), [FeedbackController::class, 'storeComment'])
-            ->middleware('auth')->name('feedback.comments.store');
-        Route::get(LaravelLocalization::transRoute('routes.feedback.screenshot'), DownloadFeedbackScreenshotController::class)
-            ->middleware('auth')->name('feedback.screenshots.download');
-        Route::get(LaravelLocalization::transRoute('routes.feedback.comment-image'), DownloadFeedbackCommentImageController::class)
-            ->middleware('auth')->name('feedback.comment-images.download');
-        // The Support-operator's triage (#679, ADR-0029 §7): status, delete an item, delete a comment.
-        Route::patch(LaravelLocalization::transRoute('routes.feedback.status'), [FeedbackTriageController::class, 'updateStatus'])
-            ->middleware('auth')->name('feedback.status.update');
-        Route::delete(LaravelLocalization::transRoute('routes.feedback.show'), [FeedbackTriageController::class, 'destroy'])
-            ->middleware('auth')->name('feedback.destroy');
-        Route::delete(LaravelLocalization::transRoute('routes.feedback.comment'), [FeedbackTriageController::class, 'destroyComment'])
-            ->middleware('auth')->name('feedback.comments.destroy');
-        // A Follower's stop link (#857, ADR-0029 §15): signed, no expiry, no login. GET shows
-        // the one-button page, so a mail scanner that opens the link stops nothing; POST stops.
-        Route::get(LaravelLocalization::transRoute('routes.feedback.unfollow'), [FeedbackUnfollowController::class, 'show'])
-            ->middleware('signed')->name('feedback.unfollow');
-        Route::post(LaravelLocalization::transRoute('routes.feedback.unfollow'), [FeedbackUnfollowController::class, 'destroy'])
-            ->middleware('signed')->name('feedback.unfollow.destroy');
-    }
+    // so a send records the page's locale. Registered in every environment, Beta included (#1186, ADR-0035 §8):
+    // Beta shares staging's feedback database, and FeedbackEnvironmentScope keeps each app to its own items.
+    Route::get(LaravelLocalization::transRoute('routes.feedback'), [FeedbackController::class, 'index'])
+        ->middleware('auth')->name('feedback');
+    Route::post(LaravelLocalization::transRoute('routes.feedback'), [FeedbackController::class, 'store'])
+        ->middleware('auth')->name('feedback.store');
+    Route::get(LaravelLocalization::transRoute('routes.feedback.show'), [FeedbackController::class, 'show'])
+        ->middleware('auth')->name('feedback.show');
+    Route::post(LaravelLocalization::transRoute('routes.feedback.comments'), [FeedbackController::class, 'storeComment'])
+        ->middleware('auth')->name('feedback.comments.store');
+    Route::get(LaravelLocalization::transRoute('routes.feedback.screenshot'), DownloadFeedbackScreenshotController::class)
+        ->middleware('auth')->name('feedback.screenshots.download');
+    Route::get(LaravelLocalization::transRoute('routes.feedback.comment-image'), DownloadFeedbackCommentImageController::class)
+        ->middleware('auth')->name('feedback.comment-images.download');
+    // The Support-operator's triage (#679, ADR-0029 §7): status, delete an item, delete a comment.
+    Route::patch(LaravelLocalization::transRoute('routes.feedback.status'), [FeedbackTriageController::class, 'updateStatus'])
+        ->middleware('auth')->name('feedback.status.update');
+    Route::delete(LaravelLocalization::transRoute('routes.feedback.show'), [FeedbackTriageController::class, 'destroy'])
+        ->middleware('auth')->name('feedback.destroy');
+    Route::delete(LaravelLocalization::transRoute('routes.feedback.comment'), [FeedbackTriageController::class, 'destroyComment'])
+        ->middleware('auth')->name('feedback.comments.destroy');
+    // A Follower's stop link (#857, ADR-0029 §15): signed, no expiry, no login. GET shows
+    // the one-button page, so a mail scanner that opens the link stops nothing; POST stops.
+    Route::get(LaravelLocalization::transRoute('routes.feedback.unfollow'), [FeedbackUnfollowController::class, 'show'])
+        ->middleware('signed')->name('feedback.unfollow');
+    Route::post(LaravelLocalization::transRoute('routes.feedback.unfollow'), [FeedbackUnfollowController::class, 'destroy'])
+        ->middleware('signed')->name('feedback.unfollow.destroy');
 
     // One Document's download (#712, spec #290, ADR-0030 §13): auth, the DocumentPolicy, an
     // access-log row, then the file under its original name. Localized (/documents/{id}/download

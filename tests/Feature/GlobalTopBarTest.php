@@ -161,7 +161,7 @@ it('offers only Help centre when only a draft maps the page', function () {
             ->where('chromeNav.help', helpMenu(helpCentreItem(), ...feedbackItems())));
 });
 
-it('leaves the feedback items out of the menu in production', function () {
+it('keeps the feedback items in the menu in production, for Beta (#1186)', function () {
     bindHelpRouteFixtures();
     $this->app->detectEnvironment(fn () => 'production');
 
@@ -169,7 +169,7 @@ it('leaves the feedback items out of the menu in production', function () {
         ->get('/dashboard')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('chromeNav.help', helpMenu(helpPageItem('/help/dashboard-tour'), helpCentreItem())));
+            ->where('chromeNav.help', helpMenu(helpPageItem('/help/dashboard-tour'), helpCentreItem(), ...feedbackItems())));
 });
 
 it('localizes the global destination hrefs to their French twins under /fr/', function () {

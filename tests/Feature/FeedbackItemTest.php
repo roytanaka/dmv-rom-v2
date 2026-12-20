@@ -4,17 +4,13 @@ use App\Enums\FeedbackType;
 use App\Models\FeedbackComment;
 use App\Models\FeedbackItem;
 use App\Models\Member;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
-use Illuminate\Routing\RouteCollection;
-use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
  * Tester feedback: the item page and comments (#677, ADR-0029 §8, §13). A Tester opens a
  * Feedback item on its own page, reads its message, context, and comments, and adds a
  * comment. Any logged-in Member may comment. Comments are a flat list, oldest first,
- * with no editing. Outside production only, in the same two layers as the rest of the
- * feedback routes.
+ * with no editing.
  *
  * Asserted from outside: the HTTP response, the Inertia props, and the rows on the
  * feedback connection.
@@ -199,8 +195,8 @@ it('sends a guest to login from the item page and the comment route', function (
 });
 
 // --- Beta reads (ADR-0035 §8, amended 2026-10-27) ---------------------------
-// On Beta the app knows the Tester by their account. The predicate is off until the Beta
-// spec adds its setting, so these tests force it on.
+// On Beta the app knows the Tester by their account. These tests force the predicate on
+// without switching to production; FeedbackOnBetaTest runs the same rules in production.
 
 it('lets a Tester on Beta open their own item, and refuses another Tester\'s', function () {
     $this->forceAccountIdentity();
@@ -251,33 +247,4 @@ it('lists every item, and opens another Tester\'s, when the app does not use acc
 
     $this->get('/feedback')->assertInertia(fn (Assert $page) => $page->has('items', 2));
     $this->get("/feedback/{$other->id}")->assertOk();
-});
-
-// --- Production hard-off (two-layer environment boundary) -------------------
-
-it('does not register the item and comment routes in production (route layer)', function () {
-    $this->app->detectEnvironment(fn () => 'production');
-
-    $router = $this->app['router'];
-    $router->setRoutes(new RouteCollection);
-    Route::middleware('web')->group(base_path('routes/web.php'));
-
-    expect(Route::has('feedback.show'))->toBeFalse()
-        ->and(Route::has('feedback.comments.store'))->toBeFalse();
-});
-
-it('returns 404 from the item and comment actions in production (controller layer)', function () {
-    $item = FeedbackItem::factory()->create();
-    $this->app->detectEnvironment(fn () => 'production');
-    $this->actingAs(Member::factory()->create());
-
-    $this->get("/feedback/{$item->id}")->assertNotFound();
-
-    // CSRF skips itself only in the testing environment; drop it so the request
-    // reaches the controller and its own production check answers.
-    $this->withoutMiddleware(ValidateCsrfToken::class)
-        ->post("/feedback/{$item->id}/comments", ['tester_name' => 'Pat', 'body' => 'Hello'])
-        ->assertNotFound();
-
-    expect(FeedbackComment::count())->toBe(0);
 });

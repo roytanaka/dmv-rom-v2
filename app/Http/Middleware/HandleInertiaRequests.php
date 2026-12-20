@@ -203,9 +203,9 @@ class HandleInertiaRequests extends Middleware
      * one mapped only by a draft, gets no page item. Help centre is always there. Hrefs
      * are localized (ADR-0008) so switching language on the article stays on it.
      *
-     * Outside production, Send feedback and See all feedback close the menu (#676,
-     * ADR-0029 §12). Both carry the Feedback page href: Send feedback opens the dialog,
-     * which posts there. Production gets neither, like the Role-switcher.
+     * Send feedback and See all feedback close the menu (#676, ADR-0029 §12), in every
+     * environment, Beta included (#1186, ADR-0035 §8). Both carry the Feedback page href:
+     * Send feedback opens the dialog, which posts there.
      *
      * @return array{labelKey: string, items: list<array{key: string, labelKey: string, href: string}>}
      */
@@ -228,11 +228,9 @@ class HandleInertiaRequests extends Middleware
 
         $items[] = ['key' => 'centre', 'labelKey' => 'nav.help_menu.centre', 'href' => $this->localizedPath('routes.help')];
 
-        if (! app()->environment('production')) {
-            $feedback = $this->localizedPath('routes.feedback');
-            $items[] = ['key' => 'feedback-send', 'labelKey' => 'nav.help_menu.feedback_send', 'href' => $feedback];
-            $items[] = ['key' => 'feedback-list', 'labelKey' => 'nav.help_menu.feedback_list', 'href' => $feedback];
-        }
+        $feedback = $this->localizedPath('routes.feedback');
+        $items[] = ['key' => 'feedback-send', 'labelKey' => 'nav.help_menu.feedback_send', 'href' => $feedback];
+        $items[] = ['key' => 'feedback-list', 'labelKey' => 'nav.help_menu.feedback_list', 'href' => $feedback];
 
         return ['labelKey' => 'nav.help', 'items' => $items];
     }

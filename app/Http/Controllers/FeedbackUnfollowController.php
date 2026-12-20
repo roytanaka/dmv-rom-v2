@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\FeedbackFollower;
-use Closure;
+use App\Models\Scopes\FeedbackEnvironmentScope;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controllers\HasMiddleware;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,19 +18,11 @@ use Inertia\Response;
  * whose Follower or item is already gone says the updates are already stopped: not an error.
  * The page names the item but never the address.
  *
- * The same two-layer environment boundary as {@see FeedbackController}.
+ * Every environment serves it, Beta included (#1186). A link to an item on the other side of
+ * the shared feedback database reads as already stopped ({@see FeedbackEnvironmentScope}).
  */
-class FeedbackUnfollowController extends Controller implements HasMiddleware
+class FeedbackUnfollowController extends Controller
 {
-    public static function middleware(): array
-    {
-        return [
-            fn (Request $request, Closure $next) => app()->environment('production')
-                ? abort(404)
-                : $next($request),
-        ];
-    }
-
     public function show(Request $request, string $follower): Response
     {
         $found = $this->find($follower);

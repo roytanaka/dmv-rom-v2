@@ -50,8 +50,8 @@ final class NoneTierPages
         'news.show',
         'help',
         'help.show',
-        // Send feedback sits in the Help menu outside production (ADR-0029); it is not
-        // registered in production at all.
+        // Send feedback sits in the Help menu in every environment, Beta included (ADR-0029,
+        // ADR-0035 §8).
         'feedback',
         'feedback.*',
         // The operator's switch into a Persona; the way back is in AlwaysOpenRoutes.

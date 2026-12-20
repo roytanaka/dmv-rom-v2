@@ -4,9 +4,7 @@ use App\Models\FeedbackItem;
 use App\Models\FeedbackScreenshot;
 use App\Models\Member;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -15,7 +13,6 @@ use Inertia\Testing\AssertableInertia as Assert;
  * Feedback item, and every Tester sees them on the item page. Each file lands on the
  * private disk under a UUID name, with a row on the feedback connection that keeps the
  * original filename. Each image downloads through a controller with a policy check.
- * Outside production only, in the same two layers as the rest of the feedback routes.
  *
  * Asserted from outside: the HTTP response, the Inertia props, the rows on the feedback
  * connection, and the files on the faked private disk.
@@ -269,26 +266,4 @@ it('sends a guest to login from the download route', function () {
     $screenshot = FeedbackScreenshot::factory()->create();
 
     $this->get("/feedback/screenshots/{$screenshot->id}")->assertRedirect(route('login'));
-});
-
-// --- Production hard-off (two-layer environment boundary) -------------------
-
-it('does not register the download route in production (route layer)', function () {
-    $this->app->detectEnvironment(fn () => 'production');
-
-    $router = $this->app['router'];
-    $router->setRoutes(new RouteCollection);
-    Route::middleware('web')->group(base_path('routes/web.php'));
-
-    expect(Route::has('feedback.screenshots.download'))->toBeFalse();
-});
-
-it('returns 404 from the download action in production (controller layer)', function () {
-    $screenshot = FeedbackScreenshot::factory()->create();
-    Storage::disk('local')->put($screenshot->storage_path, 'png-bytes');
-    $this->app->detectEnvironment(fn () => 'production');
-
-    $this->actingAs(Member::factory()->create())
-        ->get("/feedback/screenshots/{$screenshot->id}")
-        ->assertNotFound();
 });
