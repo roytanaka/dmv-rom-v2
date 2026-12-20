@@ -32,6 +32,9 @@ class SkillsUpdateTest extends TestCase
 
     public function test_catalog_is_grouped_by_active_category_in_display_order()
     {
+        // Without the catalogue the migration loads, so only this test's rows are in it.
+        Skill::query()->delete();
+        SkillCategory::query()->delete();
         $user = Member::factory()->create();
         $second = SkillCategory::factory()->create(['display_order' => 1]);
         $first = SkillCategory::factory()->create(['display_order' => 0]);

@@ -6,8 +6,8 @@ use App\Legacy\Run;
 use App\Models\Skill;
 
 /**
- * Legacy's skills as v2's (spec #1114, #1123). v2 seeds its own Skills catalogue, with its own
- * codes, and the import never writes it. A Legacy skill is the v2 skill that has its code or,
+ * Legacy's skills as v2's (spec #1114, #1123). v2's Skills catalogue is Legacy's list under Legacy's
+ * codes, loaded by a migration (#1221), and the import never writes it. A Legacy skill is the v2 skill that has its code or,
  * failing that, its name, compared without regard to case. One with neither is unknown: the
  * reference-list check reports it, and a Member's tick on it is left out with a warning.
  */

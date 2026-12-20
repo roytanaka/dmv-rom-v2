@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A single skill a Member can declare they are willing to use for DMV/ROM (PRD
  * #243) — copywriting, web programming, translation, and so on — grouped under a
- * {@see SkillCategory}. Flat: no description, no proficiency/level. Seed-only this
- * slice, keyed on `code`; `active` retires a skill without deleting rows so
+ * {@see SkillCategory}. Flat: no description, no proficiency/level. Legacy's list under
+ * Legacy's codes, loaded by a migration (#1221); `active` retires a skill without deleting rows so
  * historical `member_skill` selections survive.
  */
 class Skill extends Model

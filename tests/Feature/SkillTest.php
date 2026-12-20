@@ -55,6 +55,9 @@ it('rejects a duplicate member-skill pair via the composite primary key', functi
 })->throws(QueryException::class);
 
 it('queries the active catalog grouped by category in display order, excluding retired rows', function () {
+    // Without the catalogue the migration loads, so only this test's rows are in it.
+    Skill::query()->delete();
+    SkillCategory::query()->delete();
     $second = SkillCategory::factory()->create(['display_order' => 2]);
     $first = SkillCategory::factory()->create(['display_order' => 1]);
     $retiredCategory = SkillCategory::factory()->retired()->create(['display_order' => 0]);
