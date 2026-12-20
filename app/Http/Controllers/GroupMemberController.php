@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\RemoveDonor;
 use App\Enums\MembershipStatus;
 use App\Http\Requests\DeleteGroupMemberRequest;
 use App\Http\Requests\StoreGroupMemberRequest;
@@ -97,9 +98,17 @@ class GroupMemberController extends Controller
      * Hard-remove a membership — the added-in-error case. The Form Request has
      * already confirmed there are no dependent records; the row is deleted outright. Its
      * qualifications (#793) go with it by the foreign key's cascade and never block the delete.
+     * On a Donor-standing membership in a Group that takes donors it is Remove a Donor (#1211),
+     * which may delete the person too.
      */
-    public function destroy(DeleteGroupMemberRequest $request, GroupMember $membership): RedirectResponse
+    public function destroy(DeleteGroupMemberRequest $request, GroupMember $membership, RemoveDonor $removeDonor): RedirectResponse
     {
+        if (RemoveDonor::appliesTo($membership, $request->user())) {
+            $removeDonor->remove($membership, $request->user());
+
+            return back();
+        }
+
         $membership->delete();
 
         return back();

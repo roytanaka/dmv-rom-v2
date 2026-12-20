@@ -67,6 +67,12 @@ return [
             'total' => 'Total',
         ],
         'ytd' => 'Year to date',
+        // The Member's own Donations, under each Group that takes donors (#1213, ADR-0038 §16).
+        'donations' => [
+            'heading' => 'Donations',
+            'column_date' => 'Date',
+            'column_amount' => 'Amount',
+        ],
         'empty' => [
             'heading' => 'No hours recorded yet',
             'body' => 'When you record hours on a group, they will appear here.',

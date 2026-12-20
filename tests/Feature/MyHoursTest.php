@@ -1,10 +1,15 @@
 <?php
 
+use App\Enums\Category;
+use App\Enums\MembershipStatus;
 use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\HoursRecord;
 use App\Models\Member;
+use App\Support\Flags\Rollout;
 use App\Support\OrgTime;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Pennant\Feature;
 
 /*
  * The My Hours destination (#409, PRD #406, ADR-0022 §8). The one place not inside any
@@ -171,4 +176,70 @@ it('resolves the destination under the French /fr/ path', function () {
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('MyHours')->where('locale', 'fr'));
     });
+});
+
+/*
+ * Own Donations on My Hours (#1213, spec #1205, ADR-0038 §16): under each Group that takes donors
+ * where the Member has any, their Donations with date and amount, newest first. Behind
+ * PeopleRecords.
+ */
+
+/** A Donor-standing membership in a Group that takes donors, for the Member. */
+function myDonorMembership(Member $member, string $groupName = 'Friends of Textiles & Costume'): GroupMember
+{
+    return GroupMember::factory()->status(MembershipStatus::Donor)->create([
+        'group_id' => Group::factory()->create(['name' => $groupName, 'takes_donors' => true])->id,
+        'member_id' => $member->id,
+    ]);
+}
+
+it('shows a Donor their Donations under each Group that takes donors, with date and amount', function () {
+    Feature::for(Rollout::SCOPE)->activate('people-records', ['everyone' => true]);
+    $donor = Member::factory()->category(Category::Donor)->create();
+    $textiles = myDonorMembership($donor);
+    $textiles->donations()->create(['date' => '2024-11-20', 'amount' => null]);
+    $textiles->donations()->create(['date' => '2025-11-15', 'amount' => '50.00']);
+
+    $this->actingAs($donor)
+        ->get(route('hours'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('MyHours')
+            ->has('donations', 1)
+            ->where('donations.0.name', 'Friends of Textiles & Costume')
+            ->where('donations.0.donations', [
+                ['date' => '2025-11-15', 'amount' => '50.00'],
+                ['date' => '2024-11-20', 'amount' => null],
+            ]));
+});
+
+it('shows no Donations section to a Member with no Donations', function () {
+    Feature::for(Rollout::SCOPE)->activate('people-records', ['everyone' => true]);
+    $member = Member::factory()->create();
+    myDonorMembership($member);
+
+    $this->actingAs($member)
+        ->get(route('hours'))
+        ->assertInertia(fn (Assert $page) => $page->where('donations', []));
+});
+
+it('shows nobody another Member\'s Donations', function () {
+    Feature::for(Rollout::SCOPE)->activate('people-records', ['everyone' => true]);
+    $other = myDonorMembership(Member::factory()->create());
+    $other->donations()->create(['date' => '2025-11-15', 'amount' => '50.00']);
+    $viewer = Member::factory()->create();
+    GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $other->group_id, 'member_id' => $viewer->id]);
+
+    $this->actingAs($viewer)
+        ->get(route('hours'))
+        ->assertInertia(fn (Assert $page) => $page->where('donations', []));
+});
+
+it('shows no Donations section with the flag off', function () {
+    $donor = Member::factory()->category(Category::Donor)->create();
+    myDonorMembership($donor)->donations()->create(['date' => '2025-11-15', 'amount' => '50.00']);
+
+    $this->actingAs($donor)
+        ->get(route('hours'))
+        ->assertInertia(fn (Assert $page) => $page->missing('donations'));
 });
