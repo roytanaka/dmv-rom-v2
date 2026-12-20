@@ -4,12 +4,12 @@
 # "Queued for N members."
 # Run: resources/help/screenshot-runner/run.sh queued-for-n-members
 #
-# The last step sends for real, to the Group's officers. See README.md, "Shots that send mail".
+# The last step sends for real, to the Group's Executive. See README.md, "Shots that send mail".
 
 persona oliver.bennett@dmv.test
 start /groups/docents
 
-act openOfficersComposer
+act openExecutiveComposer
 act goToMessageStep
 act writeSampleEmail
 act sendEmail 01   # the Sent step: "Queued for N members." and the delivery note
