@@ -44,8 +44,12 @@ _Avoid_: the **Directory** (no contact fields) and "Who's Who" (the legacy scree
 A Friends Group's Secretary or Chair putting a person on the Group's roster as a **Donor**. It finds an existing person first, so nobody is entered twice, and creates a new Member with Category Donor only when none matches.
 _Avoid_: reading it as a gift being recorded; it adds a person.
 
+**Donation**:
+A gift recorded on a **Membership** in a Friends Group: a date and an optional amount. The newest is the Member's Last donation for that Group. Any standing can carry Donations, not only a **Donor**.
+_Avoid_: reading a Donation as what makes someone a Donor; that is the Category and the standing.
+
 **Member list**:
-One of seven Records office rosters under **Officer Tools** → Members: Current, Resigned, Past, Deceased, Admin, Donors, Applicants. Each is a **Category group** or, for Donors, one Category; Applicants lists **Applicants**. Each has the row actions the Legacy app gave it, and Current and Resigned have Send email.
+One of seven Records office rosters under **Officer Tools** → Members: Current, Resigned, Past, Deceased, Admin, Donors, Applicants. Each is a **Category group** or, for Donors, one Category; Applicants lists **Applicants**. Each has the row actions the Legacy app gave it, Current and Resigned have Send email, and Current has **Add member**, which can create a person in any Category.
 _Avoid_: the **Directory**, which is for every Member and never an editing surface.
 
 **Membership number**:
