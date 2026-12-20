@@ -6,6 +6,7 @@ use App\Enums\LegacyImportStatus;
 use App\Legacy\Importers\ApplicantImporter;
 use App\Legacy\Importers\BookingImporter;
 use App\Legacy\Importers\DocumentImporter;
+use App\Legacy\Importers\DonationImporter;
 use App\Legacy\Importers\GroupImporter;
 use App\Legacy\Importers\HoursImporter;
 use App\Legacy\Importers\InvitationImporter;
@@ -52,6 +53,8 @@ final class Import
         MemberImporter::class,
         MemberDetailImporter::class,
         MembershipImporter::class,
+        // After Memberships: a Donation is recorded on a membership.
+        DonationImporter::class,
         HoursImporter::class,
         // After Hours: a meeting's files attach to the meeting.
         DocumentImporter::class,
