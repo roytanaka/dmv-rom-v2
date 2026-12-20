@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Features\Meetings;
 use App\Policies\MeetingPolicy;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -22,7 +23,9 @@ class DeleteMeetingRequest extends FormRequest
     {
         $meeting = $this->route('meeting');
 
-        if (MeetingPolicy::flagOn($this->user()) && $meeting->is_published) {
+        MeetingPolicy::abortUnlessGroupRunsMeetings($meeting);
+
+        if (Meetings::isOnFor($this->user()) && $meeting->is_published) {
             return false;
         }
 

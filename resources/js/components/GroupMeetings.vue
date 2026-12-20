@@ -313,7 +313,7 @@ const destroy = (meeting: Meeting) => {
                 {{ trans(`group.meetings.${section.key}`) }}
             </h3>
 
-            <Card v-for="meeting in section.meetings" :key="meeting.id">
+            <Card v-for="meeting in section.meetings" :id="`meeting-${meeting.id}`" :key="meeting.id" class="scroll-mt-20">
                 <CardHeader>
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div class="flex flex-col gap-1">

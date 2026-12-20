@@ -2,6 +2,7 @@
 
 use App\Enums\LifecycleState;
 use App\Enums\Role;
+use App\Models\Document;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Meeting;
@@ -246,6 +247,32 @@ it('deletes the stored files with a deleted draft', function () {
     expect(MeetingFile::count())->toBe(0);
     Storage::disk('local')->assertMissing($agenda->storage_path);
     Storage::disk('local')->assertMissing($report->storage_path);
+});
+
+it('keeps a stored file another meeting file or Document still points at', function () {
+    // The Legacy import names a stored file after its Legacy path, so two rows can share one.
+    $group = meetingFilesGroup();
+    $secretary = meetingFilesMemberOf($group, Role::Secretary);
+    $meeting = meetingFilesMeeting($group, ['is_published' => false]);
+    $other = meetingFilesMeeting($group);
+
+    $removed = meetingFilesStored($meeting);
+    meetingFilesStored($other, ['storage_path' => $removed->storage_path]);
+    $replaced = meetingFilesStored($meeting, ['kind' => 'agenda']);
+    Document::factory()->create(['storage_path' => $replaced->storage_path]);
+    $withMeeting = meetingFilesStored($meeting, ['kind' => 'report', 'name' => 'Treasurer']);
+    meetingFilesStored($other, ['kind' => 'report', 'name' => 'Treasurer', 'storage_path' => $withMeeting->storage_path]);
+
+    $this->actingAs($secretary)->delete(route('meeting-files.destroy', $removed))->assertRedirect();
+    $this->actingAs($secretary)
+        ->post(route('meeting-files.store', $meeting), ['kind' => 'agenda', 'file' => meetingFilesPdf()])
+        ->assertSessionHasNoErrors();
+    $this->actingAs($secretary)->delete(route('meetings.destroy', $meeting))->assertRedirect();
+
+    expect(MeetingFile::where('meeting_id', $meeting->id)->count())->toBe(0);
+    Storage::disk('local')->assertExists($removed->storage_path);
+    Storage::disk('local')->assertExists($replaced->storage_path);
+    Storage::disk('local')->assertExists($withMeeting->storage_path);
 });
 
 // --- Props ------------------------------------------------------------------------

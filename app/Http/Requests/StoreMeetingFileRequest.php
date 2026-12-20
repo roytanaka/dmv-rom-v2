@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\MeetingFileKind;
+use App\Policies\MeetingPolicy;
 use App\Rules\DocumentFile;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -23,7 +24,7 @@ class StoreMeetingFileRequest extends FormRequest
     {
         $meeting = $this->route('meeting');
 
-        abort_unless($meeting->group->has_meetings, 404);
+        MeetingPolicy::abortUnlessGroupRunsMeetings($meeting);
 
         return $this->user()->can('uploadFile', $meeting);
     }

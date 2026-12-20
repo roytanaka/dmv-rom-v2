@@ -758,7 +758,7 @@
         if (!input) return false;
         await settle(800);
         typeInto(input, 'Docents');
-        return waitFor(() => input.parentElement.querySelector('ul button'));
+        return waitFor(() => input.parentElement.querySelector('[role="option"]'));
     }
 
     // Edit on the first meeting card (the next Upcoming one), with the dialog scrolled down to

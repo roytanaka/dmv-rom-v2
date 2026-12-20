@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Policies\MeetingPolicy;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -18,7 +19,7 @@ class DeleteMeetingFileRequest extends FormRequest
     {
         $meeting = $this->route('meetingFile')->meeting;
 
-        abort_unless($meeting->group->has_meetings, 404);
+        MeetingPolicy::abortUnlessGroupRunsMeetings($meeting);
 
         return $this->user()->can('removeFile', $meeting);
     }

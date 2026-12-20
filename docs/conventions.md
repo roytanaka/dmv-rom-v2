@@ -108,6 +108,8 @@ created_at, updated_at
 3. Controller writes a `document_downloads` row (Document, Member, time). Rows are never edited.
 4. Controller streams `storage_path` with `original_filename`. Laravel sets `Content-Disposition` with the friendly filename: `inline` for a PDF and for a PNG, JPEG, WebP or GIF, so it opens in the browser or the image viewer, unless the request asks for `?download=1`; `attachment` for SVG and every other type. Never serve another type inline: an HTML or SVG file could run script on this origin. Every image response sends `X-Content-Type-Options: nosniff`.
 
+Meeting files (`meeting_files`, ADR-0044 §4) download through `DownloadMeetingFileController` after `MeetingPolicy@viewFiles`, the same way, but are not logged: `document_downloads` is the Document library's alone. A stored meeting file is deleted only once no `meeting_files` or `documents` row names its `storage_path`.
+
 **Sanitization rules for original_filename** (`App\Support\SafeFilename`):
 
 - Allowed: letters (including accented), numbers, spaces, hyphens, underscores, periods, parentheses, apostrophes.

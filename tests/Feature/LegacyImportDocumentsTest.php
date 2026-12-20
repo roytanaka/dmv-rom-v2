@@ -485,6 +485,7 @@ it('attaches a meeting\'s agenda, minutes and reports to the imported meeting', 
         ->and(DocumentFolder::count())->toBe(0);
 
     $run = LegacyImportRun::sole();
+    $rows = MeetingFile::orderBy('id')->get(['id', 'meeting_id', 'kind', 'storage_path', 'url'])->toArray();
     expect($run->status)->toBe(LegacyImportStatus::Clean)
         ->and($run->counts['meeting_files']['inserted'])->toBe(8)
         ->and($run->counts['document_files']['inserted'])->toBe(7);
@@ -494,8 +495,8 @@ it('attaches a meeting\'s agenda, minutes and reports to the imported meeting', 
     $second = LegacyImportRun::latest('id')->first();
     expect($second->counts['meeting_files'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 8])
         ->and($second->counts['document_files'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 7])
-        ->and(MeetingFile::count())->toBe(8)
-        ->and(importMeetingFilesOf('Monthly Meeting')[0]->storage_path)->toBe($agenda->storage_path);
+        // A re-run keeps every row as it was: same ids, meetings, kinds and stored files.
+        ->and(MeetingFile::orderBy('id')->get(['id', 'meeting_id', 'kind', 'storage_path', 'url'])->toArray())->toBe($rows);
 });
 
 it('opens an imported link report only after the Participant check', function () {

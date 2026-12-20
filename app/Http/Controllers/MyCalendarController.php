@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Features\Meetings;
 use App\Models\Group;
 use App\Models\Invitation;
 use App\Models\Meeting;
 use App\Models\Member;
 use App\Models\SignUp;
-use App\Policies\MeetingPolicy;
 use App\Support\Invitations\AcceptedInvitations;
 use App\Support\LocalizedUrl;
 use App\Support\Meetings\MeetingParticipants;
@@ -37,7 +37,7 @@ class MyCalendarController extends Controller
         // The month's first instant on the org clock; the window runs to the next month's first.
         $monthStart = $this->monthStart($request->query('month'));
         $filterGroups = $this->filterGroups($member);
-        $meetingsOn = MeetingPolicy::flagOn($member);
+        $meetingsOn = Meetings::isOnFor($member);
         $filter = $this->filter($request->query('filter'), $filterGroups, $meetingsOn);
 
         return Inertia::render('MyCalendar', [
@@ -58,7 +58,7 @@ class MyCalendarController extends Controller
             // ahead of them (no Sign-up and no accepted Invitation still to start), as the
             // Dashboard's My next Shifts empty line has them. None on the Invitations
             // or Meetings filter, where a Schedule is beside the point.
-            'scheduleLinks' => ! in_array($filter, ['invitations', 'meetings'], true) && MemberSignUps::upcoming($member, 1)->isEmpty() && ! AcceptedInvitations::hasUpcoming($member)
+            'scheduleLinks' => $this->shows($filter, 'sign_up') && MemberSignUps::upcoming($member, 1)->isEmpty() && ! AcceptedInvitations::hasUpcoming($member)
                 ? ScheduleLinks::for($member)
                 : [],
         ]);
@@ -114,6 +114,19 @@ class MyCalendarController extends Controller
     }
 
     /**
+     * Whether the filter shows entries of the kind (`sign_up`, `invitation` or `meeting`). A
+     * Group's slug shows Sign-ups only, and of that Group alone ({@see entries()}).
+     */
+    private function shows(string $filter, string $kind): bool
+    {
+        return match ($kind) {
+            'sign_up' => ! in_array($filter, ['invitations', 'meetings'], true),
+            'invitation' => in_array($filter, ['all', 'invitations'], true),
+            'meeting' => in_array($filter, ['all', 'meetings'], true),
+        };
+    }
+
+    /**
      * The month's entries, Sign-ups, accepted Invitations and (flag on) meetings together,
      * sorted by start, then Sign-ups, Invitations, meetings, then id.
      * Times are instants; the client reads them on the org wall clock. `title` is the entry's
@@ -127,7 +140,7 @@ class MyCalendarController extends Controller
 
         // A Group filter hides Invitations, meetings and other Groups' Sign-ups; "invitations"
         // and "meetings" each show their own kind only.
-        $signUps = (in_array($filter, ['invitations', 'meetings'], true) ? collect() : MemberSignUps::between($member, $from, $until))
+        $signUps = ($this->shows($filter, 'sign_up') ? MemberSignUps::between($member, $from, $until) : collect())
             ->filter(fn (SignUp $signUp) => $filter === 'all' || $signUp->shift->schedule->group->slug === $filter)
             ->map(fn (SignUp $signUp) => [
                 'kind' => 'sign_up',
@@ -144,7 +157,7 @@ class MyCalendarController extends Controller
             ]);
 
         // An Invitation's date and times are museum wall clock; as instants they sort with Shifts.
-        $invitations = (in_array($filter, ['all', 'invitations'], true) ? AcceptedInvitations::between($member, $from, $until) : collect())
+        $invitations = ($this->shows($filter, 'invitation') ? AcceptedInvitations::between($member, $from, $until) : collect())
             ->map(fn (Invitation $invitation) => [
                 'kind' => 'invitation',
                 'id' => $invitation->id,
@@ -159,7 +172,7 @@ class MyCalendarController extends Controller
 
         // A meeting has no end time (ADR-0044): it shows its start only, and is past once begun.
         // Only Groups with meetings on, whose Meetings tab the entry links to.
-        $meetings = ($meetingsOn && in_array($filter, ['all', 'meetings'], true)
+        $meetings = ($meetingsOn && $this->shows($filter, 'meeting')
             ? MeetingParticipants::publishedFor($member, $from, $until)
                 ->whereHas('group', fn ($group) => $group->where('has_meetings', true))
                 ->with('group')
@@ -171,10 +184,11 @@ class MyCalendarController extends Controller
                 'starts_at' => $meeting->held_at->toIso8601String(),
                 'ends_at' => null,
                 'title' => $meeting->title,
+                // To the meeting's own card on its Group's Meetings tab.
                 'href' => LocalizedUrl::path('groups.show', [
                     'group' => $meeting->group->slug,
                     'section' => RouteSegments::localized('meetings', app()->getLocale()),
-                ]),
+                ])."#meeting-{$meeting->id}",
                 'is_past' => ! $now->isBefore($meeting->held_at),
                 'group' => $meeting->group->name,
                 'location' => $meeting->location,

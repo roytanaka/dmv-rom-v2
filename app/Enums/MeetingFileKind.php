@@ -20,4 +20,16 @@ enum MeetingFileKind: string
     {
         return $this !== self::Report;
     }
+
+    /**
+     * Where files of this kind come in a meeting's list: agenda, then minutes, then reports.
+     */
+    public function order(): int
+    {
+        return match ($this) {
+            self::Agenda => 0,
+            self::Minutes => 1,
+            self::Report => 2,
+        };
+    }
 }

@@ -146,9 +146,10 @@ final class MeetingParticipants
     }
 
     /**
-     * Replace a meeting's Participant entries with the picked set (#1194, ADR-0044 §2), each save
-     * sending the whole intended set as `{type, id}` pairs (validated by
-     * {@see MeetingParticipantEntry}). A repeated pick is kept once.
+     * Make a meeting's Participant entries the picked set (#1194, ADR-0044 §2), each save sending
+     * the whole intended set as `{type, id}` pairs (validated by {@see MeetingParticipantEntry}).
+     * A repeated pick is kept once. Only the difference is written: an entry still picked keeps
+     * its row, so the Legacy import's keyed entry on an imported meeting survives a v2 save.
      *
      * @param  list<array{type: string, id: int|string}>  $entries
      */
@@ -164,12 +165,29 @@ final class MeetingParticipants
                     'member_id' => $type === ParticipantType::Member ? (int) $entry['id'] : null,
                 ];
             })
-            ->unique(fn (array $row): string => $row['type']->value.':'.($row['group_id'] ?? $row['member_id']))
-            ->values()
-            ->all();
+            ->keyBy(fn (array $row): string => self::entryKey($row['type'], $row['group_id'], $row['member_id']));
 
-        $meeting->participants()->delete();
-        $meeting->participants()->createMany($rows);
+        $current = $meeting->participants()->get()
+            ->keyBy(fn (MeetingParticipant $entry): string => self::entryKey($entry->type, $entry->group_id, $entry->member_id));
+
+        $meeting->participants()->whereKey($current->diffKeys($rows)->modelKeys())->delete();
+        $meeting->participants()->createMany($rows->diffKeys($current)->values()->all());
+    }
+
+    /**
+     * Copy every Participant entry of one meeting onto another (Copy, #1197).
+     */
+    public static function copy(Meeting $from, Meeting $to): void
+    {
+        $to->participants()->createMany($from->participants()->get()
+            ->map(fn (MeetingParticipant $entry): array => $entry->only(['type', 'group_id', 'member_id']))
+            ->all());
+    }
+
+    /** One entry's identity: its type and the Group or Member it names. */
+    private static function entryKey(ParticipantType $type, ?int $groupId, ?int $memberId): string
+    {
+        return $type->value.':'.($groupId ?? $memberId);
     }
 
     /**

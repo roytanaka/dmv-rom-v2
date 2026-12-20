@@ -6,11 +6,13 @@ use App\Enums\ParticipantType;
 use App\Legacy\DateText;
 use App\Legacy\Importer;
 use App\Legacy\Run;
+use App\Legacy\TableSync;
 use App\Models\Group;
 use App\Models\HoursRecord;
 use App\Models\Meeting;
 use App\Models\MeetingParticipant;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 
 /**
  * Meetings and hours (spec #1114, #1125, ADR-0022). After {@see MembershipImporter}: meetings
@@ -85,6 +87,7 @@ final class HoursImporter implements Importer
         $meetings = $this->run->sync(Meeting::class, self::MEETING_OWNED);
         // After meetings, so the run deletes a meeting's entries before the meeting.
         $participants = $this->run->sync(MeetingParticipant::class, self::PARTICIPANT_OWNED);
+        $madeInV2 = $this->participantsMadeInV2($participants);
 
         foreach ($this->run->legacy->rows($this->run->legacy->table(self::MEETING)->orderBy('ID')) as $row) {
             $place = $this->place((string) $row->committee, (int) $row->SectionID);
@@ -115,13 +118,35 @@ final class HoursImporter implements Importer
 
             $this->meetingPlaces[(int) $row->ID] = $place;
 
+            $type = (int) $row->SectionID === self::EXECUTIVE_SECTION ? ParticipantType::Executive : ParticipantType::Group;
+
+            // A v2-made entry the same as this one would block it at the unique index; the run
+            // deletes it at the end anyway (Legacy is the system of record), so it goes now.
+            if ($clash = $madeInV2->pull("{$meetingId}|{$type->value}|{$groupId}")) {
+                $clash->delete();
+                $this->run->counts($clash->getTable())->deleted++;
+            }
+
             $participants->put(self::MEETING, $row->ID, [
                 'meeting_id' => $meetingId,
-                'type' => (int) $row->SectionID === self::EXECUTIVE_SECTION ? ParticipantType::Executive : ParticipantType::Group,
+                'type' => $type,
                 'group_id' => $groupId,
                 'member_id' => null,
             ]);
         }
+    }
+
+    /**
+     * The `group` and `executive` Participant entries made in v2 (no Legacy key), by
+     * "meeting|type|group": a v2 save that changed an imported meeting's entries leaves one.
+     *
+     * @return Collection<string, MeetingParticipant>
+     */
+    private function participantsMadeInV2(TableSync $participants): Collection
+    {
+        return MeetingParticipant::query()->whereNotNull('group_id')->get()
+            ->reject(fn (MeetingParticipant $entry): bool => $participants->isKeyed($entry->id))
+            ->keyBy(fn (MeetingParticipant $entry): string => "{$entry->meeting_id}|{$entry->type->value}|{$entry->group_id}");
     }
 
     private function hours(): void

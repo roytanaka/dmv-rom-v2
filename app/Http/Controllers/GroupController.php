@@ -5,12 +5,12 @@ namespace App\Http\Controllers;
 use App\Enums\Category;
 use App\Enums\Kind;
 use App\Enums\ListingVisibility;
-use App\Enums\MeetingFileKind;
 use App\Enums\MembershipStatus;
 use App\Enums\ParticipantType;
 use App\Enums\Role;
 use App\Enums\ScheduleState;
 use App\Enums\ShiftAudience;
+use App\Features\Meetings;
 use App\Http\Requests\UpdateGroupRequest;
 use App\Http\Resources\MemberResource;
 use App\Models\Booking;
@@ -34,7 +34,6 @@ use App\Models\Shift;
 use App\Models\ShiftKind;
 use App\Models\SignUp;
 use App\Models\Tour;
-use App\Policies\MeetingPolicy;
 use App\Support\Audiences\AudienceContext;
 use App\Support\Audiences\AudienceResolver;
 use App\Support\Bookings\BookingPayloads;
@@ -416,7 +415,7 @@ class GroupController extends Controller
             // The Participant picker's options (#1194, ADR-0044 §2), asked for by the meeting dialog
             // when it opens (ADR-0005: a partial reload, not a JSON endpoint). Meeting managers only,
             // behind the `meetings` flag; anyone else gets none.
-            'meetingParticipantOptions' => Inertia::optional(fn (): array => MeetingPolicy::flagOn($request->user())
+            'meetingParticipantOptions' => Inertia::optional(fn (): array => Meetings::isOnFor($request->user())
                 && $request->user()->can('create', [Meeting::class, $group])
                     ? MeetingParticipants::options()
                     : []),
@@ -949,7 +948,7 @@ class GroupController extends Controller
     private function meetings(Request $request, Group $group): array
     {
         $canManage = $request->user()->can('create', [Meeting::class, $group]);
-        $flagOn = MeetingPolicy::flagOn($request->user());
+        $flagOn = Meetings::isOnFor($request->user());
         $now = CarbonImmutable::now();
 
         $meetings = $group->meetings()
@@ -992,16 +991,14 @@ class GroupController extends Controller
 
         // Behind the `meetings` flag (ADR-0044 §3): every signed-in Member gets the list, but the
         // papers (description, video link, links) ride only for those the MeetingPolicy's
-        // `viewFiles` opens them to — whoever manages the Group, the super-tier, and a published
-        // meeting's Participants, resolved for the whole list in one query.
-        $seesEveryPaper = $group->has_meetings
-            && ($request->user()->administers($group) || $request->user()->isAllDmv());
-        $participantOf = $seesEveryPaper
+        // `viewFiles` opens them to — whoever manages the Group (the super-tier included), and a
+        // published meeting's Participants, resolved for the whole list in one query.
+        $participantOf = $canManage
             ? collect()
             : MeetingParticipants::idsAmong($ordered->where('is_published', true), $request->user())->flip();
 
-        return $ordered->map(function (Meeting $meeting) use ($canManage, $seesEveryPaper, $participantOf, $group, $now) {
-            $viewFiles = $seesEveryPaper || ($meeting->is_published && $participantOf->has($meeting->id));
+        return $ordered->map(function (Meeting $meeting) use ($canManage, $participantOf, $group, $now) {
+            $viewFiles = $canManage || ($meeting->is_published && $participantOf->has($meeting->id));
 
             return [
                 ...$this->meetingSummary($meeting, $now),
@@ -1069,7 +1066,7 @@ class GroupController extends Controller
                 ->all(),
             ...($withFiles ? ['files' => $meeting->files
                 ->sortBy([
-                    fn (MeetingFile $a, MeetingFile $b) => array_search($a->kind, MeetingFileKind::cases(), true) <=> array_search($b->kind, MeetingFileKind::cases(), true),
+                    fn (MeetingFile $a, MeetingFile $b) => $a->kind->order() <=> $b->kind->order(),
                     ['id', 'asc'],
                 ])
                 ->map(fn (MeetingFile $file) => [

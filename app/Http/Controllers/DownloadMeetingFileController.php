@@ -26,7 +26,7 @@ class DownloadMeetingFileController extends Controller
         $meeting = $meetingFile->meeting;
 
         // The capability check comes first so it holds for the super-tier too.
-        abort_unless($meeting->group->has_meetings, 404);
+        MeetingPolicy::abortUnlessGroupRunsMeetings($meeting);
 
         Gate::authorize('viewFiles', $meeting);
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Policies\MeetingPolicy;
 use App\Rules\MeetingParticipantEntry;
 use App\Rules\OnMinuteGrid;
 use App\Support\OrgTime;
@@ -27,7 +28,7 @@ class CopyMeetingRequest extends FormRequest
     {
         $meeting = $this->route('meeting');
 
-        abort_unless($meeting->group->has_meetings, 404);
+        MeetingPolicy::abortUnlessGroupRunsMeetings($meeting);
 
         return $this->user()->can('copy', $meeting);
     }
