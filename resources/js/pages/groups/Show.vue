@@ -593,7 +593,14 @@ const pickBanner = (key: string | null) => {
 
                 <!-- Meetings (#190, #193) — the Group's first own-data, members-only
                      surface, with officer CRUD behind the `can` hints. -->
-                <GroupMeetings v-else-if="section === 'meetings'" :meetings="meetings" :can-create="can.createMeeting" :group-slug="group.slug" />
+                <GroupMeetings
+                    v-else-if="section === 'meetings'"
+                    :meetings="meetings"
+                    :can-create="can.createMeeting"
+                    :group-slug="group.slug"
+                    :group-id="group.id"
+                    :group-name="group.name"
+                />
 
                 <!-- Documents (#712, ADR-0030) — the Group's Document library: the root Documents the
                      viewer may read, with the upload control behind `can.manageDocuments`. -->

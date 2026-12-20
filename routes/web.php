@@ -2,6 +2,7 @@
 
 use App\Features\Communications;
 use App\Features\FlagStatusPage;
+use App\Features\Meetings;
 use App\Http\Controllers\ApplicantCodeController;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\ApplicantDeletionController;
@@ -725,6 +726,15 @@ Route::patch('meetings/{meeting}', [MeetingController::class, 'update'])
 Route::delete('meetings/{meeting}', [MeetingController::class, 'destroy'])
     ->middleware(['auth'])
     ->name('meetings.destroy');
+
+// Publish and Unpublish (#1193, ADR-0044 §5), each with its own MeetingPolicy ability. Behind the
+// `meetings` flag: off, they answer 404.
+Route::middleware(['auth', EnsureFeaturesAreActive::using(Meetings::class)])->group(function () {
+    Route::post('meetings/{meeting}/publish', [MeetingController::class, 'publish'])
+        ->name('meetings.publish');
+    Route::post('meetings/{meeting}/unpublish', [MeetingController::class, 'unpublish'])
+        ->name('meetings.unpublish');
+});
 
 // Document library writes (#712, spec #290, ADR-0030). The Librarian's seam, the Meetings
 // pattern: store nests under the owning Group (bound by slug). Each write is authorized in its

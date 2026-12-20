@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ParticipantType;
 use App\Http\Requests\DeleteMeetingRequest;
+use App\Http\Requests\PublishMeetingRequest;
 use App\Http\Requests\StoreMeetingRequest;
 use App\Http\Requests\UpdateMeetingRequest;
 use App\Models\Group;
 use App\Models\Meeting;
+use App\Policies\MeetingPolicy;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Officer meetings CRUD (#193, PRD #186) — the write seam for a Group's meetings,
@@ -23,6 +27,9 @@ class MeetingController extends Controller
      * Add a meeting to a Group. The owning Group comes from the route; the fields
      * and links come from the Form Request whitelist. Links (the conventional
      * agenda / minutes / report set) are written alongside the meeting.
+     *
+     * Behind the `meetings` flag (ADR-0044 §2, §5) the meeting starts as a draft, whatever the
+     * request says, with its own Group as its one Participant entry.
      */
     public function store(StoreMeetingRequest $request, Group $group): RedirectResponse
     {
@@ -30,8 +37,19 @@ class MeetingController extends Controller
         $links = $data['links'] ?? [];
         unset($data['links']);
 
-        $meeting = $group->meetings()->create($data);
-        $this->syncLinks($meeting, $links);
+        $flagOn = MeetingPolicy::flagOn($request->user());
+        if ($flagOn) {
+            $data['is_published'] = false;
+        }
+
+        DB::transaction(function () use ($group, $data, $links, $flagOn): void {
+            $meeting = $group->meetings()->create($data);
+            $this->syncLinks($meeting, $links);
+
+            if ($flagOn) {
+                $meeting->participants()->create(['type' => ParticipantType::Group, 'group_id' => $group->id]);
+            }
+        });
 
         return back();
     }
@@ -48,6 +66,11 @@ class MeetingController extends Controller
         $links = $data['links'] ?? [];
         unset($data['links']);
 
+        // Behind the `meetings` flag, publishing has its own actions (ADR-0044 §5).
+        if (MeetingPolicy::flagOn($request->user())) {
+            unset($data['is_published']);
+        }
+
         $meeting->update($data);
 
         if ($hasLinks) {
@@ -58,7 +81,30 @@ class MeetingController extends Controller
     }
 
     /**
-     * Delete a meeting. Its links cascade at the database.
+     * Publish a draft (ADR-0044 §5): it joins the Group's Meetings tab and its Participants'
+     * My Calendar. No email is sent. Behind the `meetings` flag (404 off).
+     */
+    public function publish(PublishMeetingRequest $request, Meeting $meeting): RedirectResponse
+    {
+        $meeting->update(['is_published' => true]);
+
+        return back();
+    }
+
+    /**
+     * Move a published meeting back to draft (ADR-0044 §5), keeping the Meeting hours that point
+     * at it. Behind the `meetings` flag (404 off).
+     */
+    public function unpublish(PublishMeetingRequest $request, Meeting $meeting): RedirectResponse
+    {
+        $meeting->update(['is_published' => false]);
+
+        return back();
+    }
+
+    /**
+     * Delete a meeting. Its links and Participant entries cascade at the database. Behind the
+     * `meetings` flag only a draft may be deleted (DeleteMeetingRequest).
      */
     public function destroy(DeleteMeetingRequest $request, Meeting $meeting): RedirectResponse
     {

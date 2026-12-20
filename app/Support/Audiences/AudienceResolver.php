@@ -426,15 +426,14 @@ class AudienceResolver
 
     /**
      * The Group's memberships in present standing (§5) — `canSignUp()` true — as
-     * Members; with `onLeave`, the LOA memberships join them.
+     * Members; with `onLeave`, the LOA memberships join them. The rule lives in
+     * {@see GroupMember::scopeInPresentStanding()}, shared with meeting Participants.
      *
      * @return Collection<int, Member>
      */
     private function rosterMembers(Group $group, bool $onLeave): Collection
     {
-        return $group->memberships()->with('member')->get()
-            ->filter(fn (GroupMember $membership): bool => $membership->status->canSignUp()
-                || ($onLeave && $membership->status === MembershipStatus::Loa))
+        return $group->memberships()->inPresentStanding($onLeave)->with('member')->get()
             ->map(fn (GroupMember $membership): Member => $membership->member)
             ->values();
     }
@@ -453,14 +452,14 @@ class AudienceResolver
     }
 
     /**
-     * The Group's officers — memberships holding at least one Role (§5).
+     * The Group's Executive — memberships holding at least one Role (§5). The rule lives in
+     * {@see GroupMember::scopeHoldingRole()}, shared with meeting Participants.
      *
      * @return Collection<int, Member>
      */
     private function officerMembers(Group $group): Collection
     {
-        return $group->memberships()->with(['member', 'roles'])->get()
-            ->filter(fn (GroupMember $membership): bool => $membership->roles->isNotEmpty())
+        return $group->memberships()->holdingRole()->with('member')->get()
             ->map(fn (GroupMember $membership): Member => $membership->member)
             ->values();
     }

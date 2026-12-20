@@ -126,6 +126,10 @@ return [
         'create_title' => 'Nouvelle réunion',
         'edit_title' => 'Modifier la réunion',
         'confirm_delete' => 'Supprimer cette réunion? Cette action est irréversible.',
+        'publish' => 'Publier',
+        'unpublish' => 'Remettre en brouillon',
+        'participants' => 'Participant·es',
+        'executive_label' => ':group · Direction',
         'save' => 'Enregistrer',
         'cancel' => 'Annuler',
         'field' => [

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Policies\MeetingPolicy;
+use App\Support\Meetings\MeetingParticipants;
 use Database\Factories\MeetingFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -72,6 +73,17 @@ class Meeting extends Model
     public function links(): HasMany
     {
         return $this->hasMany(MeetingLink::class);
+    }
+
+    /**
+     * The Participant entries (ADR-0044 §2): whole Groups, Group Executives and named Members.
+     * Resolved live by {@see MeetingParticipants}.
+     *
+     * @return HasMany<MeetingParticipant, $this>
+     */
+    public function participants(): HasMany
+    {
+        return $this->hasMany(MeetingParticipant::class);
     }
 
     /**
