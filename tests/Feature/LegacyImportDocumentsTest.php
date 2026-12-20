@@ -505,7 +505,8 @@ it('opens an imported link report only after the Participant check', function ()
 
     $guides = libraryOf('visitor-guides');
     $meeting = Meeting::where('title', 'Monthly Meeting')->sole();
-    $meeting->participants()->create(['type' => 'group', 'group_id' => $guides->id]);
+    // The import gives a General meeting the whole Group (#1199).
+    expect($meeting->participants()->sole()->group_id)->toBe($guides->id);
     $slides = importMeetingFilesOf('Monthly Meeting')->firstWhere('url', 'https://example.org/slides');
 
     $participant = Member::factory()->create();

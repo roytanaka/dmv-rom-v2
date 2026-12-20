@@ -2,12 +2,14 @@
 
 namespace App\Legacy\Importers;
 
+use App\Enums\ParticipantType;
 use App\Legacy\DateText;
 use App\Legacy\Importer;
 use App\Legacy\Run;
 use App\Models\Group;
 use App\Models\HoursRecord;
 use App\Models\Meeting;
+use App\Models\MeetingParticipant;
 use Carbon\CarbonImmutable;
 
 /**
@@ -16,13 +18,20 @@ use Carbon\CarbonImmutable;
  *
  * `Meeting` → `meetings`. A meeting belongs to its committee (`SectionID` -1, -2 the committee's
  * executive, -3 ROMWalks' coordinators: v2 has no Group for those two) or to the sub-committee
- * `SectionID` names. Legacy's Delete only hides a meeting (`ShowHide` 0): it imports unpublished,
- * because hours still point at it. The agenda, minutes and report columns hold files in Legacy's
- * upload tree, not links: {@see DocumentImporter} attaches them to the meeting as meeting files.
+ * `SectionID` names. GI's and Outreach's sections 1 and 2 (Training Sessions, Trainer Meetings,
+ * Tours) are not sub-committees but kinds of the committee's own meetings
+ * ({@see COMMITTEE_SECTIONS}). Legacy's Delete only hides a meeting (`ShowHide` 0): it imports
+ * unpublished, because hours still point at it. The agenda, minutes and report columns hold files
+ * in Legacy's upload tree, not links: {@see DocumentImporter} attaches them to the
+ * meeting as meeting files.
+ *
+ * Each meeting gets one Participant entry (ADR-0044 §7), keyed by its Legacy ID, so every run
+ * rewrites it: the Group's Executive for section -2, the whole Group for every other.
  *
  * `MemberActivity` → `hours_records`, one per Member, Group, month and meeting. `subCommitteeID`
- * above 0 is the sub-committee; 0, and the negative section ids meeting rows carry, are the
- * committee `committee` names. `MeetingID` 0 is no meeting, as in v2, and so is a meeting Legacy
+ * above 0 is the sub-committee (but for {@see COMMITTEE_SECTIONS}); 0, and the negative section
+ * ids meeting rows carry, are the committee `committee` names. A row that names a meeting lands
+ * on the meeting's Group. `MeetingID` 0 is no meeting, as in v2, and so is a meeting Legacy
  * hard-deleted: its hours add to the month's own on the Group. `Interactions` becomes
  * extra interactions (ADR-0023); `Visitors` is dropped. Paused programs import like any other.
  *
@@ -37,7 +46,20 @@ final class HoursImporter implements Importer
 
     public const OWNED = ['member_id', 'group_id', 'year_month', 'meeting_id', 'scheduled_hours', 'extra_hours', 'total_hours', 'extra_interactions'];
 
+    public const PARTICIPANT_OWNED = ['meeting_id', 'type', 'group_id', 'member_id'];
+
     public const MEETING = 'Meeting';
+
+    /** Legacy's Executive meetings: their Participants are the Group's Executive. */
+    private const EXECUTIVE_SECTION = -2;
+
+    /**
+     * The committees whose positive section ids 1 and 2 name a kind of the committee's own
+     * meetings, not the sub-committee with that id (ADR-0044 §7).
+     *
+     * @var array<string, list<int>>
+     */
+    public const COMMITTEE_SECTIONS = ['gi' => [1, 2], 'outreach' => [1, 2]];
 
     public const SOURCE = 'MemberActivity';
 
@@ -45,6 +67,9 @@ final class HoursImporter implements Importer
 
     /** @var array<string, int> lowercase committee symbol => v2 Group id */
     private array $committees;
+
+    /** @var array<int, array{string, int}> Legacy Meeting ID => where it landed, as {@see place()} gives it */
+    private array $meetingPlaces = [];
 
     public function import(Run $run): void
     {
@@ -58,11 +83,13 @@ final class HoursImporter implements Importer
     private function meetings(): void
     {
         $meetings = $this->run->sync(Meeting::class, self::MEETING_OWNED);
+        // After meetings, so the run deletes a meeting's entries before the meeting.
+        $participants = $this->run->sync(MeetingParticipant::class, self::PARTICIPANT_OWNED);
 
         foreach ($this->run->legacy->rows($this->run->legacy->table(self::MEETING)->orderBy('ID')) as $row) {
-            $groupId = $this->groupId((string) $row->committee, (int) $row->SectionID);
+            $place = $this->place((string) $row->committee, (int) $row->SectionID);
 
-            if ($groupId === null) {
+            if ($place === null) {
                 $this->run->warn('meetings', "Meeting {$row->ID} belongs to the committee \"{$row->committee}\" (section {$row->SectionID}), which Legacy does not have: not imported.");
 
                 continue;
@@ -74,7 +101,9 @@ final class HoursImporter implements Importer
                 continue;
             }
 
-            $meetings->put(self::MEETING, $row->ID, [
+            [, $groupId] = $place;
+
+            $meetingId = $meetings->put(self::MEETING, $row->ID, [
                 'group_id' => $groupId,
                 'title' => trim((string) $row->Description),
                 'description' => self::text($row->Education),
@@ -82,6 +111,15 @@ final class HoursImporter implements Importer
                 'location' => self::text($row->Location),
                 'video_url' => self::videoUrl($row),
                 'is_published' => (int) $row->ShowHide === 1,
+            ]);
+
+            $this->meetingPlaces[(int) $row->ID] = $place;
+
+            $participants->put(self::MEETING, $row->ID, [
+                'meeting_id' => $meetingId,
+                'type' => (int) $row->SectionID === self::EXECUTIVE_SECTION ? ParticipantType::Executive : ParticipantType::Group,
+                'group_id' => $groupId,
+                'member_id' => null,
             ]);
         }
     }
@@ -126,9 +164,10 @@ final class HoursImporter implements Importer
             [$symbol, $subId, $memberId, $month, $meetingId] = explode('|', $grain);
             $subId = (int) $subId;
 
-            $groupId = $this->groupId($symbol, $subId);
+            // A row that names a meeting lands where the meeting did.
+            $place = $this->meetingPlaces[(int) $meetingId] ?? $this->place($symbol, $subId);
 
-            if ($groupId === null) {
+            if ($place === null) {
                 if ($subId > 0) {
                     $orphans['subCommittee'][] = $subId;
                 } else {
@@ -159,7 +198,8 @@ final class HoursImporter implements Importer
                 }
             }
 
-            $key = ($subId > 0 ? "sub{$subId}" : $symbol).":{$memberId}:{$month}:{$meetingId}";
+            [$where, $groupId] = $place;
+            $key = "{$where}:{$memberId}:{$month}:{$meetingId}";
 
             $rows[$key] ??= [
                 'member_id' => $v2Member,
@@ -186,15 +226,26 @@ final class HoursImporter implements Importer
     }
 
     /**
-     * The Group a row belongs to: the sub-committee when the id is above 0, else the committee.
+     * Where a row belongs: the sub-committee when the id is above 0 (but for
+     * {@see COMMITTEE_SECTIONS}), else the committee. Gives the hours key's Group part
+     * (`sub<ID>` or the committee symbol) and the v2 Group id, or null when Legacy has no such
+     * Group.
+     *
+     * @return ?array{string, int}
      */
-    private function groupId(string $symbol, int $subCommitteeId): ?int
+    private function place(string $symbol, int $subCommitteeId): ?array
     {
-        if ($subCommitteeId > 0) {
-            return $this->run->idOf(Group::class, GroupImporter::SUB_COMMITTEE, $subCommitteeId);
+        $symbol = strtolower(trim($symbol));
+
+        if ($subCommitteeId > 0 && ! in_array($subCommitteeId, self::COMMITTEE_SECTIONS[$symbol] ?? [], true)) {
+            $groupId = $this->run->idOf(Group::class, GroupImporter::SUB_COMMITTEE, $subCommitteeId);
+
+            return $groupId === null ? null : ["sub{$subCommitteeId}", $groupId];
         }
 
-        return $this->committees[strtolower(trim($symbol))] ?? null;
+        $groupId = $this->committees[$symbol] ?? null;
+
+        return $groupId === null ? null : [$symbol, $groupId];
     }
 
     /**
