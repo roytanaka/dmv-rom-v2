@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\Category;
-use App\Http\Requests\Concerns\ValidatesDonorFields;
+use App\Http\Requests\Concerns\ValidatesPersonFields;
 use App\Models\GroupMember;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -15,7 +15,7 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateDonorRequest extends FormRequest
 {
-    use ValidatesDonorFields;
+    use ValidatesPersonFields;
 
     public function authorize(): bool
     {

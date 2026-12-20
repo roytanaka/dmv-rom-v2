@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { usePersonMatches } from '@/composables/usePersonMatches';
 import { formatDateOnly } from '@/lib/dates';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import InputError from '@/components/InputError.vue';
@@ -41,6 +42,16 @@ interface Row {
     photo_public: boolean;
 }
 
+// An existing record the Add member search finds.
+interface Match {
+    id: number;
+    first_name: string;
+    last_name: string;
+    email: string | null;
+    standing: string;
+    href: string;
+}
+
 const props = defineProps<{
     list: string;
     tabs: { key: string; href: string }[];
@@ -48,6 +59,7 @@ const props = defineProps<{
     canSendEmail: boolean;
     canAddMember: boolean;
     categories: string[];
+    memberMatches?: Match[];
     search: string | null;
     members: {
         data: Row[];
@@ -139,47 +151,22 @@ const savePhoto = () => {
     });
 };
 
-// Add member (#1215): the matches come from the server's name and email search, refreshed as the
-// fields settle; a late answer for older input is dropped.
-interface Match {
-    id: number;
-    first_name: string;
-    last_name: string;
-    email: string | null;
-    standing: string;
-    href: string;
-}
-
+// Add member (#1215): the matches come from the server's name and email search, the page's
+// optional `memberMatches` prop, refreshed as the fields settle.
 const addOpen = ref(false);
 const addForm = useForm({ first_name: '', last_name: '', email: '', category: '' });
-const matches = ref<Match[]>([]);
-let matchTimer: ReturnType<typeof setTimeout> | undefined;
-let matchRequest = 0;
+const { searched, reset: resetSearch } = usePersonMatches(
+    () => addForm,
+    'memberMatches',
+    (first, last, email) => ({ match_first_name: first, match_last_name: last, match_email: email }),
+);
 
 const openAdd = () => {
+    resetSearch();
     addForm.reset();
     addForm.clearErrors();
-    matches.value = [];
     addOpen.value = true;
 };
-
-const findMatches = async () => {
-    const request = ++matchRequest;
-    const query = new URLSearchParams({ first_name: addForm.first_name, last_name: addForm.last_name, email: addForm.email });
-    const response = await fetch(`${route('members.matches')}?${query.toString()}`, { headers: { Accept: 'application/json' } });
-    if (!response.ok || request !== matchRequest) {
-        return;
-    }
-    matches.value = ((await response.json()) as { matches: Match[] }).matches;
-};
-
-watch(
-    () => [addForm.first_name, addForm.last_name, addForm.email],
-    () => {
-        clearTimeout(matchTimer);
-        matchTimer = setTimeout(findMatches, 300);
-    },
-);
 
 const submitAdd = () => {
     addForm.post(route('members.store'), { onSuccess: () => (addOpen.value = false) });
@@ -337,10 +324,10 @@ const submitSearch = () => {
                             </NativeSelect>
                             <InputError :message="addForm.errors.category" />
                         </div>
-                        <section v-if="matches.length > 0" class="grid gap-2" aria-live="polite">
+                        <section v-if="searched && memberMatches?.length" class="grid gap-2" aria-live="polite">
                             <h2 class="text-sm font-medium">{{ trans('records.add.matches') }}</h2>
                             <ul class="divide-y rounded-md border">
-                                <li v-for="match in matches" :key="match.id" class="flex flex-wrap items-center justify-between gap-2 p-2">
+                                <li v-for="match in memberMatches" :key="match.id" class="flex flex-wrap items-center justify-between gap-2 p-2">
                                     <span class="flex flex-col gap-1">
                                         <span class="font-medium">{{ match.last_name }}, {{ match.first_name }}</span>
                                         <span class="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">

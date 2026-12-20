@@ -12,6 +12,7 @@ import MemberHoursMatrix from '@/components/MemberHoursMatrix.vue';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateOnly } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
 import { type BreadcrumbItem, type MemberHours, type OwnDonationsGroup, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -23,7 +24,7 @@ import { computed } from 'vue';
 defineProps<MemberHours & { donations?: OwnDonationsGroup[] }>();
 
 const page = usePage<SharedData>();
-const money = (amount: string) => new Intl.NumberFormat(page.props.locale, { style: 'currency', currency: 'CAD' }).format(Number(amount));
+const money = (amount: string) => formatMoney(amount, page.props.locale);
 
 // `computed` so the title survives a full-page locale switch — messages load async, so a
 // `trans()` snapshot taken at setup would capture the raw key.

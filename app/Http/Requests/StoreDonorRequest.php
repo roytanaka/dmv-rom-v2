@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Http\Requests\Concerns\ValidatesDonorFields;
+use App\Http\Requests\Concerns\ValidatesPersonFields;
 use App\Models\Group;
 use App\Models\GroupMember;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -16,7 +16,7 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class StoreDonorRequest extends FormRequest
 {
-    use ValidatesDonorFields;
+    use ValidatesPersonFields;
 
     public function authorize(): bool
     {

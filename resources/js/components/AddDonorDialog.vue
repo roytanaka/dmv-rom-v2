@@ -8,6 +8,7 @@ import DonorFieldInputs from '@/components/DonorFieldInputs.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { usePersonMatches } from '@/composables/usePersonMatches';
 import { type DonorForm, type DonorMatch } from '@/types';
 import { router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -20,8 +21,6 @@ const props = defineProps<{
 
 const open = defineModel<boolean>('open', { required: true });
 
-// Whether the shown matches answer what the form holds now; cleared when the search is too thin.
-const searched = ref(false);
 const adding = ref<number | null>(null);
 
 const form = useForm<DonorForm>({
@@ -34,35 +33,19 @@ const form = useForm<DonorForm>({
     membership_number: '',
 });
 
+const { searched, reset: resetSearch } = usePersonMatches(
+    () => form,
+    'donorMatches',
+    (first, last, email) => ({ donor_first_name: first, donor_last_name: last, donor_email: email }),
+);
+
 watch(open, (isOpen) => {
     if (isOpen) {
-        searched.value = false;
+        resetSearch();
         form.reset();
         form.clearErrors();
     }
 });
-
-// Ask the server a beat after the last key in a name or the email. Both names are needed for a
-// name match. `preserveUrl` keeps the search out of the address bar.
-let timer: ReturnType<typeof setTimeout> | undefined;
-watch(
-    () => [form.first_name.trim(), form.last_name.trim(), form.email.trim()] as const,
-    ([first, last, email]) => {
-        clearTimeout(timer);
-        if ((first === '' || last === '') && email === '') {
-            searched.value = false;
-            return;
-        }
-        timer = setTimeout(() => {
-            router.reload({
-                only: ['donorMatches'],
-                data: { donor_first_name: first, donor_last_name: last, donor_email: email },
-                preserveUrl: true,
-                onSuccess: () => (searched.value = true),
-            });
-        }, 300);
-    },
-);
 
 const addExisting = (match: DonorMatch) => {
     adding.value = match.id;
@@ -87,7 +70,7 @@ const create = () => {
 
 <template>
     <Dialog v-model:open="open">
-        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        <DialogContent class="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
                 <DialogTitle>{{ trans('group.donor.add_title') }}</DialogTitle>
             </DialogHeader>

@@ -24,7 +24,7 @@ const INPUTS: { key: keyof DonorFields; type: string; required?: boolean }[] = [
 </script>
 
 <template>
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid gap-3">
         <div v-for="input in INPUTS" :key="input.key" class="grid gap-2">
             <Label :for="`${idPrefix}-${input.key}`">{{ trans(`records.field.${input.key}`) }}</Label>
             <Input :id="`${idPrefix}-${input.key}`" v-model="fields[input.key]" :type="input.type" :required="input.required" maxlength="255" />

@@ -6,6 +6,7 @@ use App\Actions\AddDonor;
 use App\Actions\RemoveDonor;
 use App\Enums\Category;
 use App\Features\PeopleRecords;
+use App\Models\Donation;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Member;
@@ -13,8 +14,9 @@ use App\Support\PersonMatches;
 
 /**
  * What a Friends Group's roster sends for Add donor (#1210, ADR-0038 §16), behind the
- * `people-records` flag: whether the viewer may add a donor, each row's editable Donor fields, and
- * the Add donor search. UI hints and a read only; the Form Requests enforce every write.
+ * `people-records` flag, and its Donations (#1212): whether the viewer may add a donor or reads the
+ * Donations, each row's editable Donor fields and Donations, and the Add donor search. Each check is
+ * "flag on, Group takes donors, policy allows", kept here in one place. UI hints and a read only; the Form Requests enforce every write.
  */
 class DonorRoster
 {
@@ -28,6 +30,39 @@ class DonorRoster
             && ! $group->isRoot()
             && PeopleRecords::isOnFor($viewer)
             && $viewer->can('addDonor', [GroupMember::class, $group]);
+    }
+
+    /**
+     * Whether the viewer reads this Group's Donations (#1212): the flag is on, the Group takes
+     * donors, and the DonationPolicy lets them. The Group check sits outside the Gate, as the Form
+     * Requests have it, so the super-tier sees no column on another Group either.
+     */
+    public static function viewsDonations(Member $viewer, Group $group): bool
+    {
+        return $group->takes_donors
+            && PeopleRecords::isOnFor($viewer)
+            && $viewer->can('viewAny', [Donation::class, $group]);
+    }
+
+    /**
+     * A roster row's Donations (#1212): the Last donation (the newest date) for the column, and
+     * the full list, newest first, for the Donations dialog. Call only when the viewer
+     * {@see viewsDonations()}.
+     *
+     * @return array{last_donation: string|null, donations: list<array{id: int, date: string, amount: string|null}>}
+     */
+    public static function donationColumns(GroupMember $membership): array
+    {
+        $donations = $membership->donations
+            ->sortBy([['date', 'desc'], ['id', 'desc']])
+            ->map(fn (Donation $donation) => ['id' => $donation->id, ...$donation->row()])
+            ->values()
+            ->all();
+
+        return [
+            'last_donation' => $donations[0]['date'] ?? null,
+            'donations' => $donations,
+        ];
     }
 
     /**

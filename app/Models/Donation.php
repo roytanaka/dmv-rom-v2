@@ -41,6 +41,19 @@ class Donation extends Model
     }
 
     /**
+     * The Donation as a page shows it, on the roster's Donations dialog and on My Hours.
+     *
+     * @return array{date: string, amount: string|null}
+     */
+    public function row(): array
+    {
+        return [
+            'date' => $this->date->toDateString(),
+            'amount' => $this->amount,
+        ];
+    }
+
+    /**
      * The membership this Donation is recorded on.
      *
      * @return BelongsTo<GroupMember, $this>

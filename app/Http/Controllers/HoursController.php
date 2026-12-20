@@ -124,10 +124,7 @@ class HoursController extends Controller
                 'id' => $membership->group->id,
                 'name' => $membership->group->name,
                 'donations' => $membership->donations
-                    ->map(fn (Donation $donation) => [
-                        'date' => $donation->date->toDateString(),
-                        'amount' => $donation->amount,
-                    ])
+                    ->map(fn (Donation $donation) => $donation->row())
                     ->values()
                     ->all(),
             ])

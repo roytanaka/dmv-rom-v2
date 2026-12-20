@@ -39,6 +39,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import EmailMenu from '@/emailing/EmailMenu.vue';
 import { telHref } from '@/directory/contact';
+import { useDonationSort } from '@/composables/useDonationSort';
 import { formatDateOnly } from '@/lib/dates';
 import { dmvStandingMarker, rosterMembershipActions } from '@/directory/rosterStanding';
 import { type EmailReason, type Recipient } from '@/emailing/composer';
@@ -144,23 +145,8 @@ const columnCount = computed(() => 5 + (props.canManage ? 1 : 0) + (props.canVie
 
 const page = usePage<SharedData>();
 
-// Sorting by Last donation: off (A–Z), newest first, then oldest first with those who never gave
-// at the top, so lapsed donors are easy to find. The A–Z rail hides while it is on.
-const donationSort = ref<'desc' | 'asc' | null>(null);
-
-const toggleDonationSort = () => {
-    donationSort.value = donationSort.value === null ? 'desc' : donationSort.value === 'desc' ? 'asc' : null;
-};
-
-const displayedMembers = computed(() => {
-    const direction = donationSort.value;
-    if (direction === null) return filteredMembers.value;
-    return [...filteredMembers.value].sort((a, b) => {
-        const left = a.last_donation ?? '';
-        const right = b.last_donation ?? '';
-        return direction === 'desc' ? right.localeCompare(left) : left.localeCompare(right);
-    });
-});
+// Sorting by Last donation; the A–Z rail hides while it is on.
+const { donationSort, toggleDonationSort, sortedRows: displayedMembers } = useDonationSort(filteredMembers);
 
 // The open Donations dialog, by membership, re-read from the roster so a save shows at once.
 const donationsMembershipId = ref<number | null>(null);

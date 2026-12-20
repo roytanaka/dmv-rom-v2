@@ -174,6 +174,17 @@ it('refuses a future date, a negative amount and more than two decimals', functi
     'three decimals' => [['date' => '2026-12-01', 'amount' => '1.005'], 'amount'],
 ]);
 
+it('answers a French page in French', function () {
+    $group = friendsGroup();
+    $donor = donorsMembership($group);
+
+    $this->travelTo('2026-12-20 12:00');
+    $this->actingAs(donationsOfficerOf($group, Role::Secretary))
+        ->withHeader('referer', url('/fr/groupes/'.$group->slug))
+        ->post(route('donations.store', ['membership' => $donor]), ['date' => '2026-12-21'])
+        ->assertSessionHasErrors(['date' => 'La date du don ne peut pas être dans le futur.']);
+});
+
 it('accepts today and a zero amount', function () {
     $group = friendsGroup();
     $donor = donorsMembership($group);

@@ -540,10 +540,10 @@ Route::patch('members/{member}/record', [MemberRecordController::class, 'update'
     ->middleware(['auth'])
     ->name('members.record.update');
 
-// Add member (#1215, ADR-0038 §5): save a new Member, and the name and email search the form runs
-// first. Member administration or super-tier, via `MemberPolicy::create`. Behind PeopleRecords.
+// Add member (#1215, ADR-0038 §5): save a new Member. Member administration or super-tier, via
+// `MemberPolicy::create`. Behind PeopleRecords. The search the form runs first is the member list's
+// `memberMatches` prop.
 Route::middleware(['auth', 'localizeFromReferer', EnsureFeaturesAreActive::using(PeopleRecords::class)])->group(function () {
-    Route::get('member-matches', [AddMemberController::class, 'matches'])->name('members.matches');
     Route::post('members', [AddMemberController::class, 'store'])->name('members.store');
 });
 
@@ -1139,19 +1139,19 @@ Route::delete('memberships/{membership}', [GroupMemberController::class, 'destro
 // membership's gifts. Add nests under the membership; the rest bind the Donation by id. Each is
 // authorized in its Form Request through the DonationPolicy. Behind PeopleRecords.
 Route::post('memberships/{membership}/donations', [DonationController::class, 'store'])
-    ->middleware(['auth', EnsureFeaturesAreActive::using(PeopleRecords::class)])
+    ->middleware(['auth', 'localizeFromReferer', EnsureFeaturesAreActive::using(PeopleRecords::class)])
     ->name('donations.store');
 Route::patch('donations/{donation}', [DonationController::class, 'update'])
-    ->middleware(['auth', EnsureFeaturesAreActive::using(PeopleRecords::class)])
+    ->middleware(['auth', 'localizeFromReferer', EnsureFeaturesAreActive::using(PeopleRecords::class)])
     ->name('donations.update');
 Route::delete('donations/{donation}', [DonationController::class, 'destroy'])
-    ->middleware(['auth', EnsureFeaturesAreActive::using(PeopleRecords::class)])
+    ->middleware(['auth', 'localizeFromReferer', EnsureFeaturesAreActive::using(PeopleRecords::class)])
     ->name('donations.destroy');
 // Add donor (#1210, ADR-0038 §16): a Friends Group's Secretary, Chair or a parent officer creates a
 // new Donor with a Donor membership, and edits a Donor's identity fields from the roster. An
 // existing person joins through the roster add above, with Donor standing. Behind the
 // `people-records` flag: off, they answer 404.
-Route::middleware(['auth', EnsureFeaturesAreActive::using(PeopleRecords::class)])->group(function () {
+Route::middleware(['auth', 'localizeFromReferer', EnsureFeaturesAreActive::using(PeopleRecords::class)])->group(function () {
     Route::post('groups/{group}/donors', [GroupDonorController::class, 'store'])
         ->name('group-donors.store');
     Route::patch('memberships/{membership}/donor', [GroupDonorController::class, 'update'])

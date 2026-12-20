@@ -6,6 +6,7 @@ use App\Enums\Category;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Member;
+use App\Support\Groups\DonorRoster;
 
 /**
  * Authorization for officer roster CRUD on a Group (#192, PRD #186) — adding a
@@ -42,26 +43,27 @@ class GroupMemberPolicy
 
     /**
      * Who may create a new Donor on a Group's roster (#1210, ADR-0038 §16): the same officers who
-     * add a member, on a Group that takes donors. StoreDonorRequest repeats the Takes donors check
-     * outside the Gate verdict, so the super-tier is refused on any other Group too.
+     * add a member. The Group must take donors: StoreDonorRequest and the roster hint
+     * ({@see DonorRoster::canAdd()}) check that outside the Gate verdict, so it holds for the
+     * super-tier too.
      */
     public function addDonor(Member $actor, Group $group): bool
     {
-        return $group->takes_donors && $this->create($actor, $group);
+        return $this->create($actor, $group);
     }
 
     /**
      * Who may edit a Donor's name, email, phones and membership number from a roster (#1210,
-     * ADR-0038 §16): an officer who administers or oversees the membership's Group, which takes
-     * donors, when the Member's Category is Donor and every one of their Memberships is in a Group
-     * that officer administers or oversees. A Donor who also belongs elsewhere is not theirs alone.
+     * ADR-0038 §16): when the Member's Category is Donor, an officer who administers or oversees
+     * every one of their Memberships' Groups. A Donor who also belongs elsewhere is not theirs
+     * alone. The Group must take donors: UpdateDonorRequest and the roster hint
+     * ({@see DonorRoster::fields()}) check that outside the Gate verdict.
      */
     public function updateDonor(Member $actor, GroupMember $membership): bool
     {
         $donor = $membership->member->loadMissing('memberships.group');
 
-        return $membership->group->takes_donors
-            && $donor->category === Category::Donor
+        return $donor->category === Category::Donor
             && $donor->memberships->every(fn (GroupMember $each) => $actor->administersOrOversees($each->group));
     }
 
