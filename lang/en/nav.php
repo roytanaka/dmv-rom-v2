@@ -63,6 +63,7 @@ return [
     // Zone C — officer/admin cluster (rail, pinned bottom, officer-only).
     'officer' => [
         'members' => 'Members',
+        'emergency_information' => 'Emergency information',
         'applicants' => 'Applicants',
         'communications' => 'Communications',
         'reports' => 'Reports',

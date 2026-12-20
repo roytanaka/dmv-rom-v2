@@ -60,6 +60,7 @@ return [
     // Zone C — responsables/administration (rail, épinglé en bas).
     'officer' => [
         'members' => 'Membres',
+        'emergency_information' => 'Renseignements d’urgence',
         'applicants' => 'Candidats',
         'communications' => 'Communications',
         'reports' => 'Rapports',
