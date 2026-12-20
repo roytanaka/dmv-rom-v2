@@ -18,11 +18,11 @@ La liste de membres du groupe. Elle liste chaque personne du groupe et le rôle 
 
 ## Réunions
 
-Les réunions du groupe, avec leurs ordres du jour et leurs procès-verbaux. Cet onglet apparaît seulement quand le groupe tient des réunions.
+Les réunions du groupe. Cet onglet apparaît seulement quand le groupe tient des réunions. Chaque membre voit les réunions publiées, mais seul·es leurs participant·es ouvrent leurs fichiers. Lisez [Les réunions auxquelles vous participez](meetings-you-take-part-in).
 
 ![L'onglet Réunions sur un comité : un ensemble d'onglets différent, et aucune réunion notée encore](03.png)
 
-Les onglets Réunions et Visites sont réservés aux membres du groupe. Si vous n'êtes pas dans le groupe, vous voyez quand même ces onglets. Chacun montre seulement **Réservé aux membres de ce groupe** et un lien **Comment se joindre**. Sélectionnez le lien pour ouvrir la carte **Comment se joindre** de l'Aperçu.
+L'onglet Visites est réservé aux membres du groupe. Si vous n'êtes pas dans le groupe, vous voyez quand même cet onglet. Il montre seulement **Réservé aux membres de ce groupe** et un lien **Comment se joindre**. Sélectionnez le lien pour ouvrir la carte **Comment se joindre** de l'Aperçu.
 
 ![L'onglet Visites d'un groupe hors des vôtres : l'avis réservé aux membres et le lien Comment se joindre](06.png)
 

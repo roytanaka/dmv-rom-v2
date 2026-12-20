@@ -20,6 +20,8 @@ return [
     'members.show' => 'benevoles/{member}',
     // Téléchargement d'un document (#712, ADR-0030 §13). Le {document} est l'identifiant.
     'documents.download' => 'documents/{document}/telecharger',
+    // Téléchargement d'un fichier de réunion (#1195, ADR-0044 §4). Le {meetingFile} est l'identifiant.
+    'meeting-files.download' => 'fichiers-de-reunion/{meetingFile}/telecharger',
     'news' => 'nouvelles',
     'news.show' => 'nouvelles/{post}',
     // Invitations (#902, ADR-0034) : Mes invitations à la racine, l'onglet Organisation, les

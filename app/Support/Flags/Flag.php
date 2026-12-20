@@ -3,6 +3,7 @@
 namespace App\Support\Flags;
 
 use App\Models\Member;
+use App\Policies\MeetingPolicy;
 
 /**
  * A Feature flag (ADR-0042 §10–§12): a Pennant class-based feature, resolved for the signed-in
@@ -14,7 +15,9 @@ use App\Models\Member;
  * stored per Member and a switch takes effect on the next request. Check a flag the Pennant way,
  * `Feature::active(SomeFlag::class)`, or gate a route with `EnsureFeaturesAreActive`.
  *
- * A flag only hides; it never grants. Authorization runs as normal behind it.
+ * A flag only hides; it never grants. Authorization runs as normal behind it. One documented
+ * exception: the `meetings` flag also widens who sees a Group's Meetings list, from its members
+ * to every signed-in Member (ADR-0044 §3, {@see MeetingPolicy::viewAny()}).
  */
 abstract class Flag
 {

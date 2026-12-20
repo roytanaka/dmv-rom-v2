@@ -69,6 +69,7 @@ Not adopted: dated entries. A dated `hours_entries` table would give a natural a
   **Bounded, unlike legacy:** recalculation is permitted for the current fiscal year only. Prior years are closed.
 - **Extra hours** are self-entered, through the legacy dialog: the current month and the previous month, one input each, showing the hours on file and the date they were last touched. Entry is **additive** — the number typed is added to what is there, negatives correct, the result floors at zero.
 - **Meeting hours** are **out of this pass.** They live in `extra_hours` on rows carrying a `meeting_id`, they import, and their reports run — but there is no entry path, because entering them needs a meeting attendance roster and the v2 `meetings` table has no attendance concept (`group_id`, `title`, `description`, `held_at`, `location`, `video_url`, `is_published`). That is a Meetings feature, not an Hours feature.
+    > **Amended (2026-12-20, [ADR-0044](0044-meetings-have-participants.md) §6).** Meetings gains Participants, and at Cutover a Secretary ticks the Attendees and enters one meeting length, as in legacy.
 
 ### 3. Hours is always-on; the capability flag is withdrawn
 

@@ -6,6 +6,8 @@
 return [
     'agenda_label' => 'Vos inscriptions et invitations par jour',
     'calendar_label' => 'Vos inscriptions et invitations par mois',
+    'agenda_label_meetings' => 'Vos inscriptions, invitations et réunions par jour',
+    'calendar_label_meetings' => 'Vos inscriptions, invitations et réunions par mois',
     'entry_count' => '{1} :count activité|[2,*] :count activités',
     'show_earlier' => 'Afficher plus tôt ce mois-ci',
     'empty' => 'Rien à votre calendrier ce mois-ci.',
@@ -20,6 +22,7 @@ return [
     'filter_label' => 'Afficher',
     'filter_all' => 'Tout',
     'filter_invitations' => 'Invitations',
+    'filter_meetings' => 'Réunions',
     'filtered' => 'Affichage de :name seulement.',
     'clear_filter' => 'Tout afficher',
 ];

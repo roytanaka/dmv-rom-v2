@@ -18,11 +18,11 @@ The Group's roster. It lists everyone in the Group and the role each person hold
 
 ## Meetings
 
-The Group's meetings, with their agendas and minutes. This tab shows only when the Group holds meetings.
+The Group's meetings. This tab shows only when the Group holds meetings. Every Member sees each published meeting, but only its Participants open its files. Read [Meetings you take part in](meetings-you-take-part-in).
 
 ![The Meetings tab on a committee: a different set of tabs, and no meetings recorded yet](03.png)
 
-Meetings and Tours are for members of the Group. If you are not in the Group, you still see these tabs. Each one shows only **For members of this group** and a **How to join** link. Select the link to open the **How to join** card on the Overview.
+Tours are for members of the Group. If you are not in the Group, you still see the tab. It shows only **For members of this group** and a **How to join** link. Select the link to open the **How to join** card on the Overview.
 
 ![The Tours tab on a Group you are not in: the members-only notice and the How to join link](06.png)
 

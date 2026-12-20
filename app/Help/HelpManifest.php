@@ -315,6 +315,8 @@ final class HelpManifest
             new HelpArticle('groups', HelpSection::Groups, isOverview: true, route: 'groups.show'),
             new HelpArticle('find-your-group', HelpSection::Groups),
             new HelpArticle('group-page-tabs', HelpSection::Groups, route: 'groups.show'),
+            // Meetings for every Member (#1201, ADR-0044): who sees a meeting and who opens its files.
+            new HelpArticle('meetings-you-take-part-in', HelpSection::Groups, status: ArticleStatus::Published, route: 'groups.show'),
             // Groups, officer part (#526) — roster and meetings, run by a Group's officers.
             new HelpArticle('manage-your-groups-roster', HelpSection::Groups, requires: ['secretary', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),
             new HelpArticle('record-a-meeting', HelpSection::Groups, requires: ['secretary', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),

@@ -12,7 +12,7 @@ return [
     'whole_group' => 'Whole group',
     'whole_group_on_leave' => 'Whole group and on leave',
     'group_active' => 'Active',
-    'group_officers' => 'The group’s officers',
+    'group_officers' => 'The group’s Executive',
     'hand_picked' => 'Pick people…',
 
     // Scheduling Audiences.

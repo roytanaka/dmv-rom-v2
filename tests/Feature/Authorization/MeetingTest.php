@@ -168,15 +168,18 @@ it('forbids an ordinary member from editing a meeting', function () {
     expect($meeting->fresh()->title)->toBe('Old');
 });
 
-it('forbids editing a meeting once the Group no longer runs meetings', function () {
+it('404s editing or deleting a meeting once the Group no longer runs meetings, super-tier included', function () {
     $group = meetingsGroup();
     $meeting = Meeting::factory()->create(['group_id' => $group->id, 'title' => 'Old']);
     $secretary = meetingOfficerOf($group, Role::Secretary);
     $group->update(['has_meetings' => false]);
 
-    $this->actingAs($secretary)
-        ->patch(route('meetings.update', $meeting), ['title' => 'New', 'held_at' => '2026-08-01 09:00:00'])
-        ->assertForbidden();
+    foreach ([$secretary, Member::factory()->superTier()->create()] as $actor) {
+        $this->actingAs($actor)
+            ->patch(route('meetings.update', $meeting), ['title' => 'New', 'held_at' => '2026-08-01 09:00:00'])
+            ->assertNotFound();
+        $this->actingAs($actor)->delete(route('meetings.destroy', $meeting))->assertNotFound();
+    }
 
     expect($meeting->fresh()->title)->toBe('Old');
 });

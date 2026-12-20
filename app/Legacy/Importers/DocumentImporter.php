@@ -4,7 +4,7 @@ namespace App\Legacy\Importers;
 
 use App\Enums\DocumentKind;
 use App\Enums\DocumentVisibility;
-use App\Legacy\DateText;
+use App\Enums\MeetingFileKind;
 use App\Legacy\DocumentFiles;
 use App\Legacy\Importer;
 use App\Legacy\Run;
@@ -13,9 +13,10 @@ use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\DocumentFolder;
 use App\Models\Group;
+use App\Models\Meeting;
+use App\Models\MeetingFile;
 use App\Support\DocumentStorage;
 use App\Support\SafeFilename;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Ramsey\Uuid\Uuid;
@@ -40,18 +41,15 @@ use Ramsey\Uuid\Uuid;
  *   has sheets (`walkerFactsheet`).
  * - Legacy's "original" files, which only Chairs saw, go in a top-level "Originals" Folder read
  *   by the Group, under copies of their Topic and Sub-topic Folders (ADR-0030 §9).
- * - Meeting files: the agenda, minutes and reports of a shown `Meeting` go in the library of the
- *   meeting's Group (as {@see HoursImporter} places the meeting), in a top-level "Meetings" Folder
- *   read by the Group, one Folder per year. Executive meetings' files (`SectionID` -2) are left
- *   out with one warning while {@see IMPORT_EXECUTIVE_MEETING_FILES} is off: Legacy listed them to
- *   the executive only, and v2 has no narrower reader than the Group. Switched on, they go in an
- *   "Executive meetings" Folder laid out the same. A Document is titled with the meeting's date
- *   and title, then "Agenda", "Minutes" or the report's name; a report Legacy stored as a web
- *   address is a link. A meeting with no date, or of a Group v2 does not have, brings no files:
- *   the meeting import reports it.
+ * - Meeting files (ADR-0044 §4, §7): the agenda, minutes and up to six reports of a `Meeting`
+ *   attach to the meeting {@see HoursImporter} imported, as `meeting_files`, not to the Group's
+ *   library. Executive meetings' and hidden meetings' files import too: the meeting's
+ *   Participants, or its draft state, decide who opens them. A report keeps its Legacy name; one
+ *   Legacy stored as a web address is a link file. A meeting the meeting import left out brings
+ *   no files: that import reports it.
  *
- * A file Document's disk name is a UUID made from its Legacy path, so two rows that name one
- * file share it and the copy finds it again each night. The Legacy path never becomes a v2 path.
+ * A file's disk name is a UUID made from its Legacy path, so two rows that name one file share it
+ * and the copy finds it again each night. The Legacy path never becomes a v2 path.
  */
 final class DocumentImporter implements Importer
 {
@@ -65,14 +63,10 @@ final class DocumentImporter implements Importer
         'original_filename', 'storage_path', 'uploaded_at', 'uploaded_by_id',
     ];
 
+    public const MEETING_FILE_OWNED = ['meeting_id', 'kind', 'name', 'url', 'original_filename', 'storage_path'];
+
     /** The UUID namespace of the disk names made from Legacy paths. Never change it: every file would copy again. */
     private const PATH_NAMESPACE = '0b1f6c8e-5d0a-4f0e-9a51-6c1e2b7d4a10';
-
-    /**
-     * Whether executive meetings' files import. Off: v2 has no executive-only visibility, and the
-     * Group's would widen who reads them. Turn on once it has one.
-     */
-    public const IMPORT_EXECUTIVE_MEETING_FILES = false;
 
     private const ORIGINAL = ':original';
 
@@ -93,7 +87,7 @@ final class DocumentImporter implements Importer
     /** @var array<int, int> the Originals Folder by Group id */
     private array $originals = [];
 
-    /** @var array<string, array{path: string, legacy: string, document: string}> the files to copy, by storage path */
+    /** @var array<string, array{path: string, legacy: string, label: string}> the files to copy, by storage path */
     private array $files = [];
 
     public function import(Run $run): void
@@ -294,78 +288,58 @@ final class DocumentImporter implements Importer
         }
     }
 
-    /** The files of the meetings Legacy shows: agenda, minutes and up to six reports. */
+    /** Each meeting's agenda, minutes and up to six reports, as files of the imported meeting. */
     private function importMeetingFiles(): void
     {
         $legacy = $this->run->legacy;
-        $files = ['AgendaURL' => 'agenda', 'MinutesURL' => 'minutes'];
+        $meetingFiles = $this->run->sync(MeetingFile::class, self::MEETING_FILE_OWNED);
+        $columns = ['AgendaURL' => 'agenda', 'MinutesURL' => 'minutes'];
         foreach (range(1, 6) as $n) {
-            $files["Reports{$n}URL"] = "report{$n}";
+            $columns["Reports{$n}URL"] = "report{$n}";
         }
 
         $query = $legacy->table(HoursImporter::MEETING)
-            ->select(['ID', 'committee', 'SectionID', 'Description', '_When', ...array_keys($files), ...array_map(fn (int $n) => "Reports{$n}Name", range(1, 6))])
-            ->where('ShowHide', 1)
+            ->select(['ID', 'Description', ...array_keys($columns), ...array_map(fn (int $n) => "Reports{$n}Name", range(1, 6))])
             ->orderBy('ID');
 
-        $executiveFiles = 0;
-
         foreach ($legacy->rows($query) as $row) {
-            $section = (int) $row->SectionID;
-            $groupId = $section > 0
-                ? $this->run->idOf(Group::class, GroupImporter::SUB_COMMITTEE, $section)
-                : ($this->committees[strtolower(trim((string) $row->committee))] ?? null);
+            // The meeting import placed the meeting on its Group, or reported why it left it out.
+            $meetingId = $this->run->idOf(Meeting::class, HoursImporter::MEETING, $row->ID);
 
-            if ($groupId === null || DateText::isBlank($row->_When)) {
+            if ($meetingId === null) {
                 continue;
             }
 
-            $heldAt = CarbonImmutable::parse($row->_When, config('app.org_timezone'));
-            $title = trim($heldAt->toDateString().' '.trim((string) $row->Description));
-            $folder = null;
-
-            foreach ($files as $column => $kind) {
+            foreach ($columns as $column => $key) {
                 $target = trim((string) $row->{$column});
 
                 if ($target === '') {
                     continue;
                 }
 
-                if ($section === -2 && ! self::IMPORT_EXECUTIVE_MEETING_FILES) {
-                    $executiveFiles++;
-
-                    continue;
-                }
-
-                $folder ??= $this->meetingsFolder($groupId, $section === -2, $heldAt->year);
-                $name = match ($kind) {
-                    'agenda' => 'Agenda',
-                    'minutes' => 'Minutes',
-                    default => self::name($row->{str_replace('URL', 'Name', $column)}, 'Report '.substr($kind, 6)),
+                $kind = match ($key) {
+                    'agenda' => MeetingFileKind::Agenda,
+                    'minutes' => MeetingFileKind::Minutes,
+                    default => MeetingFileKind::Report,
                 };
+                $name = $kind === MeetingFileKind::Report
+                    ? self::name($row->{str_replace('URL', 'Name', $column)}, 'Report '.substr($key, 6))
+                    : null;
+                $title = trim((string) $row->Description);
+                $label = 'Meeting file "'.($title === '' ? '' : "{$title}: ").($name ?? ucfirst($key)).'" ('.HoursImporter::MEETING." {$row->ID})";
 
-                $this->document(HoursImporter::MEETING, (object) [
-                    'ID' => "{$row->ID}:{$kind}",
-                    'Name' => mb_substr("{$title}: {$name}", 0, 255),
-                    'Filename' => $target,
-                    'Comment' => null,
-                    'Update' => $heldAt->utc()->toDateTimeString(),
-                ], $groupId, $folder, str_starts_with(strtolower($target), 'http'));
+                $file = $this->file($target, $label, str_starts_with(strtolower($target), 'http'));
+
+                if ($file !== null) {
+                    $meetingFiles->put(HoursImporter::MEETING, "{$row->ID}:{$key}", [
+                        'meeting_id' => $meetingId,
+                        'kind' => $kind,
+                        'name' => $name,
+                        ...$file,
+                    ]);
+                }
             }
         }
-
-        if ($executiveFiles > 0) {
-            $this->run->warn('documents', "{$executiveFiles} executive meeting files not imported: v2 has no executive-only visibility.");
-        }
-    }
-
-    /** The year's Folder in a Group's "Meetings" (or "Executive meetings") Folder. */
-    private function meetingsFolder(int $groupId, bool $executive, int $year): int
-    {
-        $key = ($executive ? 'executive-meetings' : 'meetings').":{$groupId}";
-        $parent = $this->folder('library', $key, $groupId, null, $executive ? 'Executive meetings' : 'Meetings', DocumentVisibility::Group);
-
-        return $this->folder('library', "{$key}:{$year}", $groupId, $parent, (string) $year);
     }
 
     /** A Group's "Originals" Folder, for the files Legacy kept apart as originals. */
@@ -438,15 +412,15 @@ final class DocumentImporter implements Importer
         return $sync->put($source, $key, $owned);
     }
 
-    /**
-     * Write one Document from a Legacy sheet row (`Name`, `Filename`, `Comment`, `Update`).
-     * A file names a path under Legacy's web root; a link a web address.
-     */
+    /** Write one Document from a Legacy sheet row (`Name`, `Filename`, `Comment`, `Update`). */
     private function document(string $source, object $row, int $groupId, int $folderId, bool $isLink = false): void
     {
         $title = self::text($row->Name);
-        $label = '"'.($title ?? '').'" ('.$source.' '.$row->ID.')';
-        $target = trim((string) $row->Filename);
+        $file = $this->file((string) $row->Filename, 'Document "'.($title ?? '').'" ('.$source.' '.$row->ID.')', $isLink);
+
+        if ($file === null) {
+            return;
+        }
 
         $owned = [
             'group_id' => $groupId,
@@ -455,37 +429,50 @@ final class DocumentImporter implements Importer
             'title' => $title,
             'description' => self::text($row->Comment),
             'kind' => $isLink ? DocumentKind::Link : DocumentKind::File,
-            'url' => null,
-            'original_filename' => null,
-            'storage_path' => null,
+            ...$file,
             'uploaded_at' => self::instant($row->Update),
             // Only a sheet names its uploader. One whose Member row Legacy deleted has none.
             'uploaded_by_id' => MemberImporter::memberId($this->run, $row->MemberID ?? null),
         ];
 
+        $this->documents->put($source, $row->ID, $owned);
+    }
+
+    /**
+     * The `url`, `original_filename` and `storage_path` of a Legacy file or link, and the file
+     * queued for the copy. A file names a path under Legacy's web root; a link a web address.
+     * Null, with a warning, when it names neither. `$label` names the row in the warnings.
+     *
+     * @return ?array{url: ?string, original_filename: ?string, storage_path: ?string}
+     */
+    private function file(string $target, string $label, bool $isLink): ?array
+    {
+        $target = trim($target);
+
         if ($isLink) {
-            $owned['url'] = self::url($target);
+            $url = self::url($target);
 
-            if ($owned['url'] === null) {
-                $this->run->warn('documents', "Link {$label} has no web address (\"{$target}\"): not imported.");
+            if ($url === null) {
+                $this->run->warn('documents', "{$label} is a link with no web address (\"{$target}\"): not imported.");
 
-                return;
-            }
-        } else {
-            $path = ltrim(str_replace('\\', '/', $target), '/');
-
-            if ($path === '' || in_array('..', explode('/', $path), true)) {
-                $this->run->warn('documents', "Document {$label} names no file in the Legacy upload tree (\"{$target}\"): not imported.");
-
-                return;
+                return null;
             }
 
-            $owned['original_filename'] = SafeFilename::from(basename($path));
-            $owned['storage_path'] = DocumentStorage::DIRECTORY.'/'.Uuid::uuid5(self::PATH_NAMESPACE, $path)->toString();
-            $this->files[$owned['storage_path']] ??= ['path' => $path, 'legacy' => $target, 'document' => $label];
+            return ['url' => $url, 'original_filename' => null, 'storage_path' => null];
         }
 
-        $this->documents->put($source, $row->ID, $owned);
+        $path = ltrim(str_replace('\\', '/', $target), '/');
+
+        if ($path === '' || in_array('..', explode('/', $path), true)) {
+            $this->run->warn('documents', "{$label} names no file in the Legacy upload tree (\"{$target}\"): not imported.");
+
+            return null;
+        }
+
+        $storagePath = DocumentStorage::DIRECTORY.'/'.Uuid::uuid5(self::PATH_NAMESPACE, $path)->toString();
+        $this->files[$storagePath] ??= ['path' => $path, 'legacy' => $target, 'label' => $label];
+
+        return ['url' => null, 'original_filename' => SafeFilename::from(basename($path)), 'storage_path' => $storagePath];
     }
 
     /**
