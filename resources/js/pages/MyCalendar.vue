@@ -5,7 +5,7 @@
 // MyCalendarController; days are grouped on the org wall clock by the same pure module the Group
 // Schedule's Agenda uses, and split at `opensOn` the same way (#697).
 // The month shown is `?month=YYYYMM` (#1045): previous, next and Today are Inertia links, with no
-// earliest or latest month. The Group filter is `?filter=` (#1048), applied on the server; every
+// earliest or latest month. The filter is `?filter=` (#1048; Meetings #1196), applied on the server; every
 // link this page makes goes through `calendarHref`, so month steps keep the filter.
 // An Agenda / Calendar toggle (#1047) switches to a month grid of the same entries; the choice is
 // remembered in the browser under its own key (not the URL), and the first paint is always the
@@ -35,6 +35,7 @@ const props = defineProps<{
     scheduleLinks: ScheduleLink[];
     filter: string;
     filterGroups: { slug: string; name: string }[];
+    meetingsOption: boolean;
 }>();
 
 const page = usePage<SharedData>();
@@ -68,9 +69,11 @@ const filterModel = computed({
     set: (filter: string) => router.get(calendarHref({ month: shownMonth.value, filter }), {}, { preserveScroll: true }),
 });
 // What a filtered page says it shows.
-const filterName = computed(() =>
-    props.filter === 'invitations' ? trans('my_calendar.filter_invitations') : props.filterGroups.find((group) => group.slug === props.filter)?.name,
-);
+const filterName = computed(() => {
+    if (props.filter === 'invitations') return trans('my_calendar.filter_invitations');
+    if (props.filter === 'meetings') return trans('my_calendar.filter_meetings');
+    return props.filterGroups.find((group) => group.slug === props.filter)?.name;
+});
 const clearFilterHref = computed(() => calendarHref({ month: shownMonth.value, filter: 'all' }));
 
 const isCurrentMonth = computed(() => props.today.slice(0, 7).replace('-', '') === shownMonth.value);
@@ -131,6 +134,7 @@ const showEmpty = computed(() => (view.value === 'agenda' ? shownDays.value.leng
                         <SelectContent>
                             <SelectItem value="all">{{ trans('my_calendar.filter_all') }}</SelectItem>
                             <SelectItem value="invitations">{{ trans('my_calendar.filter_invitations') }}</SelectItem>
+                            <SelectItem v-if="meetingsOption" value="meetings">{{ trans('my_calendar.filter_meetings') }}</SelectItem>
                             <template v-if="filterGroups.length > 0">
                                 <SelectSeparator />
                                 <SelectItem v-for="group in filterGroups" :key="group.slug" :value="group.slug">{{ group.name }}</SelectItem>
