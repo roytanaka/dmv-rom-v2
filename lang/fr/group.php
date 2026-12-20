@@ -133,6 +133,11 @@ return [
         'copy_title' => 'Copier la réunion',
         'participants' => 'Participant·es',
         'executive_label' => ':group · Direction',
+        // Fichiers de réunion (#1195, ADR-0044 §4). Les types utilisent `link.*`.
+        'files' => 'Fichiers',
+        'upload' => 'Téléverser',
+        'remove_file' => 'Retirer',
+        'confirm_remove_file' => 'Retirer ce fichier? Cette action est irréversible.',
         'save' => 'Enregistrer',
         'cancel' => 'Annuler',
         'field' => [
@@ -143,6 +148,9 @@ return [
             'video_url' => 'Lien vidéo',
             'published' => 'Publiée (visible aux membres)',
             'links' => 'Liens de documents',
+            'file_kind' => 'Type',
+            'report_name' => 'Nom du rapport',
+            'file' => 'Fichier',
         ],
     ],
 

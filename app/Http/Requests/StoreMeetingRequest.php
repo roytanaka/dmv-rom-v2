@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\MeetingLinkKind;
 use App\Models\Group;
 use App\Models\Meeting;
+use App\Rules\DocumentFile;
 use App\Rules\OnMinuteGrid;
 use App\Support\OrgTime;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -64,6 +65,9 @@ class StoreMeetingRequest extends FormRequest
             'links' => ['sometimes', 'array'],
             'links.*.kind' => ['required', Rule::enum(MeetingLinkKind::class), 'distinct'],
             'links.*.url' => ['required', 'url', 'max:2048'],
+            // Behind the `meetings` flag (#1195, ADR-0044 §4): an optional agenda, with the
+            // Document library's types and size limit. Skipped when none is sent.
+            'agenda' => [Rule::excludeIf(! $this->hasFile('agenda') && blank($this->input('agenda'))), new DocumentFile],
         ];
     }
 }

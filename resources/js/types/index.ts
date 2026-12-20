@@ -302,6 +302,18 @@ export interface MeetingParticipant {
     label: string;
 }
 
+/**
+ * One meeting file (#1195, ADR-0044 §4): the agenda, the minutes or a named report. `filename` is
+ * null for a report imported as a web address. Opening goes through `href` (policy-checked).
+ */
+export interface MeetingFile {
+    id: number;
+    kind: 'agenda' | 'minutes' | 'report';
+    name: string | null;
+    filename: string | null;
+    href: string;
+}
+
 export interface Meeting {
     id: number;
     title: string;
@@ -315,6 +327,8 @@ export interface Meeting {
     description?: string | null;
     video_url?: string | null;
     links?: MeetingLink[];
+    /** Behind the `meetings` flag, with the papers: the meeting's files (#1195). */
+    files?: MeetingFile[];
     /** Behind the `meetings` flag: the owning Group. */
     group?: { name: string; slug: string };
     /** Behind the `meetings` flag: the Participant entries, sent to managers only. */

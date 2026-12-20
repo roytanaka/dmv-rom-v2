@@ -28,6 +28,7 @@ use App\Http\Controllers\DocumentFolderController;
 use App\Http\Controllers\DownloadDocumentController;
 use App\Http\Controllers\DownloadFeedbackCommentImageController;
 use App\Http\Controllers\DownloadFeedbackScreenshotController;
+use App\Http\Controllers\DownloadMeetingFileController;
 use App\Http\Controllers\FavouriteController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackTriageController;
@@ -50,6 +51,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LinkDocumentController;
 use App\Http\Controllers\MailStatusController;
 use App\Http\Controllers\MeetingController;
+use App\Http\Controllers\MeetingFileController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberDeletionController;
 use App\Http\Controllers\MemberLanguageController;
@@ -281,6 +283,11 @@ Route::group([
     // ↔ /fr/documents/{id}/telecharger); a logged-out visitor lands on login, then the file.
     Route::get(LaravelLocalization::transRoute('routes.documents.download'), DownloadDocumentController::class)
         ->middleware('auth')->name('documents.download');
+
+    // One meeting file's download (#1195, ADR-0044 §4): auth, the MeetingPolicy's `viewFiles`,
+    // then the file under its original name. Not logged. Behind the `meetings` flag (404 off).
+    Route::get(LaravelLocalization::transRoute('routes.meeting-files.download'), DownloadMeetingFileController::class)
+        ->middleware(['auth', EnsureFeaturesAreActive::using(Meetings::class)])->name('meeting-files.download');
 
     // My Hours (#409, PRD #406, ADR-0022 §8). A Member's own hours, gathered from every
     // Group they have hours in, broken out by month across a fiscal year with a year-to-date
@@ -738,6 +745,16 @@ Route::middleware(['auth', EnsureFeaturesAreActive::using(Meetings::class)])->gr
     // Copy (#1197): the copy is saved only once its new date is chosen.
     Route::post('meetings/{meeting}/copy', CopyMeetingController::class)
         ->name('meetings.copy');
+});
+
+// Meeting files (#1195, ADR-0044 §4): upload (an agenda or minutes replaces the earlier one) and
+// remove, each authorized in its Form Request through the MeetingPolicy. Behind the `meetings`
+// flag: off, they answer 404. The download is localized, with the Document download.
+Route::middleware(['auth', EnsureFeaturesAreActive::using(Meetings::class)])->group(function () {
+    Route::post('meetings/{meeting}/files', [MeetingFileController::class, 'store'])
+        ->name('meeting-files.store');
+    Route::delete('meeting-files/{meetingFile}', [MeetingFileController::class, 'destroy'])
+        ->name('meeting-files.destroy');
 });
 
 // Document library writes (#712, spec #290, ADR-0030). The Librarian's seam, the Meetings
