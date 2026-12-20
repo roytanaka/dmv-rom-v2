@@ -149,6 +149,9 @@ return [
         // Behind the `meetings` flag (#1193, ADR-0044 §5).
         'publish' => 'Publish',
         'unpublish' => 'Move to draft',
+        // Copy a meeting into a new draft (#1197).
+        'copy' => 'Copy',
+        'copy_title' => 'Copy meeting',
         'participants' => 'Participants',
         // A Group's Executive as a Participant entry (ADR-0044 §9): "DMV · Executive".
         'executive_label' => ':group · Executive',

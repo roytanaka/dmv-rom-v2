@@ -1010,6 +1010,7 @@ class GroupController extends Controller
                     'delete' => $canManage && ! $meeting->is_published,
                     'publish' => $canManage && ! $meeting->is_published,
                     'unpublish' => $canManage && $meeting->is_published,
+                    'copy' => $canManage,
                     'viewFiles' => $viewFiles,
                 ],
             ];

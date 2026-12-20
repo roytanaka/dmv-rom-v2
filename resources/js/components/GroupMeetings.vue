@@ -18,6 +18,10 @@
 // and the papers (description, video link, links) render only when the server sent them
 // (`can.viewFiles`). The dialog keeps one section per concern so the Participant picker
 // (#1194) and the agenda upload (#1195) slot in beside the fields.
+//
+// Copy (#1197): the dialog opens on a copy of a meeting, with its title, location, video link and
+// Participants and a blank date. Nothing is saved until the date is chosen; the server copies
+// the Participant entries from the source and never the description or files.
 import DateTimeField from '@/components/DateTimeField.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Badge } from '@/components/ui/badge';
@@ -30,7 +34,17 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { type Meeting, type MeetingParticipant, type SharedData } from '@/types';
 import { router, useForm, usePage } from '@inertiajs/vue3';
-import { PhArrowCounterClockwise, PhFileText, PhMapPin, PhPaperPlaneTilt, PhPencilSimple, PhPlus, PhTrash, PhVideoCamera } from '@phosphor-icons/vue';
+import {
+    PhArrowCounterClockwise,
+    PhCopy,
+    PhFileText,
+    PhMapPin,
+    PhPaperPlaneTilt,
+    PhPencilSimple,
+    PhPlus,
+    PhTrash,
+    PhVideoCamera,
+} from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
@@ -84,9 +98,10 @@ const toDateTimeLocal = (iso: string) => {
     return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
 };
 
-// The open editor: 'create', or the id of the meeting being edited, or null when
-// closed. Drives the single create/edit dialog.
-const mode = ref<'create' | number | null>(null);
+// The open editor: 'create', the id of the meeting being edited, a copy of a meeting, or null
+// when closed. Drives the single create/edit/copy dialog.
+const mode = ref<'create' | number | { copyOf: number } | null>(null);
+const copying = computed(() => typeof mode.value === 'object' && mode.value !== null);
 
 const form = useForm<{
     title: string;
@@ -130,7 +145,9 @@ const dialogOpen = computed({
     },
 });
 
-const dialogTitle = computed(() => trans(mode.value === 'create' ? 'group.meetings.create_title' : 'group.meetings.edit_title'));
+const dialogTitle = computed(() =>
+    trans(mode.value === 'create' ? 'group.meetings.create_title' : copying.value ? 'group.meetings.copy_title' : 'group.meetings.edit_title'),
+);
 
 const openCreate = () => {
     form.reset();
@@ -155,6 +172,18 @@ const openEdit = (meeting: Meeting) => {
     mode.value = meeting.id;
 };
 
+// Open the dialog on a copy (ADR-0044 §5): same title, location, video link and Participants;
+// no date, no description, no files.
+const openCopy = (meeting: Meeting) => {
+    form.reset();
+    form.clearErrors();
+    form.title = meeting.title;
+    form.location = meeting.location ?? '';
+    form.video_url = meeting.video_url ?? '';
+    form.participants = meeting.participants ?? [];
+    mode.value = { copyOf: meeting.id };
+};
+
 const close = () => {
     mode.value = null;
     form.reset();
@@ -164,6 +193,8 @@ const submit = () => {
     const onSuccess = () => close();
     if (mode.value === 'create') {
         form.post(route('meetings.store', { group: props.groupSlug }), { preserveScroll: true, onSuccess });
+    } else if (typeof mode.value === 'object' && mode.value !== null) {
+        form.post(route('meetings.copy', { meeting: mode.value.copyOf }), { preserveScroll: true, onSuccess });
     } else if (mode.value !== null) {
         form.patch(route('meetings.update', { meeting: mode.value }), { preserveScroll: true, onSuccess });
     }
@@ -207,7 +238,7 @@ const destroy = (meeting: Meeting) => {
                             <p class="text-muted-foreground text-sm">{{ formatDateTime(meeting.held_at) }}</p>
                         </div>
                         <div
-                            v-if="meeting.can.update || meeting.can.delete || meeting.can.publish || meeting.can.unpublish"
+                            v-if="meeting.can.update || meeting.can.delete || meeting.can.publish || meeting.can.unpublish || meeting.can.copy"
                             class="flex shrink-0 gap-1"
                         >
                             <Button
@@ -235,6 +266,10 @@ const destroy = (meeting: Meeting) => {
                             <Button v-if="meeting.can.update" type="button" variant="ghost" size="sm" class="gap-1.5" @click="openEdit(meeting)">
                                 <PhPencilSimple class="size-4" />
                                 {{ trans('group.meetings.edit') }}
+                            </Button>
+                            <Button v-if="meeting.can.copy" type="button" variant="ghost" size="sm" class="gap-1.5" @click="openCopy(meeting)">
+                                <PhCopy class="size-4" />
+                                {{ trans('group.meetings.copy') }}
                             </Button>
                             <Button v-if="meeting.can.delete" type="button" variant="ghost" size="sm" class="gap-1.5" @click="destroy(meeting)">
                                 <PhTrash class="size-4" />
@@ -288,7 +323,7 @@ const destroy = (meeting: Meeting) => {
                         <Label for="meeting-held-at">{{ trans('group.meetings.field.held_at') }}</Label>
                         <DateTimeField id="meeting-held-at" v-model="form.held_at" required />
                     </div>
-                    <div class="grid gap-2">
+                    <div v-if="!copying" class="grid gap-2">
                         <Label for="meeting-description">{{ trans('group.meetings.field.description') }}</Label>
                         <Textarea id="meeting-description" v-model="form.description" :rows="4" />
                     </div>
@@ -309,7 +344,7 @@ const destroy = (meeting: Meeting) => {
                         </div>
                     </div>
 
-                    <fieldset class="grid gap-2">
+                    <fieldset v-if="!copying" class="grid gap-2">
                         <legend class="text-muted-foreground mb-2 text-sm font-medium">{{ trans('group.meetings.field.links') }}</legend>
                         <div v-for="kind in LINK_KINDS" :key="kind" class="grid gap-2 sm:grid-cols-[6rem_1fr] sm:items-center">
                             <Label :for="`meeting-link-${kind}`">{{ trans(`group.meetings.link.${kind}`) }}</Label>
