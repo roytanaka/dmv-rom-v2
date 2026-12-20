@@ -50,6 +50,8 @@ final class PersonaCatalogue
 
     private const ROMFORYOU = 'romforyou';
 
+    private const TEXTILES = 'friends-of-textiles-costume';
+
     // Stable email handles the seeder re-exports for its historical constants.
     public const CHAIR_EMAIL = 'oliver.bennett@dmv.test';
 
@@ -75,6 +77,12 @@ final class PersonaCatalogue
     // The Records Chair Persona: the bulk-roster member who already chairs Records on
     // staging, so her email keeps the roster's index suffix (DemoSeeder::memberPool()).
     public const RECORDS_CHAIR_EMAIL = 'leila.dubois42@dmv.test';
+
+    // People records (#1206, spec #1205): the Donor in Friends of Textiles & Costume, and the
+    // Security desk account that reads Emergency information.
+    public const DONOR_EMAIL = 'harriet.osei@dmv.test';
+
+    public const SECURITY_EMAIL = 'desmond.clarke@dmv.test';
 
     /**
      * Every catalogued Persona, in picker order (grouped by function).
@@ -187,7 +195,8 @@ final class PersonaCatalogue
             ]),
 
             // Members — plain Full memberships with no roles and no super-tier, each
-            // spanning several top-level Groups the way a real volunteer does. The
+            // spanning several top-level Groups the way a real volunteer does (Leah also
+            // holds the Secretary role in Textiles, for Add donor and Donations, #1206). The
             // descriptor lists every top-level Group (abbreviated) so a tester can find
             // "a Visitor Guides member" in the picker; each Persona also holds all
             // sub-groups beneath those Groups. Between them they cover every active Group
@@ -221,22 +230,31 @@ final class PersonaCatalogue
                 'lady-bird-beetle', 'osiris-rex-return', 'palaeo-field-notes', 'rom-ebird-records', 'transcribe-interview-tapes',
                 'governance', 'nominations', 'endowments',
             ])),
-            new Persona('leah.friedman@dmv.test', 'Leah', 'Friedman', PersonaGroup::Members, 'FEA, FSA, Textiles, FOP, FES, Assoc. Friends, First Magnitude', placements: self::plain([
-                'bishop-white-fea', 'friends-of-global-south-asia-fsa',
-                'friends-of-textiles-costume', 'adopt-a-journal', 'donor-friends', 'education-subcommittee',
-                'newsletter-subcommittee', 'programs-events',
-                'friends-of-palaeontology-fop', 'vertebrate-palaeontology', 'friends-of-earth-space-fes',
-                'associated-friends', 'first-magnitude',
-            ])),
+            new Persona('leah.friedman@dmv.test', 'Leah', 'Friedman', PersonaGroup::Members, 'Secretary · Textiles; FEA, FSA, FOP, FES, Assoc. Friends, First Magnitude', placements: [
+                new PersonaPlacement(self::TEXTILES, roles: [Role::Secretary]),
+                ...self::plain([
+                    'bishop-white-fea', 'friends-of-global-south-asia-fsa',
+                    'adopt-a-journal', 'donor-friends', 'education-subcommittee',
+                    'newsletter-subcommittee', 'programs-events',
+                    'friends-of-palaeontology-fop', 'vertebrate-palaeontology', 'friends-of-earth-space-fes',
+                    'associated-friends', 'first-magnitude',
+                ]),
+            ]),
             // Negative — no-authority accounts. The departed Persona is Resigned
             // both DMV-wide (Category) and within its Group (standing), exercising
             // both exclusion axes (Directory keys on Category; My-Groups on standing).
             new Persona('sven.larsson@dmv.test', 'Sven', 'Larsson', PersonaGroup::Negative, 'Resigned · Docents', category: Category::Resigned, placements: [
                 new PersonaPlacement(self::DOCENTS, MembershipStatus::Resigned),
             ]),
-            // A non-member standing: no access tier, no Directory listing, no Group,
-            // reached only through the "one Category" Audience (ADR-0038 §4).
-            new Persona('harriet.osei@dmv.test', 'Harriet', 'Osei', PersonaGroup::Negative, 'Donor · non-member', category: Category::Donor),
+            // A non-member standing: no access tier, no Directory listing, reached through the
+            // "one Category" Audience (ADR-0038 §4). Her one Group is a Friends Group she
+            // gives to, with Donor standing (ADR-0038 §16, #1206).
+            new Persona(self::DONOR_EMAIL, 'Harriet', 'Osei', PersonaGroup::Negative, 'Donor · Friends of Textiles & Costume', category: Category::Donor, placements: [
+                new PersonaPlacement(self::TEXTILES, MembershipStatus::Donor),
+            ]),
+            // The ROM security desk (#1206, ADR-0038 §4): Category Security, Limited, no Group.
+            // Its emergency contact comes from the seeded record like every Member's.
+            new Persona(self::SECURITY_EMAIL, 'Desmond', 'Clarke', PersonaGroup::Negative, 'Security desk · no Group', category: Category::Security),
 
             // First sign-in — no v2 password yet (#1177, ADR-0035 §7). Sign in at /login with the
             // email and the last 4 characters of the Membership number (any letter case), then

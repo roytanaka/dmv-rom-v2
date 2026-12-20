@@ -167,7 +167,7 @@ it('ignores every field beyond name, parent and listing visibility in a crafted 
     $this->actingAs(restructureOfficerOf($docents))
         ->patch('/officer/settings/groups/docents-sections', [
             'name' => 'Sections', 'parent_id' => $docents->id, 'slug' => 'hijack', 'kind' => 'program',
-            'display_order' => 9, 'has_meetings' => false, 'has_bookings' => true,
+            'display_order' => 9, 'has_meetings' => false, 'has_bookings' => true, 'takes_donors' => true,
             'time_boxed' => true, 'start_date' => '2026-01-01', 'end_date' => '2026-02-01', 'hours_multiplier' => '5',
             'lifecycle_state' => 'archived',
         ])
@@ -179,6 +179,7 @@ it('ignores every field beyond name, parent and listing visibility in a crafted 
         ->and($sections->display_order)->toBe(2)
         ->and($sections->has_meetings)->toBeTrue()
         ->and($sections->has_bookings)->toBeFalse()
+        ->and($sections->takes_donors)->toBeFalse()
         ->and($sections->time_boxed)->toBeFalse()
         ->and((float) $sections->hours_multiplier)->toBe(1.0)
         ->and($sections->isArchived())->toBeFalse();
@@ -211,6 +212,7 @@ it('sends a parent officer the sub-group\'s listing visibility and the choices',
         ->get('/officer/settings/groups/docents-sections')
         ->assertInertia(fn (Assert $page) => $page
             ->where('group.listing_visibility', 'private')
+            ->missing('group.takes_donors')
             ->where('visibilities', ['public', 'group', 'private']));
 });
 

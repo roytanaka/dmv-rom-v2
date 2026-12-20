@@ -66,6 +66,7 @@ function structurePayload(Group $parent, array $overrides = []): array
         'collects_extra_interactions' => true,
         'collects_visitor_provenance' => true,
         'visitor_figures_await_booking' => true,
+        'takes_donors' => true,
         'hours_multiplier' => '1.333',
         ...$overrides,
     ];
@@ -106,6 +107,7 @@ it('sends the Group\'s editable fields to the form', function () {
             ->where('group.collects_extra_interactions', false)
             ->where('group.collects_visitor_provenance', false)
             ->where('group.visitor_figures_await_booking', false)
+            ->where('group.takes_donors', false)
             ->where('group.hours_multiplier', '2.000')
             ->where('group.archived', false)
             ->where('group.endedOn', null)
@@ -219,15 +221,17 @@ it('saves every field and returns to the form', function () {
         ->and($group->collects_extra_interactions)->toBeTrue()
         ->and($group->collects_visitor_provenance)->toBeTrue()
         ->and($group->visitor_figures_await_booking)->toBeTrue()
+        ->and($group->takes_donors)->toBeTrue()
         ->and($group->hours_multiplier)->toBe('1.333');
 });
 
 it('switches flags off, clears the logo and drops the dates when no longer time-boxed', function () {
     $root = structureRoot();
-    $group = Group::factory()->program()->timeBoxed()->create(['parent_id' => $root->id, 'slug' => 'youth-tours', 'logo_key' => 'docents', 'collects_visitor_count' => true]);
+    $group = Group::factory()->program()->timeBoxed()->create(['parent_id' => $root->id, 'slug' => 'youth-tours', 'logo_key' => 'docents', 'collects_visitor_count' => true, 'takes_donors' => true]);
     $flagsOff = array_fill_keys([
         'has_meetings', 'has_documents', 'has_scheduling', 'has_vetting', 'has_bookings', 'has_objects',
         'collects_visitor_count', 'collects_extra_interactions', 'collects_visitor_provenance', 'visitor_figures_await_booking',
+        'takes_donors',
     ], false);
 
     $this->actingAs(Member::factory()->superTier()->create())
@@ -243,7 +247,8 @@ it('switches flags off, clears the logo and drops the dates when no longer time-
         ->and($group->end_date)->toBeNull()
         ->and($group->has_meetings)->toBeFalse()
         ->and($group->has_scheduling)->toBeFalse()
-        ->and($group->collects_visitor_count)->toBeFalse();
+        ->and($group->collects_visitor_count)->toBeFalse()
+        ->and($group->takes_donors)->toBeFalse();
 });
 
 it('never changes the slug', function () {

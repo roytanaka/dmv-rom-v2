@@ -513,6 +513,38 @@ it('seeds a Donor Persona that One Category reaches and the Directory does not',
     expect($recipients->pluck('id')->all())->toBe([$donor->id]);
 });
 
+it('places the Donor Persona in Friends of Textiles & Costume with Donor standing, its Secretary beside her (#1206)', function () {
+    $textiles = Group::where('slug', 'friends-of-textiles-costume')->firstOrFail();
+    $donor = Member::where('email', PersonaCatalogue::DONOR_EMAIL)->firstOrFail();
+    $secretary = Member::where('email', 'leah.friedman@dmv.test')->firstOrFail();
+
+    expect($donor->category)->toBe(Category::Donor)
+        ->and($donor->membershipIn($textiles)?->status)->toBe(MembershipStatus::Donor)
+        ->and($secretary->membershipIn($textiles)?->roles->pluck('role')->all())->toBe([Role::Secretary]);
+});
+
+it('seeds a Security Persona with an emergency contact and no Groups, which the switcher can become (#1206)', function () {
+    $security = Member::where('email', PersonaCatalogue::SECURITY_EMAIL)->with('memberships')->firstOrFail();
+
+    expect($security->category)->toBe(Category::Security)
+        ->and($security->memberships)->toBeEmpty()
+        ->and($security->emergency_contact)->not->toBeEmpty()
+        ->and($security->emergency_contact_number)->not->toBeEmpty();
+
+    $this->actingAs(Member::where('support_operator', true)->firstOrFail())
+        ->post(route('impersonation.start'), ['email' => $security->email])
+        ->assertRedirect();
+
+    $this->assertAuthenticatedAs($security);
+});
+
+it('marks the seeded Friends Groups and Les Amis as taking donors, and no other Group (#1206)', function () {
+    expect(Group::where('takes_donors', true)->orderBy('slug')->pluck('slug')->all())->toBe([
+        'bishop-white-fea', 'friends-of-earth-space-fes', 'friends-of-global-south-asia-fsa',
+        'friends-of-palaeontology-fop', 'friends-of-textiles-costume', 'les-amis-francophiles',
+    ]);
+});
+
 it('gives the multi-group no-office Persona Full standing in several programs', function () {
     $member = Member::where('email', PersonaCatalogue::MEMBER_EMAIL)
         ->with('memberships.roles', 'memberships.group')

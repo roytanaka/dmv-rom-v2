@@ -115,6 +115,7 @@ return [
         'has_vetting' => 'Vérification',
         'has_bookings' => 'Réservations',
         'has_objects' => 'Objets',
+        'takes_donors' => 'Accepte des donateurs',
     ],
     // Une ligne sous chaque interrupteur de fonction (#854).
     'capability_help' => [
@@ -124,6 +125,7 @@ return [
         'has_vetting' => 'Le groupe note les visites que chaque membre peut donner.',
         'has_bookings' => 'Le groupe accepte les réservations de visites de clients externes.',
         'has_objects' => 'Le groupe garde des objets à manipuler que les membres réservent et consultent.',
+        'takes_donors' => 'Un groupe d’amis : ses responsables ajoutent des donateurs et inscrivent les dons.',
     ],
     'collection' => [
         'collects_visitor_count' => 'Nombre de visiteur·euses',

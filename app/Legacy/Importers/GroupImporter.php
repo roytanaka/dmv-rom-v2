@@ -37,6 +37,12 @@ final class GroupImporter implements Importer
 
     public const SECTION = 'section';
 
+    /**
+     * The committees that take donors (#1206, ADR-0038 §16): the seven with donation columns in
+     * Legacy, Les Amis included though it sits under Programs.
+     */
+    public const TAKES_DONORS = ['bw', 'fcc', 'fes', 'fop', 'fsa', 'ftc', 'famis'];
+
     private TableSync $groups;
 
     public function import(Run $run): void
@@ -82,6 +88,7 @@ final class GroupImporter implements Importer
                 // ADR-0032 §2, ADR-0033 §4: Docents and GDR take Bookings and keep tour qualifications.
                 'has_bookings' => in_array($symbol, TourImporter::GROUPS, true),
                 'has_vetting' => in_array($symbol, TourImporter::GROUPS, true),
+                'takes_donors' => in_array($symbol, self::TAKES_DONORS, true),
                 // ADR-0026 §1, §2, §7: a GI writes their own Shift in 45-minute units, each credited as an hour.
                 ...($symbol === 'gi' ? ['self_serve_shifts' => true, 'self_serve_unit_minutes' => 45, 'hours_multiplier' => '1.333'] : []),
             ]));

@@ -161,6 +161,25 @@ it('gives a new Group its v2 settings from Legacy once', function () {
         ->and($reception->has_scheduling)->toBeTrue();
 });
 
+it('marks the seven Friends Groups as taking donors, and keeps it on a re-run (#1206)', function () {
+    $friends = [
+        'bishop-white-fea', 'friends-of-the-canadian-collections', 'friends-of-earth-space-fes', 'friends-of-palaeontology-fop',
+        'friends-of-global-south-asia-fsa', 'friends-of-textiles-costume', 'les-amis-francophiles',
+    ];
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(Group::where('takes_donors', true)->orderBy('slug')->pluck('slug')->all())->toBe(collect($friends)->sort()->values()->all());
+
+    // A v2 change to the setting is v2's: the next run leaves it.
+    importedGroup('bishop-white-fea')->update(['takes_donors' => false]);
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(importedGroup('bishop-white-fea')->takes_donors)->toBeFalse()
+        ->and(importedGroup('les-amis-francophiles')->takes_donors)->toBeTrue()
+        ->and(Group::where('takes_donors', true)->count())->toBe(6);
+});
+
 it('takes over a Group v2 already has under the committee\'s slug', function () {
     $seeded = Group::factory()->program()->create(['slug' => 'docents', 'name' => 'Seeded Docents', 'logo_key' => 'docents']);
     $records = Group::factory()->standingCommittee()->create(['slug' => 'records', 'name' => 'Seeded Records']);
