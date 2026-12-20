@@ -552,6 +552,14 @@ export interface MemberHours {
     groups: MemberHoursGroupRow[];
 }
 
+// My Hours' own Donations (#1213, ADR-0038 §16): one entry per Group that takes donors where the
+// Member has any, Donations newest first. Absent while PeopleRecords is off.
+export interface OwnDonationsGroup {
+    id: number;
+    name: string;
+    donations: { date: string; amount: string | null }[];
+}
+
 // The Group identity every Group hours report carries. `has_bookings` adds the Tour Summary and
 // Tour Detail links to the report nav (#800).
 export interface HoursReportGroup {
