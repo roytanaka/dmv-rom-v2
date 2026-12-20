@@ -207,7 +207,7 @@ final class MembershipImporter implements Importer
      * ({@see MembershipMap::ADMIN}); a row for a Member Legacy no longer has is an
      * orphan; a status Legacy does not have is a warning.
      *
-     * @param  array<int, list<array{id: int, status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, roles: list<Role>}>>  $rows
+     * @param  array<int, list<array{id: int, status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, roles: list<Role>, seat: bool}>>  $rows
      * @param  list<int>  $orphans
      */
     private function collect(string $table, object $row, array &$rows, array &$orphans): void
@@ -219,6 +219,7 @@ final class MembershipImporter implements Importer
         }
 
         // A position account's seat is its officeholder's (#1224).
+        $seat = $this->run->isPositionAccount($legacyMemberId);
         $legacyMemberId = $this->run->holderOf($legacyMemberId);
 
         if ($legacyMemberId === null) {
@@ -254,6 +255,7 @@ final class MembershipImporter implements Importer
             'loa_end' => DateText::date((string) $row->LOAend),
             'positions' => $row->positions,
             'roles' => array_values($roles),
+            'seat' => $seat,
         ];
     }
 
@@ -262,7 +264,7 @@ final class MembershipImporter implements Importer
      * ones; of those, the newest gives the standing and the leave dates, and all give their
      * positions and roles.
      *
-     * @param  list<array{id: int, status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, roles: list<Role>}>  $rows
+     * @param  list<array{id: int, status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, roles: list<Role>, seat: bool}>  $rows
      * @return array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, roles: list<Role>}
      */
     private static function fold(array $rows): array
@@ -270,7 +272,9 @@ final class MembershipImporter implements Importer
         $present = array_filter($rows, fn (array $row) => ! $row['status']->hasDeparted());
         $rows = $present === [] ? $rows : $present;
         usort($rows, fn (array $a, array $b) => $a['id'] <=> $b['id']);
-        $newest = end($rows);
+        // The officeholder's own rows give the standing over a position account's seat (#1224).
+        $own = array_filter($rows, fn (array $row) => ! $row['seat']);
+        $newest = end($own) ?: end($rows);
 
         $roles = [];
 

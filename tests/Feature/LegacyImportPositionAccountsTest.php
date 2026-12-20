@@ -71,6 +71,24 @@ it('folds a seat the officeholder also holds in their own name into one', functi
         ->and($seat->roles()->pluck('role')->all())->toEqualCanonicalizing([Role::Chair, Role::Secretary]);
 });
 
+it('keeps the officeholder\'s own standing when the position account\'s seat is newer', function () {
+    seedPresident();
+    LegacyFixture::subCommitteeMember(['subCommitteeID' => 63, 'MemberID' => 10, 'StatusID' => 2, 'Status' => 'LOA', 'LOA' => '2027-01-01', 'LOAend' => '2027-06-30']);
+    LegacyFixture::subCommitteeMember(['subCommitteeID' => 63, 'MemberID' => 2, 'isChair' => 1]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(GroupMember::sole()->status)->toBe(MembershipStatus::Loa);
+});
+
+it('imports a Member whose last name starts with a colon but who is not an Admin row', function () {
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => ':Byron']);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(Member::sole()->last_name)->toBe(':Byron');
+});
+
 it('picks the officeholder in MembersExec when two Members share the name', function () {
     seedPresident();
     // Legacy keeps a second, Donor row for some people.
@@ -128,7 +146,7 @@ it('removes a Member once Legacy turns their row into a position account', funct
     LegacyFixture::member(['MemberID' => 2472, 'First_Name' => 'Grace', 'Last_Name' => 'Hopper']);
 
     $this->artisan('legacy:import')->assertSuccessful();
-    LegacyFixture::table('Members')->where('MemberID', 2472)->update(['First_Name' => 'DMV 1st Vice President', 'Last_Name' => ': Ada Byron']);
+    LegacyFixture::table('Members')->where('MemberID', 2472)->update(['First_Name' => 'DMV 1st Vice President', 'Last_Name' => ': Ada Byron', 'Category' => 'Admin']);
     $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
 
     expect(Member::pluck('last_name')->all())->toBe(['Byron'])

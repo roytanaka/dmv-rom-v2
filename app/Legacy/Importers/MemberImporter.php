@@ -29,8 +29,8 @@ use Throwable;
  *
  * v2 allows an email once, so {@see MemberEmails::assign()} decides which row keeps a shared
  * address. An exec position account is not a Member and is left out (#1224,
- * {@see MemberMap::isPositionAccount()}). Legacy keeps dates and years as free text; {@see DateText} parses the known shapes
- * and the rest is left empty with a warning.
+ * {@see MemberMap::isPositionAccount()}). Legacy keeps dates and years as free text;
+ * {@see DateText} parses the known shapes and the rest is left empty with a warning.
  */
 final class MemberImporter implements Importer
 {

@@ -106,11 +106,13 @@ final class MemberMap
     /**
      * Whether a `Members` row is an exec position account (#1224): Legacy makes an exec seat by
      * overwriting a row with the title as the first name and ": <officeholder>" as the last
-     * name. It is a seat, not a person, and Legacy renames it when the officeholder changes.
+     * name, with the Admin Category. It is a seat, not a person, and Legacy renames it when the
+     * officeholder changes. The Category guards a real person's name typed with a stray colon.
      */
     public static function isPositionAccount(object $row): bool
     {
-        return str_starts_with(trim((string) $row->Last_Name), ':');
+        return str_starts_with(trim((string) $row->Last_Name), ':')
+            && strtolower(trim((string) $row->Category)) === 'admin';
     }
 
     /** The officeholder a position account names: its last name after the colon. */
