@@ -19,7 +19,8 @@ use RuntimeException;
  *
  * The import owns a Group's name, parent and lifecycle. Every other column is v2's: it gets a
  * first value when the import makes the Group (slug, Kind, capabilities, the About text) and is
- * never written again, so a Group changed in DMV Settings keeps its settings.
+ * never written again, so a Group changed in DMV Settings keeps its settings. One exception:
+ * Takes donors is turned on for the Friends Groups on every run ({@see TAKES_DONORS}).
  *
  * The tree: the `Members` pseudo-committee is the DMV root; each committee sits under the
  * section {@see GroupMap} names; a sub-committee sits under its committee, and the root's own
@@ -39,7 +40,9 @@ final class GroupImporter implements Importer
 
     /**
      * The committees that take donors (#1206, ADR-0038 §16): the seven with donation columns in
-     * Legacy, Les Amis included though it sits under Programs.
+     * Legacy, Les Amis included though it sits under Programs. Unlike the other v2 columns, every
+     * run turns it on for them, so Groups from an earlier import get it too. It is never turned
+     * off, so a v2 choice on any other Group stands.
      */
     public const TAKES_DONORS = ['bw', 'fcc', 'fes', 'fop', 'fsa', 'ftc', 'famis'];
 
@@ -68,6 +71,7 @@ final class GroupImporter implements Importer
         }
 
         $slugs = [GroupMap::ROOT => null];
+        $takesDonors = [];
         foreach ($committees as $symbol => $row) {
             $map = GroupMap::COMMITTEES[$symbol] ?? null;
 
@@ -79,7 +83,7 @@ final class GroupImporter implements Importer
             $slugs[$symbol] = $map['slug'];
             $parentId = $map['section'] === null ? $rootId : $sections[$map['section']];
 
-            $this->put(self::COMMITTEE, $row->ID, self::name($row), $parentId, (int) $row->Active === 1, $map['slug'], $this->newGroup($map['kind'], [
+            $id = $this->put(self::COMMITTEE, $row->ID, self::name($row), $parentId, (int) $row->Active === 1, $map['slug'], $this->newGroup($map['kind'], [
                 'display_order' => $map['display_order'] ?? (int) $row->DisplayOrder,
                 'description' => self::about($row->aboutUs),
                 'has_scheduling' => (int) $row->HasSchedule === 1,
@@ -92,7 +96,13 @@ final class GroupImporter implements Importer
                 // ADR-0026 §1, §2, §7: a GI writes their own Shift in 45-minute units, each credited as an hour.
                 ...($symbol === 'gi' ? ['self_serve_shifts' => true, 'self_serve_unit_minutes' => 45, 'hours_multiplier' => '1.333'] : []),
             ]));
+
+            if (in_array($symbol, self::TAKES_DONORS, true)) {
+                $takesDonors[] = $id;
+            }
         }
+
+        Group::whereKey($takesDonors)->where('takes_donors', false)->update(['takes_donors' => true]);
 
         // The root's own sub-committees are the org's standing committees: the Governance section.
         $parents = [GroupMap::ROOT => $sections[GroupMap::GOVERNANCE]] + self::committeeIds($run);
