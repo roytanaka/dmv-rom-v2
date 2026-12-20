@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Category;
 use App\Enums\Role;
 use App\Enums\ShiftAudience;
 use App\Models\Group;
@@ -839,4 +840,30 @@ it('refuses a Scheduler a new Shift on an expired time-boxed Group while its Sch
         ->assertForbidden();
 
     expect(Shift::count())->toBe(0);
+});
+
+// --- Security reads every Schedule, read-only (ADR-0038 §4, amended 2026-12-20) ---
+
+it('lets Security read a Group’s published Schedule but never take a seat, even on an open Shift', function () {
+    $group = schedulingGroup();
+    $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
+    $shift = Shift::factory()->create([
+        'schedule_id' => $schedule->id,
+        'audience' => ShiftAudience::Open,
+        'starts_at' => now()->addDays(3)->setTime(10, 0),
+        'ends_at' => now()->addDays(3)->setTime(13, 0),
+    ]);
+    $security = Member::factory()->create(['category' => Category::Security]);
+
+    $this->actingAs($security)
+        ->get(route('groups.scheduling.show', ['group' => $group, 'schedule' => $schedule->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('scheduling.open.shifts.0.id', $shift->id)
+            ->where('scheduling.open.shifts.0.can.update', false));
+
+    $this->actingAs($security)
+        ->post(route('sign-ups.store', ['shift' => $shift]))
+        ->assertForbidden();
+    expect(SignUp::count())->toBe(0);
 });

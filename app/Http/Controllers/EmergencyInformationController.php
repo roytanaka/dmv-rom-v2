@@ -12,8 +12,8 @@ use Inertia\Response;
 
 /**
  * The Emergency information page (#1208, ADR-0038 §4): every Member in the Current Category
- * group, sorted by last name, with their phones and emergency contact, so the Security desk can
- * reach a Member's family. Read-only and unpaged; the page searches and prints on the client.
+ * group, sorted by last name, with their phones, emergency contact and home address, so the
+ * Security desk can reach a Member's family. Read-only and unpaged; the page searches and prints on the client.
  */
 class EmergencyInformationController extends Controller
 {
