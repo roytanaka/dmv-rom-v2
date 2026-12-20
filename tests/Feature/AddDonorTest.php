@@ -320,11 +320,11 @@ it('gives a row the Donor fields only when the viewer may edit that Donor', func
 });
 
 /** The Add donor search's matches for the viewer, through the partial reload the dialog makes. */
-function donorMatches(Member $viewer, Group $group, string $search): array
+function donorMatches(Member $viewer, Group $group, array $search): array
 {
     $matches = null;
     test()->actingAs($viewer)
-        ->get(route('groups.show', ['group' => $group, 'section' => 'roster', 'donor_search' => $search]))
+        ->get(route('groups.show', ['group' => $group, 'section' => 'roster', ...$search]))
         // A whole closure, not `fn`: an arrow function would capture `$matches` by value.
         ->assertInertia(function (Assert $page) use (&$matches) {
             $page->missing('donorMatches')
@@ -336,32 +336,33 @@ function donorMatches(Member $viewer, Group $group, string $search): array
     return $matches;
 }
 
-it('searches people by name and exact email for Add donor, flagging those already on the roster', function () {
+it('searches people by name and email for Add donor, flagging those already on the roster', function () {
     $group = addDonorGroup();
     $secretary = addDonorOfficer($group);
-    $onRoster = Member::factory()->create(['first_name' => 'Harriet', 'last_name' => 'Osei']);
+    $onRoster = Member::factory()->create(['first_name' => 'Harriet', 'last_name' => 'Osei', 'email' => 'harriet@example.test']);
     GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $onRoster->id]);
     $resigned = Member::factory()->create(['first_name' => 'Harold', 'last_name' => 'Osei', 'category' => Category::Resigned]);
     Member::factory()->create(['first_name' => 'Hank', 'last_name' => 'Osei', 'category' => Category::Deceased]);
     Member::factory()->create(['first_name' => 'Hugo', 'last_name' => 'Osei', 'category' => Category::Resigned, 'personal_data_removed_at' => now()]);
-    $byEmail = Member::factory()->create(['first_name' => 'Zed', 'last_name' => 'Zulu', 'email' => 'zed@example.test']);
 
-    $matches = fn (string $search) => donorMatches($secretary, $group, $search);
+    $matches = fn (array $search) => donorMatches($secretary, $group, $search);
 
-    expect($matches('osei'))->toBe([
-        ['id' => $resigned->id, 'first_name' => 'Harold', 'last_name' => 'Osei', 'on_roster' => false],
+    expect($matches(['donor_first_name' => 'harriet', 'donor_last_name' => 'OSEI']))->toBe([
         ['id' => $onRoster->id, 'first_name' => 'Harriet', 'last_name' => 'Osei', 'on_roster' => true],
     ])
-        ->and(collect($matches('harriet osei'))->pluck('id')->all())->toBe([$onRoster->id])
-        ->and(collect($matches('ZED@example.test'))->pluck('id')->all())->toBe([$byEmail->id])
-        ->and($matches('zed@example'))->toBe([]);
+        ->and($matches(['donor_first_name' => 'Harold', 'donor_last_name' => 'Osei']))->toBe([
+            ['id' => $resigned->id, 'first_name' => 'Harold', 'last_name' => 'Osei', 'on_roster' => false],
+        ])
+        ->and($matches(['donor_first_name' => 'Hank', 'donor_last_name' => 'Osei']))->toBe([])
+        ->and($matches(['donor_first_name' => 'Hugo', 'donor_last_name' => 'Osei']))->toBe([])
+        ->and(collect($matches(['donor_email' => 'HARRIET@example.test']))->pluck('id')->all())->toBe([$onRoster->id]);
 });
 
 it('gives no Add donor matches to an ordinary member', function () {
     $group = addDonorGroup();
     $ordinary = Member::factory()->create();
     GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $ordinary->id]);
-    Member::factory()->create(['last_name' => 'Osei']);
+    Member::factory()->create(['first_name' => 'Ann', 'last_name' => 'Osei']);
 
-    expect(donorMatches($ordinary, $group, 'osei'))->toBe([]);
+    expect(donorMatches($ordinary, $group, ['donor_first_name' => 'Ann', 'donor_last_name' => 'Osei']))->toBe([]);
 });

@@ -56,11 +56,9 @@ return [
     'donor' => [
         'add' => 'Add donor',
         'add_title' => 'Add donor',
-        'search' => 'Find a person by name or email',
+        'matches' => 'Already on file',
         'on_roster' => 'Already on the roster',
         'add_existing' => 'Add',
-        'no_matches' => 'No one found',
-        'new' => 'New donor',
         'create' => 'Create donor',
         'edit' => 'Edit donor',
         'edit_title' => 'Edit donor: :name',

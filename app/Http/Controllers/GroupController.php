@@ -431,11 +431,13 @@ class GroupController extends Controller
             // when it opens (ADR-0005: a partial reload, not a JSON endpoint). Meeting managers only,
             // behind the `meetings` flag; anyone else gets none.
             // The Add donor search's matches (#1210, ADR-0038 §16), asked for by the dialog as the
-            // officer types (a partial reload with `donor_search`). Add donor officers only.
+            // officer types the new Donor's names or email (a partial reload). Add donor officers only.
             'donorMatches' => Inertia::optional(fn (): array => DonorRoster::matches(
                 $request->user(),
                 $group,
-                $request->string('donor_search')->value(),
+                $request->string('donor_first_name')->value(),
+                $request->string('donor_last_name')->value(),
+                $request->string('donor_email')->value(),
             )),
             'meetingParticipantOptions' => Inertia::optional(fn (): array => Meetings::isOnFor($request->user())
                 && $request->user()->can('create', [Meeting::class, $group])

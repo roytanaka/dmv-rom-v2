@@ -46,11 +46,9 @@ return [
     'donor' => [
         'add' => 'Ajouter un·e donateur·rice',
         'add_title' => 'Ajouter un·e donateur·rice',
-        'search' => 'Trouver une personne par nom ou courriel',
+        'matches' => 'Déjà au dossier',
         'on_roster' => 'Déjà dans la liste',
         'add_existing' => 'Ajouter',
-        'no_matches' => 'Aucune personne trouvée',
-        'new' => 'Nouveau·elle donateur·rice',
         'create' => 'Créer le ou la donateur·rice',
         'edit' => 'Modifier le ou la donateur·rice',
         'edit_title' => 'Modifier le ou la donateur·rice : :name',
