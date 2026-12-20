@@ -86,6 +86,7 @@ return [
     'officer.members.list.deceased' => 'officer/members/deceased',
     'officer.members.list.admin' => 'officer/members/admin',
     'officer.members.list.donors' => 'officer/members/donors',
+    'officer.members.emergency' => 'officer/members/emergency',
     'officer.members.list.applicants' => 'officer/members/applicants',
     'officer.members.applicants.create' => 'officer/members/applicants/new',
     'officer.members.applicants.show' => 'officer/members/applicants/{applicant}',

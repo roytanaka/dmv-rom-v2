@@ -76,6 +76,7 @@ return [
     'officer.members.list.deceased' => 'officier/membres/decedes',
     'officer.members.list.admin' => 'officier/membres/administration',
     'officer.members.list.donors' => 'officier/membres/donateurs',
+    'officer.members.emergency' => 'officier/membres/urgence',
     'officer.members.list.applicants' => 'officier/membres/candidats',
     'officer.members.applicants.create' => 'officier/membres/candidats/nouveau',
     'officer.members.applicants.show' => 'officier/membres/candidats/{applicant}',

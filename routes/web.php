@@ -3,6 +3,7 @@
 use App\Features\Communications;
 use App\Features\FlagStatusPage;
 use App\Features\Meetings;
+use App\Features\PeopleRecords;
 use App\Http\Controllers\ApplicantCodeController;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\ApplicantDeletionController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\DownloadDocumentController;
 use App\Http\Controllers\DownloadFeedbackCommentImageController;
 use App\Http\Controllers\DownloadFeedbackScreenshotController;
 use App\Http\Controllers\DownloadMeetingFileController;
+use App\Http\Controllers\EmergencyInformationController;
 use App\Http\Controllers\FavouriteController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackTriageController;
@@ -186,6 +188,12 @@ Route::group([
         ->middleware('auth')->name('officer.members.applicants.print');
     Route::get(LaravelLocalization::transRoute('routes.officer.members.applicants.print-record'), [ApplicantPrintController::class, 'record'])
         ->middleware('auth')->whereNumber('applicant')->name('officer.members.applicants.print-record');
+
+    // Emergency information (#1208, ADR-0038 §4): the Current Members' phones and emergency
+    // contacts for Security and member administration (/officer/members/emergency ↔
+    // /fr/officier/membres/urgence). Above the lists route, which would take the word.
+    Route::get(LaravelLocalization::transRoute('routes.officer.members.emergency'), EmergencyInformationController::class)
+        ->middleware(['auth', EnsureFeaturesAreActive::using(PeopleRecords::class)])->name('officer.members.emergency');
 
     // The Member lists (#919, ADR-0038 §5): one route, the list a translated word
     // (/officer/members/resigned ↔ /fr/officier/membres/demissionnaires). A bare path opens

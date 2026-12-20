@@ -6,6 +6,7 @@ use App\Enums\Kind;
 use App\Enums\ListingVisibility;
 use App\Enums\MembershipStatus;
 use App\Features\Communications;
+use App\Features\PeopleRecords;
 use App\Help\HelpManifest;
 use App\Http\Controllers\ImpersonationController;
 use App\Models\Applicant;
@@ -399,6 +400,9 @@ class HandleInertiaRequests extends Middleware
         // flagged screen, its Feature flag (`flag`). Each `route` resolves per locale.
         $items = [
             ['key' => 'members', 'route' => 'officer.members', 'labelKey' => 'nav.officer.members', 'gate' => 'administer-members'],
+            // Emergency information (#1208, ADR-0038 §4): Security's one officer page, and member
+            // administration's view of what the desk sees. Flagged behind PeopleRecords.
+            ['key' => 'emergency', 'route' => 'officer.members.emergency', 'labelKey' => 'nav.officer.emergency_information', 'gate' => 'viewEmergencyInformation', 'arguments' => [Member::class], 'flag' => PeopleRecords::class],
             // Applicants (#928, ADR-0038 §8): for the holder and any active Chair. Member
             // administration (and the super-tier) reach it as the Members item's seventh list, so
             // the item stays off their rail (`unless`).
