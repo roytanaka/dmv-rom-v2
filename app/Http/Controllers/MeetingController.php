@@ -29,25 +29,26 @@ class MeetingController extends Controller
      * agenda / minutes / report set) are written alongside the meeting.
      *
      * Behind the `meetings` flag (ADR-0044 §2, §5) the meeting starts as a draft, whatever the
-     * request says, with its own Group as its one Participant entry.
+     * request says, with the picked Participant entries (the dialog starts them as its own Group).
      */
     public function store(StoreMeetingRequest $request, Group $group): RedirectResponse
     {
         $data = $request->validated();
         $links = $data['links'] ?? [];
-        unset($data['links']);
+        $participants = $data['participants'] ?? [];
+        unset($data['links'], $data['participants']);
 
         $flagOn = MeetingPolicy::flagOn($request->user());
         if ($flagOn) {
             $data['is_published'] = false;
         }
 
-        DB::transaction(function () use ($group, $data, $links, $flagOn): void {
+        DB::transaction(function () use ($group, $data, $links, $participants, $flagOn): void {
             $meeting = $group->meetings()->create($data);
             $this->syncLinks($meeting, $links);
 
             if ($flagOn) {
-                $meeting->participants()->create(['type' => ParticipantType::Group, 'group_id' => $group->id]);
+                $this->syncParticipants($meeting, $participants);
             }
         });
 
@@ -64,7 +65,8 @@ class MeetingController extends Controller
         $data = $request->validated();
         $hasLinks = array_key_exists('links', $data);
         $links = $data['links'] ?? [];
-        unset($data['links']);
+        $participants = $data['participants'] ?? null;
+        unset($data['links'], $data['participants']);
 
         // Behind the `meetings` flag, publishing has its own actions (ADR-0044 §5).
         if (MeetingPolicy::flagOn($request->user())) {
@@ -75,6 +77,11 @@ class MeetingController extends Controller
 
         if ($hasLinks) {
             $this->syncLinks($meeting, $links);
+        }
+
+        // Only present behind the `meetings` flag; left out, the entries stay as they are.
+        if ($participants !== null) {
+            $this->syncParticipants($meeting, $participants);
         }
 
         return back();
@@ -124,5 +131,31 @@ class MeetingController extends Controller
     {
         $meeting->links()->delete();
         $meeting->links()->createMany($links);
+    }
+
+    /**
+     * Replace a meeting's Participant entries with the picked set (#1194, ADR-0044 §2), each save
+     * sending the whole intended set. A repeated pick is kept once.
+     *
+     * @param  list<array{type: string, id: int|string}>  $entries
+     */
+    private function syncParticipants(Meeting $meeting, array $entries): void
+    {
+        $rows = collect($entries)
+            ->map(function (array $entry): array {
+                $type = ParticipantType::from($entry['type']);
+
+                return [
+                    'type' => $type,
+                    'group_id' => $type === ParticipantType::Member ? null : (int) $entry['id'],
+                    'member_id' => $type === ParticipantType::Member ? (int) $entry['id'] : null,
+                ];
+            })
+            ->unique(fn (array $row): string => $row['type']->value.':'.($row['group_id'] ?? $row['member_id']))
+            ->values()
+            ->all();
+
+        $meeting->participants()->delete();
+        $meeting->participants()->createMany($rows);
     }
 }

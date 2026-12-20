@@ -130,6 +130,12 @@ return [
         'unpublish' => 'Remettre en brouillon',
         'participants' => 'Participant·es',
         'executive_label' => ':group · Direction',
+        // The Participant picker (#1194).
+        'participant_search' => 'Rechercher des groupes et des personnes',
+        'participant_no_matches' => 'Aucun résultat.',
+        'participant_remove' => 'Retirer :name',
+        'participants_required' => 'Ajoutez au moins une personne participante.',
+        'participant_unknown' => 'Choisissez un groupe ou une personne dans la liste.',
         'save' => 'Enregistrer',
         'cancel' => 'Annuler',
         'field' => [

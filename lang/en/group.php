@@ -152,6 +152,12 @@ return [
         'participants' => 'Participants',
         // A Group's Executive as a Participant entry (ADR-0044 §9): "DMV · Executive".
         'executive_label' => ':group · Executive',
+        // The Participant picker (#1194).
+        'participant_search' => 'Search Groups and people',
+        'participant_no_matches' => 'No matches.',
+        'participant_remove' => 'Remove :name',
+        'participants_required' => 'Add at least one Participant.',
+        'participant_unknown' => 'Pick a Group or person from the list.',
         'save' => 'Save',
         'cancel' => 'Cancel',
         'field' => [

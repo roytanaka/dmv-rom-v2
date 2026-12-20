@@ -3,6 +3,7 @@
 namespace App\Support\Meetings;
 
 use App\Enums\Category;
+use App\Enums\Kind;
 use App\Enums\ParticipantType;
 use App\Models\Group;
 use App\Models\GroupMember;
@@ -21,8 +22,8 @@ use Illuminate\Support\Collection;
  *
  * - `group`: the Group's own roster in present standing ({@see GroupMember::scopeInPresentStanding()},
  *   the "Whole Group" Audience's rule); never its sub-groups. The root DMV Group stores no
- *   roster (ADR-0036 §9): it means every Member whose Category lists them in the Directory,
- *   on leave excepted ({@see countsInRoot()}).
+ *   roster (ADR-0036 §9): it means exactly the "All Members" Audience set
+ *   ({@see Category::allMembers()}, {@see countsInRoot()}).
  * - `executive`: memberships holding at least one Role there ({@see GroupMember::scopeHoldingRole()},
  *   the "The group's Executive" Audience's rule).
  * - `member`: that one Member.
@@ -102,13 +103,45 @@ final class MeetingParticipants
     }
 
     /**
-     * Whether the Member is a Participant through a `group` entry for the root DMV Group: every
-     * Member the Directory lists ({@see Member::isRootMember()}), less those on leave, as present
-     * standing excludes leave everywhere else (ADR-0024 §5).
+     * Whether the Member is a Participant through a `group` entry for the root DMV Group: exactly
+     * the "All Members" Audience set ({@see Category::allMembers()}), the one definition both
+     * share. On leave is out, as present standing excludes leave everywhere else (ADR-0024 §5).
      */
     public static function countsInRoot(Member $member): bool
     {
-        return $member->isRootMember() && $member->category !== Category::Loa;
+        return in_array($member->category, Category::allMembers(), true);
+    }
+
+    /**
+     * The Groups a Participant entry may name: active Groups, Containers aside (they hold no
+     * roster of their own). The picker offers these and the Form Requests accept only these.
+     *
+     * @return Builder<Group>
+     */
+    public static function pickableGroups(): Builder
+    {
+        return Group::query()->active()->where('kind', '!=', Kind::Container);
+    }
+
+    /**
+     * What the Participant picker offers (#1194): each pickable Group, then its Executive, A to Z
+     * by Group name, then every Member with a record, by last name. The same `{type, id, label}`
+     * shape the edit dialog's entries carry.
+     *
+     * @return list<array{type: string, id: int, label: string}>
+     */
+    public static function options(): array
+    {
+        $groups = self::pickableGroups()->orderBy('name')->get(['id', 'name'])
+            ->flatMap(fn (Group $group): array => [
+                ['type' => ParticipantType::Group->value, 'id' => $group->id, 'label' => $group->name],
+                ['type' => ParticipantType::Executive->value, 'id' => $group->id, 'label' => __('group.meetings.executive_label', ['group' => $group->name])],
+            ]);
+
+        $members = Member::query()->orderBy('last_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name'])
+            ->map(fn (Member $member): array => ['type' => ParticipantType::Member->value, 'id' => $member->id, 'label' => $member->fullName()]);
+
+        return $groups->concat($members)->values()->all();
     }
 
     /**

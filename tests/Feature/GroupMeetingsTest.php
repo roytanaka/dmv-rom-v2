@@ -315,7 +315,12 @@ it('saves a new meeting as a draft with its own Group as its one Participant', f
     $secretary = meetingsRoleHolderIn($group, Role::Secretary);
 
     $this->actingAs($secretary)
-        ->post(route('meetings.store', $group), ['title' => 'Spring planning', 'held_at' => '2027-03-01 14:00', 'is_published' => true])
+        ->post(route('meetings.store', $group), [
+            'title' => 'Spring planning',
+            'held_at' => '2027-03-01 14:00',
+            'is_published' => true,
+            'participants' => [['type' => 'group', 'id' => $group->id]],
+        ])
         ->assertSessionHasNoErrors()
         ->assertRedirect();
 
@@ -489,14 +494,14 @@ it('counts a picked Group roster only, never its sub-groups', function () {
     expect(meetingsTabFor(memberOf($subGroup), $group)['meetings'][0]['can']['viewFiles'])->toBeFalse();
 });
 
-it('counts every listed Member as a Participant when DMV is picked, on leave excepted', function () {
+it('counts every Member of the "All Members" Audience as a Participant when DMV is picked, on leave excepted', function () {
     meetingsFlagOn();
     $root = Group::factory()->standingCommittee()->create(['slug' => Group::ROOT_SLUG, 'name' => 'DMV', 'has_meetings' => true]);
     meetingsWithPapers($root);
 
     expect(meetingsTabFor(Member::factory()->create(), $root)['meetings'][0]['can']['viewFiles'])->toBeTrue()
         ->and(meetingsTabFor(Member::factory()->category(Category::Loa)->create(), $root)['meetings'][0]['can']['viewFiles'])->toBeFalse()
-        ->and(meetingsTabFor(Member::factory()->category(Category::Provisional)->create(), $root)['meetings'][0]['can']['viewFiles'])->toBeFalse();
+        ->and(meetingsTabFor(Member::factory()->category(Category::Provisional)->create(), $root)['meetings'][0]['can']['viewFiles'])->toBeTrue();
 });
 
 it('opens the papers through an Executive entry or a named entry', function () {

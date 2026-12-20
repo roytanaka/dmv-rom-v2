@@ -411,6 +411,13 @@ class GroupController extends Controller
             // The Meetings tab's payload is resolved only when that tab is active
             // and the viewer has cleared the members-only gate above.
             'meetings' => $section === 'meetings' && ! $joinNotice ? $this->meetings($request, $group) : [],
+            // The Participant picker's options (#1194, ADR-0044 §2), asked for by the meeting dialog
+            // when it opens (ADR-0005: a partial reload, not a JSON endpoint). Meeting managers only,
+            // behind the `meetings` flag; anyone else gets none.
+            'meetingParticipantOptions' => Inertia::optional(fn (): array => MeetingPolicy::flagOn($request->user())
+                && $request->user()->can('create', [Meeting::class, $group])
+                    ? MeetingParticipants::options()
+                    : []),
             // The Scheduling tab's payload, resolved only on that tab: the viewer's
             // visible Schedules and which one (if any) opens directly.
             'scheduling' => $section === 'scheduling'
