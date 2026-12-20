@@ -5,7 +5,9 @@
 // opens a dialog that asks for the Member's last name. Send email (#925) opens the composer on the
 // whole list, resolved on the server. The header links to Remove personal data (#921). Photo (#922) opens a dialog that uploads or
 // replaces the Member's photo and sets whether peers see it. Below `md` the row's facts ride under the name
-// (docs/conventions.md § Tables on small screens). Names are content, shown as stored.
+// (docs/conventions.md § Tables on small screens). Names are content, shown as stored. Add member
+// (#1215) opens a dialog on the Current list; as the names and email are typed it lists the
+// existing records that match, each linking its record, and Save opens the new Member's record.
 import type { NavNode } from '@/chrome/types';
 import SectionTabs from '@/components/SectionTabs.vue';
 import StandingBadge from '@/components/StandingBadge.vue';
@@ -15,6 +17,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateOnly } from '@/lib/dates';
@@ -43,6 +46,8 @@ const props = defineProps<{
     tabs: { key: string; href: string }[];
     actions: string[];
     canSendEmail: boolean;
+    canAddMember: boolean;
+    categories: string[];
     search: string | null;
     members: {
         data: Row[];
@@ -134,6 +139,52 @@ const savePhoto = () => {
     });
 };
 
+// Add member (#1215): the matches come from the server's name and email search, refreshed as the
+// fields settle; a late answer for older input is dropped.
+interface Match {
+    id: number;
+    first_name: string;
+    last_name: string;
+    email: string | null;
+    standing: string;
+    href: string;
+}
+
+const addOpen = ref(false);
+const addForm = useForm({ first_name: '', last_name: '', email: '', category: '' });
+const matches = ref<Match[]>([]);
+let matchTimer: ReturnType<typeof setTimeout> | undefined;
+let matchRequest = 0;
+
+const openAdd = () => {
+    addForm.reset();
+    addForm.clearErrors();
+    matches.value = [];
+    addOpen.value = true;
+};
+
+const findMatches = async () => {
+    const request = ++matchRequest;
+    const query = new URLSearchParams({ first_name: addForm.first_name, last_name: addForm.last_name, email: addForm.email });
+    const response = await fetch(`${route('members.matches')}?${query.toString()}`, { headers: { Accept: 'application/json' } });
+    if (!response.ok || request !== matchRequest) {
+        return;
+    }
+    matches.value = ((await response.json()) as { matches: Match[] }).matches;
+};
+
+watch(
+    () => [addForm.first_name, addForm.last_name, addForm.email],
+    () => {
+        clearTimeout(matchTimer);
+        matchTimer = setTimeout(findMatches, 300);
+    },
+);
+
+const submitAdd = () => {
+    addForm.post(route('members.store'), { onSuccess: () => (addOpen.value = false) });
+};
+
 const term = ref(props.search ?? '');
 watch(
     () => props.search,
@@ -154,6 +205,7 @@ const submitSearch = () => {
             <header class="flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-rom-ink text-2xl font-semibold">{{ title }}</h1>
                 <div class="flex flex-wrap gap-2">
+                    <Button v-if="canAddMember" @click="openAdd">{{ trans('records.add.button') }}</Button>
                     <Button variant="outline" as-child>
                         <Link :href="route('officer.members.queries')">
                             <PhListMagnifyingGlass aria-hidden="true" />
@@ -253,6 +305,62 @@ const submitSearch = () => {
                 </Button>
                 <span v-else />
             </nav>
+
+            <Dialog v-if="canAddMember" v-model:open="addOpen">
+                <DialogContent>
+                    <form class="flex flex-col gap-4" @submit.prevent="submitAdd">
+                        <DialogHeader>
+                            <DialogTitle>{{ trans('records.add.title') }}</DialogTitle>
+                        </DialogHeader>
+                        <div class="grid gap-2">
+                            <Label for="add-member-first-name">{{ trans('records.field.first_name') }}</Label>
+                            <Input id="add-member-first-name" v-model="addForm.first_name" autocomplete="off" required />
+                            <InputError :message="addForm.errors.first_name" />
+                        </div>
+                        <div class="grid gap-2">
+                            <Label for="add-member-last-name">{{ trans('records.field.last_name') }}</Label>
+                            <Input id="add-member-last-name" v-model="addForm.last_name" autocomplete="off" required />
+                            <InputError :message="addForm.errors.last_name" />
+                        </div>
+                        <div class="grid gap-2">
+                            <Label for="add-member-email">{{ trans('records.field.email') }}</Label>
+                            <Input id="add-member-email" v-model="addForm.email" type="email" autocomplete="off" />
+                            <InputError :message="addForm.errors.email" />
+                        </div>
+                        <div class="grid gap-2">
+                            <Label for="add-member-category">{{ trans('records.add.category') }}</Label>
+                            <NativeSelect id="add-member-category" v-model="addForm.category" required>
+                                <option value="" disabled>{{ trans('records.history.choose') }}</option>
+                                <option v-for="category in categories" :key="category" :value="category">
+                                    {{ trans(`member.standing.${category}`) }}
+                                </option>
+                            </NativeSelect>
+                            <InputError :message="addForm.errors.category" />
+                        </div>
+                        <section v-if="matches.length > 0" class="grid gap-2" aria-live="polite">
+                            <h2 class="text-sm font-medium">{{ trans('records.add.matches') }}</h2>
+                            <ul class="divide-y rounded-md border">
+                                <li v-for="match in matches" :key="match.id" class="flex flex-wrap items-center justify-between gap-2 p-2">
+                                    <span class="flex flex-col gap-1">
+                                        <span class="font-medium">{{ match.last_name }}, {{ match.first_name }}</span>
+                                        <span class="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                                            <StandingBadge :standing="match.standing" />
+                                            <span v-if="match.email" class="break-all">{{ match.email }}</span>
+                                        </span>
+                                    </span>
+                                    <Button variant="outline" size="sm" as-child>
+                                        <Link :href="match.href">{{ trans('records.add.open') }}</Link>
+                                    </Button>
+                                </li>
+                            </ul>
+                        </section>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" @click="addOpen = false">{{ trans('records.add.cancel') }}</Button>
+                            <Button type="submit" :disabled="addForm.processing">{{ trans('records.add.submit') }}</Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
 
             <Dialog v-model:open="deleteOpen">
                 <DialogContent v-if="deleteMember">

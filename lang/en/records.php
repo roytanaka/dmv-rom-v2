@@ -158,6 +158,17 @@ return [
         ],
     ],
 
+    // Add member (#1215, ADR-0038 §5).
+    'add' => [
+        'button' => 'Add member',
+        'title' => 'Add member',
+        'category' => 'Category',
+        'matches' => 'Already in the records',
+        'open' => 'Open record',
+        'submit' => 'Add member',
+        'cancel' => 'Cancel',
+    ],
+
     // Delete (#921, ADR-0038 §6).
     'delete' => [
         'title' => 'Delete :name',
