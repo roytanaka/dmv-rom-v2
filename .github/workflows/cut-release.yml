@@ -1,0 +1,185 @@
+name: cut-release
+
+# Cut a Release (ADR-0042 §3, §6, §7, #1091). Run it from the Actions tab ("Run
+# workflow" on `main`) or with `gh workflow run cut-release.yml`. It reads the latest
+# `vX.Y.Z` tag (none counts as 0.0.0), lists the pull requests merged into `main` since
+# then and bumps the Version: minor if any carries `feature`, patch otherwise. An
+# explicit Version or the major switch overrides the bump (Beta is 0.1.0, Cutover
+# 1.0.0). It refuses when nothing merged. Then it tags `main`, creates the GitHub
+# Release with notes grouped by `.github/release.yml`, and starts deploy-production for
+# the tag, which waits for approval in the `production` environment.
+#
+# A tag created with GITHUB_TOKEN starts no workflows, so the deploy is started with
+# workflow_dispatch, which that token may do. "Dry run" shows the Version and the
+# pull requests and stops before tagging.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, such as 0.1.0 or 1.0.0. Leave empty to bump from the labels.'
+        required: false
+        default: ''
+      major:
+        description: 'Major bump (0.x to 1.0.0). Ignored when a Version is given.'
+        type: boolean
+        default: false
+      dry_run:
+        description: 'Dry run: show the Version and pull requests, tag nothing.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+  pull-requests: read
+
+concurrency:
+  group: cut-release
+  cancel-in-progress: false
+
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+
+    steps:
+      - name: Refuse a run off main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Cut a Release from main only (got $GITHUB_REF)."
+          exit 1
+
+      - name: Checkout main with tags
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Find the last Release
+        id: last
+        run: |
+          LAST=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          echo "tag=$LAST" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Last Release: ${LAST:-none (0.0.0)}"
+
+      # Squash merges make each commit on main one pull request. Ask GitHub which pull
+      # request each commit since the last tag came from, with its type label.
+      - name: List pull requests merged since then
+        id: prs
+        env:
+          LAST: ${{ steps.last.outputs.tag }}
+        run: |
+          RANGE="HEAD"
+          if [ -n "$LAST" ]; then RANGE="$LAST..HEAD"; fi
+          : > prs.tsv
+          for sha in $(git rev-list "$RANGE"); do
+            gh api "repos/$REPO/commits/$sha/pulls" \
+              --jq '.[] | select(.merged_at != null and .base.ref == "main")
+                | [.number, ([.labels[].name | select(. == "feature" or . == "fix" or . == "chore")] | join(",")), .title]
+                | @tsv' >> prs.tsv
+          done
+          sort -u -n -o prs.tsv prs.tsv
+          COUNT=$(grep -c . prs.tsv || true)
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          if awk -F'\t' '$2 ~ /(^|,)feature(,|$)/ { found = 1 } END { exit !found }' prs.tsv; then
+            echo "feature=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "feature=false" >> "$GITHUB_OUTPUT"
+          fi
+          cat prs.tsv
+
+      - name: Refuse when nothing merged
+        if: steps.prs.outputs.count == '0'
+        env:
+          LAST: ${{ steps.last.outputs.tag }}
+        run: |
+          echo "::error::Nothing merged into main since ${LAST:-the start}. There is nothing to release."
+          exit 1
+
+      - name: Compute the Version
+        id: version
+        env:
+          LAST: ${{ steps.last.outputs.tag }}
+          EXPLICIT: ${{ inputs.version }}
+          MAJOR: ${{ inputs.major }}
+          FEATURE: ${{ steps.prs.outputs.feature }}
+        run: |
+          CURRENT="${LAST#v}"
+          CURRENT="${CURRENT:-0.0.0}"
+          IFS=. read -r X Y Z <<< "$CURRENT"
+          EXPLICIT="${EXPLICIT#v}"
+          if [ -n "$EXPLICIT" ]; then
+            if [[ ! "$EXPLICIT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Version '$EXPLICIT' is not MAJOR.MINOR.PATCH, such as 0.1.0."
+              exit 1
+            fi
+            NEXT="$EXPLICIT"
+            WHY="given by hand"
+          elif [ "$MAJOR" = "true" ]; then
+            NEXT="$((X + 1)).0.0"
+            WHY="major switch"
+          elif [ "$FEATURE" = "true" ]; then
+            NEXT="$X.$((Y + 1)).0"
+            WHY="a feature pull request merged"
+          else
+            NEXT="$X.$Y.$((Z + 1))"
+            WHY="no feature pull request, so a patch"
+          fi
+          HIGHEST=$(printf '%s\n%s\n' "$CURRENT" "$NEXT" | sort -V | tail -n 1)
+          if [ "$NEXT" = "$CURRENT" ] || [ "$HIGHEST" != "$NEXT" ]; then
+            echo "::error::Version $NEXT must be higher than the last Release, $CURRENT."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$NEXT" > /dev/null; then
+            echo "::error::Tag v$NEXT already exists."
+            exit 1
+          fi
+          echo "next=$NEXT" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Release v$NEXT"
+            echo
+            echo "From ${LAST:-the start} to \`${GITHUB_SHA::7}\` on main: $WHY."
+            echo
+            echo "| Pull request | Type | Title |"
+            echo "| --- | --- | --- |"
+            while IFS=$'\t' read -r num type title; do
+              echo "| #$num | ${type:-none} | ${title//|/\\|} |"
+            done < prs.tsv
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Next Version: $NEXT ($WHY)"
+
+      - name: Stop here on a dry run
+        if: inputs.dry_run
+        env:
+          TAG: v${{ steps.version.outputs.next }}
+        run: echo "Dry run, so nothing was tagged. This run would have cut $TAG."
+
+      - name: Tag main and create the Release
+        if: ${{ !inputs.dry_run }}
+        env:
+          TAG: v${{ steps.version.outputs.next }}
+          LAST: ${{ steps.last.outputs.tag }}
+          SHA: ${{ steps.last.outputs.sha }}
+        run: |
+          ARGS=(--target "$SHA" --title "$TAG" --generate-notes --latest)
+          if [ -n "$LAST" ]; then ARGS+=(--notes-start-tag "$LAST"); fi
+          gh release create "$TAG" --repo "$REPO" "${ARGS[@]}"
+          echo "Release: $GITHUB_SERVER_URL/$REPO/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start the production deploy
+        if: ${{ !inputs.dry_run }}
+        env:
+          TAG: v${{ steps.version.outputs.next }}
+        run: |
+          gh workflow run deploy-production.yml --repo "$REPO" --ref "$TAG"
+          {
+            echo
+            echo "Production deploy started for $TAG. Approve it in the \`production\` environment:"
+            echo "$GITHUB_SERVER_URL/$REPO/actions/workflows/deploy-production.yml"
+          } >> "$GITHUB_STEP_SUMMARY"
