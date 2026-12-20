@@ -451,7 +451,7 @@ class AudienceResolver
     }
 
     /**
-     * The Group's Executive — memberships holding at least one Role (§5). The rule lives in
+     * The Group's Executive — memberships in present standing holding at least one Role (§5). The rule lives in
      * {@see GroupMember::scopeHoldingRole()}, shared with meeting Participants.
      *
      * @return Collection<int, Member>

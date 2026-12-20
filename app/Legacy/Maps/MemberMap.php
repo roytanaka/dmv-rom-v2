@@ -103,6 +103,30 @@ final class MemberMap
         return $codes;
     }
 
+    /**
+     * Whether a `Members` row is an exec position account (#1224): Legacy makes an exec seat by
+     * overwriting a row with the title as the first name and ": <officeholder>" as the last
+     * name, with the Admin Category. It is a seat, not a person, and Legacy renames it when the
+     * officeholder changes. The Category guards a real person's name typed with a stray colon.
+     */
+    public static function isPositionAccount(object $row): bool
+    {
+        return str_starts_with(trim((string) $row->Last_Name), ':')
+            && strtolower(trim((string) $row->Category)) === 'admin';
+    }
+
+    /** The officeholder a position account names: its last name after the colon. */
+    public static function officeholderName(object $row): string
+    {
+        return trim(substr(trim((string) $row->Last_Name), 1));
+    }
+
+    /** A person's name for matching: lowercase, with single spaces. */
+    public static function nameKey(string $name): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $name)));
+    }
+
     public static function isReinstate(?string $code): bool
     {
         return strtolower(trim((string) $code)) === self::REINSTATE;

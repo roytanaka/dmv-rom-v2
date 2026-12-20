@@ -75,7 +75,8 @@ final class InvitationImporter implements Importer
         $query = $run->legacy->table(self::SOURCE)->where('Active', 1)->where('startdate', '>=', $today)->orderBy('ID');
 
         foreach ($run->legacy->rows($query) as $row) {
-            $hostId = MemberImporter::memberId($this->run, $row->CreatorID);
+            // A position account's Invitation is its officeholder's (#1224).
+            $hostId = MemberImporter::memberId($this->run, $this->run->holderOf($row->CreatorID));
 
             if ($hostId === null) {
                 $orphans[] = (int) $row->CreatorID;

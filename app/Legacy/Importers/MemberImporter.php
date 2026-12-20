@@ -28,8 +28,9 @@ use Throwable;
  * password, so they sign in with the First sign-in until they choose one (ADR-0035 §7, #1181).
  *
  * v2 allows an email once, so {@see MemberEmails::assign()} decides which row keeps a shared
- * address. Legacy keeps dates and years as free text; {@see DateText} parses the known shapes
- * and the rest is left empty with a warning.
+ * address. An exec position account is not a Member and is left out (#1224,
+ * {@see MemberMap::isPositionAccount()}). Legacy keeps dates and years as free text;
+ * {@see DateText} parses the known shapes and the rest is left empty with a warning.
  */
 final class MemberImporter implements Importer
 {
@@ -78,6 +79,10 @@ final class MemberImporter implements Importer
 
         $members = $run->sync(Member::class, self::OWNED);
         $rows = $run->legacy->rows($run->legacy->table(self::SOURCE)->orderBy('MemberID'))->all();
+        $positions = array_filter($rows, MemberMap::isPositionAccount(...));
+        $rows = array_values(array_diff_key($rows, $positions));
+
+        $this->leaveOutPositionAccounts($positions, $rows);
 
         $assigned = MemberEmails::assign($rows);
 
@@ -93,6 +98,50 @@ final class MemberImporter implements Importer
                 $row->MemberID,
                 owned: $this->owned($row, $assigned['emails'][(int) $row->MemberID]),
             );
+        }
+    }
+
+    /**
+     * Leave out the exec position accounts (#1224), and find each one's officeholder: the Member
+     * the ": <name>" suffix names. A Member in `MembersExec` wins a tie, such as a Donor row of
+     * the same name. With no one Member of that name the account's seats and Invitations are
+     * not imported, with a warning. Its history (sign-ins, hours, uploads, replies) is not
+     * imported either way: Legacy renames the row for each officeholder, so it is no one's.
+     *
+     * @param  array<int, object>  $positions
+     * @param  list<object>  $people
+     */
+    private function leaveOutPositionAccounts(array $positions, array $people): void
+    {
+        if ($positions === []) {
+            return;
+        }
+
+        $byName = [];
+
+        foreach ($people as $row) {
+            $byName[MemberMap::nameKey($row->First_Name.' '.$row->Last_Name)][] = (int) $row->MemberID;
+        }
+
+        $execs = $this->run->legacy->rows($this->run->legacy->table('MembersExec')->where('MembersID', '>', 0))
+            ->map(fn (object $row) => (int) $row->MembersID)->all();
+
+        foreach ($positions as $row) {
+            $name = MemberMap::officeholderName($row);
+            $named = $byName[MemberMap::nameKey($name)] ?? [];
+            $inExec = array_values(array_intersect($named, $execs));
+
+            $officeholder = match (true) {
+                count($named) === 1 => $named[0],
+                count($inExec) === 1 => $inExec[0],
+                default => null,
+            };
+
+            if ($officeholder === null) {
+                $this->run->warn('members', "Member {$row->MemberID} is the position account \"".trim((string) $row->First_Name)."\" for \"{$name}\", but no one Member has that name: its seats and Invitations are not imported.");
+            }
+
+            $this->run->leaveOutPositionAccount((int) $row->MemberID, $officeholder);
         }
     }
 

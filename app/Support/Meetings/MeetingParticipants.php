@@ -25,7 +25,7 @@ use Illuminate\Support\Collection;
  *   the "Whole Group" Audience's rule); never its sub-groups. The root DMV Group stores no
  *   roster (ADR-0036 §9): it means exactly the "All Members" Audience set
  *   ({@see Category::allMembers()}, {@see countsInRoot()}).
- * - `executive`: memberships holding at least one Role there ({@see GroupMember::scopeHoldingRole()},
+ * - `executive`: memberships in present standing holding at least one Role there ({@see GroupMember::scopeHoldingRole()},
  *   the "The group's Executive" Audience's rule).
  * - `member`: that one Member.
  *

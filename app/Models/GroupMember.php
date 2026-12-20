@@ -149,15 +149,15 @@ class GroupMember extends Model
     }
 
     /**
-     * Limit to memberships holding at least one Role: a Group's Executive. The other shared
-     * roster rule, read by the Audience "The group's Executive" and by an `executive` meeting
-     * Participant entry (ADR-0024 §5, ADR-0044 §2). Departure clears roles, so no standing
-     * filter is needed.
+     * Limit to memberships in present standing that hold at least one Role: a Group's
+     * Executive. The other shared roster rule, read by the Audience "The group's Executive" and
+     * by an `executive` meeting Participant entry (ADR-0024 §5, ADR-0044 §2). An Inactive or
+     * on-leave role-holder is not Executive (#1224).
      *
      * @param  Builder<GroupMember>  $query
      */
     public function scopeHoldingRole(Builder $query): void
     {
-        $query->whereHas('roles');
+        $query->inPresentStanding()->whereHas('roles');
     }
 }
