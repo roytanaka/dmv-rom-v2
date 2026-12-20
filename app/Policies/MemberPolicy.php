@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Category;
 use App\Enums\CategoryGroup;
 use App\Enums\Role;
 use App\Models\GroupMember;
@@ -88,6 +89,15 @@ class MemberPolicy
     public function removePersonalData(Member $actor): bool
     {
         return $actor->hasMemberAdminAuthority();
+    }
+
+    /**
+     * Who may open the Emergency information page (#1208, ADR-0038 §4): Category Security and
+     * member-administration authority. Super-tier passes via the Gate::before short-circuit.
+     */
+    public function viewEmergencyInformation(Member $actor): bool
+    {
+        return $actor->category === Category::Security || $actor->hasMemberAdminAuthority();
     }
 
     /**
