@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Laravel\Pennant\Feature;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 use Mcamara\LaravelLocalization\Traits\LoadsTranslatedCachedRoutes;
@@ -41,6 +42,11 @@ class AppServiceProvider extends ServiceProvider
         // not Pennant's default 400. Authorization still runs behind it; a flag never grants.
         Feature::discover();
         EnsureFeaturesAreActive::whenInactive(fn () => abort(404));
+
+        // Every v2 password (ADR-0035 §7): at least 8 characters, no composition rules, refused
+        // when it appears in a known breach list. The check sends only a 5-character hash prefix,
+        // and passes when the breach service can't be reached.
+        Password::defaults(fn () => Password::min(8)->uncompromised());
 
         // Strict-model mode everywhere but production (#153, ADR-0017 §1). Silently
         // dropped mass-assignment — the exact vector that could flip `super_tier` —

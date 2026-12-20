@@ -89,9 +89,12 @@ it('has the same keys in English and French', function () {
 
 it('has a line for every key the code asks for', function () {
     $root = dirname(__DIR__, 2);
-    // Laravel ships its own validation and password lines; lang/en need not repeat them.
-    $catalogue = langCatalogue("{$root}/lang/en")
-        + langCatalogue("{$root}/vendor/laravel/framework/src/Illuminate/Translation/lang/en");
+    // Laravel ships its own validation and password lines; lang/en need not repeat them. A
+    // lang/en file overrides single lines of the framework's file, as Laravel's loader does.
+    $catalogue = array_replace_recursive(
+        langCatalogue("{$root}/vendor/laravel/framework/src/Illuminate/Translation/lang/en"),
+        langCatalogue("{$root}/lang/en"),
+    );
 
     $files = (new Finder)->files()
         ->name(['*.php', '*.vue', '*.ts'])->notName(['*.test.ts', '*.spec.ts'])
