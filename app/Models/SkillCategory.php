@@ -11,8 +11,8 @@ use Illuminate\Support\Collection;
 
 /**
  * An org-owned grouping heading for the Skills catalog (PRD #243) — Communications,
- * Business Skills, Digital Knowledge, Leadership Skills, and the like. Seed-only this
- * slice: the vocabulary ships as an idempotent seeder keyed on `code`, and `active`
+ * Business Skills, Digital Knowledge, Leadership Skills, and the like. Legacy's own
+ * categories under Legacy's codes, loaded by a migration (#1221), with no editor; `active`
  * retires a whole category without deleting rows so historical `member_skill`
  * selections survive.
  */

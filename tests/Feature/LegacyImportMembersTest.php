@@ -614,29 +614,24 @@ it('rewrites a Member\'s languages when Legacy changes the text', function () {
         ->and(lastRun()->counts['member_languages'])->toBe(['inserted' => 0, 'updated' => 1, 'deleted' => 1, 'unchanged' => 1]);
 });
 
-it('imports a Member\'s skills, and lists an unknown skill code as a warning', function () {
-    // v2's catalogue has its own codes: a Legacy skill is the v2 skill with its code or its name.
-    $communications = SkillCategory::factory()->create();
-    $copywriting = Skill::factory()->for($communications, 'category')->create(['code' => 'copywriting', 'name' => 'Copywriting']);
-    $speaking = Skill::factory()->for($communications, 'category')->create(['code' => 'pbsp', 'name' => 'Speaking in public']);
-    LegacyFixture::skill('COPY', 'Copywriting');
-    LegacyFixture::skill('PBSP', 'Public Speaking');
-    LegacyFixture::skill('FIBD', 'Finance and Budget Mgmt', 'Business Skills');
-    LegacyFixture::skill('MORE', 'Want to know more about how to contribute to the DMV', 'Leadership Skills');
+it('imports a Member\'s skills by Legacy\'s code, and lists an unknown skill code as a warning', function () {
+    // v2's catalogue is Legacy's, under Legacy's codes (#1221). CONS is a skill Legacy retired.
+    $copywriting = Skill::where('code', 'COPY')->sole();
+    $speaking = Skill::where('code', 'PBSP')->sole();
 
     // The digit is a dead proficiency level; MORE and EXEC were never skills (ADR-0038 §15).
-    LegacyFixture::member(['MemberID' => 260, 'First_Name' => 'Lea', 'Last_Name' => 'Skilled', 'Skills_Code' => '1COPY;2PBSP;1FIBD;1MORE;1EXEC;']);
-    LegacyFixture::member(['MemberID' => 261, 'First_Name' => 'Max', 'Last_Name' => 'Typed', 'Skills_Code' => ';Ability to speak to Groups;1FIBD']);
+    LegacyFixture::member(['MemberID' => 260, 'First_Name' => 'Lea', 'Last_Name' => 'Skilled', 'Skills_Code' => '1COPY;2pbsp;1CONS;1MORE;1EXEC;']);
+    LegacyFixture::member(['MemberID' => 261, 'First_Name' => 'Max', 'Last_Name' => 'Typed', 'Skills_Code' => ';Ability to speak to Groups;1CONS']);
     LegacyFixture::member(['MemberID' => 262, 'First_Name' => 'Nia', 'Last_Name' => 'Unskilled', 'Skills_Code' => ';']);
 
     $this->artisan('legacy:import')->assertSuccessful();
 
-    expect(importedMember('Skilled')->skills()->orderBy('skills.id')->pluck('skills.id')->all())->toBe([$copywriting->id, $speaking->id])
+    expect(importedMember('Skilled')->skills()->orderBy('skills.id')->pluck('skills.id')->all())->toBe([$speaking->id, $copywriting->id])
         ->and(importedMember('Typed')->skills()->count())->toBe(0)
         ->and(importedMember('Unskilled')->skills()->count())->toBe(0)
         ->and(lastRun()->counts['member_skill'])->toBe(['inserted' => 2, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0])
         ->and(problems('warning', 'member_skill'))->toBe([
-            'The skill code "FIBD" (Finance and Budget Mgmt) is not a v2 skill: left out for 2 Members.',
+            'The skill code "CONS" (Consulting) is not a v2 skill: left out for 2 Members.',
             'The skill code "Ability to speak to Groups" is not a v2 skill: left out for 1 Member.',
         ]);
 
@@ -651,8 +646,7 @@ it('imports a Member\'s skills, and lists an unknown skill code as a warning', f
 });
 
 it('rolls back a run that would delete more than 5% of the Members\' skills', function () {
-    $skill = Skill::factory()->create(['code' => 'copy']);
-    LegacyFixture::skill('COPY', 'Copywriting');
+    $skill = Skill::where('code', 'COPY')->sole();
     LegacyFixture::member(['MemberID' => 270, 'First_Name' => 'Ola', 'Last_Name' => 'Keeps', 'Skills_Code' => '1COPY;']);
     $this->artisan('legacy:import')->assertSuccessful();
 
@@ -673,17 +667,10 @@ it('reports a reference list that differs from v2\'s and does not overwrite it',
     LegacyFixture::table('MembersCategoryFees')->where('Code', 'LOA')->delete();
     // Service awards: Legacy has one more.
     LegacyFixture::table('MembersServiceAwards')->insert(['Code' => '65 yr', 'Name' => '65 years']);
-    // Skills: v2's catalogue is its own. One skill is in both, under another code.
-    $business = SkillCategory::factory()->create(['name' => 'Business Skills']);
-    $digital = SkillCategory::factory()->create(['name' => 'Digital Knowledge']);
-    Skill::factory()->for($business, 'category')->create(['code' => 'spreadsheets', 'name' => 'Spreadsheets']);
-    Skill::factory()->for($business, 'category')->create(['code' => 'fundraising', 'name' => 'Fundraising']);
-    Skill::factory()->for($digital, 'category')->create(['code' => 'it-support', 'name' => 'IT support', 'active' => false]);
-    LegacyFixture::skill('EXCL', 'Spreadsheets', 'Business Skills');
-    LegacyFixture::skill('FIBD', 'Finance and Budget Mgmt', 'Business Skills');
-    LegacyFixture::skill('GOVN', 'Governance', 'Professional Skills');
-    LegacyFixture::skill('EXEC', 'Interested in joining the executive of a DMV team', 'Business Skills');
-    LegacyFixture::table('MembersSkills')->insert(['CategoryCode' => 'BUSI', 'Code' => 'OLD', 'Name' => 'Retired skill', 'Active' => 0]);
+    // Skills: Legacy added a skill and a category, deleted a skill and retired a category.
+    LegacyFixture::skill('AIPR', 'AI prompting', 'Volunteer Care');
+    LegacyFixture::table('MembersSkills')->where('Code', 'TIME')->delete();
+    LegacyFixture::table('MembersSkillsCategory')->where('Code', 'CRM')->update(['Active' => 0]);
 
     $this->artisan('legacy:import')->assertSuccessful();
 
@@ -695,10 +682,10 @@ it('reports a reference list that differs from v2\'s and does not overwrite it',
             'v2\'s Service awards differ from Legacy\'s MembersServiceAwards. Only in Legacy: 65 yr.',
         ])
         ->and(problems('warning', 'skills'))->toBe([
-            'v2\'s skills differ from Legacy\'s MembersSkills. Only in Legacy: Finance and Budget Mgmt (FIBD); Governance (GOVN). Only in v2: Fundraising.',
+            'v2\'s skills differ from Legacy\'s MembersSkills. Only in Legacy: AI prompting (AIPR). Only in v2: Time Management.',
         ])
         ->and(problems('warning', 'skill_categories'))->toBe([
-            'v2\'s skill categories differ from Legacy\'s MembersSkillsCategory. Only in Legacy: Professional Skills. Only in v2: Digital Knowledge.',
+            'v2\'s skill categories differ from Legacy\'s MembersSkillsCategory. Only in Legacy: Volunteer Care. Only in v2: Customer Relations.',
         ]);
 
     // v2's lists are as they were seeded.
@@ -706,8 +693,10 @@ it('reports a reference list that differs from v2\'s and does not overwrite it',
         ->and(FeeCategory::where('code', 'Hon')->value('name'))->toBe('Honorary')
         ->and(FeeCategory::pluck('code')->sort()->values()->all())->toBe(['Active', 'Active-SR', 'Active-ST', 'Hon', 'LOA', 'Sust', 'Sust-SR'])
         ->and(ServiceAward::count())->toBe(12)
-        ->and(Skill::pluck('code')->sort()->values()->all())->toBe(['fundraising', 'it-support', 'spreadsheets'])
-        ->and(SkillCategory::count())->toBe(2);
+        ->and(Skill::count())->toBe(30)
+        ->and(Skill::where('code', 'AIPR')->exists())->toBeFalse()
+        ->and(Skill::where('code', 'TIME')->value('active'))->toBeTrue()
+        ->and(SkillCategory::count())->toBe(8);
 });
 
 it('takes over a language a member admin added in v2', function () {

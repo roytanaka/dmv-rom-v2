@@ -32,6 +32,9 @@ function renewedMember(array $attributes = []): Member
 }
 
 it('shows the skills step with the Member\'s skills checked', function () {
+    // Without the catalogue the migration loads, so only this test's rows are in it.
+    Skill::query()->delete();
+    SkillCategory::query()->delete();
     openRenewalStep();
     $member = renewedMember();
     $category = SkillCategory::factory()->create();

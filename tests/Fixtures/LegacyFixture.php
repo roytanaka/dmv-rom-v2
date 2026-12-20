@@ -562,8 +562,8 @@ final class LegacyFixture
     }
 
     /**
-     * Legacy's fee categories and Service awards, as the 16 December 2026 dump has them. They
-     * equal the lists v2's migration seeds, so a run reports no difference.
+     * Legacy's fee categories, Service awards and skills, as the 16 December 2026 dump has them.
+     * They equal the lists v2's migrations load, so a run reports no difference.
      */
     public static function seedReferenceLists(): void
     {
@@ -583,7 +583,37 @@ final class LegacyFixture
             fn (int $years) => ['Code' => "{$years} yr", 'Name' => "{$years} years", 'Active' => 1],
             range(5, 60, 5),
         ));
+
+        foreach (self::SKILLS as $category => [$categoryName, $skills]) {
+            self::table('MembersSkillsCategory')->insert(['Code' => $category, 'Name' => $categoryName]);
+
+            foreach ($skills as $code => $name) {
+                self::table('MembersSkills')->insert(['CategoryCode' => $category, 'Code' => $code, 'Name' => $name]);
+            }
+        }
+
+        self::table('MembersSkillsCategory')->insert(['Code' => 'PLAN', 'Name' => 'Planning', 'Active' => 0]);
+        self::table('MembersSkills')->insert([
+            ['CategoryCode' => 'LDR', 'Code' => 'EXEC', 'Name' => 'Interested in joining the executive of a DMV team', 'Active' => 1],
+            ['CategoryCode' => 'BUSINESS', 'Code' => 'CONS', 'Name' => 'Consulting', 'Active' => 0],
+        ]);
     }
+
+    /**
+     * Legacy's active skill categories in ID order, each with its active skills.
+     *
+     * @var array<string, array{0: string, 1: array<string, string>}>
+     */
+    private const SKILLS = [
+        'COMM' => ['Communications', ['TREF' => 'Translate EN > FR', 'PRPP' => 'Presentation Preparation', 'PBSP' => 'Public Speaking', 'WRED' => 'Writing and Editing', 'COPY' => 'Copywriting']],
+        'BUSINESS' => ['Business Skills', ['FIBD' => 'Finance and Budget Mgmt', 'ANAT' => 'Analysis of process or data ']],
+        'HRMGMT' => ['Human Resource Management', ['RCRT' => 'Recruitment', 'HRSC' => 'Human Resources Professional', 'TRNG' => 'Teaching and Training', 'CHNG' => 'Change Management']],
+        'CRM' => ['Customer Relations', ['PBRL' => 'Internal Collaboration', 'CSCM' => 'Customer Service, DEI (Diversity, Equity and Inclusion)']],
+        'ORGZ' => ['Organizational Skills', ['SCHD' => 'Scheduling', 'PRJM' => 'Project Management', 'TIME' => 'Time Management']],
+        'PROFSS' => ['Professional Skills', ['FLVD' => 'Film, Video and Photography', 'GOVN' => 'Governance', 'ARTG' => 'Art and Graphics', 'LIBR' => 'Librarian or Archivist', 'RSCH' => "Research\t"]],
+        'DIGITAL' => ['Digital Knowledge', ['EXCL' => 'Spreadsheets', 'PWPT' => 'Slideshows', 'SOCL' => 'Social Media ', 'WBPR' => 'Web Programming ', 'WDPR' => 'Word Processing', 'DPUB' => 'Desktop Publishing']],
+        'LDR' => ['Leadership Skills', ['COCH' => 'Coaching', 'PRBS' => 'Problem Solving', 'STRT' => 'Strategic Thinking and Planning']],
+    ];
 
     /**
      * Insert one `Committee` row and return its ID.
