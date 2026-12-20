@@ -1,0 +1,61 @@
+# Production deploy and rollback
+
+Production is the Beta install at `beta.dmv-rom.ca` until Cutover, when `dmv-rom.ca` points at the same install ([ADR-0035](adr/0035-beta-and-cutover.md) §3). A Release tag deploys it through `.github/workflows/deploy-production.yml`, after approval in the `production` GitHub Environment ([ADR-0042](adr/0042-releases-versions-and-feature-flags.md) §7). `scripts/deploy.sh` is the procedure.
+
+## Server layout
+
+On the Stormweb account (DirectAdmin), `~/domains/beta.dmv-rom.ca/`:
+
+| Path                             | What it is                                                                                                              |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `releases/<version>-<shortsha>/` | One folder per deploy. The deploy keeps the live one and the two newest others.                                         |
+| `shared/.env`                    | The production settings. Every release links to it. Never in git.                                                       |
+| `shared/storage/`                | Uploads, logs, sessions, the maintenance flag, database snapshots (`storage/db-snapshots/`). Every release links to it. |
+| `current`                        | Symlink to the live release, such as `releases/0.1.0-a2b699e`.                                                          |
+| `public_html`                    | The subdomain's document root: a symlink to `current/public`.                                                           |
+
+A deploy rsyncs into a new release folder, which is not live, runs `composer install`, migrations and the caches there, and then switches `current` in one step (`ln -sfn` to a temporary name, then `mv -T`). Pending migrations put the site behind the maintenance page until the switch, with a `mysqldump` first. Without pending migrations, visitors see no downtime.
+
+PHP caches resolved paths for up to two minutes (`realpath_cache_ttl`), so for a short while after a switch some requests can still run the previous release. Both releases share the database and storage, so this is harmless.
+
+## Deploy
+
+1. Cut a Release (#1091), or push a `vX.Y.Z` tag on `main`, or run the workflow by hand for a tag: `gh workflow run deploy-production.yml --ref v0.1.0`.
+2. Approve the deploy in the run's `production` environment.
+3. The run ends with a smoke check of `https://beta.dmv-rom.ca/`.
+
+## Rollback
+
+Who decides: the maintainer. Roll back when a Release breaks something that switching a flag off does not fix ([ADR-0042](adr/0042-releases-versions-and-feature-flags.md) §14: switch the flag off first, then fix forward).
+
+Over SSH:
+
+```
+cd ~/domains/beta.dmv-rom.ca
+ls -lt releases/                 # newest first
+readlink current                 # the live one
+ln -sfn releases/<previous> current.tmp && mv -T current.tmp current
+```
+
+The switch takes effect at once. The previous release's caches are still in its folder.
+
+**If the bad Release ran migrations**, the database is ahead of the previous code. Migrations only add while a feature is flagged, so the previous code usually runs fine on the newer schema. If it does not, restore the snapshot taken just before the migration:
+
+```
+ls -t shared/storage/db-snapshots/ | head -1
+mysql -u <DB_USERNAME> -p <DB_DATABASE> < shared/storage/db-snapshots/<that file>
+```
+
+A restore loses every change made since the snapshot. On Beta that is only Tester work, which the nightly import overwrites anyway.
+
+Then fix forward on `main` and cut a patch Release.
+
+## Scheduler
+
+One cron line runs the scheduler, including the nightly `legacy:import` at 04:30 when `LEGACY_IMPORT_ENABLED=true`:
+
+```
+* * * * * cd /home/dmvromca/domains/beta.dmv-rom.ca/current && /usr/local/php84/bin/php artisan schedule:run >> /dev/null 2>&1
+```
+
+`cd current` resolves the symlink each minute, so the cron line never needs to change after a deploy.

@@ -1,0 +1,168 @@
+name: deploy-production
+
+# A Release tag deploys to production (Beta at beta.dmv-rom.ca, then dmv-rom.ca at
+# Cutover) behind approval in the `production` GitHub Environment (ADR-0042 §7,
+# ADR-0035 §3, #1090). Run it for a tag only: a pushed `v*` tag starts it, and the
+# Cut release workflow (#1091) or a person starts it by hand with the tag as the ref
+# (`gh workflow run deploy-production.yml --ref v0.1.0`). A tag pushed by another
+# workflow's GITHUB_TOKEN does not start workflows, hence workflow_dispatch.
+#
+# Atomic releases: the bundle goes into a fresh releases/<version>-<shortsha> folder
+# that is not live yet; scripts/deploy.sh links shared/.env and shared/storage, runs
+# composer, migrations (behind the maintenance page, with a snapshot) and the caches
+# there, then switches the `current` symlink. Server layout and rollback:
+# docs/production-deploy.md.
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  BASE_PATH: ~/domains/beta.dmv-rom.ca
+  SMOKE_URL: https://beta.dmv-rom.ca/
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+
+    steps:
+      # The Version is the tag without its `v` (ADR-0042 §15). Refuse a branch run.
+      - name: Read the Version from the tag
+        id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" != "tag" || ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Run this for a Release tag such as v0.1.0 (got $GITHUB_REF_TYPE '$GITHUB_REF_NAME')."
+            exit 1
+          fi
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release=$VERSION-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Install Composer dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
+
+      - name: Install pnpm dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build assets (Vite)
+        run: pnpm run build
+
+      - name: Package deploy bundle
+        run: |
+          tar \
+            --exclude='./.git' \
+            --exclude='./node_modules' \
+            --exclude='./vendor' \
+            --exclude='./tests' \
+            --exclude='./storage' \
+            --exclude='./.env' \
+            --exclude='./.env.*' \
+            -czf "$RUNNER_TEMP/deploy-bundle.tar.gz" .
+
+      - name: Upload deploy bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: deploy-bundle
+          path: ${{ runner.temp }}/deploy-bundle.tar.gz
+          retention-days: 30
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    # Pauses here until a required reviewer approves the deploy.
+    environment:
+      name: production
+      url: https://beta.dmv-rom.ca/
+
+    env:
+      RELEASE: ${{ needs.build.outputs.release }}
+      VERSION: ${{ needs.build.outputs.version }}
+
+    steps:
+      - name: Download deploy bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: deploy-bundle
+
+      - name: Extract deploy bundle
+        run: |
+          mkdir -p deploy
+          tar -xzf deploy-bundle.tar.gz -C deploy
+
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.STORMWEB_SSH_KEY }}
+
+      - name: Add Stormweb host to known_hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "${{ secrets.STORMWEB_SSH_HOST }}" >> ~/.ssh/known_hosts
+
+      # Refuse to rsync over the live release (a re-run of a deployed tag). Seed a new
+      # release with the live release's vendor/, so composer install on the server only
+      # changes what composer.lock changed.
+      - name: Create the release folder
+        run: |
+          ssh "${{ secrets.STORMWEB_SSH_USER }}@${{ secrets.STORMWEB_SSH_HOST }}" \
+            "cd ${{ env.BASE_PATH }} && if [ \"\$(readlink current)\" = releases/$RELEASE ]; then echo releases/$RELEASE is already live >&2; exit 1; fi && mkdir -p releases/$RELEASE && if [ -d current/vendor ] && [ ! -d releases/$RELEASE/vendor ]; then cp -a current/vendor releases/$RELEASE/vendor; fi"
+
+      - name: Rsync into the release folder
+        run: |
+          rsync -az --delete \
+            --exclude='/.env' \
+            --exclude='/storage' \
+            --exclude='/vendor/' \
+            deploy/ \
+            "${{ secrets.STORMWEB_SSH_USER }}@${{ secrets.STORMWEB_SSH_HOST }}:${{ env.BASE_PATH }}/releases/$RELEASE/"
+
+      - name: Run deploy script on Stormweb
+        run: |
+          DEPLOYED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          ssh "${{ secrets.STORMWEB_SSH_USER }}@${{ secrets.STORMWEB_SSH_HOST }}" \
+            "cd ${{ env.BASE_PATH }}/releases/$RELEASE && bash scripts/deploy.sh production ${{ github.sha }} $DEPLOYED_AT $VERSION"
+
+      - name: Smoke check
+        run: curl -sf "${{ env.SMOKE_URL }}" > /dev/null

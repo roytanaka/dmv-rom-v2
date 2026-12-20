@@ -2,9 +2,18 @@
 #
 # Deploy procedure for the DMV-ROM rebuild on Stormweb shared hosting.
 #
-# Invoked by .github/workflows/deploy-staging.yml (and deploy-production.yml
-# once slice 3 lands) over SSH, after the workflow has already rsync'd the
-# build artifact into the environment's project root.
+# Invoked over SSH after the workflow has rsync'd the build artifact:
+#   - deploy-staging.yml rsyncs into staging's project root, which is live.
+#   - deploy-production.yml rsyncs into a fresh, not-yet-live release folder,
+#     <base>/releases/<version>-<shortsha>, and runs this script from there (#1090).
+#
+# Production layout (atomic releases, #1090):
+#   <base>/releases/<version>-<shortsha>/   one folder per deploy; the last 3 are kept
+#   <base>/shared/.env, <base>/shared/storage/   kept across releases, linked into each
+#   <base>/current -> releases/<...>        switched in one step at the end
+#   <base>/public_html -> current/public    the domain's document root
+# The live site keeps serving the previous release until `current` switches, so a
+# visitor never sees half-copied files. Rollback: docs/production-deploy.md.
 #
 # Usage:  scripts/deploy.sh <environment> <commit-sha> <deployed-at> <version>
 # Where:  <environment> is "staging" or "production".
@@ -57,7 +66,32 @@ echo
 
 # Step 1 (rsync) is handled by the workflow itself before this script runs.
 # By the time we get here, the build artifact has already landed in the
-# project root, with .env / storage/ / bootstrap/cache/ preserved.
+# project root (staging: with .env / storage/ / bootstrap/cache/ preserved;
+# production: in a fresh release folder, linked to shared/ just below).
+
+if [[ "$ENVIRONMENT" == "production" ]]; then
+    RELEASE_DIR="$(pwd -P)"
+    RELEASES_DIR="$(dirname "$RELEASE_DIR")"
+    BASE_DIR="$(dirname "$RELEASES_DIR")"
+    RELEASE_NAME="$(basename "$RELEASE_DIR")"
+
+    if [[ "$(basename "$RELEASES_DIR")" != "releases" || ! -f "$BASE_DIR/shared/.env" || ! -d "$BASE_DIR/shared/storage" ]]; then
+        echo "Error: production runs from <base>/releases/<name>, beside <base>/shared/.env and <base>/shared/storage (got: $RELEASE_DIR)" >&2
+        exit 2
+    fi
+
+    if [[ "$(readlink "$BASE_DIR/current" 2>/dev/null || true)" == "releases/$RELEASE_NAME" ]]; then
+        echo "Error: releases/$RELEASE_NAME is already live; refusing to deploy over it" >&2
+        exit 2
+    fi
+
+    # Every release shares one .env and one storage/ (uploads, logs, sessions, the
+    # maintenance flag, database snapshots). The artifact's own storage/ is a skeleton.
+    echo "==> Step 1b: link shared .env and storage into releases/$RELEASE_NAME"
+    rm -rf .env storage
+    ln -s ../../shared/.env .env
+    ln -s ../../shared/storage storage
+fi
 
 echo "==> Step 2: composer install --no-dev --optimize-autoloader"
 $COMPOSER install --no-dev --optimize-autoloader --no-interaction
@@ -128,6 +162,7 @@ else
     # On a virgin DB it prints either "No migrations found" (table exists, empty)
     # or "Migration table not found." to stderr (table doesn't exist yet). Capture
     # stdout+stderr so the virgin-DB branch fires on a fresh production deploy.
+    WENT_DOWN=0
     STATUS_OUTPUT=$($ARTISAN migrate:status 2>&1 || true)
     if echo "$STATUS_OUTPUT" | grep -qE '(Pending|No migrations found|Migration table not found)'; then
         HAS_PENDING=1
@@ -168,8 +203,9 @@ else
         echo "==> Step 3b: php artisan migrate --force"
         $ARTISAN migrate --force
 
-        $ARTISAN up
-        trap - EXIT
+        # Stay down until `current` points at the new release (Step 7): the old code
+        # must not serve the new schema. The trap above still lifts maintenance on error.
+        WENT_DOWN=1
     else
         echo "    No pending migrations — skipping maintenance-mode wrapping (zero-downtime path)."
     fi
@@ -195,6 +231,26 @@ $ARTISAN event:cache
 
 echo "==> Step 6: queue:restart (no-op today; correct as queues come online)"
 $ARTISAN queue:restart
+
+if [[ "$ENVIRONMENT" == "production" ]]; then
+    # The switch: a new link under a temporary name, renamed over `current` in one
+    # step, so the document root never points at nothing or at a half-built release.
+    echo "==> Step 7: switch current -> releases/$RELEASE_NAME"
+    ln -sfn "releases/$RELEASE_NAME" "$BASE_DIR/current.tmp"
+    mv -T "$BASE_DIR/current.tmp" "$BASE_DIR/current"
+
+    if [[ "$WENT_DOWN" -eq 1 ]]; then
+        $ARTISAN up
+        trap - EXIT
+    fi
+
+    # Keep the live release and the two newest others (rollback targets).
+    echo "==> Step 8: prune old releases (keep 3)"
+    ls -1t "$RELEASES_DIR" | { grep -vxF "$RELEASE_NAME" || true; } | tail -n +3 | while read -r OLD; do
+        echo "    removing releases/$OLD"
+        rm -rf "${RELEASES_DIR:?}/$OLD"
+    done
+fi
 
 echo
 echo "==> Deploy to $ENVIRONMENT complete."
