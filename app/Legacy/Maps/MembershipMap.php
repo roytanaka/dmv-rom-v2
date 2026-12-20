@@ -76,14 +76,22 @@ final class MembershipMap
     ];
 
     /**
-     * The v2 standing of a Legacy `StatusID`, or null for one Legacy does not have. `0` is Admin:
-     * someone given access who is not a member, which v2 calls Inactive. `5` is Provisional or
-     * Transitional, `110` is the Resigned GDR writes into Les Amis.
+     * Legacy's Admin `StatusID`: a roster row that gives someone access to a committee without
+     * membership, often with role bits set. Legacy leaves these rows out of every roster, picker
+     * and mailing list. They are an access workaround, so the import skips them and their roles
+     * (#1224): v2 grants that access through its own tiers.
+     */
+    public const ADMIN = 0;
+
+    /**
+     * The v2 standing of a Legacy `StatusID`, or null for one Legacy does not have.
+     * {@see ADMIN} is not a standing. `5` is Provisional or Transitional, `110` is the Resigned
+     * GDR writes into Les Amis.
      */
     public static function status(int $statusId): ?MembershipStatus
     {
         return match ($statusId) {
-            0, 8 => MembershipStatus::Inactive,
+            8 => MembershipStatus::Inactive,
             1 => MembershipStatus::Full,
             2 => MembershipStatus::Loa,
             3 => MembershipStatus::Emeritus,

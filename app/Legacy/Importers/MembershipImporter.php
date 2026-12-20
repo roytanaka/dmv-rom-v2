@@ -23,6 +23,9 @@ use Illuminate\Support\Collection;
  * - **One membership per Member and Group.** Legacy holds a Member twice in one roster now and
  *   then (a Resigned row and a later Full one). The rows fold into one: the present rows win
  *   over the departed ones, and of those the newest (highest ID) gives the standing.
+ * - **Admin access rows are skipped** with their roles ({@see MembershipMap::ADMIN}, #1224).
+ * - **A position account's seat is its officeholder's** ({@see Run::holderOf()}, #1224), folded
+ *   with any seat they hold in their own name.
  * - **Standing** from `StatusID` ({@see MembershipMap::status()}). LOA dates only for a Member
  *   on leave: on a Resigned or Deceased row Legacy's `LOA` holds the day they left, and v2
  *   keeps leave dates on leave only.
@@ -200,7 +203,8 @@ final class MembershipImporter implements Importer
 
     /**
      * Read one Legacy membership row into `$rows`, by Legacy MemberID. A row for nobody
-     * (MemberID 0, a vacant seat) is skipped; a row for a Member Legacy no longer has is an
+     * (MemberID 0, a vacant seat) is skipped, and so is an Admin access row
+     * ({@see MembershipMap::ADMIN}); a row for a Member Legacy no longer has is an
      * orphan; a status Legacy does not have is a warning.
      *
      * @param  array<int, list<array{id: int, status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, roles: list<Role>}>>  $rows
@@ -210,7 +214,14 @@ final class MembershipImporter implements Importer
     {
         $legacyMemberId = (int) $row->MemberID;
 
-        if ($legacyMemberId === 0) {
+        if ($legacyMemberId === 0 || (int) $row->StatusID === MembershipMap::ADMIN) {
+            return;
+        }
+
+        // A position account's seat is its officeholder's (#1224).
+        $legacyMemberId = $this->run->holderOf($legacyMemberId);
+
+        if ($legacyMemberId === null) {
             return;
         }
 

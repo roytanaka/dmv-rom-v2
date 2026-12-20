@@ -121,7 +121,7 @@ A Member who holds at least one authority-bearing **role** (Chair, Secretary, Sc
 _Avoid_: using "officer" as an org-wide rank or as a synonym for the all-DMV grant (that is the **super-tier** — see **Admin**). On screen, a Group's officers together are its **Executive**.
 
 **Executive** (of a Group):
-Every membership that holds a **role** in a given **Group**, taken together: the screen word for that Group's **Officers**, as Adrian says it. "Gallery Interpreters Executive" is a set of people, not a Group.
+Every membership in present standing that holds a **role** in a given **Group**, taken together: the screen word for that Group's **Officers**, as Adrian says it. "Gallery Interpreters Executive" is a set of people, not a Group.
 _Avoid_: "officers" on screen, and confusing a Group's Executive with **DMV Executive**, which is a Group of its own.
 
 **DMV Executive**:

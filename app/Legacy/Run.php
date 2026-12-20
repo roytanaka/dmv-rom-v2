@@ -40,6 +40,9 @@ final class Run
     /** @var list<callable(): void> */
     private array $afterCommit = [];
 
+    /** @var array<int, ?int> a position account's Legacy MemberID => its officeholder's, or null (#1224) */
+    private array $positionAccounts = [];
+
     public function __construct(
         public readonly int $id,
         public readonly bool $final = false,
@@ -151,6 +154,11 @@ final class Run
      */
     public function missingMembers(string $area, string $table, array $ids, string $unit = 'row', string $who = 'Members', string $idLabel = 'MemberIDs'): void
     {
+        // A position account is left out on purpose and reported once, by the Members import.
+        if ($idLabel === 'MemberIDs') {
+            $ids = array_values(array_filter($ids, fn (int $id) => ! $this->isPositionAccount($id)));
+        }
+
         if ($ids === []) {
             return;
         }
@@ -161,6 +169,32 @@ final class Run
 
         $this->report(self::MISSING_MEMBER_LEVEL, $area, "{$count} {$table} ".($count === 1 ? "{$unit} points" : "{$unit}s point")
             ." at {$who} Legacy does not have ({$idLabel} ".implode(', ', $named).'): not imported.');
+    }
+
+    /**
+     * Record a Legacy exec position account the Members import left out (#1224), with the
+     * Legacy MemberID of the officeholder its seats and Invitations go to, or null for none.
+     */
+    public function leaveOutPositionAccount(int $legacyId, ?int $officeholder): void
+    {
+        $this->positionAccounts[$legacyId] = $officeholder;
+    }
+
+    /** Whether a Legacy MemberID is an exec position account the import leaves out (#1224). */
+    public function isPositionAccount(int|string|null $legacyId): bool
+    {
+        return array_key_exists((int) $legacyId, $this->positionAccounts);
+    }
+
+    /**
+     * Who holds what a Legacy MemberID holds now: the officeholder of a position account (null
+     * when the import found none), or the Member themself.
+     */
+    public function holderOf(int|string|null $legacyId): ?int
+    {
+        $legacyId = (int) $legacyId;
+
+        return $this->isPositionAccount($legacyId) ? $this->positionAccounts[$legacyId] : $legacyId;
     }
 
     private function report(string $level, string $area, string $message): void

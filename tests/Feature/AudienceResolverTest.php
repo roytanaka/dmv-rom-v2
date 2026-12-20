@@ -107,6 +107,20 @@ it('resolves the Group officers to memberships holding any Role', function () {
     expect(emails($resolved->recipients))->toBe(emails([member(OrgTreeSeeder::SCHEDULER_EMAIL)]));
 });
 
+it('leaves an Inactive role-holder out of the Group officers (#1224)', function () {
+    $inactive = Member::factory()->create();
+    GroupMember::factory()->status(MembershipStatus::Inactive)->create(['group_id' => $this->docents->id, 'member_id' => $inactive->id])
+        ->roles()->create(['role' => Role::Chair]);
+
+    $resolved = resolver()->resolve(
+        member(OrgTreeSeeder::SCHEDULER_EMAIL),
+        AudienceContext::group($this->docents),
+        AudienceKey::GroupOfficers,
+    );
+
+    expect(emails($resolved->recipients))->toBe(emails([member(OrgTreeSeeder::SCHEDULER_EMAIL)]));
+});
+
 it('labels the Group officers Audience as the group’s Executive (ADR-0044 §9)', function () {
     $scheduler = member(OrgTreeSeeder::SCHEDULER_EMAIL);
     $context = AudienceContext::group($this->docents);

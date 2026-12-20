@@ -527,6 +527,19 @@ it('opens the papers through an Executive entry or a named entry', function () {
         ->and(meetingsTabFor(memberOf($group), $group)['meetings'][0]['can']['viewFiles'])->toBeFalse();
 });
 
+it('does not count an Inactive role-holder as the Group\'s Executive (#1224)', function () {
+    meetingsFlagOn();
+    $group = Group::factory()->workingGroup()->create();
+    $other = Group::factory()->workingGroup()->create();
+    $meeting = Meeting::factory()->create(['group_id' => $group->id, 'description' => 'Private notes']);
+    $meeting->participants()->create(['type' => 'executive', 'group_id' => $other->id]);
+    $inactive = Member::factory()->create();
+    GroupMember::factory()->status(MembershipStatus::Inactive)->create(['group_id' => $other->id, 'member_id' => $inactive->id])
+        ->roles()->create(['role' => Role::Chair]);
+
+    expect(meetingsTabFor($inactive, $group)['meetings'][0]['can']['viewFiles'])->toBeFalse();
+});
+
 it('gives the papers to the Group managers and the super-tier, not to a parent Group Chair', function () {
     meetingsFlagOn();
     $parent = Group::factory()->workingGroup()->create();

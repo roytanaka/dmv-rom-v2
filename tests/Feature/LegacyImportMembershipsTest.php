@@ -5,6 +5,7 @@ use App\Enums\MembershipStatus;
 use App\Enums\Role;
 use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\GroupMemberRole;
 use App\Models\LegacyImportRun;
 use App\Models\Member;
 use Illuminate\Support\Facades\DB;
@@ -130,7 +131,6 @@ it('maps each Legacy status to a standing, with leave dates only on leave', func
         ->and($membership->loa_start?->toDateString())->toBe($onLeave ? '2026-11-01' : null)
         ->and($membership->loa_end?->toDateString())->toBe($onLeave ? '2027-03-31' : null);
 })->with([
-    'Admin' => [0, 'Admin', MembershipStatus::Inactive],
     'Full' => [1, 'Full', MembershipStatus::Full],
     'LOA' => [2, 'LOA', MembershipStatus::Loa],
     'Emeritus' => [3, 'Emeritus', MembershipStatus::Emeritus],
@@ -144,6 +144,36 @@ it('maps each Legacy status to a standing, with leave dates only on leave', func
     'Resigned from GDR' => [110, 'Resigned', MembershipStatus::Resigned],
     'Deceased' => [99, 'Deceased', MembershipStatus::Deceased],
 ]);
+
+it('skips an Admin access row and the roles on it', function () {
+    // Legacy's StatusID 0 gives access without membership; v2 grants access through its own tiers.
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
+    LegacyFixture::roster('docent', ['MemberID' => 10, 'StatusID' => 0, 'Status' => 'Admin', 'Chair' => 1, 'Vetting' => 1]);
+    LegacyFixture::subCommitteeMember(['subCommitteeID' => 81, 'MemberID' => 10, 'StatusID' => 0, 'Status' => 'Admin', 'isChair' => 1]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(GroupMember::count())->toBe(0)
+        ->and(GroupMemberRole::count())->toBe(0)
+        ->and(latestImportRun()->status)->toBe(LegacyImportStatus::Clean);
+});
+
+it('removes an imported membership once its row is an Admin access row', function () {
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
+    LegacyFixture::member(['MemberID' => 11, 'First_Name' => 'Grace', 'Last_Name' => 'Hopper']);
+    LegacyFixture::roster('reception', ['MemberID' => 10, 'Chair' => 1]);
+    LegacyFixture::roster('reception', ['MemberID' => 11, 'Secretary' => 1]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+    LegacyFixture::table('reception')->where('MemberID', 10)->update(['StatusID' => 0, 'Status' => 'Admin']);
+    $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
+
+    $reception = legacyGroup('Committee', 10);
+    expect(membershipIn($reception, 'Byron'))->toBeNull()
+        ->and(roleValues(membershipIn($reception, 'Hopper')))->toBe(['secretary'])
+        ->and(latestImportRun()->counts['group_member']['deleted'])->toBe(1)
+        ->and(latestImportRun()->counts['group_member_role']['deleted'])->toBe(1);
+});
 
 it('lists a status Legacy does not have as a warning and leaves the row out', function () {
     LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
