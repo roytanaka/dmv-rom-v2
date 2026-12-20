@@ -3,6 +3,7 @@
 namespace App\Support\Groups;
 
 use App\Actions\AddDonor;
+use App\Actions\RemoveDonor;
 use App\Enums\Category;
 use App\Features\PeopleRecords;
 use App\Models\Group;
@@ -48,6 +49,24 @@ class DonorRoster
         }
 
         return $donor->only(AddDonor::FIELDS);
+    }
+
+    /**
+     * What the roster's hard-remove of this row does as Remove a Donor (#1211), for its
+     * confirmation: `person` when the Member goes too, `membership` when only the membership goes,
+     * or null when the row is no Remove a Donor. Call only for a row the viewer may hard-remove.
+     *
+     * @return 'person'|'membership'|null
+     */
+    public static function removal(Member $viewer, Group $group, GroupMember $membership): ?string
+    {
+        $membership->setRelation('group', $group);
+
+        if (! RemoveDonor::appliesTo($membership, $viewer)) {
+            return null;
+        }
+
+        return app(RemoveDonor::class)->deletesPerson($membership) ? 'person' : 'membership';
     }
 
     /**

@@ -62,6 +62,10 @@ return [
         'create' => 'Create donor',
         'edit' => 'Edit donor',
         'edit_title' => 'Edit donor: :name',
+        // Remove a Donor (#1211): the confirmation says whether the person or only the membership goes.
+        'remove' => 'Remove donor',
+        'confirm_remove_person' => 'Remove this donor? They have no other group and no hours, so their record is deleted too, with their donations. This cannot be undone.',
+        'confirm_remove_membership' => 'Remove this donor from the group? Their donations here are deleted. Their record stays, because they belong to another group, have hours or are a Member. This cannot be undone.',
     ],
 
     // Roster tab (#189) — the Group-scoped Directory surface.

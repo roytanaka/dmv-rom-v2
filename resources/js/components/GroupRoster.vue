@@ -276,9 +276,11 @@ const reinstate = (member: RosterMember) => {
 };
 
 // Hard-remove — the true row delete, offered only for an added-in-error membership
-// with no dependent records (`can_hard_remove`).
+// with no dependent records (`can_hard_remove`). On a Donor row it is Remove a Donor (#1211),
+// whose confirmation says whether the person or only the membership goes.
 const hardRemove = (member: RosterMember) => {
-    if (window.confirm(trans('group.roster.confirm_remove'))) {
+    const message = member.donor_removal ? trans(`group.donor.confirm_remove_${member.donor_removal}`) : trans('group.roster.confirm_remove');
+    if (window.confirm(message)) {
         router.delete(route('group-members.destroy', { membership: member.membership_id }), { preserveScroll: true });
     }
 };
@@ -471,7 +473,7 @@ const hardRemove = (member: RosterMember) => {
                                         <template v-if="member.can_hard_remove">
                                             <DropdownMenuSeparator />
                                             <DropdownMenuItem class="text-destructive" @select="hardRemove(member)">{{
-                                                trans('group.roster.remove')
+                                                trans(member.donor_removal ? 'group.donor.remove' : 'group.roster.remove')
                                             }}</DropdownMenuItem>
                                         </template>
                                     </DropdownMenuContent>

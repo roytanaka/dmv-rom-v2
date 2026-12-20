@@ -277,6 +277,9 @@ export interface RosterMember {
     donations?: RosterDonation[];
     // The Edit donor dialog's fields (#1210), or null when the viewer may not edit this Donor.
     donor_fields: DonorFields | null;
+    // Remove a Donor's case for the confirmation (#1211): the person goes too, only the membership
+    // goes, or null when the row's hard-remove is no Remove a Donor.
+    donor_removal?: 'person' | 'membership' | null;
 }
 
 export interface RosterDonation {
