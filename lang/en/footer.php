@@ -10,8 +10,9 @@ return [
     // department name, pulled from institutional.php so it stays English in both locales.
     'copyright' => '© :start–:current :org',
     // The deployed version (#673, #1089): :version is the Version, such as 0.4.1 (staging adds
-    // the short commit, 0.4.1+a2b699e); :date is the deploy time.
-    'version' => 'Version :version, :date',
+    // the short commit, 0.4.1+a2b699e); :date is the deploy time, labelled so it doesn't read
+    // as the current date (#1223).
+    'version' => 'Version :version · Last updated: :date',
     // Local development has no deployed version.
     'version_dev' => 'Version dev',
 ];

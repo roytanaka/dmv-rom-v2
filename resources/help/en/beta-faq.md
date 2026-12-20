@@ -1,6 +1,6 @@
 # Beta questions and answers
 
-Beta lets you try the new DMV app before it replaces dmv-rom.ca. Nothing you do here is kept.
+Beta lets you try the new DMV app before it replaces dmv-rom.ca. Nothing you do here is kept, except your password and personal settings.
 
 ## What is Beta?
 
@@ -21,6 +21,10 @@ Keep doing real work at dmv-rom.ca. Sign up for Shifts there, and enter your hou
 3. Choose a new password. From then on, you sign in with that password.
 
 > **Tip:** Letter case does not matter for the 4 characters.
+
+## Is my Beta password reset every night?
+
+No. Once you choose your password, it stays. The nightly copy doesn't touch it, so you sign in with it every time. Your language and photo stay too.
 
 ## I can't sign in. What now?
 

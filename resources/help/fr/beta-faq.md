@@ -1,6 +1,6 @@
 # Questions et réponses sur la version bêta
 
-La version bêta vous permet d'essayer la nouvelle application du DMV avant qu'elle remplace dmv-rom.ca. Rien de ce que vous faites ici n'est conservé.
+La version bêta vous permet d'essayer la nouvelle application du DMV avant qu'elle remplace dmv-rom.ca. Rien de ce que vous faites ici n'est conservé, sauf votre mot de passe et vos préférences personnelles.
 
 ## Qu'est-ce que la version bêta?
 
@@ -21,6 +21,10 @@ Continuez votre vrai travail sur dmv-rom.ca. Inscrivez-vous aux quarts et entrez
 3. Choisissez un nouveau mot de passe. Ensuite, vous vous connectez avec ce mot de passe.
 
 > **Astuce :** Les majuscules et les minuscules n'ont pas d'importance pour les 4 caractères.
+
+## Mon mot de passe bêta est-il réinitialisé chaque nuit?
+
+Non. Une fois que vous avez choisi votre mot de passe, il reste le même. La copie de la nuit n'y touche pas, alors vous vous connectez toujours avec celui-ci. Votre langue et votre photo restent aussi.
 
 ## Je n'arrive pas à me connecter. Que faire?
 
