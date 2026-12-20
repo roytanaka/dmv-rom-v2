@@ -122,6 +122,7 @@ Automated via GitHub Actions. See [ADR-0007](adr/0007-dev-staging-deploy-strateg
 - Vite builds in CI; artifacts (`public/build/`) are rsync'd to Stormweb. Node is not installed on the production server.
 - Composer install + `php artisan migrate` run on the server via SSH from the deploy workflow.
 - Production deploys take a `mysqldump` of the DB before running migrations (fresh recovery point).
+- Production deploys are atomic: each goes into a new release folder and a `current` symlink switches at the end. Layout, rollback and the cron line: [production-deploy.md](production-deploy.md).
 
 ### Upload limits
 
