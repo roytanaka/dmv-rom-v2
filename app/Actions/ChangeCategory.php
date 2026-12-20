@@ -51,6 +51,20 @@ class ChangeCategory
     }
 
     /**
+     * A new Member's first entry (Add member, #1215, ADR-0038 §5): the starting Category, dated
+     * today, with none of the side effects. They apply to later entries.
+     */
+    public function start(Member $member, Category $category, ?Member $actor = null): CategoryChange
+    {
+        return DB::transaction(function () use ($member, $category, $actor): CategoryChange {
+            $change = $this->write($member, $category->value, OrgTime::now()->startOfDay(), null, $actor);
+            $this->recompute($member);
+
+            return $change;
+        });
+    }
+
+    /**
      * Reinstate (ADR-0038 §4): the Reinstate marker, then Active, both dated today. Sends nothing.
      */
     public function reinstate(Member $member, ?Member $actor = null): void

@@ -110,6 +110,27 @@ class MemberResource extends JsonResource
     }
 
     /**
+     * One row of the Emergency information page (#1208, ADR-0038 §4). The page is gated on
+     * `viewEmergencyInformation` as a whole, so the row skips the per-Member gates. The
+     * emergency contact leaves the server only here.
+     *
+     * @return array<string, mixed>
+     */
+    public function emergencyInformationRow(): array
+    {
+        return [
+            'id' => $this->id,
+            'first_name' => $this->first_name,
+            'last_name' => $this->last_name,
+            'phone' => $this->phone,
+            'alternate_phone' => $this->alternate_phone,
+            'business_phone' => $this->business_phone,
+            'emergency_contact' => $this->emergency_contact,
+            'emergency_contact_number' => $this->emergency_contact_number,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
