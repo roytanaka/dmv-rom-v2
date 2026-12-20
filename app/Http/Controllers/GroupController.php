@@ -6,6 +6,7 @@ use App\Enums\Category;
 use App\Enums\Kind;
 use App\Enums\ListingVisibility;
 use App\Enums\MembershipStatus;
+use App\Enums\ParticipantType;
 use App\Enums\Role;
 use App\Enums\ScheduleState;
 use App\Enums\ShiftAudience;
@@ -23,6 +24,7 @@ use App\Models\HandlingObject;
 use App\Models\HoursRecord;
 use App\Models\Meeting;
 use App\Models\MeetingLink;
+use App\Models\MeetingParticipant;
 use App\Models\Member;
 use App\Models\Post;
 use App\Models\Schedule;
@@ -30,10 +32,12 @@ use App\Models\Shift;
 use App\Models\ShiftKind;
 use App\Models\SignUp;
 use App\Models\Tour;
+use App\Policies\MeetingPolicy;
 use App\Support\Audiences\AudienceContext;
 use App\Support\Audiences\AudienceResolver;
 use App\Support\Bookings\BookingPayloads;
 use App\Support\DocumentLibrary;
+use App\Support\Meetings\MeetingParticipants;
 use App\Support\Objects\FavouritePayloads;
 use App\Support\Objects\ObjectPayloads;
 use App\Support\OrgTime;
@@ -210,6 +214,7 @@ class GroupController extends Controller
         // gets the Meetings tab or the Tours page with only the join notice, and no Meeting or
         // Tour data rides in the payload below.
         $joinNotice = match (true) {
+            // Behind the `meetings` flag every signed-in Member passes (ADR-0044 §3).
             $section === 'meetings' => ! $request->user()->can('viewAny', [Meeting::class, $group]),
             $section === 'tours' && $qualifications === null => ! $request->user()->can('view', [Tour::class, $group]),
             $section === 'objects' => ! $request->user()->can('view', [HandlingObject::class, $group]),
@@ -926,11 +931,16 @@ class GroupController extends Controller
      * too, so they can finish and publish them. Management authority is Group-scoped
      * — identical for every meeting in the Group — so it is resolved once.
      *
+     * Behind the `meetings` flag (#1193, ADR-0044 §3) each meeting also carries its Group and
+     * `can.publish` / `unpublish` / `viewFiles`; its papers only past `viewFiles`, and its
+     * Participant entries only for managers.
+     *
      * @return list<array<string, mixed>>
      */
     private function meetings(Request $request, Group $group): array
     {
         $canManage = $request->user()->can('create', [Meeting::class, $group]);
+        $flagOn = MeetingPolicy::flagOn($request->user());
         $now = CarbonImmutable::now();
 
         $meetings = $group->meetings()
@@ -938,7 +948,7 @@ class GroupController extends Controller
                 $canManage,
                 fn (Builder $query) => $query->published(),
             )
-            ->with('links')
+            ->with($flagOn && $canManage ? ['links', 'participants.group', 'participants.member'] : ['links'])
             ->orderBy('held_at')
             ->get();
 
@@ -952,33 +962,97 @@ class GroupController extends Controller
         // `values()` before mapping: partition and concat both carry the original
         // keys through, and a non-zero-indexed array would serialize as a JSON
         // object instead of the list the client iterates.
-        return $upcoming->concat($past->reverse())
-            ->values()
-            ->map(fn (Meeting $meeting) => [
-                'id' => $meeting->id,
-                'title' => $meeting->title,
-                'description' => $meeting->description,
-                'held_at' => $meeting->held_at->toIso8601String(),
-                // Which block this meeting belongs to. Resolved server-side against
-                // one clock, so the two blocks can never overlap or leave a gap.
-                'is_upcoming' => $meeting->held_at->greaterThanOrEqualTo($now),
-                'location' => $meeting->location,
-                'video_url' => $meeting->video_url,
-                'is_published' => $meeting->is_published,
-                'links' => $meeting->links
-                    ->map(fn (MeetingLink $link) => [
-                        'kind' => $link->kind->value,
-                        'url' => $link->url,
-                    ])
-                    ->all(),
+        $ordered = $upcoming->concat($past->reverse())->values();
+
+        if (! $flagOn) {
+            return $ordered->map(fn (Meeting $meeting) => [
+                ...$this->meetingSummary($meeting, $now),
+                ...$this->meetingPapers($meeting),
                 // Group-scoped, so equal for every meeting — the `$canManage`
                 // resolved once above drives both edit and delete affordances.
                 'can' => [
                     'update' => $canManage,
                     'delete' => $canManage,
                 ],
-            ])
-            ->all();
+            ])->all();
+        }
+
+        // Behind the `meetings` flag (ADR-0044 §3): every signed-in Member gets the list, but the
+        // papers (description, video link, links) ride only for those the MeetingPolicy's
+        // `viewFiles` opens them to — whoever manages the Group, the super-tier, and a published
+        // meeting's Participants, resolved for the whole list in one query.
+        $seesEveryPaper = $group->has_meetings
+            && ($request->user()->administers($group) || $request->user()->isAllDmv());
+        $participantOf = $seesEveryPaper
+            ? collect()
+            : MeetingParticipants::idsAmong($ordered->where('is_published', true), $request->user())->flip();
+
+        return $ordered->map(function (Meeting $meeting) use ($canManage, $seesEveryPaper, $participantOf, $group, $now) {
+            $viewFiles = $seesEveryPaper || ($meeting->is_published && $participantOf->has($meeting->id));
+
+            return [
+                ...$this->meetingSummary($meeting, $now),
+                'group' => ['name' => $group->name, 'slug' => $group->slug],
+                ...($viewFiles ? $this->meetingPapers($meeting) : []),
+                // The Participant entries, for the edit dialog — managers only.
+                ...($canManage ? ['participants' => $meeting->participants
+                    ->map(fn (MeetingParticipant $entry) => [
+                        'type' => $entry->type->value,
+                        'id' => $entry->type === ParticipantType::Member ? $entry->member_id : $entry->group_id,
+                        'label' => MeetingParticipants::label($entry),
+                    ])
+                    ->values()
+                    ->all()] : []),
+                // UI hints only; the Form Requests re-check. Group-scoped bar delete and the
+                // publish pair, which follow the meeting's own state.
+                'can' => [
+                    'update' => $canManage,
+                    'delete' => $canManage && ! $meeting->is_published,
+                    'publish' => $canManage && ! $meeting->is_published,
+                    'unpublish' => $canManage && $meeting->is_published,
+                    'viewFiles' => $viewFiles,
+                ],
+            ];
+        })->all();
+    }
+
+    /**
+     * What any viewer of the Meetings list gets for one meeting.
+     *
+     * @return array<string, mixed>
+     */
+    private function meetingSummary(Meeting $meeting, CarbonImmutable $now): array
+    {
+        return [
+            'id' => $meeting->id,
+            'title' => $meeting->title,
+            'held_at' => $meeting->held_at->toIso8601String(),
+            // Which block this meeting belongs to. Resolved server-side against
+            // one clock, so the two blocks can never overlap or leave a gap.
+            'is_upcoming' => $meeting->held_at->greaterThanOrEqualTo($now),
+            'location' => $meeting->location,
+            'is_published' => $meeting->is_published,
+        ];
+    }
+
+    /**
+     * A meeting's papers: its description, video link and links. Behind the `meetings` flag these
+     * ride only for a viewer the MeetingPolicy's `viewFiles` opens them to (ADR-0044 §3).
+     *
+     * @return array<string, mixed>
+     */
+    private function meetingPapers(Meeting $meeting): array
+    {
+        return [
+            'description' => $meeting->description,
+            'video_url' => $meeting->video_url,
+            'links' => $meeting->links
+                ->map(fn (MeetingLink $link) => [
+                    'kind' => $link->kind->value,
+                    'url' => $link->url,
+                ])
+                ->all(),
+        ];
     }
 
     /**

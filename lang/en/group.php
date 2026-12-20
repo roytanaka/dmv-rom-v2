@@ -146,6 +146,12 @@ return [
         'create_title' => 'New meeting',
         'edit_title' => 'Edit meeting',
         'confirm_delete' => 'Delete this meeting? This cannot be undone.',
+        // Behind the `meetings` flag (#1193, ADR-0044 §5).
+        'publish' => 'Publish',
+        'unpublish' => 'Move to draft',
+        'participants' => 'Participants',
+        // A Group's Executive as a Participant entry (ADR-0044 §9): "DMV · Executive".
+        'executive_label' => ':group · Executive',
         'save' => 'Save',
         'cancel' => 'Cancel',
         'field' => [

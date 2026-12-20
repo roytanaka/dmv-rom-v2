@@ -12,6 +12,12 @@
 // what renders. Meeting title, description, and location are member-authored
 // content, rendered as-authored; the link labels and everything else are translated
 // chrome (ADR-0004).
+//
+// Behind the `meetings` flag (#1193, ADR-0044): a new meeting saves as a draft, Publish and
+// "Move to draft" replace the Published checkbox, Delete shows only on drafts (`can.delete`),
+// and the papers (description, video link, links) render only when the server sent them
+// (`can.viewFiles`). The dialog keeps one section per concern so the Participant picker
+// (#1194) and the agenda upload (#1195) slot in beside the fields.
 import DateTimeField from '@/components/DateTimeField.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Badge } from '@/components/ui/badge';
@@ -22,13 +28,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { type Meeting, type SharedData } from '@/types';
+import { type Meeting, type MeetingParticipant, type SharedData } from '@/types';
 import { router, useForm, usePage } from '@inertiajs/vue3';
-import { PhFileText, PhMapPin, PhPencilSimple, PhPlus, PhTrash, PhVideoCamera } from '@phosphor-icons/vue';
+import { PhArrowCounterClockwise, PhFileText, PhMapPin, PhPaperPlaneTilt, PhPencilSimple, PhPlus, PhTrash, PhVideoCamera } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
-const props = defineProps<{ meetings: Meeting[]; canCreate: boolean; groupSlug: string }>();
+const props = defineProps<{ meetings: Meeting[]; canCreate: boolean; groupSlug: string; groupId: number; groupName: string }>();
 
 // The list arrives already ordered — upcoming soonest-first, then past most-recent-
 // first — and each meeting carries the `is_upcoming` split the server resolved
@@ -41,6 +47,9 @@ const sections = computed(() =>
 );
 
 const page = usePage<SharedData>();
+
+// The `meetings` flag (ADR-0042 §10): on, the draft / publish workflow and Participants.
+const meetingsFlag = computed(() => page.props.flags.includes('meetings'));
 
 // Meeting times are the organization's wall clock, not the reader's: a meeting at
 // 11am is 11am at the museum for a member reading from anywhere. `held_at` arrives
@@ -87,6 +96,8 @@ const form = useForm<{
     video_url: string;
     is_published: boolean;
     links: Record<LinkKind, string>;
+    // Shown as chips for now; the picker (#1194) edits and sends them.
+    participants: MeetingParticipant[];
 }>({
     title: '',
     description: '',
@@ -95,6 +106,7 @@ const form = useForm<{
     video_url: '',
     is_published: true,
     links: { agenda: '', minutes: '', report: '' },
+    participants: [],
 });
 
 // Shape the payload the server expects: optional text fields collapse empty strings
@@ -106,7 +118,8 @@ form.transform((data) => ({
     description: data.description || null,
     location: data.location || null,
     video_url: data.video_url || null,
-    is_published: data.is_published,
+    // Behind the flag publishing has its own actions; the server ignores the field there.
+    ...(meetingsFlag.value ? {} : { is_published: data.is_published }),
     links: LINK_KINDS.filter((kind) => data.links[kind].trim() !== '').map((kind) => ({ kind, url: data.links[kind].trim() })),
 }));
 
@@ -122,6 +135,8 @@ const dialogTitle = computed(() => trans(mode.value === 'create' ? 'group.meetin
 const openCreate = () => {
     form.reset();
     form.clearErrors();
+    // A new meeting's Participants start as its own Group (ADR-0044 §2).
+    form.participants = [{ type: 'group', id: props.groupId, label: props.groupName }];
     mode.value = 'create';
 };
 
@@ -133,8 +148,9 @@ const openEdit = (meeting: Meeting) => {
     form.video_url = meeting.video_url ?? '';
     form.is_published = meeting.is_published;
     for (const kind of LINK_KINDS) {
-        form.links[kind] = meeting.links.find((link) => link.kind === kind)?.url ?? '';
+        form.links[kind] = meeting.links?.find((link) => link.kind === kind)?.url ?? '';
     }
+    form.participants = meeting.participants ?? [];
     form.clearErrors();
     mode.value = meeting.id;
 };
@@ -151,6 +167,11 @@ const submit = () => {
     } else if (mode.value !== null) {
         form.patch(route('meetings.update', { meeting: mode.value }), { preserveScroll: true, onSuccess });
     }
+};
+
+// Publish a draft, or move a published meeting back to draft — each its own action (ADR-0044 §5).
+const setPublished = (meeting: Meeting, published: boolean) => {
+    router.post(route(published ? 'meetings.publish' : 'meetings.unpublish', { meeting: meeting.id }), {}, { preserveScroll: true });
 };
 
 const destroy = (meeting: Meeting) => {
@@ -185,7 +206,32 @@ const destroy = (meeting: Meeting) => {
                             </CardTitle>
                             <p class="text-muted-foreground text-sm">{{ formatDateTime(meeting.held_at) }}</p>
                         </div>
-                        <div v-if="meeting.can.update || meeting.can.delete" class="flex shrink-0 gap-1">
+                        <div
+                            v-if="meeting.can.update || meeting.can.delete || meeting.can.publish || meeting.can.unpublish"
+                            class="flex shrink-0 gap-1"
+                        >
+                            <Button
+                                v-if="meeting.can.publish"
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                class="gap-1.5"
+                                @click="setPublished(meeting, true)"
+                            >
+                                <PhPaperPlaneTilt class="size-4" />
+                                {{ trans('group.meetings.publish') }}
+                            </Button>
+                            <Button
+                                v-if="meeting.can.unpublish"
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                class="gap-1.5"
+                                @click="setPublished(meeting, false)"
+                            >
+                                <PhArrowCounterClockwise class="size-4" />
+                                {{ trans('group.meetings.unpublish') }}
+                            </Button>
                             <Button v-if="meeting.can.update" type="button" variant="ghost" size="sm" class="gap-1.5" @click="openEdit(meeting)">
                                 <PhPencilSimple class="size-4" />
                                 {{ trans('group.meetings.edit') }}
@@ -212,7 +258,7 @@ const destroy = (meeting: Meeting) => {
                         </TextLink>
                     </p>
 
-                    <ul v-if="meeting.links.length" class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+                    <ul v-if="meeting.links?.length" class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
                         <li v-for="link in meeting.links" :key="`${link.kind}-${link.url}`">
                             <TextLink :href="link.url" class="inline-flex items-center gap-1.5">
                                 <PhFileText class="size-4 shrink-0" />
@@ -255,6 +301,14 @@ const destroy = (meeting: Meeting) => {
                         <Input id="meeting-video" v-model="form.video_url" type="url" />
                     </div>
 
+                    <!-- Participants (ADR-0044 §2), behind the flag. Read-only chips until the picker (#1194). -->
+                    <div v-if="meetingsFlag && form.participants.length" class="grid gap-2">
+                        <span class="text-sm font-medium">{{ trans('group.meetings.participants') }}</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            <Badge v-for="entry in form.participants" :key="`${entry.type}-${entry.id}`" variant="secondary">{{ entry.label }}</Badge>
+                        </div>
+                    </div>
+
                     <fieldset class="grid gap-2">
                         <legend class="text-muted-foreground mb-2 text-sm font-medium">{{ trans('group.meetings.field.links') }}</legend>
                         <div v-for="kind in LINK_KINDS" :key="kind" class="grid gap-2 sm:grid-cols-[6rem_1fr] sm:items-center">
@@ -263,7 +317,7 @@ const destroy = (meeting: Meeting) => {
                         </div>
                     </fieldset>
 
-                    <div class="flex items-center gap-3">
+                    <div v-if="!meetingsFlag" class="flex items-center gap-3">
                         <Checkbox id="meeting-published" v-model:checked="form.is_published" />
                         <Label for="meeting-published">{{ trans('group.meetings.field.published') }}</Label>
                     </div>
