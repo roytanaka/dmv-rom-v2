@@ -9,14 +9,21 @@
 // the `?fy=` query param. Scheduled hours read zero until recalculation ships — honest, not
 // broken. All chrome is translated (ADR-0004); Group names render as-authored.
 import MemberHoursMatrix from '@/components/MemberHoursMatrix.vue';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type MemberHours } from '@/types';
-import { Head, Link } from '@inertiajs/vue3';
+import { formatDateOnly } from '@/lib/dates';
+import { type BreadcrumbItem, type MemberHours, type OwnDonationsGroup, type SharedData } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { PhArrowRight } from '@phosphor-icons/vue';
 import { computed } from 'vue';
 
-defineProps<MemberHours>();
+// `donations` (#1213, ADR-0038 §16): the viewer's own Donations, one entry per Group that takes
+// donors where they have any. Absent while PeopleRecords is off; empty shows no section.
+defineProps<MemberHours & { donations?: OwnDonationsGroup[] }>();
+
+const page = usePage<SharedData>();
+const money = (amount: string) => new Intl.NumberFormat(page.props.locale, { style: 'currency', currency: 'CAD' }).format(Number(amount));
 
 // `computed` so the title survives a full-page locale switch — messages load async, so a
 // `trans()` snapshot taken at setup would capture the raw key.
@@ -73,6 +80,27 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href
                     <p class="text-muted-foreground max-w-md text-sm">{{ trans('hours.mine.empty.body') }}</p>
                 </template>
             </MemberHoursMatrix>
+
+            <section v-if="donations?.length" class="flex flex-col gap-4">
+                <h2 class="text-rom-ink text-base font-semibold">{{ trans('hours.mine.donations.heading') }}</h2>
+                <div v-for="group in donations" :key="group.id" class="flex flex-col gap-2">
+                    <h3 class="text-rom-ink text-sm font-semibold">{{ group.name }}</h3>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{{ trans('hours.mine.donations.column_date') }}</TableHead>
+                                <TableHead class="text-right">{{ trans('hours.mine.donations.column_amount') }}</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            <TableRow v-for="(donation, i) in group.donations" :key="i">
+                                <TableCell>{{ formatDateOnly(donation.date, page.props.locale) }}</TableCell>
+                                <TableCell class="text-right tabular-nums">{{ donation.amount === null ? '' : money(donation.amount) }}</TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
+                </div>
+            </section>
         </div>
     </AppLayout>
 </template>
