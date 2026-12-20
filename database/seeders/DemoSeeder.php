@@ -29,6 +29,7 @@ use App\Models\Booking;
 use App\Models\BookingType;
 use App\Models\Document;
 use App\Models\DocumentFolder;
+use App\Models\Donation;
 use App\Models\ExhibitionRevenue;
 use App\Models\Favourite;
 use App\Models\FlashMessage;
@@ -529,6 +530,7 @@ class DemoSeeder extends Seeder
         $this->scheduling();
         $this->afterShiftRecords();
         $this->hours();
+        $this->donations();
         $this->posts();
         $this->flashMessages();
         $this->meetings();
@@ -3245,6 +3247,60 @@ class DemoSeeder extends Seeder
                 );
             }
         }
+    }
+
+    /**
+     * Donations (#1212, ADR-0038 §16), so the roster's Last donation column isn't empty: the Donor
+     * Persona's two gifts to Friends of Textiles & Costume, and one to three on roughly a third of
+     * the memberships in each Group that takes donors. Les Amis records every amount, as it does in
+     * the Legacy app; the others record one now and then. Dates fall in the last two years, never in
+     * the future. Keyed on (membership, date), so a re-seed heals rather than duplicates.
+     */
+    private function donations(): void
+    {
+        $today = OrgTime::today();
+        $author = Member::where('email', self::CHAIR_EMAIL)->firstOrFail();
+
+        $donor = Member::where('email', PersonaCatalogue::DONOR_EMAIL)->firstOrFail();
+        $textiles = $this->findGroup('friends-of-textiles-costume');
+        if ($textiles !== null && ($membership = $donor->membershipIn($textiles)) !== null) {
+            $this->donation($membership, $today->subMonths(2)->toDateString(), '50.00', $author);
+            $this->donation($membership, $today->subMonths(14)->toDateString(), null, $author);
+        }
+
+        $memberships = GroupMember::query()
+            ->whereIn('group_id', Group::whereIn('slug', self::TAKES_DONORS_GROUPS)->select('id'))
+            ->whereNot('member_id', $donor->id)
+            ->with('group')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($memberships as $membership) {
+            $key = "donation:{$membership->group->slug}:{$membership->member_id}";
+            if ($this->hash($key) % 100 >= 35) {
+                continue;
+            }
+
+            $gifts = 1 + $this->hash("{$key}:count") % 3;
+            for ($k = 0; $k < $gifts; $k++) {
+                $date = $today->subDays($this->hash("{$key}:{$k}") % 730)->toDateString();
+                $withAmount = $membership->group->slug === 'les-amis-francophiles' || $this->hash("{$key}:{$k}:amount") % 3 === 0;
+                $amount = $withAmount ? number_format(25 * (1 + $this->hash("{$key}:{$k}:dollars") % 8), 2, '.', '') : null;
+
+                $this->donation($membership, $date, $amount, $author);
+            }
+        }
+    }
+
+    private function donation(GroupMember $membership, string $date, ?string $amount, Member $author): void
+    {
+        // A date column reads back with a time on some drivers, so match it by date, not by value.
+        $donation = Donation::query()
+            ->where('group_member_id', $membership->id)
+            ->whereDate('date', $date)
+            ->firstOrNew(['group_member_id' => $membership->id]);
+
+        $donation->fill(['date' => $date, 'amount' => $amount, 'created_by' => $author->id, 'updated_by' => $author->id])->save();
     }
 
     /**

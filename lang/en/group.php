@@ -500,6 +500,27 @@ return [
         'roster_link' => 'Tours',
     ],
 
+    // Donations on a Friends Group roster (#1212, ADR-0038 §16): the Last donation column and
+    // the membership's Donations dialog.
+    'donations' => [
+        'last_donation' => 'Last donation',
+        'sort' => 'Sort by last donation',
+        'roster_link' => 'Donations',
+        'title' => 'Donations from :name',
+        'empty' => 'No donations yet.',
+        'column_date' => 'Date',
+        'column_amount' => 'Amount',
+        'date_label' => 'Date',
+        'amount_label' => 'Amount',
+        'add' => 'Add donation',
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'confirm_delete' => 'Delete this donation?',
+        'save' => 'Save',
+        'cancel' => 'Cancel',
+        'future_date' => "The donation date can't be in the future.",
+    ],
+
     // Section panels not yet built in this slice.
     'coming_soon' => 'This section is coming soon.',
 

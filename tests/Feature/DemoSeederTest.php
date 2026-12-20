@@ -27,6 +27,7 @@ use App\Models\BookingType;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\DocumentFolder;
+use App\Models\Donation;
 use App\Models\ExhibitionRevenue;
 use App\Models\Favourite;
 use App\Models\FlashMessage;
@@ -379,7 +380,7 @@ it('is idempotent — re-seeding leaves the row count of every table unchanged',
     // These hold rows after the first seed, so the comparison below is not empty against empty.
     expect(array_keys(array_filter($before)))->toContain(
         'groups', 'members', 'group_member', 'applicants', 'category_changes', 'schedules', 'shifts',
-        'sign_ups', 'objects', 'meetings', 'invitations', 'documents', 'bookings',
+        'sign_ups', 'objects', 'meetings', 'invitations', 'documents', 'bookings', 'donations',
     )
         ->and(Arr::except($figuresBefore, 'categorized documents'))->toBe([
             'bookings' => 21, 'booking types' => 10, 'bookers' => 2, 'corrected bookings' => 1, 'exhibition revenues' => 1,
@@ -543,6 +544,20 @@ it('marks the seeded Friends Groups and Les Amis as taking donors, and no other 
         'bishop-white-fea', 'friends-of-earth-space-fes', 'friends-of-global-south-asia-fsa',
         'friends-of-palaeontology-fop', 'friends-of-textiles-costume', 'les-amis-francophiles',
     ]);
+});
+
+it('gives the Donor Persona and a handful of Friends Group members Donations, only where Groups take donors (#1212)', function () {
+    $textiles = Group::where('slug', 'friends-of-textiles-costume')->firstOrFail();
+    $donor = Member::where('email', PersonaCatalogue::DONOR_EMAIL)->firstOrFail();
+
+    $hers = Donation::where('group_member_id', $donor->membershipIn($textiles)->id)->get();
+    expect($hers)->not->toBeEmpty()
+        ->and($hers->every(fn (Donation $donation) => $donation->date->lte(OrgTime::today())))->toBeTrue();
+
+    $memberships = Donation::with('membership.group')->get()->pluck('membership')->unique('id');
+    expect($memberships->count())->toBeGreaterThan(5)
+        ->and($memberships->pluck('group_id')->unique()->count())->toBeGreaterThan(2)
+        ->and($memberships->every(fn (GroupMember $membership) => $membership->group->takes_donors))->toBeTrue();
 });
 
 it('gives the multi-group no-office Persona Full standing in several programs', function () {

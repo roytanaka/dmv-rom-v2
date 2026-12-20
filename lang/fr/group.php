@@ -471,6 +471,26 @@ return [
         'future_date' => 'La date de la dernière vérification ne peut pas être dans le futur.',
         'roster_link' => 'Visites',
     ],
+    // Dons sur la liste d’un groupe des Amis (#1212, ADR-0038 §16) : la colonne Dernier don et
+    // la boîte de dialogue des dons d’une adhésion.
+    'donations' => [
+        'last_donation' => 'Dernier don',
+        'sort' => 'Trier par dernier don',
+        'roster_link' => 'Dons',
+        'title' => 'Dons de :name',
+        'empty' => 'Aucun don pour l’instant.',
+        'column_date' => 'Date',
+        'column_amount' => 'Montant',
+        'date_label' => 'Date',
+        'amount_label' => 'Montant',
+        'add' => 'Ajouter un don',
+        'edit' => 'Modifier',
+        'delete' => 'Supprimer',
+        'confirm_delete' => 'Supprimer ce don?',
+        'save' => 'Enregistrer',
+        'cancel' => 'Annuler',
+        'future_date' => 'La date du don ne peut pas être dans le futur.',
+    ],
     'coming_soon' => 'Cette section arrive bientôt.',
 
     // Onglet Horaire (#353, ADR-0021 §1) — la surface de lecture des horaires.

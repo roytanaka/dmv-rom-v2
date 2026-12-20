@@ -126,6 +126,8 @@ const props = defineProps<{
         update: boolean;
         createMeeting: boolean;
         manageRoster: boolean;
+        // `viewDonations` gates the roster's Last donation column and Donations dialog (#1212).
+        viewDonations: boolean;
         createSchedule: boolean;
         // `viewPastSchedules` gates the Scheduling tab's "Past schedules" link (ADR-0037 §4).
         viewPastSchedules: boolean;
@@ -598,6 +600,7 @@ const pickBanner = (key: string | null) => {
                     :group-name="group.name"
                     :email-reason="email.reason"
                     :can-manage-tours="can.manageTours"
+                    :can-view-donations="can.viewDonations"
                 />
 
                 <!-- The join notice (ADR-0037 §2) — a non-member's Meetings, Tours or Objects tab, in place of
