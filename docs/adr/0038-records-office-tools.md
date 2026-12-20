@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-11-03
 accepted: 2026-11-03
-amended: 2026-12-17
+amended: 2026-12-20
 ---
 
 # Records office tools: member records, applicants and renewal
@@ -54,9 +54,13 @@ A **Category group** is derived from the Category: Current (Active, Provisional,
 
 **Category changes only through a Category history entry** of (Member, category, date). The newest entry sets the Category and the status date, as the Legacy app recomputes them. A member admin adds an entry; the record shows the list. Three entries have side effects: Provisional or Pre-active to Active sets the next award year to entry year + 5 and sends a **Notice** to the mentor; a move to Resigned or Deceased sends the existing Notice to the Chairs and departs the Member's Memberships; **Reinstate** writes two entries, Reinstate and Active. Service awards do not read the history.
 
+_(Amended 2026-12-20, people records grill: **Security** keeps Limited and gains one page, **Emergency information**: every Member in the Current Category group, with name, phones, and emergency contact name and number. Read-only. Security and member administration open it. This ports the Legacy app's "Emergency information for All Members", the only Who's Who list the Legacy app gives Security (`Members.php`, `_get_menuwhoswho`). A **Donor** stays None but also opens the Friends Groups where they hold Donor standing: the Group's Overview, Documents and the extra-hours form, never its roster. The Legacy app lets a Donor open every Group and shows a Friends Group's Publications, Extra Hours and About Us; v2 narrows that to the Donor's own Friends Groups.)_
+
 ### 5. Member lists
 
 Seven lists under Officer Tools → Members: **Current, Resigned, Past, Deceased, Admin, Donors, Applicants**. The first six filter on the Category group; Donors filters on the Donor Category. Row actions follow the Legacy app: Current gets Edit and Photo; Resigned gets Edit and Reinstate; Past, Deceased and Admin get Edit and Delete; Donors gets Edit. Current and Resigned get Send email, a Broadcast with the list as its Audience. The Directory stays read-only.
+
+_(Amended 2026-12-20, people records grill, Raymonde's note 3: the Current list gets **Add member**, as the Legacy app's Current list has. It asks for names, email and a starting Category, any Category, so Records can also create a Security desk account, a Guest or a Volunteer. It searches names and email first and offers an existing person instead, as Accept does (§8). The starting Category is written as the first Category history entry. Accept is no longer the only way a Member is created.)_
 
 ### 6. Delete and Remove personal data
 
@@ -146,6 +150,14 @@ Each is a privacy or security defect, or a hard rule of this repo.
 
 The password column (the Legacy app compares the membership number instead), `Mode`, the second newsletter column, the Zoom host id, the Covid proof fields, `Interests` (no writer), the role bits (v2 roles), `Full_Name`, the Assistants button (a Records bit of 2 with the same power), the `MORE` and `EXEC` pseudo-skills and the proficiency digit, age range, the applicant interview date, comfort, reasons and times blocks, the applicant skills dialog (no caller, wrong key), the Covid Member list, the DMV Renewal attachment on Active reminders.
 
+### 16. Donors and Friends Groups
+
+_(Added 2026-12-20, people records grill.)_
+
+- **Add donor.** A Friends Group's Secretary or Chair adds a Donor from the Group's roster. It searches existing people first. A match joins the Group with Donor standing and keeps their Category. With no match, it creates a Member with Category Donor and a Donor membership, from names, email, phones and the ROM membership number; the number drives their First sign-in ([ADR-0035 §7](0035-beta-and-cutover.md)). This ports the Legacy app's "Add/Change NON DMV Donor Members" (Bishop White, Textiles & Costume, Palaeontology) and Les Amis' "Add Donor" (`servicesp.php`, `_secretaryNONDMVUpdateCommitteeMember`).
+- **Remove a Donor.** The same officers remove a Donor from the roster. The Member is deleted too only when they have no other Memberships and no Hours records; otherwise only the membership goes. The Legacy app always deletes both rows.
+- **Donations.** Each Friends Group membership, of any standing, carries a list of **Donations**: a date and an optional amount. The newest is shown as Last donation. The Group's Secretary, Chair and Treasurer and member administration read and edit them; the Member reads their own; other Members see none. It replaces the Legacy app's `DonationDate` column on every Friends Group table and Les Amis' `DonationAmount` and `donations` history, which are in active use (159 dates since 2024). One shape for every Friends Group, so Les Amis is not a special case. Both legacy sources are Legacy-sourced and imported (§13).
+
 ## Interaction with Beta and the import
 
 - The first sign-in checks the last four characters of the membership number while a Member has no v2 password. The import stores no hash and inserts new Members with no password ([ADR-0035 §7](0035-beta-and-cutover.md), amended 2026-12-19).
@@ -182,4 +194,4 @@ The password column (the Legacy app compares the membership number instead), `Mo
 - [ADR-0022](0022-hours-and-statistics-model.md) — the two reports already ported
 - [ADR-0024](0024-emailing-model.md) — Audiences, the daily mail pass, Notices
 - [ADR-0035](0035-beta-and-cutover.md) — the import rule and first sign-in
-- [ADR-0036](0036-group-administration.md) — stewardships page, authorship columns
+- [ADR-0036](0036-group-administration.md) — stewardships page, authorship columns, roster administration
