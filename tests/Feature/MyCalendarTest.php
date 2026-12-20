@@ -3,20 +3,27 @@
 use App\Enums\InvitationState;
 use App\Enums\LifecycleState;
 use App\Enums\MembershipStatus;
+use App\Enums\ParticipantType;
 use App\Enums\Reply;
+use App\Enums\Role;
 use App\Enums\ShiftAudience;
 use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\GroupMemberRole;
 use App\Models\Guest;
 use App\Models\Invitation;
+use App\Models\Meeting;
+use App\Models\MeetingParticipant;
 use App\Models\Member;
 use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\ShiftKind;
 use App\Models\SignUp;
 use App\Models\Tour;
+use App\Support\Flags\Rollout;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Pennant\Feature;
 
 /*
  * My Calendar (spec #898, ticket #1044): one Member's Sign-ups across every Group, a month at a
@@ -737,3 +744,251 @@ it('falls back to All for a filter that is not one of the Member\'s choices', fu
     'all' => ['all'],
     'array' => [['docents']],
 ]);
+
+/*
+ * Meetings (spec #1192, ticket #1196): each published meeting the Member is a Participant of,
+ * resolved live from its Participant entries, beside Sign-ups and Invitations. Behind the
+ * `meetings` flag. A meeting has no end time.
+ */
+function calMeetingFlag(bool $on = true): void
+{
+    Feature::for(Rollout::SCOPE)->activate('meetings', ['everyone' => $on]);
+    Feature::flushCache();
+}
+
+/** A Group with meetings on, listed org-wide. */
+function calMeetingGroup(string $name, string $slug): Group
+{
+    return Group::factory()->workingGroup()->publicListing()->create(['name' => $name, 'slug' => $slug]);
+}
+
+/**
+ * A meeting of the Group at the given UTC time, published unless overridden, whose Participant
+ * is the Group itself.
+ *
+ * @param  array<string, mixed>  $attributes  Meeting attributes to override
+ */
+function calMeeting(Group $group, string $heldAt, array $attributes = []): Meeting
+{
+    $meeting = Meeting::factory()->create(['group_id' => $group->id, 'held_at' => $heldAt, 'is_published' => true, ...$attributes]);
+    MeetingParticipant::create(['meeting_id' => $meeting->id, 'type' => ParticipantType::Group, 'group_id' => $group->id]);
+
+    return $meeting;
+}
+
+/** A Chair of the Group, who runs its roster. */
+function calMeetingChairOf(Group $group): Member
+{
+    $chair = Member::factory()->create();
+    $membership = GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $chair->id, 'status' => MembershipStatus::Full]);
+    GroupMemberRole::factory()->role(Role::Chair)->create(['group_member_id' => $membership->id]);
+
+    return $chair;
+}
+
+it('lists a published meeting of the Member\'s Group with its start, place and Group, and no end', function () {
+    $this->travelTo(myCalendarNow());
+    calMeetingFlag();
+
+    $member = Member::factory()->create();
+    $board = calMeetingGroup('Programme Board', 'programme-board');
+    myCalendarJoin($member, $board);
+    $meeting = calMeeting($board, '2026-09-14 22:00', ['title' => 'September board meeting', 'location' => 'Boardroom']);
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetingsOption', true)
+            ->has('entries', 1)
+            ->where('entries.0', [
+                'kind' => 'meeting',
+                'id' => $meeting->id,
+                'starts_at' => '2026-09-14T22:00:00+00:00',
+                'ends_at' => null,
+                'title' => 'September board meeting',
+                'href' => "/groups/programme-board/meetings#meeting-{$meeting->id}",
+                'is_past' => false,
+                'group' => 'Programme Board',
+                'location' => 'Boardroom',
+            ]));
+});
+
+it('marks a meeting past once it has started', function () {
+    $this->travelTo(myCalendarNow());
+    calMeetingFlag();
+
+    $member = Member::factory()->create();
+    $board = calMeetingGroup('Programme Board', 'programme-board');
+    myCalendarJoin($member, $board);
+    calMeeting($board, '2026-09-03 22:00');
+
+    $this->actingAs($member)
+        ->get('/calendar?month=202609')
+        ->assertInertia(fn (Assert $page) => $page->where('entries.0.is_past', true));
+});
+
+it('leaves out drafts, other months, and meetings the Member is no Participant of', function () {
+    $this->travelTo(myCalendarNow());
+    calMeetingFlag();
+
+    $member = Member::factory()->create();
+    $board = calMeetingGroup('Programme Board', 'programme-board');
+    $other = calMeetingGroup('Library', 'library');
+    myCalendarJoin($member, $board);
+    calMeeting($board, '2026-09-14 22:00', ['is_published' => false]);
+    calMeeting($board, '2026-10-14 22:00');
+    calMeeting($other, '2026-09-15 22:00');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page->has('entries', 0));
+
+    // The published October meeting shows in its own month.
+    $this->actingAs($member)
+        ->get('/calendar?month=202610')
+        ->assertInertia(fn (Assert $page) => $page->has('entries', 1)->where('entries.0.kind', 'meeting'));
+});
+
+it('lists a meeting the Member was named on by name, in another Group', function () {
+    $this->travelTo(myCalendarNow());
+    calMeetingFlag();
+
+    $member = Member::factory()->create();
+    $board = calMeetingGroup('Programme Board', 'programme-board');
+    $meeting = calMeeting($board, '2026-09-14 22:00');
+    MeetingParticipant::create(['meeting_id' => $meeting->id, 'type' => ParticipantType::Member, 'member_id' => $member->id]);
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page->has('entries', 1)->where('entries.0.id', $meeting->id));
+});
+
+it('mixes meetings with Sign-ups and Invitations by start, meetings last at the same start', function () {
+    $this->travelTo(myCalendarNow());
+    calMeetingFlag();
+
+    $member = myCalendarFilterFixture();
+    $board = calMeetingGroup('Programme Board', 'programme-board');
+    myCalendarJoin($member, $board);
+    calMeeting($board, '2026-09-11 14:00');
+    calMeeting($board, '2026-09-10 20:00');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 5)
+            ->where('entries.0.kind', 'meeting')
+            ->where('entries.1.kind', 'sign_up')
+            ->where('entries.2.kind', 'meeting')
+            ->where('entries.2.starts_at', '2026-09-11T14:00:00+00:00')
+            ->where('entries.3.kind', 'sign_up')
+            ->where('entries.4.kind', 'invitation'));
+});
+
+it('shows only meetings when filtered to Meetings, and none on a Group or Invitations filter', function () {
+    $this->travelTo(myCalendarNow());
+    calMeetingFlag();
+
+    $member = myCalendarFilterFixture();
+    $board = calMeetingGroup('Programme Board', 'programme-board');
+    myCalendarJoin($member, $board);
+    calMeeting($board, '2026-09-14 22:00', ['title' => 'Board']);
+
+    $this->actingAs($member)
+        ->get('/calendar?filter=meetings')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filter', 'meetings')
+            ->has('entries', 1)
+            ->where('entries.0.title', 'Board'));
+
+    $this->get('/calendar?filter=docents')
+        ->assertInertia(fn (Assert $page) => $page->where('filter', 'docents')->has('entries', 1)->where('entries.0.kind', 'sign_up'));
+
+    $this->get('/calendar?filter=invitations')
+        ->assertInertia(fn (Assert $page) => $page->where('filter', 'invitations')->has('entries', 1)->where('entries.0.kind', 'invitation'));
+});
+
+it('gives no Schedule links when filtered to Meetings', function () {
+    $this->travelTo(myCalendarNow());
+    calMeetingFlag();
+
+    $member = Member::factory()->create();
+    myCalendarJoin($member, myCalendarGroup('Docents', 'docents'));
+
+    $this->actingAs($member)
+        ->get('/calendar?filter=meetings')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filter', 'meetings')
+            ->has('entries', 0)
+            ->where('scheduleLinks', []));
+});
+
+it('has no meetings and no Meetings option with the flag off', function () {
+    $this->travelTo(myCalendarNow());
+    calMeetingFlag(false);
+
+    $member = Member::factory()->create();
+    $board = calMeetingGroup('Programme Board', 'programme-board');
+    myCalendarJoin($member, $board);
+    calMeeting($board, '2026-09-14 22:00');
+
+    $this->actingAs($member)
+        ->get('/calendar')
+        ->assertInertia(fn (Assert $page) => $page->where('meetingsOption', false)->has('entries', 0));
+
+    $this->get('/calendar?filter=meetings')
+        ->assertInertia(fn (Assert $page) => $page->where('filter', 'all'));
+});
+
+it('links a meeting to its Group\'s French Meetings tab', function () {
+    $this->travelTo(myCalendarNow());
+    calMeetingFlag();
+
+    $member = Member::factory()->create();
+    $board = calMeetingGroup('Programme Board', 'programme-board');
+    myCalendarJoin($member, $board);
+    $meeting = calMeeting($board, '2026-09-14 22:00');
+    $this->actingAs($member);
+
+    $this->withLocaleRoutes('fr', function () use ($meeting) {
+        $this->get('/fr/calendrier')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('entries.0.href', "/fr/groupes/programme-board/reunions#meeting-{$meeting->id}"));
+    });
+});
+
+it('adds a Group\'s meetings when the Member joins, and drops them on leave or resignation', function () {
+    $this->travelTo(myCalendarNow());
+    calMeetingFlag();
+
+    $member = Member::factory()->create();
+    $board = calMeetingGroup('Programme Board', 'programme-board');
+    $chair = calMeetingChairOf($board);
+    calMeeting($board, '2026-09-14 22:00');
+
+    $calendar = fn () => $this->actingAs($member)->get('/calendar');
+
+    $calendar()->assertInertia(fn (Assert $page) => $page->has('entries', 0));
+
+    $this->actingAs($chair)
+        ->post(route('group-members.store', $board), ['member_ids' => [$member->id]])
+        ->assertSessionHasNoErrors();
+    $calendar()->assertInertia(fn (Assert $page) => $page->has('entries', 1)->where('entries.0.kind', 'meeting'));
+
+    $membership = GroupMember::query()->where('group_id', $board->id)->where('member_id', $member->id)->firstOrFail();
+
+    $this->actingAs($chair)
+        ->patch(route('group-members.update', $membership), ['status' => 'loa', 'loa_start' => '2026-09-01', 'loa_end' => '2026-12-31'])
+        ->assertSessionHasNoErrors();
+    $calendar()->assertInertia(fn (Assert $page) => $page->has('entries', 0));
+
+    $this->actingAs($chair)
+        ->patch(route('group-members.update', $membership), ['status' => 'full', 'loa_start' => null, 'loa_end' => null])
+        ->assertSessionHasNoErrors();
+    $calendar()->assertInertia(fn (Assert $page) => $page->has('entries', 1));
+
+    $this->actingAs($chair)
+        ->patch(route('group-members.update', $membership), ['status' => 'resigned'])
+        ->assertSessionHasNoErrors();
+    $calendar()->assertInertia(fn (Assert $page) => $page->has('entries', 0));
+});

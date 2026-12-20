@@ -1,36 +1,71 @@
 # Consigner une réunion
 
-Publiez une réunion pour votre groupe, avec son heure, son lieu et ses liens. Vous avez besoin du rôle Secrétaire ou Président·e.
+Ajoutez une réunion pour votre groupe, choisissez à qui elle s'adresse et partagez ses fichiers. Vous avez besoin du rôle Secrétaire ou Président·e.
 
-## Ajouter une réunion
+## Ajouter un brouillon
 
 1. Ouvrez votre groupe depuis la barre latérale.
 2. Sélectionnez l'onglet **Réunions**.
 
-    ![L'onglet Réunions : Nouvelle réunion au-dessus des réunions À venir et Passées, chacune avec Modifier et Supprimer](01.png)
+    ![L'onglet Réunions : Nouvelle réunion, puis chaque carte de réunion avec Remettre en brouillon, Modifier et Copier](01.png)
 
 3. Sélectionnez **Nouvelle réunion**.
 
-    ![La fenêtre Nouvelle réunion : le titre, la date et l'heure, le lieu, les liens et la case Publiée](02.png)
+    ![La fenêtre Nouvelle réunion : Titre, Date et heure, Participant·es avec le groupe déjà ajouté, et Ordre du jour](02.png)
 
 4. Saisissez un **Titre**.
 5. Réglez la **Date et heure**.
 6. Ajoutez une **Description**, un **Lieu** et un **Lien vidéo** si vous en avez.
-7. Ajoutez des **Liens de documents** pour l'ordre du jour, le procès-verbal ou le rapport.
-8. Sélectionnez **Enregistrer**.
+7. Choisissez les **Participant·es**.
+8. Ajoutez le fichier **Ordre du jour** s'il est prêt.
+9. Sélectionnez **Enregistrer**.
 
-La réunion apparaît sur l'onglet, triée entre **À venir** et **Passées**.
+La réunion apparaît sur l'onglet avec l'étiquette **Brouillon**. Seuls vous et les autres Secrétaires et la présidence de votre groupe la voient.
 
-## Enregistrer un brouillon
+## Choisir les participant·es
 
-Décochez **Publiée (visible aux membres)** pour garder une réunion cachée. Elle affiche l'étiquette **Brouillon**, et seuls les officier·ères la voient. Recochez la case quand elle est prête.
+Les participant·es sont les personnes à qui la réunion s'adresse. Une nouvelle réunion commence avec votre propre groupe comme participant.
 
-## Modifier ou supprimer une réunion
+1. Tapez dans **Rechercher des groupes et des personnes**.
 
-Chaque carte de réunion porte **Modifier** et **Supprimer**. Sélectionnez **Modifier** pour changer un champ. Sélectionnez **Supprimer** pour retirer la réunion pour de bon.
+    ![Docents saisi dans la recherche : le groupe Docents et la Direction des Docents à choisir](03.png)
 
-> **Astuce :** Ajoutez le lien du procès-verbal après la réunion. Modifiez la réunion et collez-le sous **Liens de documents**.
+2. Sélectionnez un groupe, la Direction d'un groupe ou une personne dans la liste.
+3. Sélectionnez le **×** sur un nom pour le retirer.
+
+Un groupe désigne toutes les personnes de sa liste de membres aujourd'hui. Quand quelqu'un se joint au groupe, cette personne devient aussi participante. Une réunion a besoin d'au moins une personne participante.
+
+## Ajouter le procès-verbal et les rapports
+
+1. Sélectionnez **Modifier** sur la réunion.
+
+    ![La fenêtre Modifier la réunion à son bloc Fichiers : Type, Fichier et Téléverser](04.png)
+
+2. Sous **Fichiers**, choisissez le **Type** : Ordre du jour, Procès-verbal ou Rapport.
+3. Pour un rapport, saisissez un **Nom du rapport**.
+4. Choisissez le **Fichier**.
+5. Sélectionnez **Téléverser**.
+
+Une réunion contient un ordre du jour, un procès-verbal et autant de rapports que nécessaire. Un nouvel ordre du jour ou procès-verbal remplace l'ancien. Sélectionnez **Retirer** à côté d'un fichier pour le supprimer.
+
+## Publier une réunion
+
+![Une réunion en brouillon avec son étiquette Brouillon, et Publier, Modifier, Copier et Supprimer](05.png)
+
+Sélectionnez **Publier** sur un brouillon. Chaque membre voit alors le titre, la date et le lieu de la réunion. Seul·es ses participant·es ouvrent la description, le lien vidéo et les fichiers.
+
+Pour la cacher de nouveau, sélectionnez **Remettre en brouillon**.
+
+## Copier une réunion
+
+Sélectionnez **Copier** sur une réunion pour préparer la suivante. La copie garde le titre, le lieu, le lien vidéo et les participant·es. Réglez la nouvelle **Date et heure**, puis sélectionnez **Enregistrer**. La copie est un brouillon, sans description ni fichiers.
+
+![La fenêtre Copier la réunion : le titre, le lieu, le lien vidéo et les participant·es gardés, et la date vide](06.png)
+
+## Supprimer un brouillon
+
+Sélectionnez **Supprimer** sur un brouillon pour le retirer pour de bon. Une réunion publiée n'a pas de bouton **Supprimer**. Remettez-la d'abord en brouillon.
 
 ## Et ensuite
 
-Les membres lisent la réunion sur l'onglet **Réunions**. Pour gérer qui est dans le groupe, lisez [Gérer la liste des membres de votre groupe](manage-your-groups-roster).
+Pour voir ce que voit une personne participante, lisez [Les réunions auxquelles vous participez](meetings-you-take-part-in).

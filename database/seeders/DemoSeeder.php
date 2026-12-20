@@ -16,6 +16,7 @@ use App\Enums\ListingVisibility;
 use App\Enums\MeetingLinkKind;
 use App\Enums\MembershipStatus;
 use App\Enums\ObjectStatus;
+use App\Enums\ParticipantType;
 use App\Enums\PostAudience;
 use App\Enums\Reply;
 use App\Enums\Role;
@@ -42,6 +43,7 @@ use App\Models\HoursRecord;
 use App\Models\Invitation;
 use App\Models\Meeting;
 use App\Models\MeetingLink;
+use App\Models\MeetingParticipant;
 use App\Models\Member;
 use App\Models\Post;
 use App\Models\Qualification;
@@ -3622,6 +3624,12 @@ class DemoSeeder extends Seeder
                     'video_url' => 'https://example.com/dmv-executive',
                     'is_published' => true,
                 ],
+            );
+
+            // Its own Group as its one Participant (ADR-0044 §2), so the flagged Meetings tab
+            // opens its papers to the Executive's roster.
+            MeetingParticipant::updateOrCreate(
+                ['meeting_id' => $meeting->id, 'type' => ParticipantType::Group, 'group_id' => $executive->id],
             );
 
             foreach ($spec['links'] as $link) {

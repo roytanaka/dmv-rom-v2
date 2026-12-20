@@ -126,6 +126,24 @@ return [
         'create_title' => 'Nouvelle réunion',
         'edit_title' => 'Modifier la réunion',
         'confirm_delete' => 'Supprimer cette réunion? Cette action est irréversible.',
+        'publish' => 'Publier',
+        'unpublish' => 'Remettre en brouillon',
+        // Copy a meeting into a new draft (#1197).
+        'copy' => 'Copier',
+        'copy_title' => 'Copier la réunion',
+        'participants' => 'Participant·es',
+        'executive_label' => ':group · Direction',
+        // The Participant picker (#1194).
+        'participant_search' => 'Rechercher des groupes et des personnes',
+        'participant_no_matches' => 'Aucun résultat.',
+        'participant_remove' => 'Retirer :name',
+        'participants_required' => 'Ajoutez au moins une personne participante.',
+        'participant_unknown' => 'Choisissez un groupe ou une personne dans la liste.',
+        // Fichiers de réunion (#1195, ADR-0044 §4). Les types utilisent `link.*`.
+        'files' => 'Fichiers',
+        'upload' => 'Téléverser',
+        'remove_file' => 'Retirer',
+        'confirm_remove_file' => 'Retirer ce fichier? Cette action est irréversible.',
         'save' => 'Enregistrer',
         'cancel' => 'Annuler',
         'field' => [
@@ -136,6 +154,9 @@ return [
             'video_url' => 'Lien vidéo',
             'published' => 'Publiée (visible aux membres)',
             'links' => 'Liens de documents',
+            'file_kind' => 'Type',
+            'report_name' => 'Nom du rapport',
+            'file' => 'Fichier',
         ],
     ],
 

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Features\Meetings;
+use App\Policies\MeetingPolicy;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -13,11 +15,21 @@ class DeleteMeetingRequest extends FormRequest
 {
     /**
      * Authorize against the MeetingPolicy: the actor must be able to delete the
-     * route-bound meeting.
+     * route-bound meeting. Behind the `meetings` flag only a draft may be deleted (ADR-0044 §5),
+     * checked here as well as in the policy because the super-tier's `Gate::before` grant skips
+     * the policy.
      */
     public function authorize(): bool
     {
-        return $this->user()->can('delete', $this->route('meeting'));
+        $meeting = $this->route('meeting');
+
+        MeetingPolicy::abortUnlessGroupRunsMeetings($meeting);
+
+        if (Meetings::isOnFor($this->user()) && $meeting->is_published) {
+            return false;
+        }
+
+        return $this->user()->can('delete', $meeting);
     }
 
     /**

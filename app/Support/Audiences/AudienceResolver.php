@@ -4,7 +4,6 @@ namespace App\Support\Audiences;
 
 use App\Enums\AudienceKey;
 use App\Enums\Category;
-use App\Enums\CategoryGroup;
 use App\Enums\ContextType;
 use App\Enums\Kind;
 use App\Enums\MembershipStatus;
@@ -344,8 +343,8 @@ class AudienceResolver
             AudienceKey::ChildRoster => $this->rosterMembers($this->requireChild($context->owningGroup(), $parameter), onLeave: false),
             AudienceKey::SignUpsSchedule => $this->scheduleSignUps($context),
             AudienceKey::SignUpsShift => $this->shiftSignUps($context),
-            AudienceKey::AllMembers => $this->membersInCategories($this->currentCategories(withLoa: false)),
-            AudienceKey::AllMembersOnLeave => $this->membersInCategories($this->currentCategories(withLoa: true)),
+            AudienceKey::AllMembers => $this->membersInCategories(Category::allMembers()),
+            AudienceKey::AllMembersOnLeave => $this->membersInCategories(Category::allMembers(withLoa: true)),
             AudienceKey::ActiveProvisional => $this->membersInCategories([Category::Active, Category::Provisional]),
             AudienceKey::OneCategory => $this->membersInCategories([$this->category($parameter)]),
             AudienceKey::BoardOfDirectors => $this->boardOfDirectors(),
@@ -426,15 +425,14 @@ class AudienceResolver
 
     /**
      * The Group's memberships in present standing (§5) — `canSignUp()` true — as
-     * Members; with `onLeave`, the LOA memberships join them.
+     * Members; with `onLeave`, the LOA memberships join them. The rule lives in
+     * {@see GroupMember::scopeInPresentStanding()}, shared with meeting Participants.
      *
      * @return Collection<int, Member>
      */
     private function rosterMembers(Group $group, bool $onLeave): Collection
     {
-        return $group->memberships()->with('member')->get()
-            ->filter(fn (GroupMember $membership): bool => $membership->status->canSignUp()
-                || ($onLeave && $membership->status === MembershipStatus::Loa))
+        return $group->memberships()->inPresentStanding($onLeave)->with('member')->get()
             ->map(fn (GroupMember $membership): Member => $membership->member)
             ->values();
     }
@@ -453,14 +451,14 @@ class AudienceResolver
     }
 
     /**
-     * The Group's officers — memberships holding at least one Role (§5).
+     * The Group's Executive — memberships holding at least one Role (§5). The rule lives in
+     * {@see GroupMember::scopeHoldingRole()}, shared with meeting Participants.
      *
      * @return Collection<int, Member>
      */
     private function officerMembers(Group $group): Collection
     {
-        return $group->memberships()->with(['member', 'roles'])->get()
-            ->filter(fn (GroupMember $membership): bool => $membership->roles->isNotEmpty())
+        return $group->memberships()->holdingRole()->with('member')->get()
             ->map(fn (GroupMember $membership): Member => $membership->member)
             ->values();
     }
@@ -569,22 +567,6 @@ class AudienceResolver
         return Member::query()
             ->whereIn('category', array_map(fn (Category $category): string => $category->value, $categories))
             ->get();
-    }
-
-    /**
-     * The current DMV-wide Categories — the Current Category group (§5). Without LOA
-     * for "All Members"; with it for "All Members and on leave", the six current
-     * Categories. Not "any access tier": Admin, Security and Volunteer have one since
-     * #1176, and an all-Members send must not reach them.
-     *
-     * @return list<Category>
-     */
-    private function currentCategories(bool $withLoa): array
-    {
-        return array_values(array_filter(
-            Category::inGroup(CategoryGroup::Current),
-            fn (Category $category): bool => $withLoa || $category !== Category::Loa,
-        ));
     }
 
     /**

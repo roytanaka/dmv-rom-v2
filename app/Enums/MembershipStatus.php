@@ -112,4 +112,19 @@ enum MembershipStatus: string
             array_filter(self::cases(), fn (self $status): bool => $status->countsAsBelonging()),
         ));
     }
+
+    /**
+     * The stored values of every present standing ({@see canSignUp()}): who a Group's roster
+     * counts for the "Whole Group" Audience and for a Group picked as meeting Participants
+     * (ADR-0024 §5, ADR-0044 §2), for a query's `whereIn`.
+     *
+     * @return list<string>
+     */
+    public static function presentValues(): array
+    {
+        return array_values(array_map(
+            fn (self $status): string => $status->value,
+            array_filter(self::cases(), fn (self $status): bool => $status->canSignUp()),
+        ));
+    }
 }

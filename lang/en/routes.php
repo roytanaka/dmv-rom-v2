@@ -26,6 +26,8 @@ return [
     // One Document's gated download (#712, ADR-0030 §13). A stable URL the legacy redirect
     // map can point at; {document} is the id in both locales.
     'documents.download' => 'documents/{document}/download',
+    // One meeting file's gated download (#1195, ADR-0044 §4). {meetingFile} is the id in both locales.
+    'meeting-files.download' => 'meeting-files/{meetingFile}/download',
     'news' => 'news',
     'news.show' => 'news/{post}',
     // Invitations (#902, ADR-0034): My invitations at the root, the Hosting tab, a Host's
