@@ -18,6 +18,7 @@ use App\Http\Controllers\BookingTypeController;
 use App\Http\Controllers\BroadcastController;
 use App\Http\Controllers\CategoryChangeController;
 use App\Http\Controllers\CommunicationsController;
+use App\Http\Controllers\CopyMeetingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DmvSettingsController;
 use App\Http\Controllers\DocumentCategoryController;
@@ -741,6 +742,9 @@ Route::middleware(['auth', EnsureFeaturesAreActive::using(Meetings::class)])->gr
         ->name('meetings.publish');
     Route::post('meetings/{meeting}/unpublish', [MeetingController::class, 'unpublish'])
         ->name('meetings.unpublish');
+    // Copy (#1197): the copy is saved only once its new date is chosen.
+    Route::post('meetings/{meeting}/copy', CopyMeetingController::class)
+        ->name('meetings.copy');
 });
 
 // Meeting files (#1195, ADR-0044 §4): upload (an agenda or minutes replaces the earlier one) and

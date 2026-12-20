@@ -52,6 +52,7 @@ final class GroupWrites
         'deleteAny',
         'publish',
         'unpublish',
+        'copy',
         'uploadFile',
         'removeFile',
         'move',
