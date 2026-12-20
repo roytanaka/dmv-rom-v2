@@ -11,14 +11,12 @@ use App\Enums\Role;
 use App\Enums\ScheduleState;
 use App\Enums\ShiftAudience;
 use App\Features\Meetings;
-use App\Features\PeopleRecords;
 use App\Http\Requests\UpdateGroupRequest;
 use App\Http\Resources\MemberResource;
 use App\Models\Booking;
 use App\Models\BookingType;
 use App\Models\Document;
 use App\Models\DocumentFolder;
-use App\Models\Donation;
 use App\Models\Group;
 use App\Models\GroupList;
 use App\Models\GroupMember;
@@ -349,7 +347,7 @@ class GroupController extends Controller
                 'manageRoster' => $this->managesRoster($request, $group),
                 // `viewDonations` drives the roster's Last donation column and Donations dialog
                 // (#1212, ADR-0038 §16). UI hint only; the Donation Form Requests re-check.
-                'viewDonations' => $this->viewsDonations($request, $group),
+                'viewDonations' => DonorRoster::viewsDonations($request->user(), $group),
                 // `addDonor` drives the Roster tab's Add donor (#1210, ADR-0038 §16): a Group that
                 // takes donors, behind the `people-records` flag. UI hint only; StoreDonorRequest re-checks.
                 'addDonor' => DonorRoster::canAdd($request->user(), $group),
@@ -799,7 +797,7 @@ class GroupController extends Controller
 
         $canManage = $this->managesRoster($request, $group);
 
-        $viewsDonations = $this->viewsDonations($request, $group);
+        $viewsDonations = DonorRoster::viewsDonations($request->user(), $group);
         if ($viewsDonations) {
             $group->loadMissing('memberships.donations');
         }
@@ -838,7 +836,7 @@ class GroupController extends Controller
                 'donor_removal' => $canManage && $membership->roles->isEmpty()
                     ? DonorRoster::removal($request->user(), $group, $membership)
                     : null,
-                ...($viewsDonations ? $this->donationColumns($membership) : []),
+                ...($viewsDonations ? DonorRoster::donationColumns($membership) : []),
                 // The Edit donor dialog's fields (#1210), or null when the viewer may not edit
                 // this Donor. UI hint only; UpdateDonorRequest re-checks.
                 'donor_fields' => $canManage ? DonorRoster::fields($request->user(), $group, $membership) : null,
@@ -893,42 +891,6 @@ class GroupController extends Controller
     {
         return ! $group->isRoot()
             && $request->user()->can('create', [GroupMember::class, $group]);
-    }
-
-    /**
-     * Whether the viewer reads this Group's Donations (#1212, ADR-0038 §16): the flag is on, the
-     * Group takes donors, and the DonationPolicy lets them. The Group check sits outside the Gate,
-     * as the Form Requests have it, so the super-tier sees no column on another Group either.
-     */
-    private function viewsDonations(Request $request, Group $group): bool
-    {
-        return $group->takes_donors
-            && PeopleRecords::isOnFor($request->user())
-            && $request->user()->can('viewAny', [Donation::class, $group]);
-    }
-
-    /**
-     * A roster row's Donations (#1212): the Last donation (the newest date) for the column, and
-     * the full list, newest first, for the Donations dialog.
-     *
-     * @return array{last_donation: string|null, donations: list<array{id: int, date: string, amount: string|null}>}
-     */
-    private function donationColumns(GroupMember $membership): array
-    {
-        $donations = $membership->donations
-            ->sortBy([['date', 'desc'], ['id', 'desc']])
-            ->map(fn (Donation $donation) => [
-                'id' => $donation->id,
-                'date' => $donation->date->toDateString(),
-                'amount' => $donation->amount,
-            ])
-            ->values()
-            ->all();
-
-        return [
-            'last_donation' => $donations[0]['date'] ?? null,
-            'donations' => $donations,
-        ];
     }
 
     /**

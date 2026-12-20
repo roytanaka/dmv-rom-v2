@@ -7,15 +7,14 @@ use App\Enums\MembershipStatus;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Member;
-use App\Support\OrgTime;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Add a new Donor to a Group that takes donors (#1210, ADR-0038 §16): a Member with Category
  * Donor, its Category history entry (Donor, today), the given names, email, phones and
  * membership number, no password and its author, plus the Donor membership, in one transaction.
- * With no password they sign in through the First sign-in (ADR-0035 §7). A Donor entry runs none
- * of {@see ChangeCategory}'s side effects.
+ * With no password they sign in through the First sign-in (ADR-0035 §7). The Donor entry is the first
+ * Category history entry, through {@see ChangeCategory::start()}, so no §4 side effect runs.
  */
 class AddDonor
 {
@@ -40,7 +39,7 @@ class AddDonor
             // The row starts on the column default; the Category is ChangeCategory's alone to set.
             $member->refresh();
 
-            $this->changeCategory->change($member, Category::Donor, OrgTime::today(), null, $actor);
+            $this->changeCategory->start($member, Category::Donor, $actor);
 
             return $group->memberships()->create([
                 'member_id' => $member->id,

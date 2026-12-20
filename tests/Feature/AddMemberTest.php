@@ -67,11 +67,19 @@ it('takes a Member with no email', function () {
         ->and($member->category)->toBe(Category::Security);
 });
 
-it('refuses an email that belongs to another Member', function () {
+it('stores a mixed-case email in lowercase', function () {
+    $this->actingAs(addMemberAdmin())
+        ->post(route('members.store'), ['first_name' => 'Nora', 'last_name' => 'Newcomer', 'email' => ' Nora@Example.COM ', 'category' => 'guest'])
+        ->assertSessionHasNoErrors();
+
+    expect(Member::where('last_name', 'Newcomer')->sole()->email)->toBe('nora@example.com');
+});
+
+it('refuses an email that belongs to another Member, in any letter case', function () {
     Member::factory()->create(['email' => 'taken@example.com']);
 
     $this->actingAs(addMemberAdmin())
-        ->post(route('members.store'), ['first_name' => 'Nora', 'last_name' => 'Newcomer', 'email' => 'taken@example.com', 'category' => 'guest'])
+        ->post(route('members.store'), ['first_name' => 'Nora', 'last_name' => 'Newcomer', 'email' => 'Taken@Example.com', 'category' => 'guest'])
         ->assertSessionHasErrors('email');
 
     expect(Member::where('last_name', 'Newcomer')->exists())->toBeFalse();
@@ -87,11 +95,24 @@ it('refuses a Member without member administration', function () {
     $this->actingAs(Member::factory()->create())
         ->post(route('members.store'), ['first_name' => 'Nora', 'last_name' => 'Newcomer', 'category' => 'guest'])
         ->assertForbidden();
-
-    $this->actingAs(Member::factory()->create())
-        ->getJson(route('members.matches', ['last_name' => 'Newcomer']))
-        ->assertForbidden();
 });
+
+/** The Add member search's matches for the viewer, through the partial reload the dialog makes. */
+function addMemberMatches(Member $viewer, array $search, string $path = '/officer/members'): array
+{
+    $matches = null;
+    test()->actingAs($viewer)
+        ->get($path.'?'.http_build_query($search))
+        // A whole closure, not `fn`: an arrow function would capture `$matches` by value.
+        ->assertInertia(function (Assert $page) use (&$matches) {
+            $page->missing('memberMatches')
+                ->reloadOnly('memberMatches', function (Assert $reload) use (&$matches) {
+                    $matches = $reload->toArray()['props']['memberMatches'];
+                });
+        });
+
+    return $matches;
+}
 
 it('offers the existing records that match the name or the email, each with its record link', function () {
     $byName = Member::factory()->create(['first_name' => 'Nora', 'last_name' => 'Newcomer', 'email' => 'old@example.com', 'category' => Category::Donor]);
@@ -100,10 +121,8 @@ it('offers the existing records that match the name or the email, each with its 
     Member::factory()->create(['first_name' => 'Nora', 'last_name' => 'Newcomer', 'category' => Category::Deceased]);
     Member::factory()->create(['first_name' => 'Nora', 'last_name' => 'Newcomer', 'category' => Category::Resigned, 'personal_data_removed_at' => now()]);
 
-    $this->actingAs(addMemberAdmin())
-        ->getJson(route('members.matches', ['first_name' => 'nora', 'last_name' => 'NEWCOMER', 'email' => 'Nora@Example.com']))
-        ->assertOk()
-        ->assertExactJson(['matches' => [
+    expect(addMemberMatches(addMemberAdmin(), ['match_first_name' => 'nora', 'match_last_name' => 'NEWCOMER', 'match_email' => 'Nora@Example.com']))
+        ->toBe([
             [
                 'id' => $byName->id,
                 'first_name' => 'Nora',
@@ -120,16 +139,24 @@ it('offers the existing records that match the name or the email, each with its 
                 'standing' => 'resigned',
                 'href' => route('officer.members.record', ['member' => $byEmail->id], false),
             ],
-        ]]);
+        ]);
 });
 
 it('offers nothing until both names or an email are given', function () {
     Member::factory()->create(['first_name' => 'Nora', 'last_name' => 'Newcomer']);
 
-    $this->actingAs(addMemberAdmin())
-        ->getJson(route('members.matches', ['first_name' => '', 'last_name' => 'Newcomer']))
-        ->assertOk()
-        ->assertExactJson(['matches' => []]);
+    expect(addMemberMatches(addMemberAdmin(), ['match_first_name' => '', 'match_last_name' => 'Newcomer']))->toBe([]);
+});
+
+it('offers no matches and no Categories where there is no Add member', function () {
+    Member::factory()->create(['first_name' => 'Nora', 'last_name' => 'Newcomer']);
+    $admin = addMemberAdmin();
+
+    expect(addMemberMatches($admin, ['match_first_name' => 'Nora', 'match_last_name' => 'Newcomer'], '/officer/members/resigned'))->toBe([]);
+    $this->actingAs($admin)->get('/officer/members/resigned')
+        ->assertInertia(fn (Assert $page) => $page->where('categories', []));
+    $this->actingAs($admin)->get('/officer/members')
+        ->assertInertia(fn (Assert $page) => $page->has('categories', count(Category::cases())));
 });
 
 it('gives the Current list the Add member button for member administration only', function () {
@@ -155,17 +182,17 @@ it('hides the button and answers 404 with the flag off', function () {
     $this->actingAs($admin)
         ->post(route('members.store'), ['first_name' => 'Nora', 'last_name' => 'Newcomer', 'category' => 'guest'])
         ->assertNotFound();
-    $this->actingAs($admin)->getJson(route('members.matches', ['last_name' => 'Newcomer']))->assertNotFound();
+    expect(addMemberMatches($admin, ['match_first_name' => 'Nora', 'match_last_name' => 'Newcomer']))->toBe([]);
 });
 
 it('answers a French page in French: the record links and the new record', function () {
     $match = Member::factory()->create(['first_name' => 'Nora', 'last_name' => 'Newcomer']);
     $admin = addMemberAdmin();
 
-    $this->actingAs($admin)
-        ->withHeader('referer', url('/fr/officier/membres'))
-        ->getJson(route('members.matches', ['first_name' => 'Nora', 'last_name' => 'Newcomer']))
-        ->assertJsonPath('matches.0.href', "/fr/officier/membres/dossiers/{$match->id}");
+    $this->withLocaleRoutes('fr', function () use ($admin, $match) {
+        expect(addMemberMatches($admin, ['match_first_name' => 'Nora', 'match_last_name' => 'Newcomer'], '/fr/officier/membres')[0]['href'])
+            ->toBe("/fr/officier/membres/dossiers/{$match->id}");
+    });
 
     $response = $this->actingAs($admin)
         ->withHeader('referer', url('/fr/officier/membres'))

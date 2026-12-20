@@ -48,7 +48,7 @@ const submit = () => {
 
 <template>
     <Dialog v-model:open="open">
-        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        <DialogContent class="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
                 <DialogTitle>{{ trans('group.donor.edit_title', { name: member ? `${member.first_name} ${member.last_name}` : '' }) }}</DialogTitle>
             </DialogHeader>

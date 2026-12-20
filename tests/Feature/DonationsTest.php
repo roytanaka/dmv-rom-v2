@@ -43,7 +43,7 @@ function donorsMembership(Group $group, MembershipStatus $status = MembershipSta
     return $membership;
 }
 
-function officerOf(Group $group, Role $role): Member
+function donationsOfficerOf(Group $group, Role $role): Member
 {
     return donorsMembership($group, MembershipStatus::Full, $role)->member;
 }
@@ -51,7 +51,7 @@ function officerOf(Group $group, Role $role): Member
 it('lets the Secretary record a Donation with a date and an amount', function () {
     $group = friendsGroup();
     $donor = donorsMembership($group);
-    $secretary = officerOf($group, Role::Secretary);
+    $secretary = donationsOfficerOf($group, Role::Secretary);
 
     $this->actingAs($secretary)
         ->post(route('donations.store', ['membership' => $donor]), ['date' => '2026-11-02', 'amount' => '25.50'])
@@ -83,14 +83,14 @@ it('lets each keeper of Donations add, change and delete them', function (string
     $group = friendsGroup();
     $donor = donorsMembership($group);
     $actor = match ($keeper) {
-        'Secretary' => officerOf($group, Role::Secretary),
-        'Chair' => officerOf($group, Role::Chair),
-        'Treasurer' => officerOf($group, Role::Treasurer),
+        'Secretary' => donationsOfficerOf($group, Role::Secretary),
+        'Chair' => donationsOfficerOf($group, Role::Chair),
+        'Treasurer' => donationsOfficerOf($group, Role::Treasurer),
         'parent officer' => (function () use ($group) {
             $parent = Group::factory()->create();
             $group->update(['parent_id' => $parent->id]);
 
-            return officerOf($parent, Role::Chair);
+            return donationsOfficerOf($parent, Role::Chair);
         })(),
         'member admin' => memberAdmin(),
     };
@@ -121,8 +121,8 @@ it('refuses everyone else, the donor included', function (string $outsider) {
     $actor = match ($outsider) {
         'ordinary member' => donorsMembership($group, MembershipStatus::Full)->member,
         'the donor' => $donor->member,
-        'officer of another Group' => officerOf(friendsGroup(), Role::Secretary),
-        'Statistician' => officerOf($group, Role::Statistician),
+        'officer of another Group' => donationsOfficerOf(friendsGroup(), Role::Secretary),
+        'Statistician' => donationsOfficerOf($group, Role::Statistician),
     };
 
     $this->actingAs($actor)->post(route('donations.store', ['membership' => $donor]), ['date' => '2026-10-01'])->assertForbidden();
@@ -137,7 +137,7 @@ it('refuses Donations on a Group that does not take donors, the super-tier too',
     $membership = donorsMembership($group, MembershipStatus::Full);
     $donation = donationOn($membership);
 
-    foreach ([officerOf($group, Role::Secretary), Member::factory()->superTier()->create()] as $actor) {
+    foreach ([donationsOfficerOf($group, Role::Secretary), Member::factory()->superTier()->create()] as $actor) {
         $this->actingAs($actor)->post(route('donations.store', ['membership' => $membership]), ['date' => '2026-10-01'])->assertForbidden();
         $this->actingAs($actor)->patch(route('donations.update', ['donation' => $donation]), ['date' => '2026-10-02'])->assertForbidden();
         $this->actingAs($actor)->delete(route('donations.destroy', ['donation' => $donation]))->assertForbidden();
@@ -150,7 +150,7 @@ it('accepts a Donation on a membership of any standing', function () {
     $group = friendsGroup();
     $full = donorsMembership($group, MembershipStatus::Full);
 
-    $this->actingAs(officerOf($group, Role::Secretary))
+    $this->actingAs(donationsOfficerOf($group, Role::Secretary))
         ->post(route('donations.store', ['membership' => $full]), ['date' => '2026-10-01'])
         ->assertSessionHasNoErrors();
 
@@ -162,7 +162,7 @@ it('refuses a future date, a negative amount and more than two decimals', functi
     $donor = donorsMembership($group);
 
     $this->travelTo('2026-12-20 12:00');
-    $this->actingAs(officerOf($group, Role::Secretary))
+    $this->actingAs(donationsOfficerOf($group, Role::Secretary))
         ->post(route('donations.store', ['membership' => $donor]), $input)
         ->assertSessionHasErrors($field);
 
@@ -174,12 +174,23 @@ it('refuses a future date, a negative amount and more than two decimals', functi
     'three decimals' => [['date' => '2026-12-01', 'amount' => '1.005'], 'amount'],
 ]);
 
+it('answers a French page in French', function () {
+    $group = friendsGroup();
+    $donor = donorsMembership($group);
+
+    $this->travelTo('2026-12-20 12:00');
+    $this->actingAs(donationsOfficerOf($group, Role::Secretary))
+        ->withHeader('referer', url('/fr/groupes/'.$group->slug))
+        ->post(route('donations.store', ['membership' => $donor]), ['date' => '2026-12-21'])
+        ->assertSessionHasErrors(['date' => 'La date du don ne peut pas être dans le futur.']);
+});
+
 it('accepts today and a zero amount', function () {
     $group = friendsGroup();
     $donor = donorsMembership($group);
 
     $this->travelTo('2026-12-20 12:00');
-    $this->actingAs(officerOf($group, Role::Secretary))
+    $this->actingAs(donationsOfficerOf($group, Role::Secretary))
         ->post(route('donations.store', ['membership' => $donor]), ['date' => '2026-12-20', 'amount' => '0'])
         ->assertSessionHasNoErrors();
 
@@ -202,7 +213,7 @@ it('answers 404 on every Donation route with the flag off', function () {
     $group = friendsGroup();
     $donor = donorsMembership($group);
     $donation = donationOn($donor);
-    $secretary = officerOf($group, Role::Secretary);
+    $secretary = donationsOfficerOf($group, Role::Secretary);
 
     $this->actingAs($secretary)->post(route('donations.store', ['membership' => $donor]), ['date' => '2026-10-01'])->assertNotFound();
     $this->actingAs($secretary)->patch(route('donations.update', ['donation' => $donation]), ['date' => '2026-10-02'])->assertNotFound();
@@ -222,7 +233,7 @@ it('shows a keeper each row Last donation, the newest date, and its Donation lis
     donationOn($donor, '2026-01-10');
     $none = donorsMembership($group, MembershipStatus::Full);
 
-    rosterPage(officerOf($group, Role::Treasurer), $group)
+    rosterPage(donationsOfficerOf($group, Role::Treasurer), $group)
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('can.viewDonations', true)
@@ -255,7 +266,7 @@ it('hides the Last donation column and lists from everyone else', function () {
 it('shows no Donations on a Group that does not take donors', function () {
     $group = Group::factory()->create(['takes_donors' => false]);
 
-    rosterPage(officerOf($group, Role::Secretary), $group)
+    rosterPage(donationsOfficerOf($group, Role::Secretary), $group)
         ->assertInertia(fn (Assert $page) => $page
             ->where('can.viewDonations', false)
             ->where('roster', fn (Collection $roster) => ! array_key_exists('last_donation', $roster->first())));
@@ -266,7 +277,7 @@ it('shows no Donations on the roster with the flag off', function () {
     $group = friendsGroup();
     donationOn(donorsMembership($group));
 
-    rosterPage(officerOf($group, Role::Secretary), $group)
+    rosterPage(donationsOfficerOf($group, Role::Secretary), $group)
         ->assertInertia(fn (Assert $page) => $page
             ->where('can.viewDonations', false)
             ->where('roster', fn (Collection $roster) => ! array_key_exists('last_donation', $roster->first())));

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDateOnly } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
 import { type RosterDonation, type RosterMember, type SharedData } from '@/types';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -23,7 +24,7 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>();
 
 const page = usePage<SharedData>();
-const money = (amount: string) => new Intl.NumberFormat(page.props.locale, { style: 'currency', currency: 'CAD' }).format(Number(amount));
+const money = (amount: string) => formatMoney(amount, page.props.locale);
 
 const open = computed({
     get: () => props.member !== null,
@@ -113,7 +114,7 @@ const today = new Date().toLocaleDateString('en-CA');
             <p v-else class="text-muted-foreground text-sm">{{ trans('group.donations.empty') }}</p>
 
             <form class="flex flex-col gap-4" @submit.prevent="submit">
-                <div class="grid gap-3 sm:grid-cols-2">
+                <div class="grid gap-3">
                     <div class="grid gap-2">
                         <Label for="donation-date">{{ trans('group.donations.date_label') }}</Label>
                         <Input id="donation-date" v-model="form.date" type="date" :max="today" required />

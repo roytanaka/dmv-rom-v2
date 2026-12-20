@@ -167,6 +167,22 @@ it('refuses a Group that does not take donors, the super-tier too', function () 
         ->assertForbidden();
 });
 
+it('refuses Add donor and Edit donor on an archived Friends Group, the super-tier too', function () {
+    $group = Group::factory()->archived()->create(['takes_donors' => true]);
+    $membership = donorIn($group);
+
+    foreach ([addDonorOfficer($group), Member::factory()->superTier()->create()] as $actor) {
+        $this->actingAs($actor)
+            ->post(route('group-donors.store', ['group' => $group]), newDonorFields())
+            ->assertForbidden();
+        $this->actingAs($actor)
+            ->patch(route('group-donors.update', ['membership' => $membership]), newDonorFields(['first_name' => 'Changed']))
+            ->assertForbidden();
+    }
+
+    expect($membership->member->fresh()->first_name)->not->toBe('Changed');
+});
+
 it('answers 404 with the flag off', function () {
     Feature::for(Rollout::SCOPE)->activate('people-records', ['everyone' => false]);
     $group = addDonorGroup();

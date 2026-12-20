@@ -79,6 +79,8 @@ final class GroupWrites
         'recalculate',
         'pin',
         'end',
+        'addDonor',
+        'updateDonor',
     ];
 
     /**
