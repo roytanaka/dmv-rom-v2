@@ -36,6 +36,14 @@ _Avoid_: folding the reason into the Category name.
 A Member's full DMV record as the Records office sees it: identity, contact, address, ROM **membership number** and expiry, the **paid-through year**, entry year, **Service awards**, emergency contact, languages, **notes**, the **Category history**, board positions and **Memberships**. Read and edited by **member administration**; a Member edits only their own contact fields, expiry, photo, skills and the **Renewal** form.
 _Avoid_: "profile" (that is the Member's own Account settings view) and the **Directory** row (read-only, no contact fields).
 
+**Emergency information**:
+The one list **Security** reads: every Current Member's name, phones, and emergency contact name and number. Read-only, opened by Security and by **member administration**. It is how the ROM security desk reaches a Member's family in an emergency; Security sees no other contact details.
+_Avoid_: the **Directory** (no contact fields) and "Who's Who" (the legacy screen name).
+
+**Add donor**:
+A Friends Group's Secretary or Chair putting a person on the Group's roster as a **Donor**. It finds an existing person first, so nobody is entered twice, and creates a new Member with Category Donor only when none matches.
+_Avoid_: reading it as a gift being recorded; it adds a person.
+
 **Member list**:
 One of seven Records office rosters under **Officer Tools** → Members: Current, Resigned, Past, Deceased, Admin, Donors, Applicants. Each is a **Category group** or, for Donors, one Category; Applicants lists **Applicants**. Each has the row actions the Legacy app gave it, and Current and Resigned have Send email.
 _Avoid_: the **Directory**, which is for every Member and never an editing surface.
