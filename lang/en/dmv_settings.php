@@ -114,6 +114,7 @@ return [
         'has_vetting' => 'Vetting',
         'has_bookings' => 'Bookings',
         'has_objects' => 'Objects',
+        'takes_donors' => 'Takes donors',
     ],
     // One line under each capability switch (#854).
     'capability_help' => [
@@ -123,6 +124,7 @@ return [
         'has_vetting' => 'The Group records which tours each member may give.',
         'has_bookings' => 'The Group takes tour bookings from outside clients.',
         'has_objects' => 'The Group keeps handling objects that members reserve and read about.',
+        'takes_donors' => 'A Friends Group: its officers add donors and record donations.',
     ],
     'collection' => [
         'collects_visitor_count' => 'Visitor count',

@@ -226,6 +226,8 @@ class DmvSettingsController extends Controller
                 'start_date' => $group->start_date?->toDateString(),
                 'end_date' => $group->end_date?->toDateString(),
                 ...collect([...Group::CAPABILITY_FLAGS, ...Group::COLLECTION_FLAGS])->mapWithKeys(fn (string $flag) => [$flag => (bool) $group->{$flag}])->all(),
+                // A super-tier field (#1206, ADR-0038 §16): a parent officer is never sent it.
+                ...($wholeOrg ? ['takes_donors' => $group->takes_donors] : []),
                 'hours_multiplier' => $group->hours_multiplier,
                 'archived' => $group->isArchived(),
                 'endedOn' => $group->endedOn()?->toDateString(),

@@ -10,7 +10,7 @@
 // (read-only, ADR-0036 §2) with no save bar and no Archive section, until it is unarchived
 // (#845); an expired time-boxed Group stays editable so new dates can revive it. Every error
 // lands under its control by field name; a `group` error (archived, root or Container) shows in
-// the save bar. The ten flags and Time-boxed are DmvSettingsFlagRow switches; a capability that
+// the save bar. The ten flags, Takes donors (#1206) and Time-boxed are DmvSettingsFlagRow switches; a capability that
 // is on shows how many records sit behind it, and once switched off in the draft, how many
 // become hidden (#844). A parent officer's form (`can.administerGroups` false, ADR-0036 §11,
 // #886) is the Identity card with name, one parent select over their own subtrees and the
@@ -74,6 +74,8 @@ interface StructureGroup extends Record<Flag, boolean> {
     start_date: string | null;
     end_date: string | null;
     hours_multiplier: string;
+    // Super-tier only (#1206): absent for a parent officer.
+    takes_donors?: boolean;
     archived: boolean;
     endedOn: string | null;
 }
@@ -115,6 +117,7 @@ const savedValues = () => ({
     start_date: props.group.start_date ?? '',
     end_date: props.group.end_date ?? '',
     ...(Object.fromEntries([...CAPABILITIES, ...COLLECTIONS].map((flag) => [flag, props.group[flag]])) as Record<Flag, boolean>),
+    takes_donors: props.group.takes_donors ?? false,
     hours_multiplier: Number(props.group.hours_multiplier),
 });
 const form = useForm(savedValues());
@@ -175,7 +178,7 @@ const SECTIONS: readonly Section[] = [
     { id: 'identity', key: 'identity', fields: ['name', 'parent_id', 'kind'] },
     { id: 'listing', key: 'listing', fields: ['listing_visibility', 'display_order', 'logo_key'] },
     { id: 'dates', key: 'dates', fields: ['time_boxed', 'start_date', 'end_date'] },
-    { id: 'capabilities', key: 'capabilities', fields: CAPABILITIES },
+    { id: 'capabilities', key: 'capabilities', fields: [...CAPABILITIES, 'takes_donors'] },
     { id: 'visitor-figures', key: 'visitor_figures', fields: COLLECTIONS },
     { id: 'hours', key: 'hours', fields: ['hours_multiplier'] },
     { id: 'archive', key: 'archive', fields: [] },
@@ -381,6 +384,13 @@ const countLine = (flag: Capability): string | null => {
                                 :description="trans(`dmv_settings.capability_help.${flag}`)"
                                 :note="countLine(flag)"
                                 :error="errors[flag]"
+                            />
+                            <DmvSettingsFlagRow
+                                id="group-takes_donors"
+                                v-model="form.takes_donors"
+                                :label="trans('dmv_settings.capability.takes_donors')"
+                                :description="trans('dmv_settings.capability_help.takes_donors')"
+                                :error="errors.takes_donors"
                             />
                         </FormSection>
 

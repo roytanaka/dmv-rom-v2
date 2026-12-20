@@ -86,7 +86,7 @@ it('resolves every flag on by default on staging', function () {
 
     $this->get(FLAGS_TAB)
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('flags', ['communications', 'flag-status-page', 'meetings']));
+        ->assertInertia(fn (Assert $page) => $page->where('flags', ['communications', 'flag-status-page', 'meetings', 'people-records']));
 });
 
 it('lets a switch on staging turn a flag off', function () {
@@ -109,7 +109,7 @@ it('lists the flags with their state on the page', function () {
 
     $this->get(FLAGS_TAB)->assertInertia(fn (Assert $page) => $page
         // Sorted by name: the communications flag (#1160) comes first.
-        ->has('rows', 3)
+        ->has('rows', 4)
         ->where('rows.1.name', 'flag-status-page')
         ->where('rows.1.cleanupIssue', FlagStatusPage::CLEANUP_ISSUE)
         ->where('rows.1.everyone', true)

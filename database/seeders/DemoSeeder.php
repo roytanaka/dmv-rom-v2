@@ -472,6 +472,21 @@ class DemoSeeder extends Seeder
     ];
 
     /**
+     * The Groups that take donors (#1206, ADR-0038 §16): the seeded Friends Groups and Les Amis,
+     * as the import marks them on Beta. The demo tree has no Canadian Collections.
+     *
+     * @var list<string>
+     */
+    private const TAKES_DONORS_GROUPS = [
+        'bishop-white-fea',
+        'friends-of-global-south-asia-fsa',
+        'friends-of-textiles-costume',
+        'friends-of-palaeontology-fop',
+        'friends-of-earth-space-fes',
+        'les-amis-francophiles',
+    ];
+
+    /**
      * Slugs created so far this run — a guard so two curated nodes that slugify
      * to the same value fail loudly instead of silently merging via firstOrCreate.
      *
@@ -4498,6 +4513,7 @@ class DemoSeeder extends Seeder
             // tours (each walk is two hours) and Gallery Interpreters (one hour per 45-minute
             // unit, 1.333).
             'hours_multiplier' => $node['hours_multiplier'] ?? 1,
+            'takes_donors' => in_array($slug, self::TAKES_DONORS_GROUPS, true),
         ] + $this->capabilitiesFor($kind);
 
         // Time-boxed Kinds default to an open window (started a while ago, still open).

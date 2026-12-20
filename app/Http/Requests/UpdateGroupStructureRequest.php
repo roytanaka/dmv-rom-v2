@@ -24,7 +24,7 @@ use Illuminate\Validation\Validator;
 /**
  * Save a Group's structure from DMV Settings (#843, ADR-0036 §5). The whitelist is the
  * structure form: name, parent, kind, listing, logo, dates, the capability and collection
- * flags and the hours multiplier. The slug is never accepted, so a crafted one is dropped.
+ * flags, Takes donors (#1206) and the hours multiplier. The slug is never accepted, so a crafted one is dropped.
  *
  * A parent officer (ADR-0036 §11, #886) gets name, parent and listing visibility (#958), through `restructure-group`:
  * a sub-group below a Group they administer, never their own. The parent stays in their
@@ -78,6 +78,7 @@ class UpdateGroupStructureRequest extends FormRequest
             'start_date' => ['exclude_unless:time_boxed,true', 'required', 'date'],
             'end_date' => ['exclude_unless:time_boxed,true', 'required', 'date', 'after_or_equal:start_date'],
             ...array_fill_keys([...Group::CAPABILITY_FLAGS, ...Group::COLLECTION_FLAGS], ['required', 'boolean']),
+            'takes_donors' => ['required', 'boolean'],
             'hours_multiplier' => ['required', 'numeric', 'min:0', 'max:999.999', 'decimal:0,3'],
         ];
     }
