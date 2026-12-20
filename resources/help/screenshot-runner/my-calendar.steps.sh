@@ -5,6 +5,7 @@
 # awards luncheon, with an Option) and one in the past. Reseed before shooting, so
 # the Invitation dates sit where the script expects them: the luncheon lands next
 # month unless the run falls in the last days of a month.
+# Shoot with the `meetings` flag on, so the Show list carries Meetings (#1196).
 # Run: resources/help/screenshot-runner/run.sh my-calendar
 
 persona amara.abara@dmv.test
@@ -15,6 +16,6 @@ act showMyCalendarGrid 02           # the Calendar view: the month grid with ent
 act openMyCalendarDay 03            # a day's sheet listing its entries as cards
 nav /calendar
 act showMyCalendarAgenda            # back to the Agenda; the page remembers the view
-act openMyCalendarFilter 04         # the Show list open: All, Invitations, then each Group
+act openMyCalendarFilter 04         # the Show list open: All, Invitations, Meetings, then each Group
 nav /calendar?filter=invitations
 act stepMyCalendarForward 05        # next month, Invitations only: the luncheon with its Host and Option, and Show all

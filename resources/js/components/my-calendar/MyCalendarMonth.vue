@@ -18,6 +18,7 @@ const props = defineProps<{
     days: DayGroup<CalendarEntry>[];
     month: { year: number; month: number };
     today: string;
+    meetingsOption: boolean;
 }>();
 
 const page = usePage<SharedData>();
@@ -39,7 +40,10 @@ const sheetOpen = computed({
 </script>
 
 <template>
-    <section class="flex flex-col gap-2" :aria-label="trans('my_calendar.calendar_label')">
+    <section
+        class="flex flex-col gap-2"
+        :aria-label="trans(props.meetingsOption ? 'my_calendar.calendar_label_meetings' : 'my_calendar.calendar_label')"
+    >
         <div class="grid grid-cols-7 gap-1">
             <div v-for="label in weekdays" :key="label" class="text-muted-foreground pb-1 text-center text-xs font-medium tracking-wide uppercase">
                 {{ label }}

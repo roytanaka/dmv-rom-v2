@@ -14,7 +14,7 @@ Any Member writes a Direct message to one other Member, from that Member's profi
 
 ## Audience
 
-An Audience is who a Broadcast goes to, such as your whole Group or the Group's officers. The app builds the list of Members when you send. You name the Audience; you never type addresses.
+An Audience is who a Broadcast goes to, such as your whole Group or the Group's Executive. The app builds the list of Members when you send. You name the Audience; you never type addresses.
 
 ## Reminder
 

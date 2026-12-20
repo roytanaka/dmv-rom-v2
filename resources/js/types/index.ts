@@ -292,21 +292,51 @@ export interface MeetingLink {
     url: string;
 }
 
+/**
+ * A meeting Participant entry (ADR-0044 §2): a whole Group, a Group's Executive (labelled
+ * "Group name · Executive") or one Member. `id` is the Group's id, or the Member's for `member`.
+ */
+export interface MeetingParticipant {
+    type: 'group' | 'executive' | 'member';
+    id: number;
+    label: string;
+}
+
+/**
+ * One meeting file (#1195, ADR-0044 §4): the agenda, the minutes or a named report. `filename` is
+ * null for a report imported as a web address. Opening goes through `href` (policy-checked).
+ */
+export interface MeetingFile {
+    id: number;
+    kind: 'agenda' | 'minutes' | 'report';
+    name: string | null;
+    filename: string | null;
+    href: string;
+}
+
 export interface Meeting {
     id: number;
     title: string;
-    description: string | null;
     /** A UTC instant; format it in `SharedData['timezone']`, never the browser's. */
     held_at: string;
     /** Which block this meeting heads under — resolved server-side against one clock. */
     is_upcoming: boolean;
     location: string | null;
-    video_url: string | null;
     is_published: boolean;
-    links: MeetingLink[];
+    // The papers. Behind the `meetings` flag (ADR-0044 §3) they are absent unless `can.viewFiles`.
+    description?: string | null;
+    video_url?: string | null;
+    links?: MeetingLink[];
+    /** Behind the `meetings` flag, with the papers: the meeting's files (#1195). */
+    files?: MeetingFile[];
+    /** Behind the `meetings` flag: the owning Group. */
+    group?: { name: string; slug: string };
+    /** Behind the `meetings` flag: the Participant entries, sent to managers only. */
+    participants?: MeetingParticipant[];
     // UI hints from the MeetingPolicy — drive the per-meeting officer affordances;
-    // the server enforces every mutation regardless (#193).
-    can: { update: boolean; delete: boolean };
+    // the server enforces every mutation regardless (#193). The last three ride behind the
+    // `meetings` flag (#1193).
+    can: { update: boolean; delete: boolean; publish?: boolean; unpublish?: boolean; copy?: boolean; viewFiles?: boolean };
 }
 
 // The Group Documents tab payload (#712, ADR-0030). One row of the Document library: a

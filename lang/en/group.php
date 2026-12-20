@@ -146,6 +146,26 @@ return [
         'create_title' => 'New meeting',
         'edit_title' => 'Edit meeting',
         'confirm_delete' => 'Delete this meeting? This cannot be undone.',
+        // Behind the `meetings` flag (#1193, ADR-0044 §5).
+        'publish' => 'Publish',
+        'unpublish' => 'Move to draft',
+        // Copy a meeting into a new draft (#1197).
+        'copy' => 'Copy',
+        'copy_title' => 'Copy meeting',
+        'participants' => 'Participants',
+        // A Group's Executive as a Participant entry (ADR-0044 §9): "DMV · Executive".
+        'executive_label' => ':group · Executive',
+        // The Participant picker (#1194).
+        'participant_search' => 'Search Groups and people',
+        'participant_no_matches' => 'No matches.',
+        'participant_remove' => 'Remove :name',
+        'participants_required' => 'Add at least one Participant.',
+        'participant_unknown' => 'Pick a Group or person from the list.',
+        // Meeting files (#1195, ADR-0044 §4), behind the `meetings` flag. Kinds use `link.*`.
+        'files' => 'Files',
+        'upload' => 'Upload',
+        'remove_file' => 'Remove',
+        'confirm_remove_file' => 'Remove this file? This cannot be undone.',
         'save' => 'Save',
         'cancel' => 'Cancel',
         'field' => [
@@ -156,6 +176,9 @@ return [
             'video_url' => 'Video link',
             'published' => 'Published (visible to members)',
             'links' => 'Document links',
+            'file_kind' => 'Kind',
+            'report_name' => 'Report name',
+            'file' => 'File',
         ],
     ],
 
