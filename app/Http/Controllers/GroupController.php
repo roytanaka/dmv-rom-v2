@@ -833,6 +833,11 @@ class GroupController extends Controller
                 'loa_start' => $membership->loa_start?->toDateString(),
                 'loa_end' => $membership->loa_end?->toDateString(),
                 'can_hard_remove' => $canManage && $membership->roles->isEmpty(),
+                // Remove a Donor's case for the confirmation (#1211): the person, or only the
+                // membership. UI hint only; the action decides again on delete.
+                'donor_removal' => $canManage && $membership->roles->isEmpty()
+                    ? DonorRoster::removal($request->user(), $group, $membership)
+                    : null,
                 ...($viewsDonations ? $this->donationColumns($membership) : []),
                 // The Edit donor dialog's fields (#1210), or null when the viewer may not edit
                 // this Donor. UI hint only; UpdateDonorRequest re-checks.
