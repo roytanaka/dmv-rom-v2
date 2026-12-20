@@ -23,6 +23,8 @@
 // Participants and a blank date. Nothing is saved until the date is chosen; the server copies
 // the Participant entries from the source and never the description or files.
 import DateTimeField from '@/components/DateTimeField.vue';
+import InputError from '@/components/InputError.vue';
+import MeetingParticipantPicker from '@/components/MeetingParticipantPicker.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,7 +50,15 @@ import {
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
-const props = defineProps<{ meetings: Meeting[]; canCreate: boolean; groupSlug: string; groupId: number; groupName: string }>();
+const props = defineProps<{
+    meetings: Meeting[];
+    canCreate: boolean;
+    groupSlug: string;
+    groupId: number;
+    groupName: string;
+    // The Participant picker's options (#1194): the page's optional prop, null until asked for.
+    participantOptions: MeetingParticipant[] | null;
+}>();
 
 // The list arrives already ordered — upcoming soonest-first, then past most-recent-
 // first — and each meeting carries the `is_upcoming` split the server resolved
@@ -111,7 +121,7 @@ const form = useForm<{
     video_url: string;
     is_published: boolean;
     links: Record<LinkKind, string>;
-    // Shown as chips for now; the picker (#1194) edits and sends them.
+    // Who the meeting is for (ADR-0044 §2), edited with the picker (#1194).
     participants: MeetingParticipant[];
 }>({
     title: '',
@@ -136,7 +146,22 @@ form.transform((data) => ({
     // Behind the flag publishing has its own actions; the server ignores the field there.
     ...(meetingsFlag.value ? {} : { is_published: data.is_published }),
     links: LINK_KINDS.filter((kind) => data.links[kind].trim() !== '').map((kind) => ({ kind, url: data.links[kind].trim() })),
+    // Behind the flag, the picked Participant entries (#1194), as `{ type, id }`.
+    ...(meetingsFlag.value ? { participants: data.participants.map(({ type, id }) => ({ type, id })) } : {}),
 }));
+
+// The first Participant error, whether for the set or one entry ("participants.0").
+const participantsError = computed(() => {
+    const errors = form.errors as Record<string, string | undefined>;
+    return errors.participants ?? Object.entries(errors).find(([key]) => key.startsWith('participants.'))?.[1];
+});
+
+// Ask for the picker's options once, when a dialog first opens behind the flag (ADR-0005).
+const loadParticipantOptions = () => {
+    if (meetingsFlag.value && props.participantOptions === null) {
+        router.reload({ only: ['meetingParticipantOptions'] });
+    }
+};
 
 const dialogOpen = computed({
     get: () => mode.value !== null,
@@ -155,6 +180,7 @@ const openCreate = () => {
     // A new meeting's Participants start as its own Group (ADR-0044 §2).
     form.participants = [{ type: 'group', id: props.groupId, label: props.groupName }];
     mode.value = 'create';
+    loadParticipantOptions();
 };
 
 const openEdit = (meeting: Meeting) => {
@@ -170,6 +196,7 @@ const openEdit = (meeting: Meeting) => {
     form.participants = meeting.participants ?? [];
     form.clearErrors();
     mode.value = meeting.id;
+    loadParticipantOptions();
 };
 
 // Open the dialog on a copy (ADR-0044 §5): same title, location, video link and Participants;
@@ -182,6 +209,7 @@ const openCopy = (meeting: Meeting) => {
     form.video_url = meeting.video_url ?? '';
     form.participants = meeting.participants ?? [];
     mode.value = { copyOf: meeting.id };
+    loadParticipantOptions();
 };
 
 const close = () => {
@@ -336,12 +364,11 @@ const destroy = (meeting: Meeting) => {
                         <Input id="meeting-video" v-model="form.video_url" type="url" />
                     </div>
 
-                    <!-- Participants (ADR-0044 §2), behind the flag. Read-only chips until the picker (#1194). -->
-                    <div v-if="meetingsFlag && form.participants.length" class="grid gap-2">
-                        <span class="text-sm font-medium">{{ trans('group.meetings.participants') }}</span>
-                        <div class="flex flex-wrap gap-1.5">
-                            <Badge v-for="entry in form.participants" :key="`${entry.type}-${entry.id}`" variant="secondary">{{ entry.label }}</Badge>
-                        </div>
+                    <!-- Participants (ADR-0044 §2), behind the flag: Groups, Executives and people (#1194). -->
+                    <div v-if="meetingsFlag" class="grid gap-2">
+                        <Label for="meeting-participants">{{ trans('group.meetings.participants') }}</Label>
+                        <MeetingParticipantPicker v-model="form.participants" input-id="meeting-participants" :options="participantOptions" />
+                        <InputError :message="participantsError" />
                     </div>
 
                     <fieldset v-if="!copying" class="grid gap-2">

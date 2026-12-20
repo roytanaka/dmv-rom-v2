@@ -10,6 +10,7 @@ use App\Models\GroupMember;
 use App\Models\Meeting;
 use App\Models\MeetingParticipant;
 use App\Models\Member;
+use App\Rules\MeetingParticipantEntry;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -142,6 +143,33 @@ final class MeetingParticipants
             ->map(fn (Member $member): array => ['type' => ParticipantType::Member->value, 'id' => $member->id, 'label' => $member->fullName()]);
 
         return $groups->concat($members)->values()->all();
+    }
+
+    /**
+     * Replace a meeting's Participant entries with the picked set (#1194, ADR-0044 §2), each save
+     * sending the whole intended set as `{type, id}` pairs (validated by
+     * {@see MeetingParticipantEntry}). A repeated pick is kept once.
+     *
+     * @param  list<array{type: string, id: int|string}>  $entries
+     */
+    public static function sync(Meeting $meeting, array $entries): void
+    {
+        $rows = collect($entries)
+            ->map(function (array $entry): array {
+                $type = ParticipantType::from($entry['type']);
+
+                return [
+                    'type' => $type,
+                    'group_id' => $type === ParticipantType::Member ? null : (int) $entry['id'],
+                    'member_id' => $type === ParticipantType::Member ? (int) $entry['id'] : null,
+                ];
+            })
+            ->unique(fn (array $row): string => $row['type']->value.':'.($row['group_id'] ?? $row['member_id']))
+            ->values()
+            ->all();
+
+        $meeting->participants()->delete();
+        $meeting->participants()->createMany($rows);
     }
 
     /**

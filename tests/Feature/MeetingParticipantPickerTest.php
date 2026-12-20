@@ -273,3 +273,24 @@ it('makes DMV picked as a Group exactly the "All Members" Audience set', functio
         ->and($participants)->toHaveCount(count($in))
         ->and(pickerSeesPapers(Member::factory()->category(Category::Provisional)->create(), $meeting))->toBeTrue();
 });
+
+it('copies a meeting with the Participants the dialog picked, and refuses an empty set', function () {
+    $group = pickerGroup();
+    $other = pickerGroup(['name' => 'Tours']);
+    $secretary = pickerSecretaryOf($group);
+    $source = pickerMeeting($group, [['type' => 'group', 'group_id' => $group->id]]);
+
+    $this->actingAs($secretary)->post(route('meetings.copy', $source), pickerPayload([]))
+        ->assertSessionHasErrors('participants');
+    $this->actingAs($secretary)->post(route('meetings.copy', $source), pickerPayload([['type' => 'group', 'id' => 999999]]))
+        ->assertSessionHasErrors('participants.0');
+
+    $this->actingAs($secretary)
+        ->post(route('meetings.copy', $source), pickerPayload([['type' => 'executive', 'id' => $other->id]]))
+        ->assertSessionHasNoErrors();
+
+    $copy = Meeting::whereKeyNot($source->id)->sole();
+    expect($copy->participants()->get(['type', 'group_id', 'member_id'])->toArray())
+        ->toBe([['type' => 'executive', 'group_id' => $other->id, 'member_id' => null]])
+        ->and($source->participants()->pluck('group_id')->all())->toBe([$group->id]);
+});

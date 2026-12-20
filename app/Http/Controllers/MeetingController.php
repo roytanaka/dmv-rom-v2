@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ParticipantType;
 use App\Http\Requests\DeleteMeetingRequest;
 use App\Http\Requests\PublishMeetingRequest;
 use App\Http\Requests\StoreMeetingRequest;
@@ -10,6 +9,7 @@ use App\Http\Requests\UpdateMeetingRequest;
 use App\Models\Group;
 use App\Models\Meeting;
 use App\Policies\MeetingPolicy;
+use App\Support\Meetings\MeetingParticipants;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -48,7 +48,7 @@ class MeetingController extends Controller
             $this->syncLinks($meeting, $links);
 
             if ($flagOn) {
-                $this->syncParticipants($meeting, $participants);
+                MeetingParticipants::sync($meeting, $participants);
             }
         });
 
@@ -81,7 +81,7 @@ class MeetingController extends Controller
 
         // Only present behind the `meetings` flag; left out, the entries stay as they are.
         if ($participants !== null) {
-            $this->syncParticipants($meeting, $participants);
+            MeetingParticipants::sync($meeting, $participants);
         }
 
         return back();
@@ -131,31 +131,5 @@ class MeetingController extends Controller
     {
         $meeting->links()->delete();
         $meeting->links()->createMany($links);
-    }
-
-    /**
-     * Replace a meeting's Participant entries with the picked set (#1194, ADR-0044 §2), each save
-     * sending the whole intended set. A repeated pick is kept once.
-     *
-     * @param  list<array{type: string, id: int|string}>  $entries
-     */
-    private function syncParticipants(Meeting $meeting, array $entries): void
-    {
-        $rows = collect($entries)
-            ->map(function (array $entry): array {
-                $type = ParticipantType::from($entry['type']);
-
-                return [
-                    'type' => $type,
-                    'group_id' => $type === ParticipantType::Member ? null : (int) $entry['id'],
-                    'member_id' => $type === ParticipantType::Member ? (int) $entry['id'] : null,
-                ];
-            })
-            ->unique(fn (array $row): string => $row['type']->value.':'.($row['group_id'] ?? $row['member_id']))
-            ->values()
-            ->all();
-
-        $meeting->participants()->delete();
-        $meeting->participants()->createMany($rows);
     }
 }
