@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Category;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Member;
@@ -37,6 +38,31 @@ class GroupMemberPolicy
     {
         return ! $group->isRoot()
             && $actor->administersOrOversees($group);
+    }
+
+    /**
+     * Who may create a new Donor on a Group's roster (#1210, ADR-0038 §16): the same officers who
+     * add a member, on a Group that takes donors. StoreDonorRequest repeats the Takes donors check
+     * outside the Gate verdict, so the super-tier is refused on any other Group too.
+     */
+    public function addDonor(Member $actor, Group $group): bool
+    {
+        return $group->takes_donors && $this->create($actor, $group);
+    }
+
+    /**
+     * Who may edit a Donor's name, email, phones and membership number from a roster (#1210,
+     * ADR-0038 §16): an officer who administers or oversees the membership's Group, which takes
+     * donors, when the Member's Category is Donor and every one of their Memberships is in a Group
+     * that officer administers or oversees. A Donor who also belongs elsewhere is not theirs alone.
+     */
+    public function updateDonor(Member $actor, GroupMember $membership): bool
+    {
+        $donor = $membership->member->loadMissing('memberships.group');
+
+        return $membership->group->takes_donors
+            && $donor->category === Category::Donor
+            && $donor->memberships->every(fn (GroupMember $each) => $actor->administersOrOversees($each->group));
     }
 
     /**

@@ -52,6 +52,18 @@ return [
     // "How to join" link to the card.
     'members_only' => 'For members of this group',
 
+    // Add donor and Edit donor on a Group that takes donors (#1210, ADR-0038 §16).
+    'donor' => [
+        'add' => 'Add donor',
+        'add_title' => 'Add donor',
+        'matches' => 'Already on file',
+        'on_roster' => 'Already on the roster',
+        'add_existing' => 'Add',
+        'create' => 'Create donor',
+        'edit' => 'Edit donor',
+        'edit_title' => 'Edit donor: :name',
+    ],
+
     // Roster tab (#189) — the Group-scoped Directory surface.
     'roster' => [
         'search' => [

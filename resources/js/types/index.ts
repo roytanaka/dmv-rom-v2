@@ -275,12 +275,36 @@ export interface RosterMember {
     // the newest date for the Last donation column and the list, newest first, for the dialog.
     last_donation?: string | null;
     donations?: RosterDonation[];
+    // The Edit donor dialog's fields (#1210), or null when the viewer may not edit this Donor.
+    donor_fields: DonorFields | null;
 }
 
 export interface RosterDonation {
     id: number;
     date: string;
     amount: string | null;
+}
+
+// A Donor's identity fields, as Add donor sets them and Edit donor changes them (#1210).
+export interface DonorFields {
+    first_name: string;
+    last_name: string;
+    email: string | null;
+    phone: string | null;
+    alternate_phone: string | null;
+    business_phone: string | null;
+    membership_number: string | null;
+}
+
+// The same fields as a form holds them: blank, never null (the server stores blank as null).
+export type DonorForm = Record<keyof DonorFields, string>;
+
+// One person the Add donor search found (#1210); `on_roster` flags someone already in the Group.
+export interface DonorMatch {
+    id: number;
+    first_name: string;
+    last_name: string;
+    on_roster: boolean;
 }
 
 // The Roster tab's officer-CRUD scaffolding (#192) — withheld (empty) from a
