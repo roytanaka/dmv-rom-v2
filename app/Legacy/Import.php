@@ -52,8 +52,9 @@ final class Import
         MemberImporter::class,
         MemberDetailImporter::class,
         MembershipImporter::class,
-        DocumentImporter::class,
         HoursImporter::class,
+        // After Hours: a meeting's files attach to the meeting.
+        DocumentImporter::class,
         NewsImporter::class,
         InvitationImporter::class,
         ObjectImporter::class,
