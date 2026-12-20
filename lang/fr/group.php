@@ -42,6 +42,23 @@ return [
     'how_to_join_empty_root' => 'Pour vous joindre au DMV, communiquez avec la Direction générale du DMV.',
     'members_only' => 'Réservé aux membres de ce groupe',
 
+    // Ajouter un·e donateur·rice et le ou la modifier, sur un groupe qui accepte des donateurs (#1210).
+    'donor' => [
+        'add' => 'Ajouter un·e donateur·rice',
+        'add_title' => 'Ajouter un·e donateur·rice',
+        'matches' => 'Déjà au dossier',
+        'on_roster' => 'Déjà dans la liste',
+        'add_existing' => 'Ajouter',
+        'create' => 'Créer le ou la donateur·rice',
+        'edit' => 'Modifier le ou la donateur·rice',
+        'edit_title' => 'Modifier le ou la donateur·rice : :name',
+        // Edit donor refuses a changed email or membership number once the Donor has a password.
+        'signed_in_locked' => 'Verrouillé dès que le ou la donateur·rice s’est connecté·e. Le bureau des dossiers peut le modifier.',
+        'remove' => 'Retirer le ou la donateur·rice',
+        'confirm_remove_person' => 'Retirer ce·tte donateur·rice? Sans autre groupe ni heures, son dossier est aussi supprimé, avec ses dons. Cette action est irréversible.',
+        'confirm_remove_membership' => 'Retirer ce·tte donateur·rice du groupe? Ses dons ici sont supprimés. Son dossier est conservé, car la personne appartient à un autre groupe, a des heures ou est membre. Cette action est irréversible.',
+    ],
+
     'roster' => [
         'search' => [
             'label' => 'Rechercher par nom',
@@ -470,6 +487,26 @@ return [
         'cancel' => 'Annuler',
         'future_date' => 'La date de la dernière vérification ne peut pas être dans le futur.',
         'roster_link' => 'Visites',
+    ],
+    // Dons sur la liste d’un groupe des Amis (#1212, ADR-0038 §16) : la colonne Dernier don et
+    // la boîte de dialogue des dons d’une adhésion.
+    'donations' => [
+        'last_donation' => 'Dernier don',
+        'sort' => 'Trier par dernier don',
+        'roster_link' => 'Dons',
+        'title' => 'Dons de :name',
+        'empty' => 'Aucun don pour l’instant.',
+        'column_date' => 'Date',
+        'column_amount' => 'Montant',
+        'date_label' => 'Date',
+        'amount_label' => 'Montant',
+        'add' => 'Ajouter un don',
+        'edit' => 'Modifier',
+        'delete' => 'Supprimer',
+        'confirm_delete' => 'Supprimer ce don?',
+        'save' => 'Enregistrer',
+        'cancel' => 'Annuler',
+        'future_date' => 'La date du don ne peut pas être dans le futur.',
     ],
     'coming_soon' => 'Cette section arrive bientôt.',
 

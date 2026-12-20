@@ -161,6 +161,40 @@ it('gives a new Group its v2 settings from Legacy once', function () {
         ->and($reception->has_scheduling)->toBeTrue();
 });
 
+it('marks the seven Friends Groups as taking donors (#1206)', function () {
+    $friends = [
+        'bishop-white-fea', 'friends-of-the-canadian-collections', 'friends-of-earth-space-fes', 'friends-of-palaeontology-fop',
+        'friends-of-global-south-asia-fsa', 'friends-of-textiles-costume', 'les-amis-francophiles',
+    ];
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(Group::where('takes_donors', true)->orderBy('slug')->pluck('slug')->all())->toBe(collect($friends)->sort()->values()->all());
+});
+
+it('leaves Takes donors to v2 once the Group exists (#1206)', function () {
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    // A v2 choice on an imported Friends Group, and on another Group.
+    importedGroup('bishop-white-fea')->update(['takes_donors' => false]);
+    importedGroup('docents')->update(['takes_donors' => true]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(importedGroup('bishop-white-fea')->takes_donors)->toBeFalse()
+        ->and(importedGroup('docents')->takes_donors)->toBeTrue()
+        ->and(Group::where('takes_donors', true)->count())->toBe(7);
+});
+
+it('does not turn Takes donors on for a Friends Group v2 already has (#1206)', function () {
+    $seeded = Group::factory()->program()->create(['slug' => 'bishop-white-fea', 'name' => 'Seeded BW', 'takes_donors' => false]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(importedGroup('bishop-white-fea')->id)->toBe($seeded->id)
+        ->and($seeded->refresh()->takes_donors)->toBeFalse();
+});
+
 it('takes over a Group v2 already has under the committee\'s slug', function () {
     $seeded = Group::factory()->program()->create(['slug' => 'docents', 'name' => 'Seeded Docents', 'logo_key' => 'docents']);
     $records = Group::factory()->standingCommittee()->create(['slug' => 'records', 'name' => 'Seeded Records']);

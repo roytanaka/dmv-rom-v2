@@ -19,6 +19,10 @@ La ligne **Cumul annuel** au bas de chaque carte totalise l'année.
 
 Sélectionnez une année dans le sélecteur **Année financière** en haut. La page se recharge sur cette année. L'année financière va du 1er avril au 31 mars.
 
+## Lire vos dons
+
+Si vous avez donné à un groupe des Amis, une section **Dons** suit vos heures. Elle liste les dons au dossier de chaque groupe, avec la date et le montant s'il y en a un. Seuls vous, le ou la secrétaire, la présidence et le ou la trésorier·ère de ce groupe, et le bureau des dossiers les voient.
+
 ## Et ensuite
 
-Pour ajouter des heures à un groupe, lisez [Enregistrer des heures supplémentaires pour un mois](record-extra-hours).
+Pour ajouter des heures à un groupe, lisez [Enregistrer des heures supplémentaires pour un mois](record-extra-hours). Un donateur enregistre ses heures de la même façon, dans l'onglet **Heures** de son groupe des Amis.

@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Category;
+use App\Features\PeopleRecords;
 use App\Http\Requests\RecalculateHoursRequest;
 use App\Http\Requests\StoreHoursRecordRequest;
+use App\Models\Donation;
 use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\HoursRecord;
 use App\Models\Member;
 use App\Support\CommitteeHoursStatistics;
@@ -87,10 +90,46 @@ class HoursController extends Controller
      * the Member record's Member hours section (#1147).
      *
      * Scheduled hours read zero until recalculation ships — correct and honest, not broken.
+     *
+     * With PeopleRecords on, the page also carries the Member's own Donations (#1213, ADR-0038
+     * §16), grouped by Group; see {@see self::ownDonations()}.
      */
     public function mine(Request $request): Response
     {
-        return Inertia::render('MyHours', MemberHoursMatrix::for($request->user(), OrgTime::requestedFiscalYear($request)));
+        $member = $request->user();
+
+        return Inertia::render('MyHours', [
+            ...MemberHoursMatrix::for($member, OrgTime::requestedFiscalYear($request)),
+            ...(PeopleRecords::isOnFor($member) ? ['donations' => $this->ownDonations($member)] : []),
+        ]);
+    }
+
+    /**
+     * The Member's own Donations (#1213, ADR-0038 §16): one entry per Group that takes donors
+     * where they have any, in Group name order, each with its Donations newest first. Read
+     * through the Member's own memberships, so nobody else's Donations can reach the page. Not
+     * cut to the fiscal year in view: a Donation is not hours.
+     *
+     * @return list<array{id: int, name: string, donations: list<array{date: string, amount: string|null}>}>
+     */
+    private function ownDonations(Member $member): array
+    {
+        return $member->memberships()
+            ->whereHas('group', fn (Builder $group) => $group->where('takes_donors', true))
+            ->whereHas('donations')
+            ->with(['group', 'donations' => fn ($donations) => $donations->orderByDesc('date')->orderByDesc('id')])
+            ->get()
+            ->sortBy(fn (GroupMember $membership) => $membership->group->name, SORT_NATURAL | SORT_FLAG_CASE)
+            ->map(fn (GroupMember $membership) => [
+                'id' => $membership->group->id,
+                'name' => $membership->group->name,
+                'donations' => $membership->donations
+                    ->map(fn (Donation $donation) => $donation->row())
+                    ->values()
+                    ->all(),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

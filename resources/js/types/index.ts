@@ -271,6 +271,45 @@ export interface RosterMember {
     loa_start: string | null;
     loa_end: string | null;
     can_hard_remove: boolean;
+    // Donations (#1212, ADR-0038 §16), present only for a viewer who keeps the Group's Donations:
+    // the newest date for the Last donation column and the list, newest first, for the dialog.
+    last_donation?: string | null;
+    donations?: RosterDonation[];
+    // The Edit donor dialog's fields (#1210), or null when the viewer may not edit this Donor.
+    donor_fields: DonorFields | null;
+    // The Edit donor fields shown read-only: email and membership number once the Donor has signed in.
+    donor_locked?: (keyof DonorFields)[];
+    // Remove a Donor's case for the confirmation (#1211): the person goes too, only the membership
+    // goes, or null when the row's hard-remove is no Remove a Donor.
+    donor_removal?: 'person' | 'membership' | null;
+}
+
+export interface RosterDonation {
+    id: number;
+    date: string;
+    amount: string | null;
+}
+
+// A Donor's identity fields, as Add donor sets them and Edit donor changes them (#1210).
+export interface DonorFields {
+    first_name: string;
+    last_name: string;
+    email: string | null;
+    phone: string | null;
+    alternate_phone: string | null;
+    business_phone: string | null;
+    membership_number: string | null;
+}
+
+// The same fields as a form holds them: blank, never null (the server stores blank as null).
+export type DonorForm = Record<keyof DonorFields, string>;
+
+// One person the Add donor search found (#1210); `on_roster` flags someone already in the Group.
+export interface DonorMatch {
+    id: number;
+    first_name: string;
+    last_name: string;
+    on_roster: boolean;
 }
 
 // The Roster tab's officer-CRUD scaffolding (#192) — withheld (empty) from a
@@ -516,6 +555,14 @@ export interface MemberHours {
     fiscalYears: number[];
     months: MemberHoursMonthColumn[];
     groups: MemberHoursGroupRow[];
+}
+
+// My Hours' own Donations (#1213, ADR-0038 §16): one entry per Group that takes donors where the
+// Member has any, Donations newest first. Absent while PeopleRecords is off.
+export interface OwnDonationsGroup {
+    id: number;
+    name: string;
+    donations: { date: string; amount: string | null }[];
 }
 
 // The Group identity every Group hours report carries. `has_bookings` adds the Tour Summary and

@@ -7,6 +7,7 @@ use App\Models\BookingType;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\DocumentFolder;
+use App\Models\Donation;
 use App\Models\FlashMessage;
 use App\Models\Group;
 use App\Models\GroupMember;
@@ -78,6 +79,8 @@ final class GroupWrites
         'recalculate',
         'pin',
         'end',
+        'addDonor',
+        'updateDonor',
     ];
 
     /**
@@ -135,6 +138,7 @@ final class GroupWrites
             $model instanceof Shift => $model->schedule->group,
             $model instanceof SignUp => $model->shift->schedule->group,
             $model instanceof Qualification => $model->membership->group,
+            $model instanceof Donation => $model->membership->group,
             $model instanceof Meeting,
             $model instanceof Document,
             $model instanceof DocumentFolder,

@@ -36,8 +36,10 @@ use App\Models\SignUp;
 use App\Models\Tour;
 use App\Support\Audiences\AudienceContext;
 use App\Support\Audiences\AudienceResolver;
+use App\Support\Authorization\NoneTierPages;
 use App\Support\Bookings\BookingPayloads;
 use App\Support\DocumentLibrary;
+use App\Support\Groups\DonorRoster;
 use App\Support\Meetings\MeetingParticipants;
 use App\Support\Objects\FavouritePayloads;
 use App\Support\Objects\ObjectPayloads;
@@ -250,6 +252,12 @@ class GroupController extends Controller
             abort_unless($canManageSettings, 403);
         }
 
+        // A Donor on their Friends Group (#1209) opens only these sections; the page gate already
+        // refused the rest. Null for everyone else: every tab their authority gives them.
+        $openSections = NoneTierPages::opensFriendsGroup($request->user(), $group)
+            ? NoneTierPages::FRIENDS_GROUP_SECTIONS
+            : null;
+
         $group->load([
             'parent',
             // Only active children are navigable — an archived child still renders
@@ -307,6 +315,9 @@ class GroupController extends Controller
                 'selfServeUnitMinutes' => $group->self_serve_unit_minutes,
             ],
             'section' => $section,
+            // The sections a Donor opens on their Friends Group (#1209), or null for every tab.
+            // The page drops the other tabs, the Email control and the Member links for them.
+            'openSections' => $openSections,
             // The Email control's empty state (#513, ADR-0024 §6) — the reason the viewer can
             // pick no Audience on this Group-scoped surface, or null when at least one is
             // pickable. Asked of the resolver once here; the strip, roster, and Schedule
@@ -322,7 +333,8 @@ class GroupController extends Controller
                 // row (identity, photo, within-Group standing; never an address) drawn
                 // from the already-loaded memberships; the server re-resolves who is
                 // actually reached at send time (§5).
-                'roster' => $this->emailRoster($group, $request->user()),
+                // Never to a Donor on their Friends Group (#1209): they never see its roster.
+                'roster' => $openSections === null ? $this->emailRoster($group, $request->user()) : [],
             ],
             // UI hints only — the server enforces in the Form Requests. `update`
             // drives the Overview's inline About Us edit and banner picker;
@@ -333,6 +345,12 @@ class GroupController extends Controller
                 'update' => $request->user()->can('update', $group),
                 'createMeeting' => $group->has_meetings && $request->user()->can('create', [Meeting::class, $group]),
                 'manageRoster' => $this->managesRoster($request, $group),
+                // `viewDonations` drives the roster's Last donation column and Donations dialog
+                // (#1212, ADR-0038 §16). UI hint only; the Donation Form Requests re-check.
+                'viewDonations' => DonorRoster::viewsDonations($request->user(), $group),
+                // `addDonor` drives the Roster tab's Add donor (#1210, ADR-0038 §16): a Group that
+                // takes donors, behind the `people-records` flag. UI hint only; StoreDonorRequest re-checks.
+                'addDonor' => DonorRoster::canAdd($request->user(), $group),
                 'createSchedule' => $group->has_scheduling && $request->user()->can('create', [Schedule::class, $group]),
                 // `viewPastSchedules` drives the Scheduling tab's "Past schedules" link (ADR-0037
                 // §4) — the Group's Chair, Statistician or Scheduler, or the super-tier. UI hint
@@ -415,6 +433,15 @@ class GroupController extends Controller
             // The Participant picker's options (#1194, ADR-0044 §2), asked for by the meeting dialog
             // when it opens (ADR-0005: a partial reload, not a JSON endpoint). Meeting managers only,
             // behind the `meetings` flag; anyone else gets none.
+            // The Add donor search's matches (#1210, ADR-0038 §16), asked for by the dialog as the
+            // officer types the new Donor's names or email (a partial reload). Add donor officers only.
+            'donorMatches' => Inertia::optional(fn (): array => DonorRoster::matches(
+                $request->user(),
+                $group,
+                $request->string('donor_first_name')->value(),
+                $request->string('donor_last_name')->value(),
+                $request->string('donor_email')->value(),
+            )),
             'meetingParticipantOptions' => Inertia::optional(fn (): array => Meetings::isOnFor($request->user())
                 && $request->user()->can('create', [Meeting::class, $group])
                     ? MeetingParticipants::options()
@@ -770,6 +797,11 @@ class GroupController extends Controller
 
         $canManage = $this->managesRoster($request, $group);
 
+        $viewsDonations = DonorRoster::viewsDonations($request->user(), $group);
+        if ($viewsDonations) {
+            $group->loadMissing('memberships.donations');
+        }
+
         // Deceased is always hidden; Resigned only when an officer asks to see past
         // members. A non-officer can never reveal Resigned, whatever the query says.
         $hidden = $canManage && $request->boolean('past')
@@ -799,6 +831,18 @@ class GroupController extends Controller
                 'loa_start' => $membership->loa_start?->toDateString(),
                 'loa_end' => $membership->loa_end?->toDateString(),
                 'can_hard_remove' => $canManage && $membership->roles->isEmpty(),
+                // Remove a Donor's case for the confirmation (#1211): the person, or only the
+                // membership. UI hint only; the action decides again on delete.
+                'donor_removal' => $canManage && $membership->roles->isEmpty()
+                    ? DonorRoster::removal($request->user(), $group, $membership)
+                    : null,
+                ...($viewsDonations ? DonorRoster::donationColumns($membership) : []),
+                // The Edit donor dialog's fields (#1210), or null when the viewer may not edit
+                // this Donor. UI hint only; UpdateDonorRequest re-checks.
+                'donor_fields' => $canManage ? DonorRoster::fields($request->user(), $group, $membership) : null,
+                // The fields the dialog shows read-only: email and membership number once the
+                // Donor has signed in. UI hint only; UpdateDonorRequest refuses them.
+                'donor_locked' => $canManage ? DonorRoster::lockedFields($membership) : [],
             ])
             ->values()
             ->all();

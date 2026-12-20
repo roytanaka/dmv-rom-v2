@@ -7,8 +7,11 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\LaravelLocalization;
 
@@ -18,6 +21,15 @@ abstract class TestCase extends BaseTestCase
      * The test class whose committed DemoSeeder data sits in the database, if any.
      */
     private static ?string $demoSeededFor = null;
+
+    /**
+     * Passwords the faked breach service reports as breached ({@see breachedPasswords()}).
+     *
+     * @var list<string>
+     */
+    private array $breachedPasswords = [];
+
+    private bool $breachLookupFails = false;
 
     protected function setUp(): void
     {
@@ -29,6 +41,49 @@ abstract class TestCase extends BaseTestCase
         }
 
         parent::setUp();
+
+        $this->fakeBreachService();
+    }
+
+    /**
+     * Every password rule asks the Pwned Passwords range API whether the password is breached
+     * (ADR-0035 §7). No test reaches the real service: this fake answers the range lookup the
+     * way the API does, a "SUFFIX:COUNT" line per hash under the 5-character prefix. It knows
+     * no breached password until a test names some with breachedPasswords().
+     */
+    private function fakeBreachService(): void
+    {
+        Http::fake(['api.pwnedpasswords.com/range/*' => function (Request $request) {
+            if ($this->breachLookupFails) {
+                throw new ConnectionException('Could not reach the breach service.');
+            }
+
+            $prefix = substr($request->url(), -5);
+
+            $lines = collect($this->breachedPasswords)
+                ->map(fn (string $password) => strtoupper(sha1($password)))
+                ->filter(fn (string $hash) => str_starts_with($hash, $prefix))
+                ->map(fn (string $hash) => substr($hash, 5).':3861493')
+                ->push('0018A45C4D1DEF81644B54AB7F969B88D65:0'); // the API's padding line
+
+            return Http::response($lines->implode("\r\n"));
+        }]);
+    }
+
+    /**
+     * Make the faked breach service report the given passwords as breached.
+     */
+    protected function breachedPasswords(string ...$passwords): void
+    {
+        $this->breachedPasswords = array_values($passwords);
+    }
+
+    /**
+     * Make the faked breach service unreachable.
+     */
+    protected function failBreachLookup(): void
+    {
+        $this->breachLookupFails = true;
     }
 
     /**

@@ -60,6 +60,12 @@ return [
             'total' => 'Total',
         ],
         'ytd' => 'Cumul annuel',
+        // Les dons du membre, sous chaque groupe qui accepte des donateurs (#1213, ADR-0038 §16).
+        'donations' => [
+            'heading' => 'Dons',
+            'column_date' => 'Date',
+            'column_amount' => 'Montant',
+        ],
         'empty' => [
             'heading' => 'Aucune heure enregistrée pour l’instant',
             'body' => 'Lorsque vous enregistrez des heures dans un groupe, elles apparaissent ici.',

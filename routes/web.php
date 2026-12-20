@@ -3,6 +3,8 @@
 use App\Features\Communications;
 use App\Features\FlagStatusPage;
 use App\Features\Meetings;
+use App\Features\PeopleRecords;
+use App\Http\Controllers\AddMemberController;
 use App\Http\Controllers\ApplicantCodeController;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\ApplicantDeletionController;
@@ -25,10 +27,12 @@ use App\Http\Controllers\DocumentCategoryController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentDownloadLogController;
 use App\Http\Controllers\DocumentFolderController;
+use App\Http\Controllers\DonationController;
 use App\Http\Controllers\DownloadDocumentController;
 use App\Http\Controllers\DownloadFeedbackCommentImageController;
 use App\Http\Controllers\DownloadFeedbackScreenshotController;
 use App\Http\Controllers\DownloadMeetingFileController;
+use App\Http\Controllers\EmergencyInformationController;
 use App\Http\Controllers\FavouriteController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackTriageController;
@@ -37,6 +41,7 @@ use App\Http\Controllers\FlagStatusController;
 use App\Http\Controllers\FlashMessageController;
 use App\Http\Controllers\FlashMessageHiddenController;
 use App\Http\Controllers\GroupController;
+use App\Http\Controllers\GroupDonorController;
 use App\Http\Controllers\GroupListController;
 use App\Http\Controllers\GroupMemberController;
 use App\Http\Controllers\GroupSettingsController;
@@ -186,6 +191,12 @@ Route::group([
         ->middleware('auth')->name('officer.members.applicants.print');
     Route::get(LaravelLocalization::transRoute('routes.officer.members.applicants.print-record'), [ApplicantPrintController::class, 'record'])
         ->middleware('auth')->whereNumber('applicant')->name('officer.members.applicants.print-record');
+
+    // Emergency information (#1208, ADR-0038 §4): the Current Members' phones and emergency
+    // contacts for Security and member administration (/officer/members/emergency ↔
+    // /fr/officier/membres/urgence). Above the lists route, which would take the word.
+    Route::get(LaravelLocalization::transRoute('routes.officer.members.emergency'), EmergencyInformationController::class)
+        ->middleware(['auth', EnsureFeaturesAreActive::using(PeopleRecords::class)])->name('officer.members.emergency');
 
     // The Member lists (#919, ADR-0038 §5): one route, the list a translated word
     // (/officer/members/resigned ↔ /fr/officier/membres/demissionnaires). A bare path opens
@@ -528,6 +539,13 @@ Route::patch('members/{member}', [MemberController::class, 'update'])
 Route::patch('members/{member}/record', [MemberRecordController::class, 'update'])
     ->middleware(['auth'])
     ->name('members.record.update');
+
+// Add member (#1215, ADR-0038 §5): save a new Member. Member administration or super-tier, via
+// `MemberPolicy::create`. Behind PeopleRecords. The search the form runs first is the member list's
+// `memberMatches` prop.
+Route::middleware(['auth', 'localizeFromReferer', EnsureFeaturesAreActive::using(PeopleRecords::class)])->group(function () {
+    Route::post('members', [AddMemberController::class, 'store'])->name('members.store');
+});
 
 // The Category history (#920, ADR-0038 §4): add an entry, remove a wrong one, and Reinstate a
 // Resigned Member. Member administration or super-tier, via the Form Requests.
@@ -1116,6 +1134,29 @@ Route::patch('memberships/{membership}', [GroupMemberController::class, 'update'
 Route::delete('memberships/{membership}', [GroupMemberController::class, 'destroy'])
     ->middleware(['auth'])
     ->name('group-members.destroy');
+
+// Donations (#1212, ADR-0038 §16) — the roster's Donations dialog adds, changes and deletes a
+// membership's gifts. Add nests under the membership; the rest bind the Donation by id. Each is
+// authorized in its Form Request through the DonationPolicy. Behind PeopleRecords.
+Route::post('memberships/{membership}/donations', [DonationController::class, 'store'])
+    ->middleware(['auth', 'localizeFromReferer', EnsureFeaturesAreActive::using(PeopleRecords::class)])
+    ->name('donations.store');
+Route::patch('donations/{donation}', [DonationController::class, 'update'])
+    ->middleware(['auth', 'localizeFromReferer', EnsureFeaturesAreActive::using(PeopleRecords::class)])
+    ->name('donations.update');
+Route::delete('donations/{donation}', [DonationController::class, 'destroy'])
+    ->middleware(['auth', 'localizeFromReferer', EnsureFeaturesAreActive::using(PeopleRecords::class)])
+    ->name('donations.destroy');
+// Add donor (#1210, ADR-0038 §16): a Friends Group's Secretary, Chair or a parent officer creates a
+// new Donor with a Donor membership, and edits a Donor's identity fields from the roster. An
+// existing person joins through the roster add above, with Donor standing. Behind the
+// `people-records` flag: off, they answer 404.
+Route::middleware(['auth', 'localizeFromReferer', EnsureFeaturesAreActive::using(PeopleRecords::class)])->group(function () {
+    Route::post('groups/{group}/donors', [GroupDonorController::class, 'store'])
+        ->name('group-donors.store');
+    Route::patch('memberships/{membership}/donor', [GroupDonorController::class, 'update'])
+        ->name('group-donors.update');
+});
 
 // Extra-hours entry (#408, PRD #406, ADR-0022 §2). A Member records the hours they spent
 // helping a Group, on that Group's Hours tab — additive, floored at zero, current or

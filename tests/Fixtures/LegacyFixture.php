@@ -2,6 +2,7 @@
 
 namespace Tests\Fixtures;
 
+use App\Legacy\Importers\GroupImporter;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,7 @@ final class LegacyFixture
         'InfoCategory', 'InfoSubject', 'InfoSheet',
         'docentCategory', 'docentsection', 'docenttour', 'docentFactsheet', 'walkerWalk', 'walkerFactsheet',
         ...self::RECORDS_TABLES,
+        'donations',
     ];
 
     /** The Records office tables (#1126). */
@@ -734,7 +736,7 @@ final class LegacyFixture
         $schema = Schema::connection('legacy');
 
         foreach (self::ROSTERS as $symbol => $bits) {
-            $schema->create($symbol, function (Blueprint $table) use ($bits) {
+            $schema->create($symbol, function (Blueprint $table) use ($symbol, $bits) {
                 $table->charset('latin1');
                 $table->integer('ID', true);
                 $table->integer('MemberID')->default(0);
@@ -748,6 +750,15 @@ final class LegacyFixture
 
                 foreach ($bits as $bit) {
                     $table->tinyInteger($bit)->default(0);
+                }
+
+                // The Friends Groups' last donation (#1214); Les Amis also keeps its amount.
+                if (in_array($symbol, GroupImporter::TAKES_DONORS, true)) {
+                    $table->date('DonationDate')->nullable();
+                }
+
+                if ($symbol === 'famis') {
+                    $table->double('DonationAmount')->default(0);
                 }
             });
 
@@ -766,6 +777,16 @@ final class LegacyFixture
             $table->string('Position', 255)->nullable();
             $table->integer('MembersID')->nullable();
             $table->integer('DisplayOrder')->default(20);
+        });
+
+        // Les Amis' history of gifts (#1214).
+        $schema->create('donations', function (Blueprint $table) {
+            $table->integer('ID', true);
+            $table->integer('MemberID');
+            $table->string('committee', 20);
+            $table->date('DonationDate');
+            $table->integer('DonationAmount');
+            $table->tinyInteger('Active')->default(1);
         });
 
         $schema->create('subCommitteeMember', function (Blueprint $table) {
@@ -795,6 +816,16 @@ final class LegacyFixture
     public static function roster(string $symbol, array $row): int
     {
         return self::table($symbol)->insertGetId($row + ['StatusID' => 1, 'Status' => 'Full', 'Active' => 1], 'ID');
+    }
+
+    /**
+     * Insert one `donations` row (a Les Amis gift, #1214) and return its ID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function donation(array $row): int
+    {
+        return self::table('donations')->insertGetId($row + ['committee' => 'famis', 'DonationAmount' => 35, 'Active' => 1], 'ID');
     }
 
     /** Insert one `<symbol>Exec` position on a roster row and return its ID. */

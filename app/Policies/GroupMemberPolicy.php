@@ -2,9 +2,11 @@
 
 namespace App\Policies;
 
+use App\Enums\Category;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Member;
+use App\Support\Groups\DonorRoster;
 
 /**
  * Authorization for officer roster CRUD on a Group (#192, PRD #186) — adding a
@@ -37,6 +39,32 @@ class GroupMemberPolicy
     {
         return ! $group->isRoot()
             && $actor->administersOrOversees($group);
+    }
+
+    /**
+     * Who may create a new Donor on a Group's roster (#1210, ADR-0038 §16): the same officers who
+     * add a member. The Group must take donors: StoreDonorRequest and the roster hint
+     * ({@see DonorRoster::canAdd()}) check that outside the Gate verdict, so it holds for the
+     * super-tier too.
+     */
+    public function addDonor(Member $actor, Group $group): bool
+    {
+        return $this->create($actor, $group);
+    }
+
+    /**
+     * Who may edit a Donor's name, email, phones and membership number from a roster (#1210,
+     * ADR-0038 §16): when the Member's Category is Donor, an officer who administers or oversees
+     * every one of their Memberships' Groups. A Donor who also belongs elsewhere is not theirs
+     * alone. The Group must take donors: UpdateDonorRequest and the roster hint
+     * ({@see DonorRoster::fields()}) check that outside the Gate verdict.
+     */
+    public function updateDonor(Member $actor, GroupMember $membership): bool
+    {
+        $donor = $membership->member->loadMissing('memberships.group');
+
+        return $donor->category === Category::Donor
+            && $donor->memberships->every(fn (GroupMember $each) => $actor->administersOrOversees($each->group));
     }
 
     /**

@@ -52,6 +52,24 @@ return [
     // "How to join" link to the card.
     'members_only' => 'For members of this group',
 
+    // Add donor and Edit donor on a Group that takes donors (#1210, ADR-0038 §16).
+    'donor' => [
+        'add' => 'Add donor',
+        'add_title' => 'Add donor',
+        'matches' => 'Already on file',
+        'on_roster' => 'Already on the roster',
+        'add_existing' => 'Add',
+        'create' => 'Create donor',
+        'edit' => 'Edit donor',
+        'edit_title' => 'Edit donor: :name',
+        // Edit donor refuses a changed email or membership number once the Donor has a password.
+        'signed_in_locked' => 'Locked once the donor has signed in. The Records office can change it.',
+        // Remove a Donor (#1211): the confirmation says whether the person or only the membership goes.
+        'remove' => 'Remove donor',
+        'confirm_remove_person' => 'Remove this donor? They have no other group and no hours, so their record is deleted too, with their donations. This cannot be undone.',
+        'confirm_remove_membership' => 'Remove this donor from the group? Their donations here are deleted. Their record stays, because they belong to another group, have hours or are a Member. This cannot be undone.',
+    ],
+
     // Roster tab (#189) — the Group-scoped Directory surface.
     'roster' => [
         'search' => [
@@ -498,6 +516,27 @@ return [
         // The roster row's link to the by-Member screen.
         'future_date' => "The last vet date can't be in the future.",
         'roster_link' => 'Tours',
+    ],
+
+    // Donations on a Friends Group roster (#1212, ADR-0038 §16): the Last donation column and
+    // the membership's Donations dialog.
+    'donations' => [
+        'last_donation' => 'Last donation',
+        'sort' => 'Sort by last donation',
+        'roster_link' => 'Donations',
+        'title' => 'Donations from :name',
+        'empty' => 'No donations yet.',
+        'column_date' => 'Date',
+        'column_amount' => 'Amount',
+        'date_label' => 'Date',
+        'amount_label' => 'Amount',
+        'add' => 'Add donation',
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'confirm_delete' => 'Delete this donation?',
+        'save' => 'Save',
+        'cancel' => 'Cancel',
+        'future_date' => "The donation date can't be in the future.",
     ],
 
     // Section panels not yet built in this slice.

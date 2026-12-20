@@ -126,6 +126,16 @@ class GroupMember extends Model
     }
 
     /**
+     * The Donations recorded on this membership (#1212, ADR-0038 §16). Deleted with it.
+     *
+     * @return HasMany<Donation, $this>
+     */
+    public function donations(): HasMany
+    {
+        return $this->hasMany(Donation::class);
+    }
+
+    /**
      * Limit to memberships in present standing ({@see MembershipStatus::canSignUp()}); with
      * `onLeave`, LOA memberships too. One of the two roster rules the Email Audiences ("Whole
      * Group") and meeting Participants (a picked Group) share, so the two cannot drift

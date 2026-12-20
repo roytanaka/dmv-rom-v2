@@ -158,6 +158,17 @@ return [
         ],
     ],
 
+    // Ajouter un membre (#1215, ADR-0038 §5).
+    'add' => [
+        'button' => 'Ajouter un membre',
+        'title' => 'Ajouter un membre',
+        'category' => 'Catégorie',
+        'matches' => 'Déjà dans les dossiers',
+        'open' => 'Ouvrir le dossier',
+        'submit' => 'Ajouter le membre',
+        'cancel' => 'Annuler',
+    ],
+
     // Supprimer (#921, ADR-0038 §6).
     'delete' => [
         'title' => 'Supprimer :name',

@@ -69,6 +69,7 @@ function guardPayload(Group $group, array $overrides = []): array
         'collects_extra_interactions' => false,
         'collects_visitor_provenance' => false,
         'visitor_figures_await_booking' => false,
+        'takes_donors' => (bool) $group->takes_donors,
         'hours_multiplier' => '1.000',
         ...$overrides,
     ];

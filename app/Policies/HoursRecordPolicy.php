@@ -7,6 +7,7 @@ use App\Enums\ListingVisibility;
 use App\Enums\Role;
 use App\Models\Group;
 use App\Models\Member;
+use App\Support\Authorization\NoneTierPages;
 
 /**
  * Authorization for Hours records (ADR-0022 §4) — the entry write seam of this pass.
@@ -19,7 +20,8 @@ use App\Models\Member;
  * - **Category participates.** A Member whose Category has withdrawn from the DMV
  *   (Withdrawn / Resigned / Deceased) or never joined it (Donor / Guest), all
  *   {@see AccessTier::None}, gets no entry form and cannot write; a departed person cannot
- *   accrue hours, and a Donor or Guest only reads their own (#1176). LOA keeps its Full standing and
+ *   accrue hours, and a Donor or Guest only reads their own (#1176). The one exception: a Donor
+ *   enters hours on their own Friends Groups ({@see NoneTierPages::opensFriendsGroup()}, #1209). LOA keeps its Full standing and
  *   may still enter, deliberately unlike the sign-up floor.
  * - **Can open the Group.** Entry follows the page's own openability — a Private Group
  *   discloses nothing to a non-member, so its Hours surface (and its write seam) is closed
@@ -39,11 +41,11 @@ class HoursRecordPolicy
 {
     /**
      * Who may enter extra hours on a Group: any Member whose Category still participates,
-     * on any Group whose page they can open.
+     * on any Group whose page they can open. A Donor, on their own Friends Groups (#1209).
      */
     public function create(Member $actor, Group $group): bool
     {
-        return $actor->category->accessTier() !== AccessTier::None
+        return ($actor->category->accessTier() !== AccessTier::None || NoneTierPages::opensFriendsGroup($actor, $group))
             && $this->canOpen($actor, $group);
     }
 
