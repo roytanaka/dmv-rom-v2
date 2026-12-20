@@ -15,7 +15,7 @@ Choose who a Broadcast goes to. The app builds the list of Members for you.
 
 - **Whole group** reaches every Member in present standing. **Whole group and on leave** adds the Members on leave. Any member of the Group may pick them.
 - A standing, such as **Full** or **Trainee**, reaches the Members of the Group with that standing. **Active** reaches the Members with Full standing.
-- **The group's officers** reaches everyone who holds a role in the Group. A child Group's name reaches that Group's roster. Only the Group's officers may pick these.
+- **The group's Executive** reaches everyone who holds a role in the Group. A child Group's name reaches that Group's roster. Only the Group's Executive may pick these.
 - **Sign-ups on this shift** reaches the Members signed up for that Shift. Only the Scheduler or the Chair may pick it.
 - **All members** and the other org-wide Audiences reach the whole DMV. They are on the Directory's **Email** menu. Only a Chair, a member of the Executive, Records, or Awards group, or a super-tier officer may pick them.
 - **Board of Directors**, **Committee Chairs**, and **All Chairs** are on the Directory's **Email** menu too. Any Member may pick them.

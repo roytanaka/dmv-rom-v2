@@ -107,6 +107,33 @@ it('resolves the Group officers to memberships holding any Role', function () {
     expect(emails($resolved->recipients))->toBe(emails([member(OrgTreeSeeder::SCHEDULER_EMAIL)]));
 });
 
+it('labels the Group officers Audience as the group’s Executive (ADR-0044 §9)', function () {
+    $scheduler = member(OrgTreeSeeder::SCHEDULER_EMAIL);
+    $context = AudienceContext::group($this->docents);
+
+    expect(resolver()->resolve($scheduler, $context, AudienceKey::GroupOfficers)->label)
+        ->toBe('The group’s Executive');
+
+    app()->setLocale('fr');
+
+    expect(resolver()->resolve($scheduler, $context, AudienceKey::GroupOfficers)->label)
+        ->toBe('La direction du groupe');
+});
+
+it('keeps the Executive label when the officers Audience is edited', function () {
+    $scheduler = member(OrgTreeSeeder::SCHEDULER_EMAIL);
+
+    $resolved = resolver()->resolve(
+        $scheduler,
+        AudienceContext::group($this->docents),
+        AudienceKey::GroupOfficers,
+        null,
+        removed: [$scheduler->id],
+    );
+
+    expect($resolved->label)->toBe('The group’s Executive, 1 removed');
+});
+
 it('resolves Active to the Full memberships only', function () {
     $resolved = resolver()->resolve(
         member(OrgTreeSeeder::SCHEDULER_EMAIL),

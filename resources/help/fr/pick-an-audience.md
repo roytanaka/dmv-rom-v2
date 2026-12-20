@@ -15,7 +15,7 @@ Choisissez les destinataires d'une diffusion. L'application dresse la liste des 
 
 - **Tout le groupe** joint chaque membre en règle. **Tout le groupe, congés compris** ajoute les membres en congé. Tout·e membre du groupe peut les choisir.
 - Un statut, comme **Régulier·ère** ou **Stagiaire**, joint les membres du groupe qui ont ce statut. **Actifs** joint les membres au statut Régulier·ère.
-- **Les responsables du groupe** joint toute personne qui détient un rôle dans le groupe. Le nom d'un sous-groupe joint la liste de ce groupe. Seul·es les responsables du groupe peuvent choisir ces audiences.
+- **La direction du groupe** joint toute personne qui détient un rôle dans le groupe. Le nom d'un sous-groupe joint la liste de ce groupe. Seule la direction du groupe peut choisir ces audiences.
 - **Inscriptions à ce quart** joint les membres inscrits à ce quart. Seul·e le ou la responsable de l'horaire ou la présidence peut la choisir.
 - **Tous les membres** et les autres audiences à l'échelle de l'organisme joignent tout le DMV. Elles sont dans le menu **Courriel** du répertoire. Seul·es une présidence, un·e membre des groupes Direction, Archives ou Prix, ou un·e responsable super-niveau peuvent les choisir.
 - **Conseil d’administration**, **Présidences de comité** et **Toutes les présidences** sont aussi dans le menu **Courriel** du répertoire. Tout·e membre peut les choisir.
