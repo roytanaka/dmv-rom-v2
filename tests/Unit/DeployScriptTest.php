@@ -126,4 +126,41 @@ class DeployScriptTest extends TestCase
             $this->assertNull($written);
         }
     }
+
+    // Atomic releases (#1090): production runs from a fresh releases/<name> folder, links
+    // the shared .env and storage into it, switches `current` to it, and keeps the live
+    // release plus the two newest others. Run for real with `true` standing in for PHP and
+    // Composer, so `migrate:status` reports nothing pending and no artisan step does anything.
+    public function test_production_links_shared_switches_current_and_keeps_three_releases(): void
+    {
+        $base = sys_get_temp_dir().'/deploy-release-test-'.bin2hex(random_bytes(4));
+        mkdir($base.'/shared/storage', 0777, true);
+        file_put_contents($base.'/shared/.env', "APP_ENV=production\n");
+        foreach (['0.1.0-aaaaaaa' => '-4 days', '0.1.1-bbbbbbb' => '-3 days', '0.1.2-ccccccc' => '-2 days', '0.2.0-ddddddd' => '-1 day'] as $name => $age) {
+            mkdir($base.'/releases/'.$name.'/storage', 0777, true);
+            touch($base.'/releases/'.$name, strtotime($age));
+        }
+        symlink('releases/0.1.2-ccccccc', $base.'/current');
+        $release = $base.'/releases/0.2.0-ddddddd';
+
+        $command = 'cd '.escapeshellarg($release).' && PHP_BIN=true COMPOSER_BIN=true bash '
+            .escapeshellarg(dirname(__DIR__, 2).'/scripts/deploy.sh')
+            .' production a2b699e 2026-12-20T17:00:00Z 0.2.0 2>&1';
+        exec($command, $output, $status);
+
+        $this->assertSame(0, $status, implode("\n", $output));
+        $this->assertSame('releases/0.2.0-ddddddd', readlink($base.'/current'));
+        $this->assertSame('../../shared/.env', readlink($release.'/.env'));
+        $this->assertSame('../../shared/storage', readlink($release.'/storage'));
+        $this->assertSame('0.2.0', json_decode(file_get_contents($release.'/version.json'), true)['version']);
+        $this->assertFileDoesNotExist($base.'/releases/0.1.0-aaaaaaa');
+        $this->assertDirectoryExists($base.'/releases/0.1.1-bbbbbbb');
+        $this->assertDirectoryExists($base.'/releases/0.1.2-ccccccc');
+
+        // Deploying the live release again is refused before anything changes.
+        exec($command, $output, $status);
+        $this->assertSame(2, $status);
+
+        exec('rm -rf '.escapeshellarg($base));
+    }
 }
