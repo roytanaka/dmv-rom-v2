@@ -20,6 +20,7 @@ return [
     'filter_label' => 'Afficher',
     'filter_all' => 'Tout',
     'filter_invitations' => 'Invitations',
+    'filter_meetings' => 'Réunions',
     'filtered' => 'Affichage de :name seulement.',
     'clear_filter' => 'Tout afficher',
 ];

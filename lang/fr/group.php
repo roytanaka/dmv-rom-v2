@@ -128,6 +128,9 @@ return [
         'confirm_delete' => 'Supprimer cette réunion? Cette action est irréversible.',
         'publish' => 'Publier',
         'unpublish' => 'Remettre en brouillon',
+        // Copy a meeting into a new draft (#1197).
+        'copy' => 'Copier',
+        'copy_title' => 'Copier la réunion',
         'participants' => 'Participant·es',
         'executive_label' => ':group · Direction',
         // The Participant picker (#1194).

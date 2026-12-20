@@ -322,7 +322,7 @@ export interface Meeting {
     // UI hints from the MeetingPolicy — drive the per-meeting officer affordances;
     // the server enforces every mutation regardless (#193). The last three ride behind the
     // `meetings` flag (#1193).
-    can: { update: boolean; delete: boolean; publish?: boolean; unpublish?: boolean; viewFiles?: boolean };
+    can: { update: boolean; delete: boolean; publish?: boolean; unpublish?: boolean; copy?: boolean; viewFiles?: boolean };
 }
 
 // The Group Documents tab payload (#712, ADR-0030). One row of the Document library: a
