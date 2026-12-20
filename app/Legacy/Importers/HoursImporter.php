@@ -22,7 +22,8 @@ use Carbon\CarbonImmutable;
  * Tours) are not sub-committees but kinds of the committee's own meetings
  * ({@see COMMITTEE_SECTIONS}). Legacy's Delete only hides a meeting (`ShowHide` 0): it imports
  * unpublished, because hours still point at it. The agenda, minutes and report columns hold files
- * in Legacy's upload tree, not links: {@see DocumentImporter} imports them.
+ * in Legacy's upload tree, not links: {@see DocumentImporter} attaches them to the
+ * meeting as meeting files.
  *
  * Each meeting gets one Participant entry (ADR-0044 §7), keyed by its Legacy ID, so every run
  * rewrites it: the Group's Executive for section -2, the whole Group for every other.
