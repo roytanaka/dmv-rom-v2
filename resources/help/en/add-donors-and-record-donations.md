@@ -28,6 +28,8 @@ A person marked **Already on the roster** is in your Group already. An email tha
 
 **Edit donor** shows only for a Donor whose every Group is one you look after.
 
+Once the donor has signed in, their email and membership number are locked. Ask the Records office to change them.
+
 ## Remove a donor
 
 1. Open the menu at the end of the donor's row.

@@ -28,6 +28,8 @@ Une personne marquée **Déjà dans la liste** fait déjà partie de votre group
 
 **Modifier le ou la donateur·rice** n'apparaît que pour une personne de catégorie Donateur dont tous les groupes relèvent de vous.
 
+Une fois que la personne s'est connectée, son courriel et son numéro de membre sont verrouillés. Demandez au bureau des dossiers de les changer.
+
 ## Retirer un·e donateur·rice
 
 1. Ouvrez le menu au bout de la ligne de la personne.

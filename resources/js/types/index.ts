@@ -277,6 +277,8 @@ export interface RosterMember {
     donations?: RosterDonation[];
     // The Edit donor dialog's fields (#1210), or null when the viewer may not edit this Donor.
     donor_fields: DonorFields | null;
+    // The Edit donor fields shown read-only: email and membership number once the Donor has signed in.
+    donor_locked?: (keyof DonorFields)[];
     // Remove a Donor's case for the confirmation (#1211): the person goes too, only the membership
     // goes, or null when the row's hard-remove is no Remove a Donor.
     donor_removal?: 'person' | 'membership' | null;

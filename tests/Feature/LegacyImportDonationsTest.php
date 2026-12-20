@@ -64,18 +64,33 @@ it('imports a Friends Group row\'s DonationDate as a Donation with no amount', f
         ->and(donationRun()->counts['donations'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 1]);
 });
 
-it('skips a NULL, zero or dayless DonationDate', function () {
+it('skips a NULL or zero DonationDate', function () {
     LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
     LegacyFixture::member(['MemberID' => 11, 'First_Name' => 'Grace', 'Last_Name' => 'Hopper']);
-    LegacyFixture::member(['MemberID' => 12, 'First_Name' => 'Alan', 'Last_Name' => 'Turing']);
     LegacyFixture::roster('bw', ['MemberID' => 10]);
     LegacyFixture::roster('bw', ['MemberID' => 11, 'DonationDate' => '0000-00-00']);
-    LegacyFixture::roster('bw', ['MemberID' => 12, 'DonationDate' => '2021-00-00']);
 
     $this->artisan('legacy:import')->assertSuccessful();
 
     expect(Donation::count())->toBe(0)
-        ->and(donationWarnings())->toBe(['1 bw row has a DonationDate with no month or day (2021-00-00): not imported.']);
+        ->and(donationWarnings())->toBe([]);
+});
+
+it('imports a DonationDate with no day as the first of its month, with no month as January 1', function () {
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
+    LegacyFixture::member(['MemberID' => 11, 'First_Name' => 'Grace', 'Last_Name' => 'Hopper']);
+    LegacyFixture::roster('bw', ['MemberID' => 10, 'DonationDate' => '2021-00-00']);
+    LegacyFixture::roster('bw', ['MemberID' => 11, 'DonationDate' => '2023-06-00']);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(donationsIn('bw', 'Byron'))->toBe([['2021-01-01', null]])
+        ->and(donationsIn('bw', 'Hopper'))->toBe([['2023-06-01', null]])
+        ->and(donationWarnings())->toBe([]);
+
+    // A run straight after changes nothing.
+    $this->artisan('legacy:import')->assertSuccessful();
+    expect(donationRun()->counts['donations'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 2]);
 });
 
 it('skips and counts a donation whose membership v2 does not have', function () {
@@ -99,8 +114,11 @@ it('imports Les Amis\' gifts with their amounts, a roster date of the same gift 
     LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
     LegacyFixture::member(['MemberID' => 11, 'First_Name' => 'Grace', 'Last_Name' => 'Hopper']);
     LegacyFixture::roster('famis', ['MemberID' => 10, 'StatusID' => 9, 'Status' => 'Donor', 'DonationDate' => '2026-10-28', 'DonationAmount' => 50]);
+    // Hopper's last gift, a year only in both places: kept once, on January 1.
+    LegacyFixture::roster('famis', ['MemberID' => 11, 'StatusID' => 9, 'Status' => 'Donor', 'DonationDate' => '2022-00-00', 'DonationAmount' => 20]);
+    LegacyFixture::donation(['MemberID' => 11, 'DonationDate' => '2022-00-00', 'DonationAmount' => 20]);
     LegacyFixture::donation(['MemberID' => 10, 'DonationDate' => '2024-11-12', 'DonationAmount' => 35]);
-    LegacyFixture::donation(['MemberID' => 10, 'DonationDate' => '2022-00-00', 'DonationAmount' => 35]);
+    LegacyFixture::donation(['MemberID' => 10, 'DonationDate' => '2021-00-00', 'DonationAmount' => 35]);
     LegacyFixture::donation(['MemberID' => 10, 'DonationDate' => '0000-00-00', 'DonationAmount' => 0]);
     LegacyFixture::donation(['MemberID' => 10, 'DonationDate' => '2026-10-28', 'DonationAmount' => 50]);
     // Grace is a GDR member: Les Amis follows GDR, so she has a Les Amis membership. No amount is 0.
@@ -109,14 +127,15 @@ it('imports Les Amis\' gifts with their amounts, a roster date of the same gift 
 
     $this->artisan('legacy:import')->assertSuccessful();
 
-    expect(donationsIn('famis', 'Byron'))->toBe([['2024-11-12', '35.00'], ['2026-10-28', '50.00']])
-        ->and(donationsIn('famis', 'Hopper'))->toBe([['2025-01-14', null]])
-        ->and(donationWarnings())->toBe(['1 donations row has a DonationDate with no month or day (2022-00-00): not imported.']);
+    expect(donationsIn('famis', 'Byron'))->toBe([['2021-01-01', '35.00'], ['2024-11-12', '35.00'], ['2026-10-28', '50.00']])
+        ->and(donationsIn('famis', 'Hopper'))->toBe([['2022-01-01', '20.00'], ['2025-01-14', null]])
+        ->and(donationWarnings())->toBe([]);
 
     // A run straight after gives the same rows.
     $this->artisan('legacy:import')->assertSuccessful();
-    expect(donationsIn('famis', 'Byron'))->toBe([['2024-11-12', '35.00'], ['2026-10-28', '50.00']])
-        ->and(donationRun()->counts['donations'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 3]);
+    expect(donationsIn('famis', 'Byron'))->toBe([['2021-01-01', '35.00'], ['2024-11-12', '35.00'], ['2026-10-28', '50.00']])
+        ->and(donationsIn('famis', 'Hopper'))->toBe([['2022-01-01', '20.00'], ['2025-01-14', null]])
+        ->and(donationRun()->counts['donations'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 5]);
 });
 
 it('rewrites Donations from Legacy on every run', function () {

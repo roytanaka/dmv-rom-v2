@@ -172,18 +172,27 @@ it('marks the seven Friends Groups as taking donors (#1206)', function () {
     expect(Group::where('takes_donors', true)->orderBy('slug')->pluck('slug')->all())->toBe(collect($friends)->sort()->values()->all());
 });
 
-it('turns Takes donors on for a Friends Group that already exists, and never off elsewhere (#1206)', function () {
+it('leaves Takes donors to v2 once the Group exists (#1206)', function () {
     $this->artisan('legacy:import')->assertSuccessful();
 
-    // A Group from an earlier import, made before the setting existed; and a v2 choice elsewhere.
+    // A v2 choice on an imported Friends Group, and on another Group.
     importedGroup('bishop-white-fea')->update(['takes_donors' => false]);
     importedGroup('docents')->update(['takes_donors' => true]);
 
     $this->artisan('legacy:import')->assertSuccessful();
 
-    expect(importedGroup('bishop-white-fea')->takes_donors)->toBeTrue()
+    expect(importedGroup('bishop-white-fea')->takes_donors)->toBeFalse()
         ->and(importedGroup('docents')->takes_donors)->toBeTrue()
-        ->and(Group::where('takes_donors', true)->count())->toBe(8);
+        ->and(Group::where('takes_donors', true)->count())->toBe(7);
+});
+
+it('does not turn Takes donors on for a Friends Group v2 already has (#1206)', function () {
+    $seeded = Group::factory()->program()->create(['slug' => 'bishop-white-fea', 'name' => 'Seeded BW', 'takes_donors' => false]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(importedGroup('bishop-white-fea')->id)->toBe($seeded->id)
+        ->and($seeded->refresh()->takes_donors)->toBeFalse();
 });
 
 it('takes over a Group v2 already has under the committee\'s slug', function () {
