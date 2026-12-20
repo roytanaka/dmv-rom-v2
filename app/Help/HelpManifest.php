@@ -290,6 +290,11 @@ final class HelpManifest
             // Saved queries (#923, ADR-0038 §7): member administration's named filters.
             new HelpArticle('saved-queries', HelpSection::Directory, requires: ['records'], status: ArticleStatus::Published, route: 'officer.members.queries', routes: ['officer.members.queries.create', 'officer.members.queries.edit', 'officer.members.queries.run']),
             new HelpArticle('remove-personal-data', HelpSection::Directory, requires: ['records'], status: ArticleStatus::Published, route: 'officer.members.remove-personal-data'),
+            // Add member (#1215, #1216, ADR-0038 §5): the Current list's Add member, for member administration.
+            new HelpArticle('add-a-member', HelpSection::Directory, requires: ['records'], status: ArticleStatus::Draft, fr: FrenchState::MachineTranslated, route: 'officer.members'),
+            // Emergency information (#1208, #1216, ADR-0038 §4): Category Security and member
+            // administration. No role token names Category Security, so the article carries no badge.
+            new HelpArticle('emergency-information', HelpSection::Directory, status: ArticleStatus::Draft, fr: FrenchState::MachineTranslated, route: 'officer.members.emergency'),
             // Running the renewal (#937, spec #915, ADR-0038 §9): Renewal settings and the paid-through year.
             new HelpArticle('running-the-renewal', HelpSection::Directory, requires: ['records'], status: ArticleStatus::Published, route: 'officer.members.renewal'),
             // Running intake (#931, spec #914, ADR-0038 §8): the Membership Group's Applicants. No role
@@ -319,6 +324,9 @@ final class HelpManifest
             new HelpArticle('meetings-you-take-part-in', HelpSection::Groups, status: ArticleStatus::Published, route: 'groups.show'),
             // Groups, officer part (#526) — roster and meetings, run by a Group's officers.
             new HelpArticle('manage-your-groups-roster', HelpSection::Groups, requires: ['secretary', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),
+            // Add donor, Remove a Donor and Donations (#1210-#1212, #1216, ADR-0038 §16) on a Friends
+            // Group's roster. The Treasurer keeps Donations too, so the badge reads Secretary, Chair or Treasurer.
+            new HelpArticle('add-donors-and-record-donations', HelpSection::Groups, requires: ['secretary', 'chair', 'treasurer'], status: ArticleStatus::Draft, fr: FrenchState::MachineTranslated, route: 'groups.show'),
             new HelpArticle('record-a-meeting', HelpSection::Groups, requires: ['secretary', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),
             new HelpArticle('edit-your-groups-about-us-and-banner', HelpSection::Groups, requires: ['secretary', 'chair'], status: ArticleStatus::Published, route: 'groups.show'),
             // Group Settings tab (#608, ADR-0027) — the officers-only tab that holds a Group's settings.
