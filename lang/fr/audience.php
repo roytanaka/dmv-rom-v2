@@ -8,11 +8,11 @@ return [
     // propre nom, et Un membre au nom du membre — du contenu, restitué tel quel.
     // Reflète lang/en/audience.php.
 
-    // Audiences de groupe — effectif et responsables.
+    // Audiences de groupe — effectif et direction.
     'whole_group' => 'Tout le groupe',
     'whole_group_on_leave' => 'Tout le groupe, congés compris',
     'group_active' => 'Actifs',
-    'group_officers' => 'Les responsables du groupe',
+    'group_officers' => 'La direction du groupe',
     'hand_picked' => 'Choisir des personnes…',
 
     // Audiences de planification.

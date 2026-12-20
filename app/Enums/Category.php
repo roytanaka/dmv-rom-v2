@@ -125,6 +125,22 @@ enum Category: string
     }
 
     /**
+     * The "All Members" set: the Current Category group, without LOA unless `withLoa` ("All
+     * Members and on leave"). The one definition of who "every Member" is, shared by the Email
+     * Audience (AudienceResolver) and a meeting with DMV as a Participant Group (ADR-0044 §2). Not
+     * "any access tier": Admin, Security and Volunteer have one, and are not Members.
+     *
+     * @return list<self>
+     */
+    public static function allMembers(bool $withLoa = false): array
+    {
+        return array_values(array_filter(
+            self::inGroup(CategoryGroup::Current),
+            fn (self $category): bool => $withLoa || $category !== self::Loa,
+        ));
+    }
+
+    /**
      * The departed Categories: the Resigned and Deceased groups, the ones Remove personal data
      * reaches and Past is made of (ADR-0038 §4, §6).
      *

@@ -106,11 +106,15 @@ _Avoid_: "legacy password", "PIN" and "4-digit code" (the characters are not alw
 
 **Officer**:
 A Member who holds at least one authority-bearing **role** (Chair, Secretary, Scheduler, Booker, Statistician, Vetting, Librarian, Treasurer) in a given **Group**. Always **per-Group** — a Member can be an officer of one Group and an ordinary member of another; there is no global officer status. A departed Membership (Resigned or Deceased) holds no role: resigning or dying removes the roles, and reinstating brings none back. See [ADR-0011](docs/adr/0011-authorization-model.md).
-_Avoid_: using "officer" as an org-wide rank or as a synonym for the all-DMV grant (that is the **super-tier** — see **Admin**).
+_Avoid_: using "officer" as an org-wide rank or as a synonym for the all-DMV grant (that is the **super-tier** — see **Admin**). On screen, a Group's officers together are its **Executive**.
+
+**Executive** (of a Group):
+Every membership that holds a **role** in a given **Group**, taken together: the screen word for that Group's **Officers**, as Adrian says it. "Gallery Interpreters Executive" is a set of people, not a Group.
+_Avoid_: "officers" on screen, and confusing a Group's Executive with **DMV Executive**, which is a Group of its own.
 
 **DMV Executive**:
 A specific **Group** (Kind: standing committee) — DMV's top governance body, one committee under the DMV root. Its leadership offices (President, VP1, VP2) are the Members seeded into the **super-tier**, but "Executive" names the _Group_, not the grant.
-_Avoid_: equating "DMV Executive" with all-DMV access (that is the super-tier), or treating it as the org root (the root Group is DMV itself).
+_Avoid_: equating "DMV Executive" with all-DMV access (that is the super-tier), or treating it as the org root (the root Group is DMV itself). And reading it as DMV's **Executive** (DMV's own role holders), which is a different set.
 
 **Admin** (disambiguated — never use the bare word):
 "Admin" means three different things; use the precise one:
@@ -293,7 +297,7 @@ A saved, named set of Groups the super-tier keeps in **DMV Settings**, such as "
 _Avoid_: "MIS audience" as a fixed value; MIS is just the seeded list.
 
 **Audience** (of a **Broadcast**):
-A named set of recipients, resolved **on the server at send time** from the Group model: "Whole Group", "The Group's officers", "Sign-ups on this Shift", "All Members", "Board of Directors", and the rest of the table in [ADR-0024 §5](docs/adr/0024-emailing-model.md). Who may pick an Audience is part of its definition: any member of a Group gets its roster sets, the Group's officers get the officer and Sign-up sets, and the org-wide sets need an **org-wide sender** — a member of the Executive, Records, or Awards Group, or a Chair of any active Group at any depth (super-tier inherits it). The three leadership sets — Board of Directors, Committee Chairs, and All Chairs — are open to any Member. This is legacy's DMV-list rule ([ADR-0024 §5](docs/adr/0024-emailing-model.md)). An officer may remove names from a resolved Audience; the record then keeps the Audience's name with an edited flag.
+A named set of recipients, resolved **on the server at send time** from the Group model: "Whole Group", "The group's Executive", "Sign-ups on this Shift", "All Members", "Board of Directors", and the rest of the table in [ADR-0024 §5](docs/adr/0024-emailing-model.md). Who may pick an Audience is part of its definition: any member of a Group gets its roster sets, the Group's officers get the officer and Sign-up sets, and the org-wide sets need an **org-wide sender** — a member of the Executive, Records, or Awards Group, or a Chair of any active Group at any depth (super-tier inherits it). The three leadership sets — Board of Directors, Committee Chairs, and All Chairs — are open to any Member. This is legacy's DMV-list rule ([ADR-0024 §5](docs/adr/0024-emailing-model.md)). An officer may remove names from a resolved Audience; the record then keeps the Audience's name with an edited flag.
 _Avoid_: confusing it with a **Shift**'s `audience` (`group` / `open` / `chosen`), which decides who may take a Shift, not who gets mail. And never let the browser post a recipient list: the server resolves the Audience, the browser only names it.
 
 **Broadcast**:
@@ -392,8 +396,20 @@ _Avoid_: confusing it with **extra interaction count**, which sits on a **Sign-u
 The half of an **Hours record** derived from what a Member was scheduled to work, **stored rather than computed on read**. A Group officer runs _recalculate this month_ and the month's total is overwritten from that Group's **Sign-ups**. Storing is deliberate: deriving at report time would let a **Shift** edited years later silently restate a closed **fiscal year**. Recalculation is permitted for the current fiscal year only.
 _Avoid_: assuming the number tracks Sign-ups live. It tracks them **as of the last recalculation**.
 
+**Meeting**:
+A gathering that belongs to one **Group** and is run by that Group's Secretaries and Chair. It is for its **Participants**, and carries at most one agenda, one minutes file and any number of reports. A Meeting is a draft until published. Any Member sees that a published Meeting exists; only its Participants open its files ([ADR-0044](docs/adr/0044-meetings-have-participants.md)).
+_Avoid_: "host" or "host group" (a **Host** runs an **Invitation**), and the legacy kinds "General", "Executive" and "Training Session" as types: each is just a different set of Participants.
+
+**Participant**:
+Someone a **Meeting** is for. Participants are chosen as whole **Groups**, a Group's **Executive**, or named people, and start as the Meeting's own Group. A Group stands for its current roster in present standing, so Participants change as rosters change. A Participant sees the Meeting in My Calendar and opens its files.
+_Avoid_: "invitee" and "guest" (those belong to **Invitations**), and "attendee", which means someone who came.
+
+**Attendee**:
+A **Participant** recorded as having come to a **Meeting**. Each Attendee is credited the Meeting's length as **Meeting hours**. Recording Attendees arrives at Cutover ([ADR-0044](docs/adr/0044-meetings-have-participants.md) §6).
+_Avoid_: using it for Participants, or for a **Sign-up** on a **Shift**: Shifts record no **Attendance**.
+
 **Meeting hours**:
-Hours credited for attending a **Group**'s meeting. Stored on an **Hours record** that names the Meeting, and counted inside **extra hours** rather than as a third column — legacy's shape, kept. **No entry path is built** in the first pass: recording them needs a meeting attendance roster, which is a Meetings feature, not an Hours one. Historical rows import and their reports run.
+Hours credited for attending a **Group**'s meeting. Stored on an **Hours record** that names the Meeting, and counted inside **extra hours** rather than as a third column — legacy's shape, kept. A Secretary enters them by ticking the **Attendees** and giving one meeting length, as legacy did; that entry path arrives at Cutover. Historical rows import and their reports run.
 _Avoid_: treating them as a separate stored total; the only thing distinguishing them is the Meeting on the record.
 
 **Hours adjustment**:
@@ -637,6 +653,10 @@ The whole legacy hours feature in one table — 74,248 rows, current through 202
 - `Visitors` is zero because nothing has ever touched it. **`Interactions` is not zero** — 98 rows carry a value and the column is live, correcting earlier research. We keep it, as **extra interactions**. See the `Visitors` / `Interactions` entry above, which separates all four columns wearing these two names.
 
 _Avoid_: the name **Activity** for our model (already three things — see above), and mapping `subCommitteeID=0` as a real value; it is a sentinel meaning _the committee itself_.
+
+**Meeting kinds** (legacy `Meeting.SectionID`):
+Legacy's meeting menu per committee. `-1` General, `-2` Executive (minutes, reports and Zoom hidden from non-officers), `-3` Coordinator meetings (ROMWalks only). GI's `1` Training Sessions and `2` Trainer Meetings, and Outreach's `1` Training Sessions and `2` Tours, reuse positive numbers that elsewhere mean a sub-committee. **We have no kinds**: each becomes a **Meeting** with its own **Participants** ([ADR-0044](docs/adr/0044-meetings-have-participants.md)).
+_Avoid_: reading a positive `SectionID` as a sub-committee without checking the committee.
 
 **MIS** (legacy eligibility value `99`, labelled "MIS only"):
 A coarse cross-Group audience for a legacy shift. **Not** a designation stored on a Member — it is evaluated on the spot as active membership in any of six Groups: Gallery Interpreters, Docents, GDR, Visitor Guides, Outreach, Visitor Wayfinders. A hardcoded union that nobody maintains.

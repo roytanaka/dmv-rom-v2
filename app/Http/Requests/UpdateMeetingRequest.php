@@ -3,6 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Enums\MeetingLinkKind;
+use App\Features\Meetings;
+use App\Policies\MeetingPolicy;
+use App\Rules\MeetingParticipantEntry;
 use App\Rules\OnMinuteGrid;
 use App\Support\OrgTime;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -24,6 +27,8 @@ class UpdateMeetingRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        MeetingPolicy::abortUnlessGroupRunsMeetings($this->route('meeting'));
+
         return $this->user()->can('update', $this->route('meeting'));
     }
 
@@ -57,6 +62,18 @@ class UpdateMeetingRequest extends FormRequest
             'links' => ['sometimes', 'array'],
             'links.*.kind' => ['required', Rule::enum(MeetingLinkKind::class), 'distinct'],
             'links.*.url' => ['required', 'url', 'max:2048'],
+            // Behind the `meetings` flag, who the meeting is for (#1194, ADR-0044 §2).
+            ...(Meetings::isOnFor($this->user()) ? MeetingParticipantEntry::fieldRules(required: false) : []),
         ];
+    }
+
+    /**
+     * Messages for the Participant entries, in the reader's language.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return MeetingParticipantEntry::messages();
     }
 }

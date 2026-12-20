@@ -60,6 +60,8 @@ The route still refuses the content. Only the tab and the notice are new. This m
 
 The Meetings section URL returns 404 when the Group has Meetings off, super-tier included. This matches Tours, Documents and Scheduling.
 
+> **Amended (2026-12-20, [ADR-0044](0044-meetings-have-participants.md) §3).** Meetings no longer shows a non-member only the join prompt. Any signed-in Member sees a published meeting's title, date, place and Group; its files and video link are for its Participants. Tours is unchanged.
+
 ### 3. How to join, a section on the Overview
 
 **The Overview sidebar gets a How to join card, below At a glance.**

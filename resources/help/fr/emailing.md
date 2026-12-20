@@ -14,7 +14,7 @@ Tout·e membre écrit un message direct à un·e autre membre, depuis le profil 
 
 ## Audience
 
-Une audience désigne les destinataires d'une diffusion, comme tout votre groupe ou les responsables du groupe. L'application dresse la liste des membres au moment de l'envoi. Vous nommez l'audience; vous ne tapez jamais d'adresses.
+Une audience désigne les destinataires d'une diffusion, comme tout votre groupe ou la direction du groupe. L'application dresse la liste des membres au moment de l'envoi. Vous nommez l'audience; vous ne tapez jamais d'adresses.
 
 ## Rappel
 

@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Features\Meetings;
 use App\Models\Group;
 use App\Models\Invitation;
+use App\Models\Meeting;
 use App\Models\Member;
 use App\Models\SignUp;
 use App\Support\Invitations\AcceptedInvitations;
 use App\Support\LocalizedUrl;
+use App\Support\Meetings\MeetingParticipants;
 use App\Support\OrgTime;
+use App\Support\RouteSegments;
 use App\Support\Scheduling\MemberSignUps;
 use App\Support\Scheduling\ScheduleLinks;
 use Carbon\CarbonImmutable;
@@ -21,7 +25,8 @@ use Inertia\Response;
  * My Calendar (spec #898): everything one Member has committed to, across every Group, a month
  * at a time. Read-only: each entry is a link to where it can be changed. Sign-ups (#1044) and
  * accepted Invitations (#1046) mix on one start-ordered list. The month is a query parameter
- * (#1045), and so is the Group filter (#1048).
+ * (#1045), and so is the Group filter (#1048). Behind the `meetings` flag, the published meetings
+ * the Member is a Participant of join them, with a Meetings option of their own (#1196).
  */
 class MyCalendarController extends Controller
 {
@@ -32,7 +37,8 @@ class MyCalendarController extends Controller
         // The month's first instant on the org clock; the window runs to the next month's first.
         $monthStart = $this->monthStart($request->query('month'));
         $filterGroups = $this->filterGroups($member);
-        $filter = $this->filter($request->query('filter'), $filterGroups);
+        $meetingsOn = Meetings::isOnFor($member);
+        $filter = $this->filter($request->query('filter'), $filterGroups, $meetingsOn);
 
         return Inertia::render('MyCalendar', [
             'month' => ['year' => $monthStart->year, 'month' => $monthStart->month],
@@ -42,15 +48,17 @@ class MyCalendarController extends Controller
             'opensOn' => $monthStart->format('Y-m') === $today->format('Y-m')
                 ? $today->toDateString()
                 : $monthStart->toDateString(),
-            'entries' => $this->entries($member, $monthStart, $monthStart->addMonthNoOverflow(), $filter),
-            // The Group filter (#1048): "all", "invitations" or one of `filterGroups`' slugs.
+            'entries' => $this->entries($member, $monthStart, $monthStart->addMonthNoOverflow(), $filter, $meetingsOn),
+            // The filter (#1048): "all", "invitations", "meetings" (flag on) or one of
+            // `filterGroups`' slugs.
             'filter' => $filter,
+            'meetingsOption' => $meetingsOn,
             'filterGroups' => $filterGroups->map(fn (Group $group) => ['slug' => $group->slug, 'name' => $group->name])->all(),
             // The empty line's links: the Member's own scheduling Groups, only while nothing is
             // ahead of them (no Sign-up and no accepted Invitation still to start), as the
-            // Dashboard's My next Shifts empty line has them. None on the Invitations filter,
-            // where a Schedule is beside the point.
-            'scheduleLinks' => $filter !== 'invitations' && MemberSignUps::upcoming($member, 1)->isEmpty() && ! AcceptedInvitations::hasUpcoming($member)
+            // Dashboard's My next Shifts empty line has them. None on the Invitations
+            // or Meetings filter, where a Schedule is beside the point.
+            'scheduleLinks' => $this->shows($filter, 'sign_up') && MemberSignUps::upcoming($member, 1)->isEmpty() && ! AcceptedInvitations::hasUpcoming($member)
                 ? ScheduleLinks::for($member)
                 : [],
         ]);
@@ -86,34 +94,53 @@ class MyCalendarController extends Controller
     }
 
     /**
-     * The filter chosen by `?filter=`: "invitations" or the slug of a Group on offer. Anything
-     * else, an array included, is "all".
+     * The filter chosen by `?filter=`: "invitations", "meetings" while the flag is on, or the
+     * slug of a Group on offer. Anything else, an array included, is "all". "meetings" wins over
+     * a Group whose slug happens to be `meetings`.
      *
      * @param  Collection<int, Group>  $groups
      */
-    private function filter(mixed $filter, Collection $groups): string
+    private function filter(mixed $filter, Collection $groups, bool $meetingsOn): string
     {
         if (! is_string($filter)) {
             return 'all';
+        }
+
+        if ($filter === 'meetings') {
+            return $meetingsOn ? 'meetings' : 'all';
         }
 
         return $filter === 'invitations' || $groups->contains('slug', $filter) ? $filter : 'all';
     }
 
     /**
-     * The month's entries, Sign-ups and accepted Invitations together, sorted by start, then
-     * Sign-ups before Invitations, then id.
+     * Whether the filter shows entries of the kind (`sign_up`, `invitation` or `meeting`). A
+     * Group's slug shows Sign-ups only, and of that Group alone ({@see entries()}).
+     */
+    private function shows(string $filter, string $kind): bool
+    {
+        return match ($kind) {
+            'sign_up' => ! in_array($filter, ['invitations', 'meetings'], true),
+            'invitation' => in_array($filter, ['all', 'invitations'], true),
+            'meeting' => in_array($filter, ['all', 'meetings'], true),
+        };
+    }
+
+    /**
+     * The month's entries, Sign-ups, accepted Invitations and (flag on) meetings together,
+     * sorted by start, then Sign-ups, Invitations, meetings, then id.
      * Times are instants; the client reads them on the org wall clock. `title` is the entry's
-     * headline (a Sign-up's Group name, an Invitation's name).
+     * headline (a Sign-up's Group name, an Invitation's or meeting's title).
      *
      * @return list<array<string, mixed>>
      */
-    private function entries(Member $member, CarbonImmutable $from, CarbonImmutable $until, string $filter): array
+    private function entries(Member $member, CarbonImmutable $from, CarbonImmutable $until, string $filter, bool $meetingsOn): array
     {
         $now = CarbonImmutable::now();
 
-        // A Group filter hides Invitations and other Groups' Sign-ups; "invitations" hides Sign-ups.
-        $signUps = ($filter === 'invitations' ? collect() : MemberSignUps::between($member, $from, $until))
+        // A Group filter hides Invitations, meetings and other Groups' Sign-ups; "invitations"
+        // and "meetings" each show their own kind only.
+        $signUps = ($this->shows($filter, 'sign_up') ? MemberSignUps::between($member, $from, $until) : collect())
             ->filter(fn (SignUp $signUp) => $filter === 'all' || $signUp->shift->schedule->group->slug === $filter)
             ->map(fn (SignUp $signUp) => [
                 'kind' => 'sign_up',
@@ -130,7 +157,7 @@ class MyCalendarController extends Controller
             ]);
 
         // An Invitation's date and times are museum wall clock; as instants they sort with Shifts.
-        $invitations = (in_array($filter, ['all', 'invitations'], true) ? AcceptedInvitations::between($member, $from, $until) : collect())
+        $invitations = ($this->shows($filter, 'invitation') ? AcceptedInvitations::between($member, $from, $until) : collect())
             ->map(fn (Invitation $invitation) => [
                 'kind' => 'invitation',
                 'id' => $invitation->id,
@@ -143,11 +170,37 @@ class MyCalendarController extends Controller
                 'options' => $invitation->guests->first()->options->pluck('name')->all(),
             ]);
 
-        return $signUps->concat($invitations)
+        // A meeting has no end time (ADR-0044): it shows its start only, and is past once begun.
+        // Only Groups with meetings on, whose Meetings tab the entry links to.
+        $meetings = ($meetingsOn && $this->shows($filter, 'meeting')
+            ? MeetingParticipants::publishedFor($member, $from, $until)
+                ->whereHas('group', fn ($group) => $group->where('has_meetings', true))
+                ->with('group')
+                ->get()
+            : collect())
+            ->map(fn (Meeting $meeting) => [
+                'kind' => 'meeting',
+                'id' => $meeting->id,
+                'starts_at' => $meeting->held_at->toIso8601String(),
+                'ends_at' => null,
+                'title' => $meeting->title,
+                // To the meeting's own card on its Group's Meetings tab.
+                'href' => LocalizedUrl::path('groups.show', [
+                    'group' => $meeting->group->slug,
+                    'section' => RouteSegments::localized('meetings', app()->getLocale()),
+                ])."#meeting-{$meeting->id}",
+                'is_past' => ! $now->isBefore($meeting->held_at),
+                'group' => $meeting->group->name,
+                'location' => $meeting->location,
+            ]);
+
+        $kindOrder = ['sign_up' => 0, 'invitation' => 1, 'meeting' => 2];
+
+        return $signUps->concat($invitations)->concat($meetings)
             ->sortBy([
                 fn (array $a, array $b) => CarbonImmutable::parse($a['starts_at'])->getTimestamp() <=> CarbonImmutable::parse($b['starts_at'])->getTimestamp(),
-                // At the same start, Sign-ups before Invitations.
-                fn (array $a, array $b) => ($a['kind'] === 'invitation') <=> ($b['kind'] === 'invitation'),
+                // At the same start, Sign-ups, then Invitations, then meetings.
+                fn (array $a, array $b) => $kindOrder[$a['kind']] <=> $kindOrder[$b['kind']],
                 fn (array $a, array $b) => $a['id'] <=> $b['id'],
             ])
             ->values()

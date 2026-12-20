@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MembershipStatus;
 use Database\Factories\GroupMemberFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -122,5 +123,31 @@ class GroupMember extends Model
     public function qualifications(): HasMany
     {
         return $this->hasMany(Qualification::class);
+    }
+
+    /**
+     * Limit to memberships in present standing ({@see MembershipStatus::canSignUp()}); with
+     * `onLeave`, LOA memberships too. One of the two roster rules the Email Audiences ("Whole
+     * Group") and meeting Participants (a picked Group) share, so the two cannot drift
+     * (ADR-0024 §5, ADR-0044 §2).
+     *
+     * @param  Builder<GroupMember>  $query
+     */
+    public function scopeInPresentStanding(Builder $query, bool $onLeave = false): void
+    {
+        $query->whereIn('status', $onLeave ? MembershipStatus::belongingValues() : MembershipStatus::presentValues());
+    }
+
+    /**
+     * Limit to memberships holding at least one Role: a Group's Executive. The other shared
+     * roster rule, read by the Audience "The group's Executive" and by an `executive` meeting
+     * Participant entry (ADR-0024 §5, ADR-0044 §2). Departure clears roles, so no standing
+     * filter is needed.
+     *
+     * @param  Builder<GroupMember>  $query
+     */
+    public function scopeHoldingRole(Builder $query): void
+    {
+        $query->whereHas('roles');
     }
 }

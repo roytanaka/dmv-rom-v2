@@ -750,6 +750,40 @@
         return clickAndSettle(pageButtonLabelled(/^new meeting$/i));
     }
 
+    // Meetings with Participants (#1201, ADR-0044). The dialog loads the Participant options
+    // when it opens, so wait for them before typing; the list shows once the search has text.
+    async function searchMeetingParticipants() {
+        if (!(await openNewMeetingDialog())) return false;
+        const input = document.getElementById('meeting-participants');
+        if (!input) return false;
+        await settle(800);
+        typeInto(input, 'Docents');
+        return waitFor(() => input.parentElement.querySelector('[role="option"]'));
+    }
+
+    // Edit on the first meeting card (the next Upcoming one), with the dialog scrolled down to
+    // its Files block: the list, Kind, File and Upload.
+    async function openEditMeetingFiles() {
+        if (!(await clickAndWaitFor(pageButtonLabelled(/^edit$/i), () => document.getElementById('meeting-file-kind')))) return false;
+        document.getElementById('meeting-file-kind').scrollIntoView({ block: 'center' });
+        return settle();
+    }
+
+    // Move the next Upcoming meeting to draft: its card gains the Draft badge, Publish and Delete.
+    function moveMeetingToDraft() {
+        return clickAndWaitFor(pageButtonLabelled(/^move to draft$/i), () => pageButtonLabelled(/^publish$/i));
+    }
+
+    // Publish the draft again, so the run leaves the demo data as it found it.
+    function publishMeeting() {
+        return clickAndWaitFor(pageButtonLabelled(/^publish$/i), () => pageButtonLabelled(/^move to draft$/i));
+    }
+
+    // Copy on the first meeting card: the Copy meeting dialog, prefilled with a blank date.
+    function openCopyMeetingDialog() {
+        return clickAndWaitFor(pageButtonLabelled(/^copy$/i), () => document.getElementById('meeting-participants'));
+    }
+
     // The Overview tab's About Us edit control, for a Secretary or Chair. It is a plain v-if
     // toggle, not a Radix overlay, so a DOM click reveals the text box, Save, and Cancel.
     function openAboutEditForm() {
@@ -835,8 +869,9 @@
         return pickAudience(/^whole group$/i);
     }
 
-    function openOfficersComposer() {
-        return pickAudience(/officers$/i);
+    // The officer Audience reads "The group’s Executive" (#1198).
+    function openExecutiveComposer() {
+        return pickAudience(/executive$/i);
     }
 
     // "Pick people…" opens the composer on an empty To field with the roster panel open.
@@ -1561,13 +1596,18 @@
         openRosterRowMenu,
         openManageMembershipDialog,
         openNewMeetingDialog,
+        searchMeetingParticipants,
+        openEditMeetingFiles,
+        moveMeetingToDraft,
+        publishMeeting,
+        openCopyMeetingDialog,
         openAboutEditForm,
         openHowToJoinEditForm,
         showHowToJoinCard,
         openBannerPicker,
         openEmailMenu,
         openWholeGroupComposer,
-        openOfficersComposer,
+        openExecutiveComposer,
         openHandPickComposer,
         removeFirstRecipient,
         openMessageComposer,
