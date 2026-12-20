@@ -3,6 +3,7 @@
 use App\Features\Communications;
 use App\Features\FlagStatusPage;
 use App\Features\Meetings;
+use App\Features\PeopleRecords;
 use App\Http\Controllers\ApplicantCodeController;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\ApplicantDeletionController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\FlagStatusController;
 use App\Http\Controllers\FlashMessageController;
 use App\Http\Controllers\FlashMessageHiddenController;
 use App\Http\Controllers\GroupController;
+use App\Http\Controllers\GroupDonorController;
 use App\Http\Controllers\GroupListController;
 use App\Http\Controllers\GroupMemberController;
 use App\Http\Controllers\GroupSettingsController;
@@ -1116,6 +1118,17 @@ Route::patch('memberships/{membership}', [GroupMemberController::class, 'update'
 Route::delete('memberships/{membership}', [GroupMemberController::class, 'destroy'])
     ->middleware(['auth'])
     ->name('group-members.destroy');
+
+// Add donor (#1210, ADR-0038 §16): a Friends Group's Secretary, Chair or a parent officer creates a
+// new Donor with a Donor membership, and edits a Donor's identity fields from the roster. An
+// existing person joins through the roster add above, with Donor standing. Behind the
+// `people-records` flag: off, they answer 404.
+Route::middleware(['auth', EnsureFeaturesAreActive::using(PeopleRecords::class)])->group(function () {
+    Route::post('groups/{group}/donors', [GroupDonorController::class, 'store'])
+        ->name('group-donors.store');
+    Route::patch('memberships/{membership}/donor', [GroupDonorController::class, 'update'])
+        ->name('group-donors.update');
+});
 
 // Extra-hours entry (#408, PRD #406, ADR-0022 §2). A Member records the hours they spent
 // helping a Group, on that Group's Hours tab — additive, floored at zero, current or

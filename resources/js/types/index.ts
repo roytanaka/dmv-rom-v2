@@ -271,6 +271,30 @@ export interface RosterMember {
     loa_start: string | null;
     loa_end: string | null;
     can_hard_remove: boolean;
+    // The Edit donor dialog's fields (#1210), or null when the viewer may not edit this Donor.
+    donor_fields: DonorFields | null;
+}
+
+// A Donor's identity fields, as Add donor sets them and Edit donor changes them (#1210).
+export interface DonorFields {
+    first_name: string;
+    last_name: string;
+    email: string | null;
+    phone: string | null;
+    alternate_phone: string | null;
+    business_phone: string | null;
+    membership_number: string | null;
+}
+
+// The same fields as a form holds them: blank, never null (the server stores blank as null).
+export type DonorForm = Record<keyof DonorFields, string>;
+
+// One person the Add donor search found (#1210); `on_roster` flags someone already in the Group.
+export interface DonorMatch {
+    id: number;
+    first_name: string;
+    last_name: string;
+    on_roster: boolean;
 }
 
 // The Roster tab's officer-CRUD scaffolding (#192) — withheld (empty) from a

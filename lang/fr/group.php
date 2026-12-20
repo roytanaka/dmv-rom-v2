@@ -42,6 +42,20 @@ return [
     'how_to_join_empty_root' => 'Pour vous joindre au DMV, communiquez avec la Direction générale du DMV.',
     'members_only' => 'Réservé aux membres de ce groupe',
 
+    // Ajouter un·e donateur·rice et le ou la modifier, sur un groupe qui accepte des donateurs (#1210).
+    'donor' => [
+        'add' => 'Ajouter un·e donateur·rice',
+        'add_title' => 'Ajouter un·e donateur·rice',
+        'search' => 'Trouver une personne par nom ou courriel',
+        'on_roster' => 'Déjà dans la liste',
+        'add_existing' => 'Ajouter',
+        'no_matches' => 'Aucune personne trouvée',
+        'new' => 'Nouveau·elle donateur·rice',
+        'create' => 'Créer le ou la donateur·rice',
+        'edit' => 'Modifier le ou la donateur·rice',
+        'edit_title' => 'Modifier le ou la donateur·rice : :name',
+    ],
+
     'roster' => [
         'search' => [
             'label' => 'Rechercher par nom',

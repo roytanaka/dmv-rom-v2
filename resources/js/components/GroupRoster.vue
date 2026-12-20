@@ -19,7 +19,9 @@
 // manage menu (change standing with a leave window, assign/revoke roles, resign, and
 // the added-in-error hard-remove). Every mutation is enforced by the
 // GroupMemberPolicy regardless of what renders.
+import AddDonorDialog from '@/components/AddDonorDialog.vue';
 import AlphaJumpRail from '@/components/AlphaJumpRail.vue';
+import EditDonorDialog from '@/components/EditDonorDialog.vue';
 import GroupStandingBadge from '@/components/GroupStandingBadge.vue';
 import MemberPickList from '@/components/MemberPickList.vue';
 import StandingBadge from '@/components/StandingBadge.vue';
@@ -38,7 +40,7 @@ import EmailMenu from '@/emailing/EmailMenu.vue';
 import { telHref } from '@/directory/contact';
 import { dmvStandingMarker, rosterMembershipActions } from '@/directory/rosterStanding';
 import { type EmailReason, type Recipient } from '@/emailing/composer';
-import { type RosterMember, type RosterMeta } from '@/types';
+import { type DonorMatch, type RosterMember, type RosterMeta } from '@/types';
 import { router, useForm } from '@inertiajs/vue3';
 import { PhDotsThree, PhMagnifyingGlass, PhPlus } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
@@ -56,6 +58,9 @@ const props = defineProps<{
     // A Vetting officer, the Chair or super-tier (#789): each row links to the by-Member
     // qualification screen.
     canManageTours: boolean;
+    // Add donor (#1210) on a Group that takes donors, and the search's matches once asked for.
+    canAddDonor: boolean;
+    donorMatches: DonorMatch[] | null;
 }>();
 
 // The Group's roster as the composer's hand-pick pool (#490, ADR-0024 §6.2): the same
@@ -219,6 +224,10 @@ const submitManage = () => {
         });
 };
 
+// Add donor and Edit donor (#1210) live in their own dialogs.
+const addDonorOpen = ref(false);
+const editDonor = ref<RosterMember | null>(null);
+
 // Resign — the default soft "remove": a status change that keeps the row and its
 // history, so a resigned member can later be reinstated.
 const resign = (member: RosterMember) => {
@@ -272,6 +281,10 @@ const hardRemove = (member: RosterMember) => {
                         {{ trans('group.roster.add') }}
                     </Button>
                 </template>
+                <Button v-if="canAddDonor" type="button" size="sm" variant="outline" class="gap-1.5" @click="addDonorOpen = true">
+                    <PhPlus class="size-4" />
+                    {{ trans('group.donor.add') }}
+                </Button>
                 <EmailMenu context="group" :context-subject="groupSlug" :group-name="groupName" :roster="emailRoster" :reason="emailReason" />
             </div>
         </div>
@@ -390,6 +403,9 @@ const hardRemove = (member: RosterMember) => {
                                                 @select="reinstate(member)"
                                                 >{{ trans('group.roster.reinstate') }}</DropdownMenuItem
                                             >
+                                            <DropdownMenuItem v-if="member.donor_fields" @select="editDonor = member">{{
+                                                trans('group.donor.edit')
+                                            }}</DropdownMenuItem>
                                         </template>
                                         <DropdownMenuItem
                                             v-if="canManageTours"
@@ -480,6 +496,9 @@ const hardRemove = (member: RosterMember) => {
                 </form>
             </DialogContent>
         </Dialog>
+
+        <AddDonorDialog v-if="canAddDonor" v-model:open="addDonorOpen" :group-slug="groupSlug" :matches="donorMatches" />
+        <EditDonorDialog v-if="canManage" v-model:member="editDonor" />
 
         <!-- Manage membership dialog (#192) — standing, leave window, roles. -->
         <Dialog v-if="canManage" v-model:open="editOpen">

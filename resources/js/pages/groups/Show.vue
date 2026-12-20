@@ -41,6 +41,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import PostByline from '@/news/PostByline.vue';
 import type { PostSummary } from '@/news/types';
 import {
+    type DonorMatch,
     type GroupHours as GroupHoursData,
     type GroupLibrary,
     type Meeting,
@@ -123,6 +124,8 @@ const props = defineProps<{
         update: boolean;
         createMeeting: boolean;
         manageRoster: boolean;
+        // `addDonor` gates the Roster tab's Add donor (#1210), behind the `people-records` flag.
+        addDonor: boolean;
         createSchedule: boolean;
         // `viewPastSchedules` gates the Scheduling tab's "Past schedules" link (ADR-0037 §4).
         viewPastSchedules: boolean;
@@ -162,6 +165,8 @@ const props = defineProps<{
     substitutes?: { id: number; name: string }[];
     // The meeting dialog's Participant picker options (#1194), loaded the same way.
     meetingParticipantOptions?: MeetingParticipant[];
+    // The Add donor search's matches (#1210), loaded by partial reload as the officer types.
+    donorMatches?: DonorMatch[];
     hours: GroupHoursData;
     // A qualification screen's payload (#789) — by Tour or by Member — or null on every other page.
     qualifications: QualificationScreen | null;
@@ -588,6 +593,8 @@ const pickBanner = (key: string | null) => {
                     :group-name="group.name"
                     :email-reason="email.reason"
                     :can-manage-tours="can.manageTours"
+                    :can-add-donor="can.addDonor"
+                    :donor-matches="donorMatches ?? null"
                 />
 
                 <!-- The join notice (ADR-0037 §2) — a non-member's Meetings, Tours or Objects tab, in place of
