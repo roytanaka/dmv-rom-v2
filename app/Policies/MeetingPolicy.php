@@ -10,9 +10,10 @@ use App\Support\Meetings\MeetingParticipants;
 use Laravel\Pennant\Feature;
 
 /**
- * Authorization for a Group's meetings (#190, #193, PRD #186; #1193, ADR-0044). Managing
- * meetings (create / update / publish / unpublish / delete) is for a Secretary or Chair of the
- * Group (plus the super-tier), never a parent Group's officers.
+ * Authorization for a Group's meetings (#190, #193, PRD #186; #1193, #1195, ADR-0044). Managing
+ * meetings (create / update / publish / unpublish / delete, and uploadFile / removeFile for its
+ * files) is for a Secretary or Chair of the Group (plus the super-tier), never a parent Group's
+ * officers.
  *
  * Behind the `meetings` flag (ADR-0044 §3): any signed-in Member sees the list, drafts stay with
  * those who manage, only a draft may be deleted, and a meeting's papers (description, video
@@ -84,6 +85,23 @@ class MeetingPolicy
      * Who may move a published meeting back to draft (ADR-0044 §5): those who manage the Group.
      */
     public function unpublish(Member $actor, Meeting $meeting): bool
+    {
+        return $this->canManageMeetingsFor($actor, $meeting->group);
+    }
+
+    /**
+     * Who may upload a file to a meeting, or replace its agenda or minutes (ADR-0044 §4): those
+     * who manage the Group.
+     */
+    public function uploadFile(Member $actor, Meeting $meeting): bool
+    {
+        return $this->canManageMeetingsFor($actor, $meeting->group);
+    }
+
+    /**
+     * Who may remove a meeting's file (ADR-0044 §4): those who manage the Group.
+     */
+    public function removeFile(Member $actor, Meeting $meeting): bool
     {
         return $this->canManageMeetingsFor($actor, $meeting->group);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\MeetingFileKind;
 use App\Enums\ParticipantType;
 use App\Http\Requests\DeleteMeetingRequest;
 use App\Http\Requests\PublishMeetingRequest;
@@ -10,6 +11,7 @@ use App\Http\Requests\UpdateMeetingRequest;
 use App\Models\Group;
 use App\Models\Meeting;
 use App\Policies\MeetingPolicy;
+use App\Support\Meetings\MeetingFiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -31,25 +33,32 @@ class MeetingController extends Controller
      * Behind the `meetings` flag (ADR-0044 §2, §5) the meeting starts as a draft, whatever the
      * request says, with its own Group as its one Participant entry.
      */
-    public function store(StoreMeetingRequest $request, Group $group): RedirectResponse
+    public function store(StoreMeetingRequest $request, Group $group, MeetingFiles $files): RedirectResponse
     {
         $data = $request->validated();
         $links = $data['links'] ?? [];
-        unset($data['links']);
+        unset($data['links'], $data['agenda']);
 
         $flagOn = MeetingPolicy::flagOn($request->user());
         if ($flagOn) {
             $data['is_published'] = false;
         }
 
-        DB::transaction(function () use ($group, $data, $links, $flagOn): void {
+        $meeting = DB::transaction(function () use ($group, $data, $links, $flagOn): Meeting {
             $meeting = $group->meetings()->create($data);
             $this->syncLinks($meeting, $links);
 
             if ($flagOn) {
                 $meeting->participants()->create(['type' => ParticipantType::Group, 'group_id' => $group->id]);
             }
+
+            return $meeting;
         });
+
+        // The agenda may come with the new meeting (ADR-0044 §4); minutes and reports come later.
+        if ($flagOn && $request->hasFile('agenda')) {
+            $files->attach($meeting, MeetingFileKind::Agenda, $request->file('agenda'), $request->user());
+        }
 
         return back();
     }
@@ -103,12 +112,13 @@ class MeetingController extends Controller
     }
 
     /**
-     * Delete a meeting. Its links and Participant entries cascade at the database. Behind the
-     * `meetings` flag only a draft may be deleted (DeleteMeetingRequest).
+     * Delete a meeting. Its links, Participant entries and file rows cascade at the database,
+     * and its stored files are deleted (#1195). Behind the `meetings` flag only a draft may be
+     * deleted (DeleteMeetingRequest).
      */
-    public function destroy(DeleteMeetingRequest $request, Meeting $meeting): RedirectResponse
+    public function destroy(DeleteMeetingRequest $request, Meeting $meeting, MeetingFiles $files): RedirectResponse
     {
-        $meeting->delete();
+        $files->deleteMeeting($meeting);
 
         return back();
     }
