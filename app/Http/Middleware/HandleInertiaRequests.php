@@ -262,10 +262,22 @@ class HandleInertiaRequests extends Middleware
     {
         $member = $request->user();
 
-        // A tier None Member opens no Group page and no Officer Tool (#1176), so the rail
-        // has nothing to offer them.
-        if ($member === null || NoneTierPages::restricts($member)) {
+        if ($member === null) {
             return [];
+        }
+
+        // A tier None Member opens no Officer Tool and no Group page (#1176), except a Donor's
+        // Friends Groups (#1209): those alone, under My Groups, with no children.
+        if (NoneTierPages::restricts($member)) {
+            $friendsGroups = NoneTierPages::friendsGroups($member);
+
+            return $friendsGroups->isEmpty() ? [] : ['myGroups' => [
+                'labelKey' => 'nav.rail.my_groups',
+                'items' => $this->sortNodes($friendsGroups)
+                    ->map(fn (Group $group) => $this->nodeAttributes($group))
+                    ->values()
+                    ->all(),
+            ]];
         }
 
         $rail = [];

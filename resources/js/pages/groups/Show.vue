@@ -110,6 +110,9 @@ const props = defineProps<{
         selfServeUnitMinutes: number;
     };
     section: string;
+    // The sections a Donor opens on their Friends Group (#1209), or null for every tab. For a
+    // Donor the page also drops the Email control and the links to pages the gate refuses them.
+    openSections: string[] | null;
     // ADR-0037 §2: true when the active section is members-only (Meetings, the Tours page, Objects)
     // and the viewer is not a member. The section shows only the join notice; its payload is empty.
     joinNotice: boolean;
@@ -223,19 +226,23 @@ const ended = computed(() => !props.group.archived && props.group.end_date !== n
 // holding a configuration right, on every visit, empty or not (ADR-0027 §1). Hrefs are
 // English-canonical; SectionTabs localises them to the active locale (ADR-0008).
 const tabs = computed<NavNode[]>(() => {
-    const href = (section?: string) => (section ? `/groups/${props.group.slug}/${section}` : `/groups/${props.group.slug}`);
-    const list: NavNode[] = [
-        { href: href(), labelKey: 'group.tab.overview' },
-        { href: href('roster'), labelKey: 'group.tab.members' },
+    const href = (section: string) => (section === 'overview' ? `/groups/${props.group.slug}` : `/groups/${props.group.slug}/${section}`);
+    const sections: [string, string, boolean][] = [
+        ['overview', 'group.tab.overview', true],
+        ['roster', 'group.tab.members', true],
+        ['meetings', 'group.tab.meetings', props.group.capabilities.meetings],
+        ['documents', 'group.tab.documents', props.group.capabilities.documents],
+        ['scheduling', 'group.tab.scheduling', props.group.capabilities.scheduling],
+        ['tours', 'group.tab.tours', props.group.capabilities.vetting],
+        ['objects', 'group.tab.objects', props.group.capabilities.objects],
+        ['hours', 'group.tab.hours', true],
+        ['settings', 'group.tab.settings', props.can.manageSettings],
     ];
-    if (props.group.capabilities.meetings) list.push({ href: href('meetings'), labelKey: 'group.tab.meetings' });
-    if (props.group.capabilities.documents) list.push({ href: href('documents'), labelKey: 'group.tab.documents' });
-    if (props.group.capabilities.scheduling) list.push({ href: href('scheduling'), labelKey: 'group.tab.scheduling' });
-    if (props.group.capabilities.vetting) list.push({ href: href('tours'), labelKey: 'group.tab.tours' });
-    if (props.group.capabilities.objects) list.push({ href: href('objects'), labelKey: 'group.tab.objects' });
-    list.push({ href: href('hours'), labelKey: 'group.tab.hours' });
-    if (props.can.manageSettings) list.push({ href: href('settings'), labelKey: 'group.tab.settings' });
-    return list;
+    // A Donor on their Friends Group (#1209) gets only the sections the server opens to them.
+    const open = props.openSections;
+    return sections
+        .filter(([section, , shown]) => shown && (open === null || open.includes(section)))
+        .map(([section, labelKey]) => ({ href: href(section), labelKey }));
 });
 
 // The section bar is chrome too (#740): below lg it hides and shows with the top bar as
@@ -383,7 +390,9 @@ const pickBanner = (key: string | null) => {
                     :class="can.update ? 'pt-14 pointer-coarse:pt-16' : 'pt-4 sm:pt-6'"
                 >
                     <nav v-if="group.parent" aria-label="Breadcrumb" class="text-sm text-white/80">
+                        <span v-if="openSections !== null">{{ group.parent.name }}</span>
                         <TextLink
+                            v-else
                             :href="route('groups.show', { group: group.parent.slug })"
                             class="text-white/80 decoration-white/40 hover:text-white"
                         >
@@ -417,7 +426,7 @@ const pickBanner = (key: string | null) => {
                      it moves into the roster toolbar beside the officer controls (#490,
                      ADR-0024 §6.2). -->
                 <EmailMenu
-                    v-if="section !== 'roster'"
+                    v-if="section !== 'roster' && openSections === null"
                     context="group"
                     :context-subject="group.slug"
                     :group-name="group.name"
@@ -496,7 +505,7 @@ const pickBanner = (key: string | null) => {
                             <CardContent>
                                 <ul class="flex flex-col gap-2 text-base">
                                     <li v-for="child in overview.children" :key="child.slug">
-                                        <span v-if="child.is_container" class="font-medium">{{ child.name }}</span>
+                                        <span v-if="child.is_container || openSections !== null" class="font-medium">{{ child.name }}</span>
                                         <TextLink v-else :href="route('groups.show', { group: child.slug })" class="font-medium">{{
                                             child.name
                                         }}</TextLink>
@@ -517,7 +526,8 @@ const pickBanner = (key: string | null) => {
                                         <span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
                                             {{ trans(`group.role.${entry.role}`) }}
                                         </span>
-                                        <TextLink :href="route('members.show', { member: entry.member_id })" class="font-medium">{{
+                                        <span v-if="openSections !== null" class="font-medium">{{ entry.name }}</span>
+                                        <TextLink v-else :href="route('members.show', { member: entry.member_id })" class="font-medium">{{
                                             entry.name
                                         }}</TextLink>
                                     </li>
