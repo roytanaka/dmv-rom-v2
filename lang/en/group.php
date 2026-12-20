@@ -62,6 +62,8 @@ return [
         'create' => 'Create donor',
         'edit' => 'Edit donor',
         'edit_title' => 'Edit donor: :name',
+        // Edit donor refuses a changed email or membership number once the Donor has a password.
+        'signed_in_locked' => 'Locked once the donor has signed in. The Records office can change it.',
         // Remove a Donor (#1211): the confirmation says whether the person or only the membership goes.
         'remove' => 'Remove donor',
         'confirm_remove_person' => 'Remove this donor? They have no other group and no hours, so their record is deleted too, with their donations. This cannot be undone.',

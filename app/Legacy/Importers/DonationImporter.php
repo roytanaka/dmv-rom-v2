@@ -19,7 +19,8 @@ use App\Models\GroupMember;
  *   same Member and Group already holds is that gift, kept once with its amount. The date is the
  *   last gift only: when Legacy writes the next one over it, the Donation's date follows.
  *
- * Zero dates are no gift. A donation whose membership v2 does not have is left out, counted in
+ * Zero dates are no gift. Legacy's permissive SQL mode let in dates with no day or month: a year
+ * alone (`2021-00-00`) is January 1 of it, and a month with no day (`2021-06-00`) its first. A donation whose membership v2 does not have is left out, counted in
  * one warning per Legacy table. Donations are Legacy-sourced: one made in v2 goes on the next run.
  */
 final class DonationImporter implements Importer
@@ -54,11 +55,11 @@ final class DonationImporter implements Importer
     private function history(): void
     {
         $legacy = $this->run->legacy;
-        $dayless = [];
+        $undated = [];
         $orphans = [];
 
         foreach ($legacy->rows($legacy->table(self::DONATIONS)->orderBy('ID')) as $row) {
-            $date = $this->date($row, $dayless);
+            $date = $this->date($row, $undated);
 
             if ($date === null) {
                 continue;
@@ -83,7 +84,7 @@ final class DonationImporter implements Importer
             ]);
         }
 
-        $this->reportDayless(self::DONATIONS, $dayless);
+        $this->reportUndated(self::DONATIONS, $undated);
         $this->reportOrphans(self::DONATIONS, $orphans);
     }
 
@@ -92,11 +93,11 @@ final class DonationImporter implements Importer
     {
         $legacy = $this->run->legacy;
 
-        $dayless = [];
+        $undated = [];
         $orphans = [];
 
         foreach ($legacy->rows($legacy->table($symbol)->whereNotNull('DonationDate')->orderBy('ID')) as $row) {
-            $date = $this->date($row, $dayless);
+            $date = $this->date($row, $undated);
 
             // A gift `donations` holds, or a second roster row of the Member with the same date.
             if ($date === null || isset($this->gifts["{$symbol}:{$row->MemberID}:{$date}"])) {
@@ -121,47 +122,51 @@ final class DonationImporter implements Importer
             ]);
         }
 
-        $this->reportDayless($symbol, $dayless);
+        $this->reportUndated($symbol, $undated);
         $this->reportOrphans($symbol, $orphans);
     }
 
     /**
-     * A row's `DonationDate` as `Y-m-d`, or null for none. A zero date is no date. Legacy's
-     * permissive SQL mode also let in a year with no month or day (`2021-00-00`): it is not
-     * guessed at, but kept in `$dayless` for one warning per table.
+     * A row's `DonationDate` as `Y-m-d`, or null for none. A zero date is no date. A year alone
+     * (`2021-00-00`) is January 1 of it, a month with no day (`2021-06-00`) its first. Any other
+     * text that is not a date is kept in `$undated` for one warning per table.
      *
-     * @param  list<string>  $dayless
+     * @param  list<string>  $undated
      */
-    private function date(object $row, array &$dayless): ?string
+    private function date(object $row, array &$undated): ?string
     {
-        $text = (string) $row->DonationDate;
+        $text = trim((string) $row->DonationDate);
 
         if (DateText::isBlank($text)) {
             return null;
         }
 
+        if (preg_match('/^(\d{4})-(\d{1,2})-0{1,2}$/', $text, $parts) === 1) {
+            $text = sprintf('%s-%02d-01', $parts[1], max(1, (int) $parts[2]));
+        }
+
         $date = DateText::date($text);
 
         if ($date === null) {
-            $dayless[] = trim($text);
+            $undated[] = $text;
         }
 
         return $date;
     }
 
-    /** @param  list<string>  $dayless */
-    private function reportDayless(string $table, array $dayless): void
+    /** @param  list<string>  $undated */
+    private function reportUndated(string $table, array $undated): void
     {
-        if ($dayless === []) {
+        if ($undated === []) {
             return;
         }
 
-        $count = count($dayless);
-        $dates = array_unique($dayless);
+        $count = count($undated);
+        $dates = array_unique($undated);
         sort($dates);
 
         $this->run->warn('donations', "{$count} {$table} ".($count === 1 ? 'row has' : 'rows have')
-            .' a DonationDate with no month or day ('.implode(', ', $dates).'): not imported.');
+            .' a DonationDate that is not a date ('.implode(', ', $dates).'): not imported.');
     }
 
     /** @param  list<int>  $memberIds */

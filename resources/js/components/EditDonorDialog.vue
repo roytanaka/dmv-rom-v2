@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Edit donor (#1210, ADR-0038 §16): a Friends Group officer fixes a Donor's name, email, phones
 // and membership number from the roster. Offered only on a row whose `donor_fields` the server
-// sent, a Donor whose every Membership the officer manages; UpdateDonorRequest re-checks.
+// sent, a Donor whose every Membership the officer manages; UpdateDonorRequest re-checks. Email
+// and membership number show disabled once the Donor has signed in (`donor_locked`).
 import DonorFieldInputs from '@/components/DonorFieldInputs.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -53,7 +54,7 @@ const submit = () => {
                 <DialogTitle>{{ trans('group.donor.edit_title', { name: member ? `${member.first_name} ${member.last_name}` : '' }) }}</DialogTitle>
             </DialogHeader>
             <form class="flex flex-col gap-4" @submit.prevent="submit">
-                <DonorFieldInputs :fields="form" :errors="form.errors" id-prefix="edit-donor" />
+                <DonorFieldInputs :fields="form" :errors="form.errors" :locked="member?.donor_locked" id-prefix="edit-donor" />
                 <div class="flex gap-2">
                     <Button type="submit" size="sm" :disabled="form.processing">{{ trans('group.roster.save') }}</Button>
                     <Button type="button" variant="ghost" size="sm" :disabled="form.processing" @click="member = null">

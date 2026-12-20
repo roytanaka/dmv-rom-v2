@@ -198,10 +198,13 @@ it('answers 404 with the flag off', function () {
         ->assertNotFound();
 });
 
-/** A Donor (Category Donor) with Donor standing in each Group, returning the first membership. */
+/**
+ * A Donor (Category Donor) with Donor standing in each Group, returning the first membership. Like
+ * a Donor Add donor made, they have not signed in yet: no password.
+ */
 function donorIn(Group ...$groups): GroupMember
 {
-    $donor = Member::factory()->category(Category::Donor)->create(['email' => 'donor@example.test']);
+    $donor = Member::factory()->category(Category::Donor)->firstSignIn()->create(['email' => 'donor@example.test']);
     $memberships = array_map(
         fn (Group $group) => GroupMember::factory()->status(MembershipStatus::Donor)->create(['group_id' => $group->id, 'member_id' => $donor->id]),
         $groups,
@@ -245,6 +248,82 @@ it('keeps the Donor their own email and refuses another Member\'s', function () 
     $this->actingAs($secretary)
         ->patch(route('group-donors.update', ['membership' => $membership]), newDonorFields(['email' => 'taken@example.test']))
         ->assertSessionHasErrors('email');
+});
+
+it('locks a signed-in Donor\'s email and membership number on Edit donor, the super-tier too', function () {
+    $group = addDonorGroup();
+    $membership = donorIn($group);
+    $membership->member->update(['membership_number' => 'ROM42']);
+    $membership->member->choosePassword('a-chosen-password');
+
+    foreach ([addDonorOfficer($group), Member::factory()->superTier()->create()] as $actor) {
+        $this->actingAs($actor)
+            ->patch(route('group-donors.update', ['membership' => $membership]), newDonorFields([
+                'email' => 'changed@example.test',
+                'membership_number' => 'ROM99',
+            ]))
+            ->assertSessionHasErrors([
+                'email' => __('group.donor.signed_in_locked'),
+                'membership_number' => __('group.donor.signed_in_locked'),
+            ]);
+        $this->actingAs($actor)
+            ->patch(route('group-donors.update', ['membership' => $membership]), newDonorFields(['email' => null, 'membership_number' => 'ROM42']))
+            ->assertSessionHasErrors(['email']);
+    }
+
+    expect($membership->member->fresh()->only('email', 'membership_number'))
+        ->toBe(['email' => 'donor@example.test', 'membership_number' => 'ROM42']);
+});
+
+it('still lets the officer change a signed-in Donor\'s names and phones', function () {
+    $group = addDonorGroup();
+    $membership = donorIn($group);
+    $membership->member->update(['membership_number' => 'ROM42']);
+    $membership->member->choosePassword('a-chosen-password');
+
+    $this->actingAs(addDonorOfficer($group))
+        ->patch(route('group-donors.update', ['membership' => $membership]), [
+            'first_name' => 'Dorothy',
+            'last_name' => 'Giver',
+            'email' => 'DONOR@example.test',
+            'phone' => '416-555-0199',
+            'alternate_phone' => '416-555-0198',
+            'business_phone' => '416-555-0197',
+            'membership_number' => 'ROM42',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($membership->member->fresh()->only('first_name', 'last_name', 'email', 'phone', 'alternate_phone', 'business_phone', 'membership_number'))->toBe([
+        'first_name' => 'Dorothy',
+        'last_name' => 'Giver',
+        'email' => 'donor@example.test',
+        'phone' => '416-555-0199',
+        'alternate_phone' => '416-555-0198',
+        'business_phone' => '416-555-0197',
+        'membership_number' => 'ROM42',
+    ]);
+});
+
+it('leaves a signed-in Donor\'s email and membership number to Records on the Member record', function () {
+    $membership = donorIn(addDonorGroup());
+    $donor = $membership->member;
+    $donor->choosePassword('a-chosen-password');
+    $records = Group::factory()->create();
+    GroupStewardship::factory()->stewarding(StewardshipFunction::MemberAdmin)->create(['group_id' => $records->id]);
+    $admin = Member::factory()->create();
+    $records->memberships()->create(['member_id' => $admin->id, 'status' => MembershipStatus::Full]);
+
+    $this->actingAs($admin)
+        ->patch("/members/{$donor->id}/record", [
+            'first_name' => $donor->first_name,
+            'last_name' => $donor->last_name,
+            'email' => 'records-fixed@example.test',
+            'membership_number' => 'ROM77',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($donor->fresh()->only('email', 'membership_number'))
+        ->toBe(['email' => 'records-fixed@example.test', 'membership_number' => 'ROM77']);
 });
 
 it('refuses to edit a Donor who also belongs to a Group the Secretary does not manage', function () {
@@ -332,7 +411,13 @@ it('gives a row the Donor fields only when the viewer may edit that Donor', func
         'email' => 'donor@example.test',
         'membership_number' => 'ROM42',
     ])
+        ->and($rows[$own->id]['donor_locked'])->toBe([])
         ->and($rows[$shared->id]['donor_fields'])->toBeNull();
+
+    $own->member->choosePassword('a-chosen-password');
+    $rows = collect(donorRosterPage(addDonorOfficer($group), $group)['roster'])->keyBy('membership_id');
+
+    expect($rows[$own->id]['donor_locked'])->toBe(['email', 'membership_number']);
 });
 
 /** The Add donor search's matches for the viewer, through the partial reload the dialog makes. */

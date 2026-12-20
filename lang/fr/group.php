@@ -52,6 +52,8 @@ return [
         'create' => 'Créer le ou la donateur·rice',
         'edit' => 'Modifier le ou la donateur·rice',
         'edit_title' => 'Modifier le ou la donateur·rice : :name',
+        // Edit donor refuses a changed email or membership number once the Donor has a password.
+        'signed_in_locked' => 'Verrouillé dès que le ou la donateur·rice s’est connecté·e. Le bureau des dossiers peut le modifier.',
         'remove' => 'Retirer le ou la donateur·rice',
         'confirm_remove_person' => 'Retirer ce·tte donateur·rice? Sans autre groupe ni heures, son dossier est aussi supprimé, avec ses dons. Cette action est irréversible.',
         'confirm_remove_membership' => 'Retirer ce·tte donateur·rice du groupe? Ses dons ici sont supprimés. Son dossier est conservé, car la personne appartient à un autre groupe, a des heures ou est membre. Cette action est irréversible.',

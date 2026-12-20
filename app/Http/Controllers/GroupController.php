@@ -840,6 +840,9 @@ class GroupController extends Controller
                 // The Edit donor dialog's fields (#1210), or null when the viewer may not edit
                 // this Donor. UI hint only; UpdateDonorRequest re-checks.
                 'donor_fields' => $canManage ? DonorRoster::fields($request->user(), $group, $membership) : null,
+                // The fields the dialog shows read-only: email and membership number once the
+                // Donor has signed in. UI hint only; UpdateDonorRequest refuses them.
+                'donor_locked' => $canManage ? DonorRoster::lockedFields($membership) : [],
             ])
             ->values()
             ->all();

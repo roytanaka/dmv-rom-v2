@@ -6,6 +6,7 @@ use App\Actions\AddDonor;
 use App\Actions\RemoveDonor;
 use App\Enums\Category;
 use App\Features\PeopleRecords;
+use App\Http\Requests\UpdateDonorRequest;
 use App\Models\Donation;
 use App\Models\Group;
 use App\Models\GroupMember;
@@ -84,6 +85,17 @@ class DonorRoster
         }
 
         return $donor->only(AddDonor::FIELDS);
+    }
+
+    /**
+     * The Edit donor fields shown read-only: the sign-in fields once the Donor has signed in.
+     * UI hint only; UpdateDonorRequest refuses them.
+     *
+     * @return list<string>
+     */
+    public static function lockedFields(GroupMember $membership): array
+    {
+        return UpdateDonorRequest::lockedFields($membership->member);
     }
 
     /**
