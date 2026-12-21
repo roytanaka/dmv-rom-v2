@@ -2,9 +2,13 @@
 
 Le tableau de bord est votre page d'accueil. Il s'ouvre quand vous vous connectez et montre ce qui vous attend maintenant.
 
-Il compte quatre panneaux, toujours dans le même ordre. Tous les membres voient les mêmes quatre. Chaque panneau est dans sa propre boîte. Un panneau vide affiche plutôt une courte ligne.
+Il compte quatre panneaux, toujours dans le même ordre. Tous les membres voient les mêmes quatre. Pendant le renouvellement annuel, une boîte de renouvellement peut s'afficher au-dessus. Chaque panneau est dans sa propre boîte. Un panneau vide affiche plutôt une courte ligne.
 
 ![Le tableau de bord : Mes prochains quarts en haut, puis les invitations et Nouvelles récentes, puis Mes groupes](01.png)
+
+## Renouveler votre adhésion
+
+Quand le renouvellement annuel est ouvert et que vous n'avez pas payé, une boîte tout en haut vous invite à renouveler, avec un bouton **Renouveler**. Pendant votre première année, le bouton indique **De provisoire à actif**. Une fois votre formulaire envoyé, la boîte vous remercie et reste jusqu'à ce que les Dossiers DMV enregistrent votre paiement. Elle disparaît ensuite. Lisez [Renouveler votre adhésion](renewing-your-membership).
 
 ## Mes prochains quarts
 

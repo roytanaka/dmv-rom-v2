@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RenewalEligibility;
 use App\Models\Invitation;
 use App\Models\Member;
 use App\Models\Post;
+use App\Models\RenewalSetting;
 use App\Models\SignUp;
 use App\Support\Invitations\WaitingInvitations;
 use App\Support\Posts\PostAudienceOption;
@@ -16,8 +18,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The Dashboard (PRD #814): four fixed panels, top to bottom — Invitations waiting for
- * a reply, My next Shifts, Recent News, My Groups. Each of the first three gets one list
+ * The Dashboard (PRD #814): a Renewal card while the Member must renew, then four fixed panels,
+ * top to bottom — Invitations waiting for a reply, My next Shifts, Recent News, My Groups. Each of the first three gets one list
  * prop, built by its own method below, and always present (an empty list renders the
  * panel's empty line). My Groups reads the shared `rail` prop, so it needs nothing here.
  */
@@ -32,11 +34,38 @@ class DashboardController extends Controller
         $member = $request->user();
 
         return Inertia::render('Dashboard', [
+            'renewalCard' => $this->renewalCard($member),
             'invitations' => $this->invitations($member),
             'nextShifts' => $this->nextShifts($member),
             'shiftScheduleLinks' => ScheduleLinks::for($member),
             'recentPosts' => $this->recentPosts($member),
         ]);
+    }
+
+    /**
+     * The Renewal card at the top (#939 follow-up): only for a Member who sees the Renew link, so it
+     * goes when Records types the paid-through year. `submitted` says the form is saved for the year
+     * the Renewal serves and only the payment is left; `provisional` picks the Provisional to Active
+     * text.
+     *
+     * @return array{year: int, submitted: bool, provisional: bool}|null
+     */
+    private function renewalCard(Member $member): ?array
+    {
+        $settings = RenewalSetting::current();
+        $eligibility = $member->renewalEligibility($settings);
+
+        if (! $eligibility->eligible()) {
+            return null;
+        }
+
+        $year = $member->renewalServedYear($settings);
+
+        return [
+            'year' => $year,
+            'submitted' => (int) $member->renewal_year === $year,
+            'provisional' => $eligibility === RenewalEligibility::ProvisionalToActive,
+        ];
     }
 
     /**

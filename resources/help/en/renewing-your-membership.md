@@ -4,10 +4,14 @@ Each year you renew your DMV membership online, in four short steps.
 
 ## Start your renewal
 
+Select **Renew** in the box at the top of your Dashboard. In your first year, the button reads **Provisional to Active**.
+
+You can also start from the top bar:
+
 1. Select your initials or photo in the top bar.
 2. Select **Renew Membership**. In your first year, it reads **Provisional to Active**.
 
-The link shows only while the renewal is open and you have not paid for the year.
+The box and the link show only while the renewal is open and you have not paid for the year.
 
 > **Tip:** Have your ROM membership card handy. The form asks for its expiry date.
 

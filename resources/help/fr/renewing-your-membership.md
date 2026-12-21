@@ -4,10 +4,14 @@ Chaque année, vous renouvelez votre adhésion au DMV en ligne, en quatre courte
 
 ## Commencer votre renouvellement
 
+Sélectionnez **Renouveler** dans la boîte en haut de votre tableau de bord. Pendant votre première année, le bouton indique **De provisoire à actif**.
+
+Vous pouvez aussi commencer à partir de la barre du haut :
+
 1. Sélectionnez vos initiales ou votre photo dans la barre du haut.
 2. Sélectionnez **Renouveler l'adhésion**. Pendant votre première année, le lien indique **De provisoire à actif**.
 
-Le lien s'affiche seulement quand le renouvellement est ouvert et que vous n'avez pas payé pour l'année.
+La boîte et le lien s'affichent seulement quand le renouvellement est ouvert et que vous n'avez pas payé pour l'année.
 
 > **Astuce :** Gardez votre carte de membre du ROM à portée de main. Le formulaire demande sa date d'expiration.
 
