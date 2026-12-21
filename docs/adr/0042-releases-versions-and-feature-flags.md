@@ -6,6 +6,8 @@ accepted: 2026-12-16
 
 # Releases, versions and feature flags on a single trunk
 
+> **Amendment (2026-12-21).** Cutover is `2.0.0`, not `1.0.0` (item 3), so the Version in the footer matches the name v2.
+
 > **Amendment (2026-12-16).** The agent loop of [ADR-0016](0016-autonomous-agent-loop.md) is retired. Items 4 and 16 still name it. Pull requests now come only from the maintainer and Claude sessions.
 
 From a grilling session on 2026-12-15 and 2026-12-16. Once Members use v2 every day, the maintainer and the AI sessions that do most of the coding need to know what shipped when, and Members need to hear about changes they will notice. Every change must land in a **Release**: no fix or chore may ship without being recorded. This ADR moves the repo to a single trunk with **Feature flags**, makes a Release a git tag with a semantic **Version**, builds the release notes from pull request labels, and posts a short summary to News through Claude. It **replaces the branch model of [ADR-0007](0007-dev-staging-deploy-strategy.md)**, **amends [ADR-0016](0016-autonomous-agent-loop.md)** (the loop merges to `main`) and **amends [ADR-0029](0029-tester-feedback.md) §11** (what a Feedback item stamps). See `GLOSSARY.md` for **Release**, **Version**, **Feature flag** and **Release news**.
@@ -16,7 +18,7 @@ From a grilling session on 2026-12-15 and 2026-12-16. Once Members use v2 every 
 
 2. **A Release is a tag.** A Release is one tagged commit on `main`, deployed to production. Staging deploys are never Releases.
 
-3. **Semantic Versions, bumped by the labels.** Tags are `vMAJOR.MINOR.PATCH`. The bump comes from the pull requests merged since the last tag: any `feature` makes a minor bump, otherwise a patch. Major bumps are made by hand for milestones: Beta starts at `0.1.0` and Cutover is `1.0.0` ([ADR-0035](0035-beta-and-cutover.md)).
+3. **Semantic Versions, bumped by the labels.** Tags are `vMAJOR.MINOR.PATCH`. The bump comes from the pull requests merged since the last tag: any `feature` makes a minor bump, otherwise a patch. Major bumps are made by hand for milestones: Beta starts at `0.1.0` and Cutover is `2.0.0` ([ADR-0035](0035-beta-and-cutover.md)). Cutover skips `1.x` on purpose: the rebuild is called v2, and the footer should say so. The **Legacy app** stands for `1.x`, and the `2.0.0` release notes say that in one line.
 
 4. **Every pull request has exactly one type label**: `feature`, `fix` or `chore`. A required CI check fails a pull request with none or with more than one. The agent loop and Claude sessions set the label when they open the pull request.
 

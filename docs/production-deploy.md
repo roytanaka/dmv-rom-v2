@@ -20,7 +20,7 @@ PHP caches resolved paths for up to two minutes (`realpath_cache_ttl`), so for a
 
 ## Deploy
 
-1. Cut a Release: Actions › **cut-release** › **Run workflow** on `main`, or `gh workflow run cut-release.yml` (add `-f version=1.0.0`, `-f major=true` or `-f dry_run=true`). It bumps from the last tag by the merged pull requests' labels (minor for any `feature`, else patch), refuses when nothing merged, tags `main`, creates the GitHub Release with grouped notes and starts `deploy-production.yml` for the tag. A **Version** typed by hand wins over the bump; Beta's first is `0.1.0`, Cutover is `1.0.0`. **Dry run** shows the Version and the pull requests without tagging.
+1. Cut a Release: Actions › **cut-release** › **Run workflow** on `main`, or `gh workflow run cut-release.yml` (add `-f version=2.0.0`, `-f major=true` or `-f dry_run=true`). It bumps from the last tag by the merged pull requests' labels (minor for any `feature`, else patch), refuses when nothing merged, tags `main`, creates the GitHub Release with grouped notes and starts `deploy-production.yml` for the tag. A **Version** typed by hand wins over the bump; Beta's first is `0.1.0`, Cutover is `2.0.0` (type it; the major switch would give `1.0.0`). Add a line to the `2.0.0` release notes saying `1.x` was the Legacy app. **Dry run** shows the Version and the pull requests without tagging.
 2. Approve the deploy in the run's `production` environment.
 3. The run ends with a smoke check of `https://beta.dmv-rom.ca/`.
 
