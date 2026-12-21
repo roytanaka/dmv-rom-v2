@@ -111,12 +111,14 @@ return [
     // Le résumé des rappels de renouvellement (#942, ADR-0038 §9).
     'renewal_reminder_summary' => [
         'from' => 'Dossiers DMV',
-        'subject' => 'Rappels de renouvellement envoyés aujourd’hui',
-        'heading' => 'Rappels de renouvellement envoyés',
-        'intro' => 'Le passage quotidien du courriel a écrit ces rappels pour le renouvellement :year.',
+        'subject' => 'Courriels de renouvellement envoyés aujourd’hui',
+        'heading' => 'Courriels de renouvellement envoyés',
+        'intro' => 'Le passage quotidien du courriel a écrit ces courriels pour le renouvellement :year.',
         'series' => [
+            'active-opening' => 'Message d’ouverture, membres actifs',
             'active-1' => '1er rappel, membres actifs',
             'active-2' => '2e rappel, membres actifs',
+            'sustaining-opening' => 'Message d’ouverture, membres de soutien',
             'sustaining-1' => '1er rappel, membres de soutien',
             'sustaining-2' => '2e rappel, membres de soutien',
         ],

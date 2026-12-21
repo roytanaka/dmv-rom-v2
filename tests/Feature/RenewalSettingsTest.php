@@ -33,6 +33,8 @@ it('shows member administration every field of the row', function () {
         'renewal_year' => 2027,
         'active_send_date' => '2026-09-01',
         'sustaining_send_date' => '2026-09-15',
+        'active_opening_message' => 'Active opening',
+        'sustaining_opening_message' => 'Sustaining opening',
         'active_message_1' => 'Active one',
         'active_message_2' => 'Active two',
         'sustaining_message_1' => 'Sustaining one',
@@ -48,6 +50,8 @@ it('shows member administration every field of the row', function () {
             ->where('settings.renewal_year', 2027)
             ->where('settings.active_send_date', '2026-09-01')
             ->where('settings.sustaining_send_date', '2026-09-15')
+            ->where('settings.active_opening_message', 'Active opening')
+            ->where('settings.sustaining_opening_message', 'Sustaining opening')
             ->where('settings.active_message_1', 'Active one')
             ->where('settings.active_message_2', 'Active two')
             ->where('settings.sustaining_message_1', 'Sustaining one')
@@ -95,6 +99,8 @@ function renewalPayload(array $overrides = []): array
         'renewal_year' => 2027,
         'active_send_date' => '2026-09-01',
         'sustaining_send_date' => '2026-09-15',
+        'active_opening_message' => 'Time to renew.',
+        'sustaining_opening_message' => null,
         'active_message_1' => 'Please renew.',
         'active_message_2' => 'Last call.',
         'sustaining_message_1' => 'Sustaining, please renew.',
@@ -118,6 +124,8 @@ it('saves every field and who saved it', function () {
         ->and($row->renewal_year)->toBe(2027)
         ->and($row->active_send_date->toDateString())->toBe('2026-09-01')
         ->and($row->sustaining_send_date->toDateString())->toBe('2026-09-15')
+        ->and($row->active_opening_message)->toBe('Time to renew.')
+        ->and($row->sustaining_opening_message)->toBeNull()
         ->and($row->active_message_1)->toBe('Please renew.')
         ->and($row->active_message_2)->toBe('Last call.')
         ->and($row->sustaining_message_1)->toBe('Sustaining, please renew.')
@@ -130,6 +138,15 @@ it('saves every field and who saved it', function () {
     expect(RenewalSetting::count())->toBe(1)
         ->and(RenewalSetting::current()->show_renewal)->toBeFalse()
         ->and(RenewalSetting::current()->external_addresses)->toBe([]);
+});
+
+it('saves a blank opening message as none, since it is optional', function () {
+    $this->actingAs(renewalMemberAdmin())
+        ->put('/renewal-settings', renewalPayload(['active_opening_message' => '', 'sustaining_opening_message' => '']))
+        ->assertSessionHasNoErrors();
+
+    expect(RenewalSetting::current()->active_opening_message)->toBeNull()
+        ->and(RenewalSetting::current()->sustaining_opening_message)->toBeNull();
 });
 
 it('refuses a save from anyone outside member administration', function () {

@@ -33,6 +33,8 @@ class RenewalSettingsController extends Controller
                 'renewal_year' => $row->renewal_year,
                 'active_send_date' => $row->active_send_date?->toDateString(),
                 'sustaining_send_date' => $row->sustaining_send_date?->toDateString(),
+                'active_opening_message' => $row->active_opening_message,
+                'sustaining_opening_message' => $row->sustaining_opening_message,
                 'active_message_1' => $row->active_message_1,
                 'active_message_2' => $row->active_message_2,
                 'sustaining_message_1' => $row->sustaining_message_1,
