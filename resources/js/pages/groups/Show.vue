@@ -71,8 +71,11 @@ interface ChildGroup {
     is_container: boolean;
 }
 
+// One row of the Leadership card (#1238): a Position in the Group's own words (not
+// translated), or, for a Group with no Positions, a role key to translate.
 interface LeadershipEntry {
-    role: string;
+    role: string | null;
+    position: string | null;
     member_id: number;
     name: string;
 }
@@ -529,9 +532,9 @@ const pickBanner = (key: string | null) => {
                             </CardHeader>
                             <CardContent>
                                 <ul v-if="overview.leadership.length" class="flex flex-col gap-3 text-sm">
-                                    <li v-for="entry in overview.leadership" :key="`${entry.role}-${entry.member_id}`" class="flex flex-col gap-0.5">
+                                    <li v-for="(entry, index) in overview.leadership" :key="index" class="flex flex-col gap-0.5">
                                         <span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-                                            {{ trans(`group.role.${entry.role}`) }}
+                                            {{ entry.position ?? trans(`group.role.${entry.role}`) }}
                                         </span>
                                         <span v-if="openSections !== null" class="font-medium">{{ entry.name }}</span>
                                         <TextLink v-else :href="route('members.show', { member: entry.member_id })" class="font-medium">{{

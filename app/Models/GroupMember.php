@@ -40,6 +40,8 @@ class GroupMember extends Model
         'status',
         // Free text in the Group's own words (#1004).
         'position',
+        // The Position's place on the Leadership card, from Legacy (#1238).
+        'position_order',
         'loa_start',
         'loa_end',
     ];
@@ -53,6 +55,7 @@ class GroupMember extends Model
     {
         return [
             'status' => MembershipStatus::class,
+            'position_order' => 'integer',
             'loa_start' => 'date',
             'loa_end' => 'date',
         ];

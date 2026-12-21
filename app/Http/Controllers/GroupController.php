@@ -696,17 +696,23 @@ class GroupController extends Controller
     }
 
     /**
-     * The Group's officers, by role — the "leadership at a glance" list. One entry
-     * per (role, member), ordered by the spine's role catalogue so Chair leads.
-     * Names link through to profiles on the page; departed members are excluded.
+     * The Group's leadership at a glance, as Legacy's Executive list (#1238): one entry per
+     * Position of a living member, labelled with the Position's own text (`position`, not
+     * translated). Entries follow the Legacy list order (`group_member.position_order`),
+     * then a Position given in v2, A–Z by surname. Several positions in one Membership are
+     * joined with ";" and each gets its own entry. A role alone puts nobody on the card.
+     *
+     * A Group with no Positions falls back to its role holders, one entry per member under
+     * their top role (`role`, translated on the page), ordered by the role catalogue so Chair
+     * leads. Names link through to profiles on the page; departed members are excluded.
      *
      * The org root is the exception: it carries no Chair. Its leadership is the
      * executive — the super-tier President and Vice-Presidents — so on the root we
      * surface those instead {@see executiveLeadership}. (The model has a flat super_tier
      * flag, not distinct President/VP titles, so all three read "Executive".) A root
-     * with no executives falls through to the ordinary role-based list.
+     * with no executives falls through to the ordinary list.
      *
-     * @return list<array{role: string, member_id: int, name: string}>
+     * @return list<array{role: ?string, position: ?string, member_id: int, name: string}>
      */
     private function leadership(Group $group): array
     {
@@ -718,19 +724,52 @@ class GroupController extends Controller
             }
         }
 
+        $living = $group->memberships
+            ->whereNotIn('status', [MembershipStatus::Resigned, MembershipStatus::Deceased]);
+
+        $positions = $living
+            ->filter(fn (GroupMember $membership) => self::positionsOf($membership) !== [])
+            ->sortBy([
+                fn (GroupMember $a, GroupMember $b) => ($a->position_order ?? PHP_INT_MAX) <=> ($b->position_order ?? PHP_INT_MAX),
+                fn (GroupMember $a, GroupMember $b) => [$a->member->last_name, $a->member->first_name] <=> [$b->member->last_name, $b->member->first_name],
+            ])
+            ->flatMap(fn (GroupMember $membership) => array_map(fn (string $position) => [
+                'role' => null,
+                'position' => $position,
+                'member_id' => $membership->member->id,
+                'name' => $membership->member->fullName(),
+            ], self::positionsOf($membership)));
+
+        if ($positions->isNotEmpty()) {
+            return $positions->values()->all();
+        }
+
         $order = array_flip(array_column(Role::cases(), 'value'));
 
-        return $group->memberships
-            ->whereNotIn('status', [MembershipStatus::Resigned, MembershipStatus::Deceased])
-            ->flatMap(fn (GroupMember $membership) => $membership->roles
-                ->map(fn (GroupMemberRole $role) => [
-                    'role' => $role->role->value,
-                    'member_id' => $membership->member->id,
-                    'name' => $membership->member->fullName(),
-                ]))
+        return $living
+            ->map(fn (GroupMember $membership) => [
+                'role' => $membership->roles
+                    ->map(fn (GroupMemberRole $role) => $role->role->value)
+                    ->sortBy(fn (string $role) => $order[$role] ?? PHP_INT_MAX)
+                    ->first(),
+                'position' => null,
+                'member_id' => $membership->member->id,
+                'name' => $membership->member->fullName(),
+            ])
+            ->whereNotNull('role')
             ->sortBy(fn (array $entry) => $order[$entry['role']] ?? PHP_INT_MAX)
             ->values()
             ->all();
+    }
+
+    /**
+     * A Membership's Positions, one per ";"-separated part of its free text (#1238).
+     *
+     * @return list<string>
+     */
+    private static function positionsOf(GroupMember $membership): array
+    {
+        return array_values(array_filter(array_map(trim(...), explode(';', (string) $membership->position)), fn (string $position) => $position !== ''));
     }
 
     /**
@@ -741,7 +780,7 @@ class GroupController extends Controller
      * (unlisted) members are excluded and entries are ordered by surname for a stable
      * list. The synthetic `executive` role resolves to a label via `group.role.executive`.
      *
-     * @return list<array{role: string, member_id: int, name: string}>
+     * @return list<array{role: string, position: null, member_id: int, name: string}>
      */
     private function executiveLeadership(): array
     {
@@ -753,6 +792,7 @@ class GroupController extends Controller
             ->get()
             ->map(fn (Member $member) => [
                 'role' => 'executive',
+                'position' => null,
                 'member_id' => $member->id,
                 'name' => $member->fullName(),
             ])

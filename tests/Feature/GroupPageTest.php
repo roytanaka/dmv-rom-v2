@@ -254,6 +254,56 @@ it('surfaces the Group leadership by role, names and profile ids', function () {
             }));
 });
 
+it('lists the Group leadership by Position, in Legacy order, once per position (#1238)', function () {
+    // The card follows Legacy's Executive list: a Member with a Position appears once per
+    // position, a role alone puts nobody on it, and the departed stay off.
+    $group = Group::factory()->create();
+    $holder = fn (string $first, string $last, ?string $position, ?int $order, MembershipStatus $status = MembershipStatus::Full) => tap(
+        GroupMember::factory()->status($status)->create([
+            'group_id' => $group->id,
+            'member_id' => Member::factory()->create(['first_name' => $first, 'last_name' => $last])->id,
+            'position' => $position,
+            'position_order' => $order,
+        ]),
+        fn (GroupMember $membership) => $membership->roles()->create(['role' => Role::Chair]),
+    );
+
+    $holder('Sonia', 'Yang', 'Past Chair; Evaluation Co-Chair', 2);
+    $holder('Douglas', 'Gibson', 'Chair', 0);
+    $holder('Mariem', 'Silverstein', 'Vice Chair', 1);
+    $holder('Ann', 'Added', 'Webmaster', null);
+    $holder('Gary', 'Cassidy', null, null);
+    $holder('Rita', 'Resigned', 'Treasurer', 3, MembershipStatus::Resigned);
+
+    $this->actingAs(Member::factory()->create())
+        ->get(route('groups.show', $group))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('overview.leadership', fn (Collection $leadership) => $leadership->map(fn (array $entry) => [$entry['position'], $entry['role'], $entry['name']])->all() === [
+                ['Chair', null, 'Douglas Gibson'],
+                ['Vice Chair', null, 'Mariem Silverstein'],
+                ['Past Chair', null, 'Sonia Yang'],
+                ['Evaluation Co-Chair', null, 'Sonia Yang'],
+                ['Webmaster', null, 'Ann Added'],
+            ]));
+});
+
+it('falls back to one row per role holder, by top role, when the Group has no Positions (#1238)', function () {
+    $group = Group::factory()->create();
+    $chair = GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id]);
+    $chair->roles()->create(['role' => Role::Secretary]);
+    $chair->roles()->create(['role' => Role::Chair]);
+    $secretary = GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id]);
+    $secretary->roles()->create(['role' => Role::Secretary]);
+
+    $this->actingAs(Member::factory()->create())
+        ->get(route('groups.show', $group))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('overview.leadership', fn (Collection $leadership) => $leadership->map(fn (array $entry) => [$entry['member_id'], $entry['role'], $entry['position']])->all() === [
+                [$chair->member_id, Role::Chair->value, null],
+                [$secretary->member_id, Role::Secretary->value, null],
+            ]));
+});
+
 it('surfaces the executive as the root Group leadership instead of a Chair', function () {
     // The root DMV Group is the exception: no Chair. Its leadership is the super-tier
     // executive, surfaced by org authority — root membership is derived, never a stored

@@ -88,6 +88,26 @@ it('imports a committee membership with its status, Position and roles', functio
         ->and(latestImportRun()->counts['group_member_role'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 3]);
 });
 
+it('keeps the place of a Member\'s first position in Legacy\'s Executive list (#1238)', function () {
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
+    LegacyFixture::member(['MemberID' => 11, 'First_Name' => 'Bea', 'Last_Name' => 'Cole']);
+    LegacyFixture::member(['MemberID' => 12, 'First_Name' => 'Cy', 'Last_Name' => 'Dunn']);
+    $ada = LegacyFixture::roster('docent', ['MemberID' => 10]);
+    $bea = LegacyFixture::roster('docent', ['MemberID' => 11]);
+    LegacyFixture::roster('docent', ['MemberID' => 12]);
+    LegacyFixture::exec('docent', $ada, 'Evaluation Co-Chair', 30);
+    LegacyFixture::exec('docent', $bea, 'Chair', 1);
+    LegacyFixture::exec('docent', $ada, 'Past Chair', 10);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $docents = legacyGroup('Committee', 2);
+    expect(membershipIn($docents, 'Cole')->position_order)->toBe(0)
+        ->and(membershipIn($docents, 'Byron')->position_order)->toBe(1)
+        ->and(membershipIn($docents, 'Byron')->position)->toBe('Past Chair; Evaluation Co-Chair')
+        ->and(membershipIn($docents, 'Dunn')->position_order)->toBeNull();
+});
+
 it('imports a sub-committee membership, folding a Member\'s rows into one', function () {
     LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
     LegacyFixture::member(['MemberID' => 11, 'First_Name' => 'Grace', 'Last_Name' => 'Hopper']);
