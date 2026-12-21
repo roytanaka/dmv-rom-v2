@@ -66,18 +66,9 @@ class GroupMember extends Model
      * standing loses every role row in the same write. Both departure paths, the roster's
      * Resign and a Records change of Category, save through here, so they cannot drift.
      * Coming back brings no role back: an officer grants it again, on purpose.
-     *
-     * An edited Position drops its Legacy places (#1238): they would no longer line up with
-     * the text, so the card lists it after the ordered ones. The import sets both together.
      */
     protected static function booted(): void
     {
-        static::saving(function (GroupMember $membership): void {
-            if ($membership->isDirty('position') && ! $membership->isDirty('position_orders')) {
-                $membership->position_orders = null;
-            }
-        });
-
         static::saved(function (GroupMember $membership): void {
             if ($membership->wasChanged('status') && ! $membership->confersAuthority()) {
                 $membership->roles()->delete();

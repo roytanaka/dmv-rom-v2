@@ -289,12 +289,10 @@ it('lists the Group leadership by Position, in Legacy order, once per position (
             ]));
 });
 
-it('lists a Position edited in v2 after the Legacy-ordered ones (#1238)', function () {
+it('lists a Position with no Legacy place after the ordered ones (#1238)', function () {
     $group = Group::factory()->create();
-    $chair = GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id, 'position' => 'Chair', 'position_orders' => [0]]);
-    $secretary = GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id, 'position' => 'Secretary', 'position_orders' => [1]]);
-
-    $chair->update(['position' => 'Co-Chair']);
+    GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id, 'position' => 'Co-Chair', 'position_orders' => null]);
+    GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id, 'position' => 'Secretary', 'position_orders' => [1]]);
 
     $this->actingAs(Member::factory()->create())
         ->get(route('groups.show', $group))
