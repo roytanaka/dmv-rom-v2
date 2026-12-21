@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Renewal settings (#937, ADR-0038 §9): the one row member administration sets once a year to run
-// the Renewal. The show flag and year, then the Active and Sustaining series (send date, two
-// texts; Sustaining also an attachment), then the external addresses, one per line. The save
+// the Renewal. The show flag and year, then the Active and Sustaining series (send date, the
+// optional opening message (#1233), two reminder texts; Sustaining also an attachment), then the external addresses, one per line. The save
 // goes as a POST with `_method=PUT`, so an attachment can ride along. A long form (#1105, spec
 // #1100): section index from `lg` and the full Save bar through useSaveBar.
 import FormSaveBar from '@/components/FormSaveBar.vue';
@@ -27,6 +27,8 @@ const props = defineProps<{
         renewal_year: number | null;
         active_send_date: string | null;
         sustaining_send_date: string | null;
+        active_opening_message: string | null;
+        sustaining_opening_message: string | null;
         active_message_1: string | null;
         active_message_2: string | null;
         sustaining_message_1: string | null;
@@ -52,6 +54,8 @@ const savedValues = () => ({
     renewal_year: props.settings.renewal_year === null ? '' : String(props.settings.renewal_year),
     active_send_date: props.settings.active_send_date ?? '',
     sustaining_send_date: props.settings.sustaining_send_date ?? '',
+    active_opening_message: props.settings.active_opening_message ?? '',
+    sustaining_opening_message: props.settings.sustaining_opening_message ?? '',
     active_message_1: props.settings.active_message_1 ?? '',
     active_message_2: props.settings.active_message_2 ?? '',
     sustaining_message_1: props.settings.sustaining_message_1 ?? '',
@@ -73,8 +77,11 @@ watch(addresses, (text) => {
 
 const SECTIONS = [
     { id: 'renewal', fields: ['show_renewal', 'renewal_year'] },
-    { id: 'active', fields: ['active_send_date', 'active_message_1', 'active_message_2'] },
-    { id: 'sustaining', fields: ['sustaining_send_date', 'sustaining_message_1', 'sustaining_message_2', 'sustaining_attachment'] },
+    { id: 'active', fields: ['active_send_date', 'active_opening_message', 'active_message_1', 'active_message_2'] },
+    {
+        id: 'sustaining',
+        fields: ['sustaining_send_date', 'sustaining_opening_message', 'sustaining_message_1', 'sustaining_message_2', 'sustaining_attachment'],
+    },
     { id: 'external', fields: ['external_addresses'] },
 ] as const;
 
@@ -146,8 +153,30 @@ const submit = () => {
                     <FormSection id="active" :title="trans('renewal_settings.section.active')">
                         <div class="flex max-w-52 flex-col gap-1.5">
                             <Label for="active_send_date">{{ trans('renewal_settings.field.send_date') }}</Label>
-                            <Input id="active_send_date" v-model="form.active_send_date" type="date" required />
+                            <Input
+                                id="active_send_date"
+                                v-model="form.active_send_date"
+                                type="date"
+                                required
+                                aria-describedby="active_send_date_hint"
+                            />
+                            <p id="active_send_date_hint" class="text-muted-foreground text-sm">
+                                {{ trans('renewal_settings.field.send_date_hint') }}
+                            </p>
                             <InputError :message="form.errors.active_send_date" />
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <Label for="active_opening_message">{{ trans('renewal_settings.field.opening_message') }}</Label>
+                            <p id="active_opening_message_hint" class="text-muted-foreground text-sm">
+                                {{ trans('renewal_settings.field.opening_message_hint') }}
+                            </p>
+                            <Textarea
+                                id="active_opening_message"
+                                v-model="form.active_opening_message"
+                                rows="5"
+                                aria-describedby="active_opening_message_hint"
+                            />
+                            <InputError :message="form.errors.active_opening_message" />
                         </div>
                         <div class="flex flex-col gap-1.5">
                             <Label for="active_message_1">{{ trans('renewal_settings.field.message_1') }}</Label>
@@ -164,8 +193,30 @@ const submit = () => {
                     <FormSection id="sustaining" :title="trans('renewal_settings.section.sustaining')">
                         <div class="flex max-w-52 flex-col gap-1.5">
                             <Label for="sustaining_send_date">{{ trans('renewal_settings.field.send_date') }}</Label>
-                            <Input id="sustaining_send_date" v-model="form.sustaining_send_date" type="date" required />
+                            <Input
+                                id="sustaining_send_date"
+                                v-model="form.sustaining_send_date"
+                                type="date"
+                                required
+                                aria-describedby="sustaining_send_date_hint"
+                            />
+                            <p id="sustaining_send_date_hint" class="text-muted-foreground text-sm">
+                                {{ trans('renewal_settings.field.send_date_hint') }}
+                            </p>
                             <InputError :message="form.errors.sustaining_send_date" />
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <Label for="sustaining_opening_message">{{ trans('renewal_settings.field.opening_message') }}</Label>
+                            <p id="sustaining_opening_message_hint" class="text-muted-foreground text-sm">
+                                {{ trans('renewal_settings.field.opening_message_hint') }}
+                            </p>
+                            <Textarea
+                                id="sustaining_opening_message"
+                                v-model="form.sustaining_opening_message"
+                                rows="5"
+                                aria-describedby="sustaining_opening_message_hint"
+                            />
+                            <InputError :message="form.errors.sustaining_opening_message" />
                         </div>
                         <div class="flex flex-col gap-1.5">
                             <Label for="sustaining_message_1">{{ trans('renewal_settings.field.message_1') }}</Label>

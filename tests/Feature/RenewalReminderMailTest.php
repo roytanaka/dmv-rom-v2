@@ -48,6 +48,13 @@ it('carries the series and year in the subject, in the render locale', function 
     expect($french)->toContain('2027/2028')->not->toContain('Reminder');
 });
 
+it('subjects the opening message without "Reminder"', function () {
+    expect((new RenewalReminder('active-opening', 2027, 'x'))->envelope()->subject)
+        ->toBe('DMV Membership Renewal for 2027/2028 - Active')
+        ->and((new RenewalReminder('sustaining-opening', 2027, 'x'))->envelope()->subject)
+        ->toBe('DMV Membership Renewal for 2027/2028 - Sustaining');
+});
+
 it('sends a queued reminder through the Drain, attaching the Sustaining file to Sustaining only', function () {
     Mail::fake();
     Storage::fake('local');
@@ -74,6 +81,19 @@ it('sends a queued reminder through the Drain, attaching the Sustaining file to 
         && collect($mail->attachments())->sole()->as === 'Sustaining renewal form.pdf'
         && collect($mail->attachments())->sole()->mime === 'application/pdf');
     expect(Delivery::where('state', DeliveryState::Sent)->count())->toBe(2);
+});
+
+it('attaches the Sustaining file to the Sustaining opening message too', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('renewal/abc.pdf', '%PDF-1.4');
+    RenewalSetting::current()->forceFill([
+        'sustaining_attachment_path' => 'renewal/abc.pdf',
+        'sustaining_attachment_filename' => 'Sustaining renewal form.pdf',
+    ])->save();
+
+    expect(collect((new RenewalReminder('sustaining-opening', 2027, 'x'))->attachments())->sole()->as)
+        ->toBe('Sustaining renewal form.pdf')
+        ->and((new RenewalReminder('active-opening', 2027, 'x'))->attachments())->toBe([]);
 });
 
 it('sends a Sustaining reminder without an attachment when none is stored', function () {

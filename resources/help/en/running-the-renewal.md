@@ -1,6 +1,6 @@
 # Running the renewal
 
-Each year, the Records office opens the Renewal, sets the reminders and records who has paid.
+Each year, the Records office opens the Renewal, sets the renewal emails and records who has paid.
 
 ## Set up the renewal
 
@@ -14,16 +14,17 @@ Each year, the Records office opens the Renewal, sets the reminders and records 
 
 3. Tick **Show the renewal** to open the Renewal. Untick it to close it.
 4. Type the year the Renewal is for in **Renewal year**.
-5. Under **Active reminders**, pick the **Send date**.
-6. Type the **First reminder** and the **Second reminder** texts.
-7. Under **Sustaining reminders**, pick the **Send date** and type the two texts.
-8. To send a form with the Sustaining reminders, choose a file under **Attachment**.
-9. Under **External addresses**, type any mailbox outside the app that gets a copy of renewal Notices. Put one address on each line.
-10. Select **Save**.
+5. Under **Active Members**, pick the **Send date**.
+6. Type the **Opening message**, or leave it blank to send it yourself.
+7. Type the **First reminder** and the **Second reminder** texts.
+8. Under **Sustaining Members**, pick the **Send date** and type the three texts.
+9. To send a form with the Sustaining emails, choose a file under **Attachment**.
+10. Under **External addresses**, type any mailbox outside the app that gets a copy of renewal Notices. Put one address on each line.
+11. Select **Save**.
 
 The page shows who last saved it, and when.
 
-> **Note:** The first reminder goes six weeks after the send date and the second goes ten weeks after it.
+> **Note:** The opening message goes on the send date, to every Member of that Category who hasn't paid for the renewal year. The first reminder goes six weeks after the send date and the second goes ten weeks after it. A Member who pays drops off the list.
 
 ## Watch the season
 

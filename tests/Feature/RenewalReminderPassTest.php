@@ -14,7 +14,8 @@ use Illuminate\Support\Carbon;
 
 /*
  * Renewal reminders in the daily pass (#942, ADR-0038 §9, §14.9). For each of Active and
- * Sustaining, on or after the send date plus six weeks (first) or ten weeks (second), every Member
+ * Sustaining, the optional opening message (#1233) on the send date for a week, then on or after
+ * the send date plus six weeks (first) or ten weeks (second), every Member
  * of that Category whose paid-through year is below the renewal year and without the no-email flag
  * gets one Renewal reminder Delivery, keyed on (kind, series, series year, Member). A window with a
  * sent record, not legacy's exact-day match: a second run writes nothing, a missed day catches up.
@@ -115,6 +116,65 @@ it('catches up days later for a Member missed earlier, without writing again for
 
     expect(Delivery::where('kind', DeliveryKind::RenewalReminder)->pluck('member_id')->sort()->values()->all())
         ->toBe([$early->id, $late->id]);
+});
+
+it('writes the opening message on the send date, with its text', function () {
+    renewalReminderSettings(['active_opening_message' => 'Time to renew']);
+    $member = unpaidMember();
+
+    runRenewalPassOn('2026-08-31');
+    expect(Delivery::where('kind', DeliveryKind::RenewalReminder)->count())->toBe(0);
+
+    runRenewalPassOn('2026-09-01');
+
+    $row = Delivery::where('kind', DeliveryKind::RenewalReminder)->sole();
+    expect($row->member_id)->toBe($member->id);
+    expect($row->series)->toBe('active-opening');
+    expect($row->series_year)->toBe(2027);
+    expect($row->payload['message'])->toBe('Time to renew');
+});
+
+it('catches up the opening message for six days, then closes it until the first reminder', function () {
+    renewalReminderSettings(['active_opening_message' => 'Time to renew']);
+    $early = unpaidMember();
+
+    runRenewalPassOn('2026-09-01');
+    $week = unpaidMember();
+    runRenewalPassOn('2026-09-07'); // the seventh and last day
+    runRenewalPassOn('2026-09-07');
+    $late = unpaidMember();
+    runRenewalPassOn('2026-09-08');
+    runRenewalPassOn('2026-10-12');
+
+    expect(Delivery::where('kind', DeliveryKind::RenewalReminder)->pluck('member_id')->sort()->values()->all())
+        ->toBe([$early->id, $week->id]);
+
+    runRenewalPassOn('2026-10-13'); // the first reminder goes to all three
+
+    expect(Delivery::where('series', 'active-1')->count())->toBe(3);
+});
+
+it('writes no opening message when its text is blank', function () {
+    renewalReminderSettings(['active_opening_message' => null, 'sustaining_opening_message' => '  ']);
+    unpaidMember();
+    unpaidMember(Category::Sustaining);
+
+    runRenewalPassOn('2026-09-01');
+
+    expect(Delivery::count())->toBe(0);
+});
+
+it('writes the Sustaining opening message from its own date and text', function () {
+    renewalReminderSettings(['sustaining_send_date' => '2026-09-15', 'active_opening_message' => 'Active opening', 'sustaining_opening_message' => 'Sustaining opening']);
+    unpaidMember();
+    $sustaining = unpaidMember(Category::Sustaining);
+
+    runRenewalPassOn('2026-09-15'); // Active's week closed on 2026-09-08
+
+    $row = Delivery::where('kind', DeliveryKind::RenewalReminder)->sole();
+    expect($row->member_id)->toBe($sustaining->id);
+    expect($row->series)->toBe('sustaining-opening');
+    expect($row->payload['message'])->toBe('Sustaining opening');
 });
 
 it('writes nothing for a paid Member, a no-email Member, or another Category', function () {

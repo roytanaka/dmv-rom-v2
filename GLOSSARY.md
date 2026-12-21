@@ -101,12 +101,12 @@ A Member's yearly four-step pass: code of conduct, the renewal form (membership 
 _Avoid_: "membership renewal" without saying which: the ROM membership (card expiry) and the DMV renewal (dues) are two different things.
 
 **Renewal settings**:
-The Records office page that drives a year's **Renewal**: the show flag, the renewal year, the send dates and the two message texts for Active and for Sustaining Members, and the Sustaining attachment. Edited once a year by **member administration**.
+The Records office page that drives a year's **Renewal**: the show flag, the renewal year, the send dates, the opening message and the two reminder texts for Active and for Sustaining Members, and the Sustaining attachment. Edited once a year by **member administration**.
 _Avoid_: "renewal control" (the legacy table) and putting it under **DMV Settings** (that is the super-tier's page).
 
 **Renewal reminder**:
-An automatic mail from the daily pass to each Active or Sustaining Member not yet paid for the renewal year: the first once on or after the send date plus six weeks, the second at ten weeks, which closes a week later. A window with a sent record, like a **Reminder**. Its sibling the **ROM-expiry notice** goes every second month to Members whose ROM card has expired. Both off during Beta.
-_Avoid_: "fees not paid" (the legacy name of the expiry notice, which is not about dues) and an exact-day match.
+An automatic mail from the daily pass to each Active or Sustaining Member not yet paid for the renewal year: the optional **opening message** on the send date (open a week; blank sends none), the first reminder once on or after the send date plus six weeks, the second at ten weeks, which closes a week later. A window with a sent record, like a **Reminder**. Its sibling the **ROM-expiry notice** goes every second month to Members whose ROM card has expired. Both off during Beta.
+_Avoid_: "fees not paid" (the legacy name of the expiry notice, which is not about dues), "renewal notice" for the opening message (a **Notice** is fired by an event), and an exact-day match.
 
 **Sign-in log**:
 One row per sign-in: Member, time, IP address, user agent. After a year the IP address and user agent are blanked; the row stays for statistics and "last sign-in". Read by **member administration**.

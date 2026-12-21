@@ -8,7 +8,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Member administration saves Renewal settings (#937, ADR-0038 §9). Every field but the show flag,
- * the external addresses and the attachment is required: the reminders read the dates and texts.
+ * the opening messages, the external addresses and the attachment is required: the reminders read
+ * the dates and texts. A blank opening message sends none (#1233).
  * The Sustaining attachment is optional on each save (none keeps the stored file) and is checked as
  * a Document file is, with a mail-sized cap.
  */
@@ -32,6 +33,8 @@ class UpdateRenewalSettingsRequest extends FormRequest
             'renewal_year' => ['required', 'integer', 'min:2000', 'max:2100'],
             'active_send_date' => ['required', 'date_format:Y-m-d'],
             'sustaining_send_date' => ['required', 'date_format:Y-m-d'],
+            'active_opening_message' => ['nullable', 'string', 'max:10000'],
+            'sustaining_opening_message' => ['nullable', 'string', 'max:10000'],
             'active_message_1' => ['required', 'string', 'max:10000'],
             'active_message_2' => ['required', 'string', 'max:10000'],
             'sustaining_message_1' => ['required', 'string', 'max:10000'],
