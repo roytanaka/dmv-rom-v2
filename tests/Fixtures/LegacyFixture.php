@@ -640,7 +640,7 @@ final class LegacyFixture
 
     /**
      * A small copy of the real org: every Legacy committee, with its real ID and symbol, and
-     * eleven sub-committees. It imports as 36 Groups (22 committees, 3 sections, 11
+     * eleven sub-committees. It imports as 35 Groups (21 committees, 3 sections, 11
      * sub-groups), so one deletion stays under the 5% brake and two trip it. With it, the
      * reference lists as Legacy has them, so a run over this org is clean.
      */

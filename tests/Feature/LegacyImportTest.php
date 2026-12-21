@@ -3,7 +3,11 @@
 use App\Enums\Kind;
 use App\Enums\LegacyImportStatus;
 use App\Enums\LifecycleState;
+use App\Models\Applicant;
+use App\Models\Document;
+use App\Models\DocumentFolder;
 use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\LegacyImportRun;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
@@ -77,7 +81,31 @@ it('imports each sub-committee as a Group under its committee', function () {
 
     expect(importedGroup('special-projects-palaeo-field-notes')->kind)->toBe(Kind::Project)
         ->and(importedGroup('dmv-hands-on-tours-training')->lifecycle_state)->toBe(LifecycleState::Archived)
-        ->and(Group::count())->toBe(36);
+        ->and(Group::count())->toBe(35);
+});
+
+it('leaves out Legacy\'s Invitations committee, its roster, library and placements', function () {
+    // Legacy's `invitation` committee only carried the e-Vite menus; v2 has Invitations of its own.
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
+    LegacyFixture::roster('invitation', ['MemberID' => 10, 'Chair' => 1]);
+    $topic = LegacyFixture::insert('InfoCategory', ['committee' => 'invitation', 'Name' => 'e-Vite']);
+    LegacyFixture::insert('InfoSheet', [
+        'committee' => 'invitation', 'Name' => 'How to respond to an Invitation', 'Filename' => 'res/invitation/docs/RSVP menu.pdf',
+        'CategoryID' => $topic, 'SubjectID' => 0,
+    ]);
+    LegacyFixture::applicant(['ID' => 3, 'Status' => 'New', 'First_Name' => 'Ann', 'Last_Name' => 'Applicant', 'Placement' => 'invitation']);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $run = LegacyImportRun::sole();
+    expect(Group::where('slug', 'like', 'invitations%')->exists())->toBeFalse()
+        ->and(Group::where('name', 'Invitations')->exists())->toBeFalse()
+        ->and(GroupMember::count())->toBe(0)
+        ->and(DocumentFolder::count())->toBe(0)
+        ->and(Document::count())->toBe(0)
+        ->and(Applicant::sole()->placement_group_id)->toBeNull()
+        ->and($run->problemsOf('warning'))->toBe([])
+        ->and($run->status)->toBe(LegacyImportStatus::Clean);
 });
 
 it('reports a sub-committee whose committee is gone as a warning and skips it', function () {
@@ -87,7 +115,7 @@ it('reports a sub-committee whose committee is gone as a warning and skips it', 
 
     $run = LegacyImportRun::sole();
     expect(Group::where('name', 'Orphans')->exists())->toBeFalse()
-        ->and(Group::count())->toBe(36)
+        ->and(Group::count())->toBe(35)
         ->and($run->status)->toBe(LegacyImportStatus::Warnings)
         ->and($run->problemsOf('warning'))->toHaveCount(1)
         ->and($run->problemsOf('warning')[0]['message'])->toContain('Orphans', 'nosuch');
@@ -100,11 +128,11 @@ it('counts what each run did, and a second run changes nothing', function () {
     [$first, $second] = LegacyImportRun::orderBy('id')->get()->all();
 
     expect($first->status)->toBe(LegacyImportStatus::Clean)
-        ->and($first->counts['groups'])->toBe(['inserted' => 36, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0])
+        ->and($first->counts['groups'])->toBe(['inserted' => 35, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0])
         ->and($first->problems)->toBe([])
         ->and($first->finished_at)->not->toBeNull()
         ->and($second->status)->toBe(LegacyImportStatus::Clean)
-        ->and($second->counts['groups'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 36]);
+        ->and($second->counts['groups'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 35]);
 });
 
 it('finds a Group again by its Legacy key and rewrites only what Legacy owns', function () {
@@ -139,7 +167,7 @@ it('finds a Group again by its Legacy key and rewrites only what Legacy owns', f
         ->and($docents->display_order)->toBe(77)
         ->and(importedGroup('gallery-interpreters-events')->parent_id)->toBe($docents->id)
         ->and(LegacyImportRun::latest('id')->first()->counts['groups'])
-        ->toBe(['inserted' => 0, 'updated' => 2, 'deleted' => 0, 'unchanged' => 34]);
+        ->toBe(['inserted' => 0, 'updated' => 2, 'deleted' => 0, 'unchanged' => 33]);
 });
 
 it('gives a new Group its v2 settings from Legacy once', function () {
@@ -205,7 +233,7 @@ it('takes over a Group v2 already has under the committee\'s slug', function () 
         ->and($seeded->parent_id)->toBe(importedGroup('programs')->id)
         ->and($seeded->logo_key)->not->toBeNull()
         ->and($records->refresh()->name)->toBe('Records')
-        ->and(Group::count())->toBe(36);
+        ->and(Group::count())->toBe(35);
 });
 
 it('deletes a Group that Legacy deleted', function () {
@@ -216,9 +244,9 @@ it('deletes a Group that Legacy deleted', function () {
     $this->artisan('legacy:import')->assertSuccessful();
 
     expect(Group::find($vetting->id))->toBeNull()
-        ->and(Group::count())->toBe(35)
+        ->and(Group::count())->toBe(34)
         ->and(LegacyImportRun::latest('id')->first()->counts['groups'])
-        ->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 1, 'unchanged' => 35]);
+        ->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 1, 'unchanged' => 34]);
 
     // The row is forgotten: a third run has nothing left to delete.
     $this->artisan('legacy:import')->assertSuccessful();
@@ -232,7 +260,7 @@ it('deletes a Group that was made in v2', function () {
     $this->artisan('legacy:import')->assertSuccessful();
 
     expect(Group::find($born->id))->toBeNull()
-        ->and(Group::count())->toBe(36);
+        ->and(Group::count())->toBe(35);
 });
 
 it('deletes a committee together with its sub-committees', function () {
@@ -243,25 +271,25 @@ it('deletes a committee together with its sub-committees', function () {
     $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
 
     expect(Group::where('slug', 'like', 'romwalks%')->exists())->toBeFalse()
-        ->and(Group::count())->toBe(33);
+        ->and(Group::count())->toBe(32);
 });
 
 it('rolls back a run that would delete more than 5% of a table', function () {
     $this->artisan('legacy:import')->assertSuccessful();
 
-    // Two of 36 Groups is 5.6%. The same run also carries a rename, which must not land.
+    // Two of 35 Groups is 5.7%. The same run also carries a rename, which must not land.
     LegacyFixture::table('subCommittee')->whereIn('ID', [102, 103])->delete();
     LegacyFixture::table('Committee')->where('symbol', 'docent')->update(['LongName' => 'ROM Docents']);
 
     $this->artisan('legacy:import')->assertFailed();
 
     $run = LegacyImportRun::latest('id')->first();
-    expect(Group::count())->toBe(36)
+    expect(Group::count())->toBe(35)
         ->and(importedGroup('docents')->name)->toBe('Docents')
         ->and($run->status)->toBe(LegacyImportStatus::Failed)
         ->and($run->counts)->toBe([])
         ->and($run->problemsOf('error'))->toHaveCount(1)
-        ->and($run->problemsOf('error')[0]['message'])->toContain('2 of 36 rows in groups', '--allow-mass-delete');
+        ->and($run->problemsOf('error')[0]['message'])->toContain('2 of 35 rows in groups', '--allow-mass-delete');
 });
 
 it('lets a mass deletion through with --allow-mass-delete', function () {
@@ -270,7 +298,7 @@ it('lets a mass deletion through with --allow-mass-delete', function () {
 
     $this->artisan('legacy:import', ['--allow-mass-delete' => true])->assertSuccessful();
 
-    expect(Group::count())->toBe(34)
+    expect(Group::count())->toBe(33)
         ->and(LegacyImportRun::latest('id')->first()->counts['groups']['deleted'])->toBe(2);
 });
 
@@ -285,7 +313,7 @@ it('rolls back a run that throws and keeps the previous data', function () {
 
     $run = LegacyImportRun::latest('id')->first();
     expect(importedGroup('docents')->name)->toBe('Docents')
-        ->and(Group::count())->toBe(36)
+        ->and(Group::count())->toBe(35)
         ->and($run->status)->toBe(LegacyImportStatus::Failed)
         ->and($run->finished_at)->not->toBeNull()
         ->and($run->problemsOf('error')[0]['message'])->toContain('subCommittee');
@@ -300,7 +328,7 @@ it('prints the run report: the counts per table and the problems', function () {
     expect($exit)->toBe(0)
         ->and($output)->toContain('Legacy import: warnings')
         ->and($output)->toMatch('/\| Table +\| Inserted +\| Updated +\| Deleted +\| Unchanged +\|/')
-        ->and($output)->toMatch('/\| groups +\| 37 +\| 0 +\| 0 +\| 0 +\|/')
+        ->and($output)->toMatch('/\| groups +\| 36 +\| 0 +\| 0 +\| 0 +\|/')
         ->and($output)->toContain('Warning [groups] Committee "newbie" (ID 40) is not in the Group map');
 
     // A committee the map does not know still imports, under the root.
@@ -344,5 +372,5 @@ it('imports a Group again when v2 deleted its row', function () {
 
     expect(importedGroup('dmv-hands-on-tours-vetting')->name)->toBe('Vetting')
         ->and(LegacyImportRun::latest('id')->first()->counts['groups'])
-        ->toBe(['inserted' => 1, 'updated' => 0, 'deleted' => 0, 'unchanged' => 35]);
+        ->toBe(['inserted' => 1, 'updated' => 0, 'deleted' => 0, 'unchanged' => 34]);
 });

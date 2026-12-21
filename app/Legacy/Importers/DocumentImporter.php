@@ -7,6 +7,7 @@ use App\Enums\DocumentVisibility;
 use App\Enums\MeetingFileKind;
 use App\Legacy\DocumentFiles;
 use App\Legacy\Importer;
+use App\Legacy\Maps\GroupMap;
 use App\Legacy\Run;
 use App\Legacy\TableSync;
 use App\Models\Document;
@@ -127,6 +128,11 @@ final class DocumentImporter implements Importer
         foreach ($legacy->rows($legacy->table('InfoCategory')->where('Active', 1)->orderBy('ID')) as $row) {
             $name = self::name($row->Name, "Topic {$row->ID}");
             $sub = (int) $row->subCommitteeID;
+
+            if ($sub === 0 && in_array(strtolower(trim($row->committee)), GroupMap::DROPPED, true)) {
+                continue;
+            }
+
             $groupId = $sub !== 0
                 ? $this->run->idOf(Group::class, GroupImporter::SUB_COMMITTEE, $sub)
                 : ($this->committees[strtolower(trim($row->committee))] ?? null);

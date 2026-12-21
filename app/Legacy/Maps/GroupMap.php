@@ -25,6 +25,14 @@ final class GroupMap
     /** Legacy's landing page and tree root: rows in `Committee`, but not committees. */
     public const SKIPPED = ['home', 'root'];
 
+    /**
+     * Committees v2 has no Group for. Legacy's `invitation` committee is a workaround: a page that
+     * carried the e-Vite Hosting and RSVP menus, its roster and its how-to library. In v2
+     * Invitations are a feature of their own (ADR-0034), so the committee, its roster, its library
+     * and an Applicant's placement in it are left out without a warning.
+     */
+    public const DROPPED = ['invitation'];
+
     public const GOVERNANCE = 'governance-operations';
 
     public const PROGRAMS = 'programs';
@@ -69,7 +77,6 @@ final class GroupMap
         'fes' => ['slug' => 'friends-of-earth-space-fes', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS],
         // Special Projects sits between Programs and Friends.
         'project' => ['slug' => 'special-projects', 'kind' => Kind::StandingCommittee, 'section' => null, 'display_order' => 2],
-        'invitation' => ['slug' => 'invitations', 'kind' => Kind::StandingCommittee, 'section' => null],
         'bio' => ['slug' => 'biodiversity', 'kind' => Kind::StandingCommittee, 'section' => null],
     ];
 
