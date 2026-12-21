@@ -31,7 +31,7 @@ return [
         'pre_active' => 'Pre-active',
         'provisional' => 'Provisional',
         'sustaining' => 'Sustaining',
-        'honourary' => 'Honourary',
+        'honourary' => 'Honorary',
         'loa' => 'On leave',
         'withdrawn' => 'Withdrawn',
         'resigned' => 'Resigned',
