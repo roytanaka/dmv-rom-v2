@@ -89,7 +89,7 @@ it('says how the run ended, what changed and each problem', function () {
     $mail = new LegacyImportReport($run);
 
     $mail->assertHasSubject("Legacy import: run {$run->id} has errors");
-    $mail->assertSeeInOrderInHtml(['finished with errors', 'groups', '36', 'members', 'lee*bold*@example.com', 'MemberIDs 3, 4']);
+    $mail->assertSeeInOrderInHtml(['finished with errors', 'groups', '35', 'members', 'lee*bold*@example.com', 'MemberIDs 3, 4']);
 });
 
 it('says that a failed run rolled back', function () {

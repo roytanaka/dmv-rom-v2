@@ -36,7 +36,6 @@ final class MembershipMap
         'gdr' => 'GDRID',
         'gi' => 'GIID',
         'hot' => 'commID',
-        'invitation' => 'commID',
         'outreach' => 'ORMemberID',
         'project' => 'commID',
         'reception' => 'commID',

@@ -7,6 +7,7 @@ use App\Enums\DepartureReason;
 use App\Legacy\DateText;
 use App\Legacy\Importer;
 use App\Legacy\LanguageText;
+use App\Legacy\Maps\GroupMap;
 use App\Legacy\Maps\MemberMap;
 use App\Legacy\Run;
 use App\Models\Applicant;
@@ -170,7 +171,7 @@ final class ApplicantImporter implements Importer
     {
         $symbol = strtolower(trim((string) $row->Placement));
 
-        if ($symbol === '') {
+        if ($symbol === '' || in_array($symbol, GroupMap::DROPPED, true)) {
             return null;
         }
 

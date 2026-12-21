@@ -52,7 +52,7 @@ final class GroupImporter implements Importer
 
         $committees = $run->legacy->rows($run->legacy->table(self::COMMITTEE)->orderBy('ID'))
             ->keyBy(fn (object $row) => self::symbol($row->symbol))
-            ->except(GroupMap::SKIPPED)
+            ->except([...GroupMap::SKIPPED, ...GroupMap::DROPPED])
             ->all();
 
         $root = $committees[GroupMap::ROOT]
