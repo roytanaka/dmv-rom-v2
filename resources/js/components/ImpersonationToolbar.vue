@@ -5,15 +5,38 @@
 //
 // Active-state visibility keys off `impersonation.active` (the prop), not the
 // current user's tier — a no-authority Persona still sees Switch and Stop.
+//
+// Hide folds the active bar down to its icon so it stops covering the page (the
+// Save bar sits in the same corner); the icon opens it again. The choice is kept
+// in localStorage, read only on mount so SSR and first paint show the full bar.
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { SharedData } from '@/types';
 import { router, usePage } from '@inertiajs/vue3';
 import { PhCaretRight, PhDetective } from '@phosphor-icons/vue';
-import { computed } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 
 const page = usePage<SharedData>();
 const impersonation = computed(() => page.props.impersonation);
 const active = computed(() => impersonation.value?.active ?? null);
+
+const HIDDEN_KEY = 'dmv.impersonation.hidden';
+const hidden = ref(false);
+
+onMounted(() => {
+    try {
+        hidden.value = localStorage.getItem(HIDDEN_KEY) === '1';
+    } catch {
+        // Storage blocked: the bar just starts open.
+    }
+});
+
+watch(hidden, (value) => {
+    try {
+        localStorage.setItem(HIDDEN_KEY, value ? '1' : '0');
+    } catch {
+        // Storage blocked: the choice lasts until the next page load.
+    }
+});
 
 // Idle pick and active Switch both post to `start`; the server resolves
 // start-vs-rebase from the session.
@@ -27,8 +50,18 @@ const stop = () => {
 </script>
 
 <template>
+    <button
+        v-if="impersonation && active && hidden"
+        type="button"
+        :aria-label="`Show persona bar (${active.as.name})`"
+        :title="`${active.as.name}${active.as.descriptor ? ' · ' + active.as.descriptor : ''}`"
+        class="text-rom-ink fixed right-4 bottom-4 z-50 flex size-10 items-center justify-center rounded-sm border border-black bg-white shadow-lg transition-colors hover:bg-neutral-300 print:hidden"
+        @click="hidden = false"
+    >
+        <PhDetective class="h-5 w-5" />
+    </button>
     <div
-        v-if="impersonation"
+        v-else-if="impersonation"
         class="fixed right-4 bottom-4 z-50 flex items-center gap-2 print:hidden"
         :class="active ? 'rounded-sm border border-black bg-white px-2 py-1.5 shadow-lg' : ''"
     >
@@ -92,6 +125,15 @@ const stop = () => {
             @click="stop"
         >
             Stop
+        </button>
+
+        <button
+            v-if="active"
+            type="button"
+            class="text-muted-foreground shrink-0 rounded-sm px-2 py-1 text-sm font-medium whitespace-nowrap transition-colors hover:bg-neutral-300"
+            @click="hidden = true"
+        >
+            Hide
         </button>
     </div>
 </template>
