@@ -442,6 +442,23 @@ it('clears a member Position when sent empty', function () {
     expect($membership->fresh()->position)->toBeNull();
 });
 
+it('drops the Legacy places of a Position the officer changes, and keeps them otherwise (#1238)', function () {
+    $group = Group::factory()->create();
+    $edited = GroupMember::factory()->create(['group_id' => $group->id, 'position' => 'Chair', 'position_orders' => [0]]);
+    $kept = GroupMember::factory()->create(['group_id' => $group->id, 'position' => 'Secretary', 'position_orders' => [1]]);
+    $officer = crudOfficerOf($group, Role::Chair);
+
+    $this->actingAs($officer)
+        ->patch(route('group-members.update', $edited), ['position' => 'Co-Chair'])
+        ->assertSessionHasNoErrors();
+    $this->actingAs($officer)
+        ->patch(route('group-members.update', $kept), ['status' => MembershipStatus::Inactive->value, 'position' => 'Secretary'])
+        ->assertSessionHasNoErrors();
+
+    expect($edited->fresh()->positionList())->toBe([['position' => 'Co-Chair', 'order' => null]])
+        ->and($kept->fresh()->positionList())->toBe([['position' => 'Secretary', 'order' => 1]]);
+});
+
 it('keeps the Position on a standing-only edit', function () {
     $group = Group::factory()->create();
     $membership = GroupMember::factory()->create(['group_id' => $group->id, 'position' => 'Representing Outreach']);

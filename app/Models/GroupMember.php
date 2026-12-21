@@ -40,6 +40,8 @@ class GroupMember extends Model
         'status',
         // Free text in the Group's own words (#1004).
         'position',
+        // Each Position's place on the Leadership card, from Legacy (#1238).
+        'position_orders',
         'loa_start',
         'loa_end',
     ];
@@ -53,6 +55,7 @@ class GroupMember extends Model
     {
         return [
             'status' => MembershipStatus::class,
+            'position_orders' => 'array',
             'loa_start' => 'date',
             'loa_end' => 'date',
         ];
@@ -82,6 +85,26 @@ class GroupMember extends Model
     public function confersAuthority(): bool
     {
         return ! $this->status->hasDeparted();
+    }
+
+    /**
+     * The Positions in the free text, one per ";"-separated part (#1238), each with its place
+     * on the Leadership card: the Legacy place at the same index, or null.
+     *
+     * @return list<array{position: string, order: ?int}>
+     */
+    public function positionList(): array
+    {
+        $orders = $this->position_orders ?? [];
+        $positions = [];
+
+        foreach (explode(';', (string) $this->position) as $index => $part) {
+            if (trim($part) !== '') {
+                $positions[] = ['position' => trim($part), 'order' => $orders[$index] ?? null];
+            }
+        }
+
+        return $positions;
     }
 
     /**

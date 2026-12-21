@@ -13,7 +13,7 @@ A Member's join-row in a **Group** — carrying that Member's status within the 
 _Avoid_: reusing **Member** for this (the person is the Member; the relationship is the Membership). "Group member" is fine prose for a person in a Group, but is never the schema name for the identity.
 
 **Position** (on a Membership):
-Optional free text on a **Membership** that says, in the Group's own words, what the Member does there, for example "Representing Gallery Interpreters" on a council (#1004). Shown beside the role(s) on the Members tab. It grants nothing: no authorization check reads it.
+Optional free text on a **Membership** that says, in the Group's own words, what the Member does there, for example "Representing Gallery Interpreters" on a council (#1004). Shown beside the role(s) on the Members tab. The Group's Leadership card lists the Members with a Position, one row per position (#1238). It grants nothing: no authorization check reads it.
 _Avoid_: confusing it with a **role** (a closed permission set), a board position (a history on the Member, not a Membership), or the legacy scheduling "position" (a **shift kind**).
 
 **Category** (of a Member):

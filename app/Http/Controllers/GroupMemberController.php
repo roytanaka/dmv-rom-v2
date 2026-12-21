@@ -77,6 +77,12 @@ class GroupMemberController extends Controller
             $data['loa_end'] = null;
         }
 
+        // A Position the officer changes drops its Legacy places (#1238): they no longer line
+        // up with the text, so the Leadership card lists it after the ordered ones.
+        if (array_key_exists('position', $data) && $data['position'] !== $membership->position) {
+            $data['position_orders'] = null;
+        }
+
         $from = $membership->status;
 
         // One transaction: a Resign removes the roles in the same write (#1011).
