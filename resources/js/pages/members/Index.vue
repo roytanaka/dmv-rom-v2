@@ -226,8 +226,8 @@ const groupPicked = computed(() => groupFilter.value !== '');
 
             <!-- Above-table toolbar: name search + single-select Group filter (a
                  per-screen composition, not part of the Table primitive). -->
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <div class="relative sm:max-w-xs sm:flex-1">
+            <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <div class="relative sm:max-w-xs sm:min-w-64 sm:flex-1">
                     <PhMagnifyingGlass class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                     <Input
                         v-model="search"

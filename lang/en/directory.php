@@ -37,7 +37,7 @@ return [
             'provisional' => 'Provisional',
             'pre_active' => 'PreActive',
             'sustaining' => 'Sustaining',
-            'honourary' => 'Honourary',
+            'honourary' => 'Honorary',
             'loa' => 'Leave of Absence',
             'board_of_directors' => 'DMV Board of Directors',
             'committee_chairs' => 'Committee Chairs',
