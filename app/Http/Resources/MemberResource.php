@@ -111,8 +111,9 @@ class MemberResource extends JsonResource
 
     /**
      * One row of the Emergency information page (#1208, ADR-0038 §4). The page is gated on
-     * `viewEmergencyInformation` as a whole, so the row skips the per-Member gates. The
-     * emergency contact leaves the server only here.
+     * `viewEmergencyInformation` as a whole, so the row skips the per-Member gates, the
+     * Records-only `viewAddress` tier included: Security sees the home address and every photo here by
+     * decision (ADR-0038 §4). The emergency contact leaves the server only here.
      *
      * @return array<string, mixed>
      */
@@ -127,6 +128,12 @@ class MemberResource extends JsonResource
             'business_phone' => $this->business_phone,
             'emergency_contact' => $this->emergency_contact,
             'emergency_contact_number' => $this->emergency_contact_number,
+            // The home address (ADR-0038 §4 amendment, 2026-12-20): a deliberate v2 addition the
+            // Legacy page never had, so the desk can tell responders where a Member lives. The
+            // mailing label's lines without the name, blanks dropped; empty when none is on file.
+            // The photo, private ones too (ADR-0038 §4 amendment): the desk matches a face to a name.
+            'photo' => $this->photo_url,
+            'address' => array_values(array_filter(array_slice($this->resource->mailingLabel(), 1), 'filled')),
         ];
     }
 

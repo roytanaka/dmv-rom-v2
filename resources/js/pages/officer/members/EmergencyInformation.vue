@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// The Emergency information page (#1208, ADR-0038 §4): every Current Member's phones and emergency
-// contact, for the Security desk and member administration. Read-only. The server sends every row;
+// The Emergency information page (#1208, ADR-0038 §4): every Current Member's photo, phones,
+// emergency contact and home address, for the Security desk and member administration. Read-only. The server sends every row;
 // the last-name search filters them here. Print hands the page to the browser: the app chrome, the
 // toolbar and the search carry `print:hidden`, and every column prints. Below `md` the row's facts
 // ride under the name (docs/conventions.md § Tables on small screens). Names are content.
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +25,9 @@ interface Row {
     business_phone: string | null;
     emergency_contact: string | null;
     emergency_contact_number: string | null;
+    // The address lines (street, "city, province", postal code); empty when none is on file.
+    address: string[];
+    photo: string | null;
 }
 
 const props = defineProps<{ members: Row[] }>();
@@ -62,16 +66,26 @@ const print = () => window.print();
             <Table v-if="rows.length > 0">
                 <TableHeader>
                     <TableRow>
+                        <TableHead class="w-12"
+                            ><span class="sr-only">{{ trans('emergency.column.photo') }}</span></TableHead
+                        >
                         <TableHead>{{ trans('emergency.column.name') }}</TableHead>
                         <TableHead class="hidden md:table-cell print:table-cell">{{ trans('emergency.column.phone') }}</TableHead>
                         <TableHead class="hidden lg:table-cell print:table-cell">{{ trans('emergency.column.alternate_phone') }}</TableHead>
                         <TableHead class="hidden lg:table-cell print:table-cell">{{ trans('emergency.column.business_phone') }}</TableHead>
                         <TableHead class="hidden md:table-cell print:table-cell">{{ trans('emergency.column.emergency_contact') }}</TableHead>
                         <TableHead class="hidden md:table-cell print:table-cell">{{ trans('emergency.column.emergency_contact_number') }}</TableHead>
+                        <TableHead class="hidden lg:table-cell print:table-cell">{{ trans('emergency.column.address') }}</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     <TableRow v-for="member in rows" :key="member.id">
+                        <TableCell>
+                            <Avatar size="sm">
+                                <AvatarImage v-if="member.photo" :src="member.photo" :alt="`${member.first_name} ${member.last_name}`" />
+                                <AvatarFallback>{{ `${member.first_name.charAt(0)}${member.last_name.charAt(0)}`.toUpperCase() }}</AvatarFallback>
+                            </Avatar>
+                        </TableCell>
                         <TableCell class="whitespace-normal">
                             <span class="font-medium">{{ member.last_name }}, {{ member.first_name }}</span>
                             <span class="text-muted-foreground mt-1 flex flex-col gap-1 text-sm lg:hidden print:hidden">
@@ -83,6 +97,9 @@ const print = () => window.print();
                                     <a v-if="member.emergency_contact_number" :href="`tel:${member.emergency_contact_number}`">{{
                                         member.emergency_contact_number
                                     }}</a>
+                                </span>
+                                <span v-if="member.address.length > 0" class="flex flex-col">
+                                    <span v-for="(line, i) in member.address" :key="i">{{ line }}</span>
                                 </span>
                             </span>
                         </TableCell>
@@ -101,6 +118,9 @@ const print = () => window.print();
                                 member.emergency_contact_number
                             }}</a></TableCell
                         >
+                        <TableCell class="hidden whitespace-normal lg:table-cell print:table-cell">
+                            <span v-for="(line, i) in member.address" :key="i" class="block">{{ line }}</span>
+                        </TableCell>
                     </TableRow>
                 </TableBody>
             </Table>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Category;
 use App\Enums\MembershipStatus;
 use App\Enums\Role;
 use App\Enums\ScheduleState;
@@ -326,6 +327,19 @@ it('shows the order number and date to the Booker, Statistician, Chair and super
     'Chair' => [Role::Chair],
     'super-tier' => [null],
 ]);
+
+it('shows Security the client half in every Group, but not the order fields or any change control', function () {
+    [$group, $tour, $type] = addBookingGroup();
+    $schedule = bookedSchedule($group, $tour, $type);
+
+    $this->actingAs(Member::factory()->create(['category' => Category::Security]))
+        ->get(route('groups.scheduling.show', ['group' => $group, 'schedule' => $schedule]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('scheduling.open.shifts.0.booking.details.client', 'Bayview Public School')
+            ->where('scheduling.open.shifts.0.booking.officer', null)
+            ->where('scheduling.open.shifts.0.booking.edit', null)
+            ->where('scheduling.open.shifts.0.booking.can_delete', false));
+});
 
 it('withholds the order fields once the Group stops running bookings', function () {
     [$group, $tour, $type] = addBookingGroup();

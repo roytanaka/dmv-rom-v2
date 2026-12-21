@@ -7,7 +7,7 @@ Trouvez les numéros de téléphone d'un membre et sa personne à joindre en cas
 1. Sélectionnez **Outils des responsables**, puis **Renseignements d'urgence**.
 2. La page liste tous les membres actuels, par nom de famille. Les membres provisoires et préactifs y figurent aussi.
 
-Chaque ligne montre le nom du membre, ses téléphones principal, autre et au travail, ainsi que le nom et le numéro de sa personne à joindre. Une case vide veut dire que le membre n'a pas donné ce renseignement.
+Chaque ligne montre la photo et le nom du membre, ses téléphones principal, autre et au travail, le nom et le numéro de sa personne à joindre, ainsi que l'adresse de son domicile. Une case vide veut dire que le membre n'a pas donné ce renseignement.
 
 ## Trouver un membre
 
@@ -23,7 +23,9 @@ Sur un téléphone, sélectionnez un numéro pour l'appeler.
 
 Gardez la copie papier au poste pour les pannes de réseau. Imprimez-en une nouvelle de temps en temps, car la liste change.
 
-> **Note :** Seuls le poste de sécurité et le bureau des dossiers ouvrent cette page. Les autres membres, responsables compris, ne voient jamais la personne à joindre d'un membre.
+> **Note :** Seuls le poste de sécurité et le bureau des dossiers ouvrent cette page. Les autres membres, responsables compris, ne voient jamais la personne à joindre ni l'adresse du domicile d'un membre.
+
+La Sécurité peut aussi ouvrir l'horaire d'un groupe pour voir qui travaille et quels groupes de l'extérieur et visites scolaires sont réservés. La Sécurité consulte les horaires seulement : elle ne peut ni s'inscrire ni les modifier.
 
 ## Et ensuite
 

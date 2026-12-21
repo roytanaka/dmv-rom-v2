@@ -36,7 +36,7 @@ function emergencyMemberAdmin(): Member
     return $admin;
 }
 
-it('shows Security each Current Member with phones and emergency contact', function () {
+it('shows Security each Current Member with phones, emergency contact and home address', function () {
     $member = Member::factory()->create([
         'category' => Category::Active,
         'first_name' => 'Ada',
@@ -47,6 +47,11 @@ it('shows Security each Current Member with phones and emergency contact', funct
         'business_phone' => '416-555-0102',
         'emergency_contact' => 'Obi Abara',
         'emergency_contact_number' => '416-555-0199',
+        'address_street' => '100 Queen\'s Park',
+        'address_city' => 'Toronto',
+        'address_province' => 'ON',
+        'address_postal_code' => 'M5S 2C6',
+        'address_country' => 'Canada',
         'notes' => 'Private note',
     ]);
 
@@ -64,6 +69,8 @@ it('shows Security each Current Member with phones and emergency contact', funct
                 'business_phone' => '416-555-0102',
                 'emergency_contact' => 'Obi Abara',
                 'emergency_contact_number' => '416-555-0199',
+                'photo' => null,
+                'address' => ['100 Queen\'s Park', 'Toronto, ON', 'M5S 2C6'],
             ]]));
 });
 
@@ -93,6 +100,19 @@ it('keeps a Member with no emergency contact on the list', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('members.0.id', $member->id)
             ->where('members.0.emergency_contact', null));
+});
+
+it('sends an empty address when none is on file, and leads the postal code with a foreign country', function () {
+    $none = Member::factory()->create(['category' => Category::Active, 'last_name' => 'Abara', 'address_street' => null, 'address_city' => null, 'address_province' => null, 'address_postal_code' => null, 'address_country' => null]);
+    $abroad = Member::factory()->create(['category' => Category::Active, 'last_name' => 'Brown', 'address_street' => '1 High St', 'address_city' => 'Oxford', 'address_province' => null, 'address_postal_code' => 'OX1 1AA', 'address_country' => 'UK']);
+
+    $this->actingAs(emergencySecurity())
+        ->get('/officer/members/emergency')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('members.0.id', $none->id)
+            ->where('members.0.address', [])
+            ->where('members.1.id', $abroad->id)
+            ->where('members.1.address', ['1 High St', 'Oxford', 'UK    OX1 1AA']));
 });
 
 it('gives Security and member administration a nav entry', function (Member $actor) {
@@ -166,4 +186,14 @@ it('serves the page at its French address', function () {
                 ->where('members.0.id', $member->id)
                 ->where('rail.officer.items', fn ($items) => collect($items)->contains('href', '/fr/officier/membres/urgence')));
     });
+});
+
+it('shows Security a photo its Member keeps from peers', function () {
+    $member = Member::factory()->create(['category' => Category::Active, 'photo_path' => 'photos/ada.jpg', 'photo_public' => false]);
+
+    $this->actingAs(emergencySecurity())
+        ->get('/officer/members/emergency')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('members.0.id', $member->id)
+            ->where('members.0.photo', fn ($url) => str_ends_with((string) $url, 'photos/ada.jpg')));
 });

@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Category;
 use App\Enums\Role;
 use App\Models\Booking;
 use App\Models\Group;
@@ -70,11 +71,16 @@ class BookingPolicy
 
     /**
      * Read a Booking's client half (§5): the client, visitors, type, leader and comments. Current
-     * Members of the Group only (a standing that counts as belonging); everyone else who can read
-     * the Schedule sees only the time, Tour and seats.
+     * Members of the Group only (a standing that counts as belonging), and Category Security in
+     * every Group, so the desk knows who is coming into the building (ADR-0038 §4, amended
+     * 2026-12-20). Everyone else who can read the Schedule sees only the time, Tour and seats.
      */
     public function viewDetails(Member $actor, Booking $booking): bool
     {
+        if ($actor->category === Category::Security) {
+            return true;
+        }
+
         return $actor->membershipIn($booking->group)?->status->countsAsBelonging() ?? false;
     }
 
