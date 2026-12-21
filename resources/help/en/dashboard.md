@@ -2,9 +2,13 @@
 
 The Dashboard is your home page. It opens when you sign in and shows what needs you now.
 
-It has four panels, always in the same order. Every Member sees the same four. Each panel sits in its own box. A panel with nothing in it shows one short line instead.
+It has four panels, always in the same order. Every Member sees the same four. During the yearly renewal, a renewal box can sit above them. Each panel sits in its own box. A panel with nothing in it shows one short line instead.
 
 ![The Dashboard: My next Shifts across the top, then Invitations and Recent News, then My Groups](01.png)
+
+## Renew your membership
+
+While your yearly renewal is open and you have not paid, a box at the very top asks you to renew, with a **Renew** button. In your first year, the button reads **Provisional to Active**. Once you send your form, the box thanks you and stays until DMV Records records your payment. Then it goes away. Read [Renewing your membership](renewing-your-membership).
 
 ## My next Shifts
 

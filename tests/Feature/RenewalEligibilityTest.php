@@ -85,3 +85,35 @@ it('leaves January to March at the renewal year from April', function () {
 
     expect(Member::factory()->make(['paid_through_year' => null])->renewalServedYear($settings))->toBe(2026);
 });
+
+it('puts the Renewal card on the Dashboard only for a Member who must renew', function () {
+    $this->travelTo('2026-11-04 12:00');
+    renewalSettings(true, 2027);
+    $due = Member::factory()->category(Category::Active)->create(['paid_through_year' => 2026, 'renewal_year' => 2026]);
+    $paid = Member::factory()->category(Category::Active)->create(['paid_through_year' => 2027, 'renewal_year' => 2027]);
+
+    $this->actingAs($due)->get('/dashboard')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('renewalCard', ['year' => 2027, 'submitted' => false, 'provisional' => false]));
+
+    $this->actingAs($paid)->get('/dashboard')
+        ->assertInertia(fn (Assert $page) => $page->where('renewalCard', null));
+});
+
+it('says only the payment is left once the renewal form is saved', function () {
+    $this->travelTo('2026-11-04 12:00');
+    renewalSettings(true, 2027);
+    $member = Member::factory()->category(Category::Active)->create(['paid_through_year' => 2026, 'renewal_year' => 2027]);
+
+    $this->actingAs($member)->get('/dashboard')
+        ->assertInertia(fn (Assert $page) => $page->where('renewalCard.submitted', true));
+});
+
+it('gives the Renewal card the Provisional to Active text for a first-year Member', function () {
+    $this->travelTo('2026-11-04 12:00');
+    renewalSettings(false, 2027);
+    $member = Member::factory()->category(Category::Active)->create(['paid_through_year' => null]);
+
+    $this->actingAs($member)->get('/dashboard')
+        ->assertInertia(fn (Assert $page) => $page->where('renewalCard.provisional', true)->where('renewalCard.year', 2027));
+});
