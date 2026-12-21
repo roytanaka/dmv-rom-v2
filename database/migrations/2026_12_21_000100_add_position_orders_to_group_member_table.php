@@ -5,9 +5,10 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Where a Member's Position stands in the Group's Leadership card (#1238): the place of their
- * first position in Legacy's `<symbol>Exec` list, from 0. The legacy import sets it. Null for a
- * Position given in v2, which the card lists after the ordered ones.
+ * Where each of a Member's Positions stands on the Group's Leadership card (#1238): a list with
+ * one place per ";"-separated Position, in the same order, counted from 0 in Legacy's
+ * `<symbol>Exec` list. The legacy import sets it. Null for a Position given or edited in v2,
+ * which the card lists after the ordered ones.
  */
 return new class extends Migration
 {
@@ -17,7 +18,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('group_member', function (Blueprint $table) {
-            $table->unsignedSmallInteger('position_order')->nullable()->after('position');
+            $table->json('position_orders')->nullable()->after('position');
         });
     }
 
@@ -27,7 +28,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('group_member', function (Blueprint $table) {
-            $table->dropColumn('position_order');
+            $table->dropColumn('position_orders');
         });
     }
 };

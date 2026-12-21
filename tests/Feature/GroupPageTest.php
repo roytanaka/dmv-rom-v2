@@ -258,22 +258,23 @@ it('lists the Group leadership by Position, in Legacy order, once per position (
     // The card follows Legacy's Executive list: a Member with a Position appears once per
     // position, a role alone puts nobody on it, and the departed stay off.
     $group = Group::factory()->create();
-    $holder = fn (string $first, string $last, ?string $position, ?int $order, MembershipStatus $status = MembershipStatus::Full) => tap(
+    $holder = fn (string $first, string $last, ?string $position, ?array $orders, MembershipStatus $status = MembershipStatus::Full) => tap(
         GroupMember::factory()->status($status)->create([
             'group_id' => $group->id,
             'member_id' => Member::factory()->create(['first_name' => $first, 'last_name' => $last])->id,
             'position' => $position,
-            'position_order' => $order,
+            'position_orders' => $orders,
         ]),
         fn (GroupMember $membership) => $membership->roles()->create(['role' => Role::Chair]),
     );
 
-    $holder('Sonia', 'Yang', 'Past Chair; Evaluation Co-Chair', 2);
-    $holder('Douglas', 'Gibson', 'Chair', 0);
-    $holder('Mariem', 'Silverstein', 'Vice Chair', 1);
+    $holder('Sonia', 'Yang', 'Past Chair; Evaluation Co-Chair', [2, 4]);
+    $holder('Douglas', 'Gibson', 'Chair', [0]);
+    $holder('Mariem', 'Silverstein', 'Vice Chair', [1]);
+    $holder('Grace', 'Lea', 'Secretary', [3]);
     $holder('Ann', 'Added', 'Webmaster', null);
     $holder('Gary', 'Cassidy', null, null);
-    $holder('Rita', 'Resigned', 'Treasurer', 3, MembershipStatus::Resigned);
+    $holder('Rita', 'Resigned', 'Treasurer', [5], MembershipStatus::Resigned);
 
     $this->actingAs(Member::factory()->create())
         ->get(route('groups.show', $group))
@@ -282,9 +283,23 @@ it('lists the Group leadership by Position, in Legacy order, once per position (
                 ['Chair', null, 'Douglas Gibson'],
                 ['Vice Chair', null, 'Mariem Silverstein'],
                 ['Past Chair', null, 'Sonia Yang'],
+                ['Secretary', null, 'Grace Lea'],
                 ['Evaluation Co-Chair', null, 'Sonia Yang'],
                 ['Webmaster', null, 'Ann Added'],
             ]));
+});
+
+it('lists a Position edited in v2 after the Legacy-ordered ones (#1238)', function () {
+    $group = Group::factory()->create();
+    $chair = GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id, 'position' => 'Chair', 'position_orders' => [0]]);
+    $secretary = GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id, 'position' => 'Secretary', 'position_orders' => [1]]);
+
+    $chair->update(['position' => 'Co-Chair']);
+
+    $this->actingAs(Member::factory()->create())
+        ->get(route('groups.show', $group))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('overview.leadership', fn (Collection $leadership) => $leadership->pluck('position')->all() === ['Secretary', 'Co-Chair']));
 });
 
 it('falls back to one row per role holder, by top role, when the Group has no Positions (#1238)', function () {

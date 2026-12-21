@@ -40,8 +40,8 @@ class GroupMember extends Model
         'status',
         // Free text in the Group's own words (#1004).
         'position',
-        // The Position's place on the Leadership card, from Legacy (#1238).
-        'position_order',
+        // Each Position's place on the Leadership card, from Legacy (#1238).
+        'position_orders',
         'loa_start',
         'loa_end',
     ];
@@ -55,7 +55,7 @@ class GroupMember extends Model
     {
         return [
             'status' => MembershipStatus::class,
-            'position_order' => 'integer',
+            'position_orders' => 'array',
             'loa_start' => 'date',
             'loa_end' => 'date',
         ];
@@ -66,9 +66,18 @@ class GroupMember extends Model
      * standing loses every role row in the same write. Both departure paths, the roster's
      * Resign and a Records change of Category, save through here, so they cannot drift.
      * Coming back brings no role back: an officer grants it again, on purpose.
+     *
+     * An edited Position drops its Legacy places (#1238): they would no longer line up with
+     * the text, so the card lists it after the ordered ones. The import sets both together.
      */
     protected static function booted(): void
     {
+        static::saving(function (GroupMember $membership): void {
+            if ($membership->isDirty('position') && ! $membership->isDirty('position_orders')) {
+                $membership->position_orders = null;
+            }
+        });
+
         static::saved(function (GroupMember $membership): void {
             if ($membership->wasChanged('status') && ! $membership->confersAuthority()) {
                 $membership->roles()->delete();
@@ -85,6 +94,26 @@ class GroupMember extends Model
     public function confersAuthority(): bool
     {
         return ! $this->status->hasDeparted();
+    }
+
+    /**
+     * The Positions in the free text, one per ";"-separated part (#1238), each with its place
+     * on the Leadership card: the Legacy place at the same index, or null.
+     *
+     * @return list<array{position: string, order: ?int}>
+     */
+    public function positionList(): array
+    {
+        $orders = $this->position_orders ?? [];
+        $positions = [];
+
+        foreach (explode(';', (string) $this->position) as $index => $part) {
+            if (trim($part) !== '') {
+                $positions[] = ['position' => trim($part), 'order' => $orders[$index] ?? null];
+            }
+        }
+
+        return $positions;
     }
 
     /**

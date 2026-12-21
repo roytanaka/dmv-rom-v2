@@ -30,9 +30,9 @@ use Illuminate\Support\Collection;
  *   on leave: on a Resigned or Deceased row Legacy's `LOA` holds the day they left, and v2
  *   keeps leave dates on leave only.
  * - **Position** is the `<symbol>Exec` positions on the Member's roster rows, or the
- *   `subCommitteeMember` Position, joined with "; ". **Position order** is the place of the
- *   Member's first `<symbol>Exec` position in Legacy's Executive list, for the Leadership card
- *   (#1238); a sub-committee has none.
+ *   `subCommitteeMember` Position, joined with "; ". **Position orders** hold each position's
+ *   place in Legacy's `<symbol>Exec` list, in the same order, for the Leadership card (#1238);
+ *   a sub-committee has none.
  * - **Roles** from the role bits ({@see MembershipMap::ROLE_BITS}). A Resigned or Deceased
  *   membership holds none (ADR-0011 §1). A role whose Group lacks the capability behind it is
  *   left out with one warning per Group and role: the capability is v2's to switch on.
@@ -44,7 +44,7 @@ use Illuminate\Support\Collection;
  */
 final class MembershipImporter implements Importer
 {
-    public const OWNED = ['group_id', 'member_id', 'status', 'position', 'position_order', 'loa_start', 'loa_end'];
+    public const OWNED = ['group_id', 'member_id', 'status', 'position', 'position_orders', 'loa_start', 'loa_end'];
 
     public const ROLE_OWNED = ['group_member_id', 'role'];
 
@@ -128,12 +128,13 @@ final class MembershipImporter implements Importer
     /**
      * One committee's roster, folded to one membership per Member.
      *
-     * @return array<int, array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_order: ?int, roles: list<Role>}> by Legacy MemberID
+     * @return array<int, array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_orders: list<?int>, roles: list<Role>}> by Legacy MemberID
      */
     private function roster(string $symbol, string $link): array
     {
         $positions = [];
         $orders = [];
+        $rank = 0;
 
         // Legacy's Executive list sorts by DisplayOrder alone, and nearly every row holds 20, so
         // its order is the table's own row order (#1238). Reading it the same way, with no
@@ -144,7 +145,7 @@ final class MembershipImporter implements Importer
 
             if ($position !== '' && $rosterId > 0) {
                 $positions[$rosterId][] = $position;
-                $orders[$rosterId] ??= count($orders);
+                $orders[$rosterId][] = $rank++;
             }
         }
 
@@ -153,7 +154,7 @@ final class MembershipImporter implements Importer
 
         foreach ($this->run->legacy->rows($this->run->legacy->table($symbol)->orderBy('ID')) as $row) {
             $row->positions = $positions[(int) $row->ID] ?? [];
-            $row->position_order = $orders[(int) $row->ID] ?? null;
+            $row->position_orders = $orders[(int) $row->ID] ?? [];
             unset($positions[(int) $row->ID]);
 
             $this->collect($symbol, $row, $rows, $orphans);
@@ -190,7 +191,7 @@ final class MembershipImporter implements Importer
 
             $position = trim((string) $row->Position);
             $row->positions = $position === '' ? [] : [$position];
-            $row->position_order = null;
+            $row->position_orders = $position === '' ? [] : [null];
             $rows[$subCommitteeId] ??= [];
 
             $this->collect(self::SUB_COMMITTEE_MEMBER, $row, $rows[$subCommitteeId], $orphans);
@@ -217,7 +218,7 @@ final class MembershipImporter implements Importer
      * ({@see MembershipMap::ADMIN}); a row for a Member Legacy no longer has is an
      * orphan; a status Legacy does not have is a warning.
      *
-     * @param  array<int, list<array{id: int, status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_order: ?int, roles: list<Role>, seat: bool}>>  $rows
+     * @param  array<int, list<array{id: int, status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_orders: list<?int>, roles: list<Role>, seat: bool}>>  $rows
      * @param  list<int>  $orphans
      */
     private function collect(string $table, object $row, array &$rows, array &$orphans): void
@@ -264,7 +265,7 @@ final class MembershipImporter implements Importer
             'loa_start' => DateText::date((string) $row->LOA),
             'loa_end' => DateText::date((string) $row->LOAend),
             'positions' => $row->positions,
-            'position_order' => $row->position_order,
+            'position_orders' => $row->position_orders,
             'roles' => array_values($roles),
             'seat' => $seat,
         ];
@@ -275,8 +276,8 @@ final class MembershipImporter implements Importer
      * ones; of those, the newest gives the standing and the leave dates, and all give their
      * positions and roles.
      *
-     * @param  list<array{id: int, status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_order: ?int, roles: list<Role>, seat: bool}>  $rows
-     * @return array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_order: ?int, roles: list<Role>}
+     * @param  list<array{id: int, status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_orders: list<?int>, roles: list<Role>, seat: bool}>  $rows
+     * @return array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_orders: list<?int>, roles: list<Role>}
      */
     private static function fold(array $rows): array
     {
@@ -295,14 +296,25 @@ final class MembershipImporter implements Importer
             }
         }
 
-        $orders = array_filter(array_column($rows, 'position_order'), fn (?int $order) => $order !== null);
+        // Each position keeps its own place in the Legacy list; a repeated one keeps its first.
+        $positions = [];
+        $orders = [];
+
+        foreach ($rows as $row) {
+            foreach ($row['positions'] as $index => $position) {
+                if (! in_array($position, $positions, true)) {
+                    $positions[] = $position;
+                    $orders[] = $row['position_orders'][$index] ?? null;
+                }
+            }
+        }
 
         return [
             'status' => $newest['status'],
             'loa_start' => $newest['loa_start'],
             'loa_end' => $newest['loa_end'],
-            'positions' => array_values(array_unique(array_merge(...array_column($rows, 'positions')))),
-            'position_order' => $orders === [] ? null : min($orders),
+            'positions' => $positions,
+            'position_orders' => $orders,
             'roles' => array_values($roles),
         ];
     }
@@ -313,14 +325,14 @@ final class MembershipImporter implements Importer
      * and Les Amis' own Secretary only adds Donors. So a GDR Member's Les Amis standing is their
      * GDR one, the Les Amis row's own positions and roles kept, and a Donor stays a Donor.
      *
-     * @param  array<int, array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_order: ?int, roles: list<Role>}>  $follower
-     * @param  array<int, array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_order: ?int, roles: list<Role>}>  $leader
-     * @return array<int, array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_order: ?int, roles: list<Role>}>
+     * @param  array<int, array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_orders: list<?int>, roles: list<Role>}>  $follower
+     * @param  array<int, array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_orders: list<?int>, roles: list<Role>}>  $leader
+     * @return array<int, array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_orders: list<?int>, roles: list<Role>}>
      */
     private static function follow(array $follower, array $leader): array
     {
         foreach ($leader as $memberId => $membership) {
-            $own = $follower[$memberId] ?? ['positions' => [], 'position_order' => null, 'roles' => []];
+            $own = $follower[$memberId] ?? ['positions' => [], 'position_orders' => [], 'roles' => []];
 
             if (($own['status'] ?? null) === MembershipStatus::Donor) {
                 continue;
@@ -331,7 +343,7 @@ final class MembershipImporter implements Importer
                 'loa_start' => $membership['loa_start'],
                 'loa_end' => $membership['loa_end'],
                 'positions' => $own['positions'],
-                'position_order' => $own['position_order'],
+                'position_orders' => $own['position_orders'],
                 'roles' => $own['roles'],
             ];
         }
@@ -344,7 +356,7 @@ final class MembershipImporter implements Importer
     /**
      * Write one membership and its roles.
      *
-     * @param  array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_order: ?int, roles: list<Role>}  $membership
+     * @param  array{status: MembershipStatus, loa_start: ?string, loa_end: ?string, positions: list<string>, position_orders: list<?int>, roles: list<Role>}  $membership
      */
     private function put(string $source, string $key, int $groupId, int $legacyMemberId, array $membership): void
     {
@@ -356,7 +368,7 @@ final class MembershipImporter implements Importer
             'member_id' => $memberId,
             'status' => $membership['status'],
             'position' => $this->position($source, $key, $membership['positions']),
-            'position_order' => $membership['position_order'],
+            'position_orders' => array_filter($membership['position_orders'], fn (?int $order) => $order !== null) === [] ? null : $membership['position_orders'],
             'loa_start' => $onLeave ? $membership['loa_start'] : null,
             'loa_end' => $onLeave ? $membership['loa_end'] : null,
         ];
