@@ -23,7 +23,7 @@ Every open issue belongs to one milestone, which says which stage it must land b
 | Milestone         | Holds                                                                 |
 | ----------------- | --------------------------------------------------------------------- |
 | `Beta (0.1.0)`    | Work that must land before Testers move to Beta, including v1 parity. |
-| `Cutover (1.0.0)` | Work that must land before the domain switch makes v2 the live app.   |
+| `Cutover (2.0.0)` | Work that must land before the domain switch makes v2 the live app.   |
 | `Post-cutover`    | Net new requests held until after Cutover.                            |
 
 - A milestone says when an issue is needed, not whether it is ready. `ready-for-agent` still decides what gets built.

@@ -5,7 +5,7 @@ name: cut-release
 # `vX.Y.Z` tag (none counts as 0.0.0), lists the pull requests merged into `main` since
 # then and bumps the Version: minor if any carries `feature`, patch otherwise. An
 # explicit Version or the major switch overrides the bump (Beta is 0.1.0, Cutover
-# 1.0.0). It refuses when nothing merged. Then it tags `main`, creates the GitHub
+# 2.0.0, typed by hand). It refuses when nothing merged. Then it tags `main`, creates the GitHub
 # Release with notes grouped by `.github/release.yml`, and starts deploy-production for
 # the tag, which waits for approval in the `production` environment.
 #
@@ -17,11 +17,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version, such as 0.1.0 or 1.0.0. Leave empty to bump from the labels.'
+        description: 'Version, such as 0.1.0 or 2.0.0. Leave empty to bump from the labels.'
         required: false
         default: ''
       major:
-        description: 'Major bump (0.x to 1.0.0). Ignored when a Version is given.'
+        description: 'Major bump (adds one to the first number). Ignored when a Version is given. For Cutover, type 2.0.0 instead.'
         type: boolean
         default: false
       dry_run:
