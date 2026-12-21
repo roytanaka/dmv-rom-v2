@@ -18,7 +18,8 @@ use Illuminate\Database\Eloquent\Model;
  * `Active = 1`. The first time, it takes over the row v2 already has, so the settings keep their
  * id and a seeded row does not trip the deletion brake.
  *
- * v2-only: the renewal settings' external addresses (ADR-0038 §14.5) and its Sustaining
+ * v2-only: the renewal settings' external addresses (ADR-0038 §14.5), its two opening messages
+ * (#1233), and its Sustaining
  * attachment, which is a file v2 uploads; who last saved either row.
  */
 final class RecordsSettingsImporter implements Importer

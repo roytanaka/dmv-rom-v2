@@ -9,7 +9,8 @@ use Illuminate\Support\Carbon;
 /**
  * Renewal settings (#937, ADR-0038 §9): the one row that drives a year's Renewal. The show flag
  * opens it, the renewal year names the year it serves, and each of Active and Sustaining has a
- * send date and two reminder texts; Sustaining also has an attachment. External addresses (empty
+ * send date, an optional opening message (#1233) and two reminder texts; Sustaining also has an
+ * attachment. External addresses (empty
  * by default) get a copy of the renewal and applicant Notices (ADR-0038 §14.5). A single settings
  * row; read it through {@see current()}.
  *
@@ -17,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $renewal_year
  * @property Carbon|null $active_send_date
  * @property Carbon|null $sustaining_send_date
+ * @property string|null $active_opening_message
+ * @property string|null $sustaining_opening_message
  * @property string|null $active_message_1
  * @property string|null $active_message_2
  * @property string|null $sustaining_message_1
@@ -32,6 +35,7 @@ class RenewalSetting extends Model
 {
     protected $fillable = [
         'show_renewal', 'renewal_year', 'active_send_date', 'sustaining_send_date',
+        'active_opening_message', 'sustaining_opening_message',
         'active_message_1', 'active_message_2', 'sustaining_message_1', 'sustaining_message_2',
         'external_addresses',
     ];

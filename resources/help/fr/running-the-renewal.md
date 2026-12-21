@@ -1,6 +1,6 @@
 # Gérer le renouvellement
 
-Chaque année, Records ouvre le renouvellement, règle les rappels et note qui a payé.
+Chaque année, Records ouvre le renouvellement, règle les courriels de renouvellement et note qui a payé.
 
 ## Préparer le renouvellement
 
@@ -14,16 +14,17 @@ Chaque année, Records ouvre le renouvellement, règle les rappels et note qui a
 
 3. Cochez **Afficher le renouvellement** pour ouvrir le renouvellement. Décochez-la pour le fermer.
 4. Tapez l'année du renouvellement dans **Année de renouvellement**.
-5. Sous **Rappels aux membres actifs**, choisissez la **Date d’envoi**.
-6. Tapez les textes du **Premier rappel** et du **Deuxième rappel**.
-7. Sous **Rappels aux membres de soutien**, choisissez la **Date d’envoi** et tapez les deux textes.
-8. Pour joindre un formulaire aux rappels aux membres de soutien, choisissez un fichier sous **Pièce jointe**.
-9. Sous **Adresses externes**, tapez toute boîte courriel hors de l'application qui reçoit une copie des avis de renouvellement. Mettez une adresse par ligne.
-10. Sélectionnez **Enregistrer**.
+5. Sous **Membres actifs**, choisissez la **Date d’envoi**.
+6. Tapez le **Message d’ouverture**, ou laissez-le vide pour l'envoyer vous-même.
+7. Tapez les textes du **Premier rappel** et du **Deuxième rappel**.
+8. Sous **Membres de soutien**, choisissez la **Date d’envoi** et tapez les trois textes.
+9. Pour joindre un formulaire aux courriels aux membres de soutien, choisissez un fichier sous **Pièce jointe**.
+10. Sous **Adresses externes**, tapez toute boîte courriel hors de l'application qui reçoit une copie des avis de renouvellement. Mettez une adresse par ligne.
+11. Sélectionnez **Enregistrer**.
 
 La page indique qui l'a enregistrée en dernier, et quand.
 
-> **Note :** Le premier rappel part six semaines après la date d'envoi et le deuxième, dix semaines après.
+> **Note :** Le message d’ouverture part à la date d'envoi, à chaque membre de cette catégorie qui n'a pas payé pour l'année de renouvellement. Le premier rappel part six semaines après la date d'envoi et le deuxième, dix semaines après. Un membre qui paie sort de la liste.
 
 ## Suivre la saison
 

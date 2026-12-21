@@ -111,12 +111,14 @@ return [
     // The names are as-authored.
     'renewal_reminder_summary' => [
         'from' => 'DMV Records',
-        'subject' => 'Renewal reminder emails sent today',
-        'heading' => 'Renewal reminders sent',
-        'intro' => 'Today’s daily mail pass wrote these reminders for the :year renewal.',
+        'subject' => 'Renewal emails sent today',
+        'heading' => 'Renewal emails sent',
+        'intro' => 'Today’s daily mail pass wrote these renewal emails for the :year renewal.',
         'series' => [
+            'active-opening' => 'Opening message, Active Members',
             'active-1' => '1st reminder, Active Members',
             'active-2' => '2nd reminder, Active Members',
+            'sustaining-opening' => 'Opening message, Sustaining Members',
             'sustaining-1' => '1st reminder, Sustaining Members',
             'sustaining-2' => '2nd reminder, Sustaining Members',
         ],

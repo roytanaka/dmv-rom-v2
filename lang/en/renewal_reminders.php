@@ -8,6 +8,9 @@
 return [
     'from' => 'DMV Records',
     'subject' => [
+        // The opening message (#1233) on the send date; Legacy's reminder wording without "1st Reminder".
+        'active-opening' => 'DMV Membership Renewal for :year/:next - Active',
+        'sustaining-opening' => 'DMV Membership Renewal for :year/:next - Sustaining',
         'active-1' => '1st Reminder to complete DMV Membership Renewal for :year/:next - Active',
         'active-2' => '2nd Reminder to complete DMV Membership Renewal for :year/:next - Active',
         'sustaining-1' => '1st Reminder to complete DMV Membership Renewal for :year/:next - Sustaining',

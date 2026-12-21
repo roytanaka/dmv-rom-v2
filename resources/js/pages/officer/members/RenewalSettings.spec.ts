@@ -58,6 +58,8 @@ const settings = {
     renewal_year: 2027,
     active_send_date: '2027-01-05',
     sustaining_send_date: '2027-01-06',
+    active_opening_message: null,
+    sustaining_opening_message: 'Sustaining opening',
     active_message_1: 'Active one',
     active_message_2: 'Active two',
     sustaining_message_1: 'Sustaining one',
@@ -164,6 +166,19 @@ describe('Renewal settings', () => {
             .trigger('click');
         expect((box.element as HTMLTextAreaElement).value).toBe('a@example.test\nb@example.test');
         expect(wrapper.text()).not.toContain('forms.unsaved');
+    });
+
+    it('shows the opening messages, blank when unset, and sends them with the save', async () => {
+        const wrapper = mountPage();
+        expect((wrapper.find('#active_opening_message').element as HTMLTextAreaElement).value).toBe('');
+        expect((wrapper.find('#sustaining_opening_message').element as HTMLTextAreaElement).value).toBe('Sustaining opening');
+
+        await wrapper.find('#active_opening_message').setValue('Time to renew');
+        expect(wrapper.text()).toContain('forms.unsaved:1');
+        await wrapper.find('form').trigger('submit');
+
+        expect(submitted[0].active_opening_message).toBe('Time to renew');
+        expect(submitted[0].sustaining_opening_message).toBe('Sustaining opening');
     });
 
     it('sends the addresses trimmed with blank lines dropped', async () => {
