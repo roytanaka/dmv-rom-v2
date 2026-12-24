@@ -31,6 +31,28 @@ abstract class TestCase extends BaseTestCase
 
     private bool $breachLookupFails = false;
 
+    /**
+     * Boot the application on a storage folder of its own for each test process.
+     *
+     * CI runs the tests in parallel processes. On one shared folder, a file one test writes
+     * reaches the others: `artisan down` in one process gave requests in another a 503.
+     * The path is set before the boot, so the config files resolve to this folder too.
+     */
+    public function createApplication()
+    {
+        $storage = dirname(__DIR__).'/storage/framework/testing/process-'.($_SERVER['TEST_TOKEN'] ?? '0');
+
+        foreach (['app/private', 'app/public', 'framework/cache/data', 'framework/sessions', 'framework/testing', 'framework/views', 'logs'] as $folder) {
+            if (! is_dir("$storage/$folder")) {
+                mkdir("$storage/$folder", 0755, true);
+            }
+        }
+
+        $_ENV['LARAVEL_STORAGE_PATH'] = $storage;
+
+        return parent::createApplication();
+    }
+
     protected function setUp(): void
     {
         // A new file follows a seedDemoOnce() file: make RefreshDatabase migrate
