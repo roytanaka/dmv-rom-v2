@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\GroupLogo;
 use App\Enums\Kind;
 use App\Enums\LegacyImportStatus;
 use App\Enums\LifecycleState;
+use App\Legacy\Maps\GroupMap;
 use App\Models\Applicant;
 use App\Models\Document;
 use App\Models\DocumentFolder;
@@ -221,6 +223,51 @@ it('does not turn Takes donors on for a Friends Group v2 already has (#1206)', f
 
     expect(importedGroup('bishop-white-fea')->id)->toBe($seeded->id)
         ->and($seeded->refresh()->takes_donors)->toBeFalse();
+});
+
+it('gives a new Group its logo, and none to a Group with no artwork (#1243)', function () {
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(importedGroup('docents')->logo_key)->toBe(GroupLogo::Docents)
+        ->and(importedGroup('visitor-wayfinders')->logo_key)->toBe(GroupLogo::VisitorWayfinders)
+        ->and(importedGroup('friends-of-earth-space-fes')->logo_key)->toBe(GroupLogo::FriendsOfEarthSpaceFes)
+        ->and(importedGroup('romforyou')->logo_key)->toBeNull()
+        ->and(importedGroup('special-projects')->logo_key)->toBeNull()
+        ->and(importedGroup('programs')->logo_key)->toBeNull()
+        ->and(importedGroup('gallery-interpreters-events')->logo_key)->toBeNull();
+});
+
+it('uses every Group logo on exactly one committee (#1243)', function () {
+    $logos = collect(GroupMap::COMMITTEES)->pluck('logo')->filter();
+
+    expect($logos)->toHaveCount(16)
+        ->and($logos->map->value->sort()->values()->all())->toBe(collect(GroupLogo::cases())->map->value->sort()->values()->all());
+});
+
+it('leaves the logo to v2 once the Group exists (#1243)', function () {
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    importedGroup('docents')->update(['logo_key' => GroupLogo::Romwalks]);
+    importedGroup('reception')->update(['logo_key' => null]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(importedGroup('docents')->logo_key)->toBe(GroupLogo::Romwalks)
+        ->and(importedGroup('reception')->logo_key)->toBeNull();
+});
+
+it('fills the logo of the Groups imported before logos, once, on deploy (#1243)', function () {
+    $docents = Group::factory()->program()->create(['slug' => 'docents', 'logo_key' => null]);
+    $wayfinders = Group::factory()->program()->create(['slug' => 'visitor-wayfinders', 'logo_key' => null]);
+    $reception = Group::factory()->program()->create(['slug' => 'reception', 'logo_key' => GroupLogo::Romwalks]);
+    $romForYou = Group::factory()->program()->create(['slug' => 'romforyou', 'logo_key' => null]);
+
+    (require database_path('migrations/2026_12_23_000100_fill_logo_of_imported_groups.php'))->up();
+
+    expect($docents->refresh()->logo_key)->toBe(GroupLogo::Docents)
+        ->and($wayfinders->refresh()->logo_key)->toBe(GroupLogo::VisitorWayfinders)
+        ->and($reception->refresh()->logo_key)->toBe(GroupLogo::Romwalks)
+        ->and($romForYou->refresh()->logo_key)->toBeNull();
 });
 
 it('takes over a Group v2 already has under the committee\'s slug', function () {

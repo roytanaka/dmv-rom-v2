@@ -18,7 +18,7 @@ namespace App\Enums;
  * fallback at `{Fallback}.{ext}`.
  *
  * Expanding coverage before cutover is cheap by design: add one case here, ship
- * one asset, wire it into logos.ts. Reskinning existing art is a drop-in file
+ * one asset, wire it into logos.ts, and name it on the committee in GroupMap. Reskinning existing art is a drop-in file
  * swap with no code change. The current art is provisional.
  */
 enum GroupLogo: string

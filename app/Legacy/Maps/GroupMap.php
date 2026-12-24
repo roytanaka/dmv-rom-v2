@@ -2,6 +2,7 @@
 
 namespace App\Legacy\Maps;
 
+use App\Enums\GroupLogo;
 use App\Enums\Kind;
 use App\Legacy\Importers\GroupImporter;
 use App\Models\Group;
@@ -52,29 +53,31 @@ final class GroupMap
     ];
 
     /**
-     * Each committee by symbol: its slug, its Kind and its section (null: under the root).
+     * Each committee by symbol: its slug, its Kind, its section (null: under the root) and its logo.
+     * The logo is named here, not worked out from the slug (see {@see GroupLogo}); a committee with
+     * no artwork has none, and shows the generic mark (#1243).
      *
-     * @var array<string, array{slug: string, kind: Kind, section: string|null, display_order?: int}>
+     * @var array<string, array{slug: string, kind: Kind, section: string|null, display_order?: int, logo?: GroupLogo}>
      */
     public const COMMITTEES = [
-        'docent' => ['slug' => 'docents', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'gdr' => ['slug' => 'guides-du-rom', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'famis' => ['slug' => 'les-amis-francophiles', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'hot' => ['slug' => 'dmv-hands-on-tours', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'gi' => ['slug' => 'gallery-interpreters', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
+        'docent' => ['slug' => 'docents', 'kind' => Kind::Program, 'section' => self::PROGRAMS, 'logo' => GroupLogo::Docents],
+        'gdr' => ['slug' => 'guides-du-rom', 'kind' => Kind::Program, 'section' => self::PROGRAMS, 'logo' => GroupLogo::GuidesDuRom],
+        'famis' => ['slug' => 'les-amis-francophiles', 'kind' => Kind::Program, 'section' => self::PROGRAMS, 'logo' => GroupLogo::LesAmisFrancophiles],
+        'hot' => ['slug' => 'dmv-hands-on-tours', 'kind' => Kind::Program, 'section' => self::PROGRAMS, 'logo' => GroupLogo::DmvHandsOnTours],
+        'gi' => ['slug' => 'gallery-interpreters', 'kind' => Kind::Program, 'section' => self::PROGRAMS, 'logo' => GroupLogo::GalleryInterpreters],
         'outreach' => ['slug' => 'romforyou', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'vg' => ['slug' => 'visitor-guides', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'special' => ['slug' => Group::WAYFINDERS_SLUG, 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'walker' => ['slug' => 'romwalks', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'reception' => ['slug' => 'reception', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'rombus' => ['slug' => 'rombus', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'romtravel' => ['slug' => 'romtravel', 'kind' => Kind::Program, 'section' => self::PROGRAMS],
-        'bw' => ['slug' => 'bishop-white-fea', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS],
-        'fsa' => ['slug' => 'friends-of-global-south-asia-fsa', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS],
-        'ftc' => ['slug' => 'friends-of-textiles-costume', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS],
+        'vg' => ['slug' => 'visitor-guides', 'kind' => Kind::Program, 'section' => self::PROGRAMS, 'logo' => GroupLogo::VisitorGuides],
+        'special' => ['slug' => Group::WAYFINDERS_SLUG, 'kind' => Kind::Program, 'section' => self::PROGRAMS, 'logo' => GroupLogo::VisitorWayfinders],
+        'walker' => ['slug' => 'romwalks', 'kind' => Kind::Program, 'section' => self::PROGRAMS, 'logo' => GroupLogo::Romwalks],
+        'reception' => ['slug' => 'reception', 'kind' => Kind::Program, 'section' => self::PROGRAMS, 'logo' => GroupLogo::Reception],
+        'rombus' => ['slug' => 'rombus', 'kind' => Kind::Program, 'section' => self::PROGRAMS, 'logo' => GroupLogo::Rombus],
+        'romtravel' => ['slug' => 'romtravel', 'kind' => Kind::Program, 'section' => self::PROGRAMS, 'logo' => GroupLogo::Romtravel],
+        'bw' => ['slug' => 'bishop-white-fea', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS, 'logo' => GroupLogo::BishopWhiteFea],
+        'fsa' => ['slug' => 'friends-of-global-south-asia-fsa', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS, 'logo' => GroupLogo::FriendsOfGlobalSouthAsiaFsa],
+        'ftc' => ['slug' => 'friends-of-textiles-costume', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS, 'logo' => GroupLogo::FriendsOfTextilesCostume],
         'fcc' => ['slug' => 'friends-of-the-canadian-collections', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS],
-        'fop' => ['slug' => 'friends-of-palaeontology-fop', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS],
-        'fes' => ['slug' => 'friends-of-earth-space-fes', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS],
+        'fop' => ['slug' => 'friends-of-palaeontology-fop', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS, 'logo' => GroupLogo::FriendsOfPalaeontologyFop],
+        'fes' => ['slug' => 'friends-of-earth-space-fes', 'kind' => Kind::StandingCommittee, 'section' => self::FRIENDS, 'logo' => GroupLogo::FriendsOfEarthSpaceFes],
         // Special Projects sits between Programs and Friends.
         'project' => ['slug' => 'special-projects', 'kind' => Kind::StandingCommittee, 'section' => null, 'display_order' => 2],
         'bio' => ['slug' => 'biodiversity', 'kind' => Kind::StandingCommittee, 'section' => null],

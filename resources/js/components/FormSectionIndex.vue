@@ -10,6 +10,7 @@
 // sections gets no index (the page checks `showsSectionIndex` for its own grid too), unless it
 // lowers the bar with `minSections`.
 import { chromeHiddenAt } from '@/composables/useChromeReveal';
+import { focusElement } from '@/lib/focusElement';
 import { currentSectionId, readingLine, showsSectionIndex } from '@/lib/formSectionIndex';
 import { PhCaretDown } from '@phosphor-icons/vue';
 import { useEventListener } from '@vueuse/core';
@@ -125,15 +126,6 @@ const prepareJump = (element: HTMLElement) => {
     jumpTarget = element;
 };
 
-// Focus follows a pick from the open list, or it would stay on a link that is now hidden.
-const focusSection = (element: HTMLElement) => {
-    if (!element.hasAttribute('tabindex')) {
-        element.setAttribute('tabindex', '-1');
-        element.addEventListener('blur', () => element.removeAttribute('tabindex'), { once: true });
-    }
-    element.focus({ preventScroll: true });
-};
-
 const pick = (id: string) => {
     release();
     current.value = id;
@@ -144,7 +136,8 @@ const pick = (id: string) => {
     const element = document.getElementById(id);
     if (element) {
         prepareJump(element);
-        if (open.value) focusSection(element);
+        // Focus follows a pick from the open list, or it would stay on a link that is now hidden.
+        if (open.value) focusElement(element);
     }
     open.value = false;
 };

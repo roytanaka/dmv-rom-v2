@@ -19,6 +19,7 @@ use App\Http\Controllers\BookingMailController;
 use App\Http\Controllers\BookingTypeController;
 use App\Http\Controllers\BroadcastController;
 use App\Http\Controllers\CategoryChangeController;
+use App\Http\Controllers\CloseBetaBannerController;
 use App\Http\Controllers\CommunicationsController;
 use App\Http\Controllers\CopyMeetingController;
 use App\Http\Controllers\DashboardController;
@@ -701,6 +702,11 @@ Route::middleware(['auth', EnsureFeaturesAreActive::using(Communications::class)
     Route::delete('flash-messages/{flashMessage}/hidden', [FlashMessageHiddenController::class, 'destroy'])
         ->name('flash-messages.unhide');
 });
+
+// Close the Beta banner until the Member's next sign-in (#1243, ADR-0035 §6). Open to tier None too.
+Route::post('beta-banner/closed', CloseBetaBannerController::class)
+    ->middleware(['auth'])
+    ->name('beta-banner.close');
 
 // Group officer edits (#191, PRD #186). The first group-officer write seam:
 // inline About Us text and the curated banner selection, structurally authorized

@@ -54,6 +54,8 @@ final class NoneTierPages
         // ADR-0035 §8).
         'feedback',
         'feedback.*',
+        // They see the Beta banner too, so they can close it (#1243).
+        'beta-banner.close',
         // The operator's switch into a Persona; the way back is in AlwaysOpenRoutes.
         'impersonation.start',
     ];

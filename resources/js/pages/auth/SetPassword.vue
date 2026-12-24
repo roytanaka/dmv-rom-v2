@@ -5,8 +5,8 @@
 import BetaBanner from '@/components/BetaBanner.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
 import InputError from '@/components/InputError.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
@@ -68,9 +68,8 @@ const submit = () => {
                 <form @submit.prevent="submit" class="flex flex-col gap-5">
                     <div class="grid gap-2">
                         <Label for="password">{{ trans('auth.set_password.password') }}</Label>
-                        <Input
+                        <PasswordInput
                             id="password"
-                            type="password"
                             name="password"
                             autocomplete="new-password"
                             required
@@ -86,9 +85,8 @@ const submit = () => {
 
                     <div class="grid gap-2">
                         <Label for="password_confirmation">{{ trans('auth.set_password.confirm') }}</Label>
-                        <Input
+                        <PasswordInput
                             id="password_confirmation"
-                            type="password"
                             name="password_confirmation"
                             autocomplete="new-password"
                             required
