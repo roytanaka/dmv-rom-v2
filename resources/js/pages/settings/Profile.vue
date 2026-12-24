@@ -9,6 +9,7 @@ import FormSaveBar from '@/components/FormSaveBar.vue';
 import FormSection from '@/components/FormSection.vue';
 import FormSectionIndex from '@/components/FormSectionIndex.vue';
 import InputError from '@/components/InputError.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -256,7 +257,7 @@ const sectionTitle = (id: string): string => indexedSections.value.find((section
                         <!-- PRD #228: changing the email asks for the current password. -->
                         <div v-if="emailIsChanging" class="grid gap-2">
                             <Label for="current_password">{{ trans('settings.profile.current_password') }}</Label>
-                            <Input id="current_password" v-model="form.current_password" type="password" autocomplete="current-password" />
+                            <PasswordInput id="current_password" v-model="form.current_password" autocomplete="current-password" />
                             <p class="text-sm text-neutral-600">{{ trans('settings.profile.current_password_hint') }}</p>
                             <InputError :message="errors.current_password" />
                         </div>

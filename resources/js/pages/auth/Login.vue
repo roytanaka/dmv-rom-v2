@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -7,9 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthHeroLayout from '@/layouts/auth/AuthHeroLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
-import { PhArrowRight, PhEye, PhEyeSlash } from '@phosphor-icons/vue';
+import { PhArrowRight } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
-import { ref } from 'vue';
 
 defineProps<{
     status?: string;
@@ -25,8 +25,6 @@ const form = useForm({
     password: '',
     remember: false,
 });
-
-const showPassword = ref(false);
 
 const officeEmail = 'volunteers@rom.on.ca';
 
@@ -68,29 +66,14 @@ const submit = () => {
                         {{ trans('auth.login.forgot') }}
                     </TextLink>
                 </div>
-                <div class="relative">
-                    <Input
-                        id="password"
-                        :type="showPassword ? 'text' : 'password'"
-                        required
-                        tabindex="2"
-                        autocomplete="current-password"
-                        v-model="form.password"
-                        class="pr-10"
-                        :placeholder="trans('auth.login.password')"
-                    />
-                    <button
-                        type="button"
-                        tabindex="3"
-                        class="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex items-center px-3"
-                        :aria-label="showPassword ? trans('auth.login.hide_password') : trans('auth.login.show_password')"
-                        :aria-pressed="showPassword"
-                        @click="showPassword = !showPassword"
-                    >
-                        <PhEyeSlash v-if="showPassword" class="h-5 w-5" />
-                        <PhEye v-else class="h-5 w-5" />
-                    </button>
-                </div>
+                <PasswordInput
+                    id="password"
+                    required
+                    tabindex="2"
+                    autocomplete="current-password"
+                    v-model="form.password"
+                    :placeholder="trans('auth.login.password')"
+                />
                 <InputError :message="form.errors.password" />
             </div>
 

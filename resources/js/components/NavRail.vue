@@ -5,6 +5,7 @@
 // gated items survive — gating happens server-side, so the prop already carries
 // only the items this Member may see.
 import { filterRail } from '@/chrome/railFilter';
+import { useActiveRailHref } from '@/composables/useActiveRailHref';
 import NavRailItem from '@/components/NavRailItem.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
@@ -52,15 +53,13 @@ const officerItems = computed<NavNode[]>(() =>
 );
 
 // Force Other Groups open when the active page lives inside it. The section was uncontrolled
-// and re-seeded closed on every Inertia navigation (#122). Hrefs arrive pre-localized
-// (ADR-0018); strip query strings to mirror NavRailItem's ancestor-aware matching.
-const currentPath = computed(() => page.url.split('?')[0]);
-const isWithin = (href?: string) => href !== undefined && (currentPath.value === href || currentPath.value.startsWith(`${href}/`));
-const containsCurrent = (node: RailNode): boolean => isWithin(node.href) || ((node.children ?? []) as RailNode[]).some(containsCurrent);
+// and re-seeded closed on every Inertia navigation (#122). The rule is NavRailItem's:
+// the one highlighted row, or a parent of it.
+const { activeHref, holdsActive, ariaCurrent } = useActiveRailHref();
 
 // Stable v-for key: href when the node has one, else labelKey (container peers, PRD #289).
 const nodeKey = (node: RailNode) => node.href ?? ('labelKey' in node ? node.labelKey : node.name);
-const otherGroupsHasActive = computed(() => otherGroups.value.some(containsCurrent));
+const otherGroupsHasActive = computed(() => otherGroups.value.some(holdsActive));
 
 const otherGroupsOpen = ref(otherGroupsHasActive.value);
 watch(otherGroupsHasActive, (active) => {
@@ -73,7 +72,6 @@ watch(otherGroupsHasActive, (active) => {
 // already sent. Clearing the box (`isFiltering` false) restores the nested rail untouched.
 const isFiltering = computed(() => (props.query ?? '').trim().length > 0);
 const filteredResults = computed(() => filterRail([myGroupsSection.value, otherGroupsSection.value], props.query ?? '', trans));
-const isActive = (href: string) => currentPath.value === href;
 </script>
 
 <template>
@@ -83,15 +81,25 @@ const isActive = (href: string) => currentPath.value === href;
     <SidebarGroup v-if="isFiltering" class="px-2 py-0" data-testid="rail-filter-results">
         <SidebarMenu>
             <SidebarMenuItem v-for="result in filteredResults" :key="result.href">
-                <SidebarMenuButton as-child size="lg" :is-active="isActive(result.href)" class="h-auto flex-col items-start gap-0.5 py-2 text-sm">
-                    <Link :href="result.href">
+                <SidebarMenuButton
+                    as-child
+                    size="lg"
+                    :is-active="result.href === activeHref"
+                    class="h-auto flex-col items-start gap-0.5 py-2 text-sm"
+                >
+                    <Link :href="result.href" :aria-current="ariaCurrent(result.href)">
                         <span>{{ result.label }}</span>
                         <!-- Override the button variant's [&>span:last-child]:truncate: the breadcrumb's
                              tail (the immediate parent) is its most identifying crumb, so wrap instead
                              of clipping it. whitespace-normal! beats the variant's whitespace-nowrap. -->
-                        <span v-if="result.breadcrumb.length" class="text-sidebar-muted text-sm break-words whitespace-normal!">{{
-                            result.breadcrumb.join(' › ')
-                        }}</span>
+                        <span
+                            v-if="result.breadcrumb.length"
+                            :class="[
+                                'text-sm break-words whitespace-normal!',
+                                result.href === activeHref ? 'text-sidebar-active-foreground' : 'text-sidebar-muted',
+                            ]"
+                            >{{ result.breadcrumb.join(' › ') }}</span
+                        >
                     </Link>
                 </SidebarMenuButton>
             </SidebarMenuItem>

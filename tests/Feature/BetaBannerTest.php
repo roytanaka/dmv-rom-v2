@@ -1,11 +1,12 @@
 <?php
 
+use App\Enums\Category;
 use App\Models\Member;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // The Beta banner (#1178, spec #1175, ADR-0035 §6). The Beta mail switch turns it on, so
-// Beta has one switch. Every page carries it, the sign-in pages too; it cannot be closed,
-// so the page receives no way to hide it, only the link to the Beta FAQ in its own language.
+// Beta has one switch. Every page carries it, the sign-in pages too, with the link to the Beta
+// FAQ in its own language. A signed-in Member can close it until their next sign-in (#1243).
 
 it('shows the banner on a signed-in page, linking the Beta FAQ', function () {
     config(['mail.daily_pass_off' => true]);
@@ -66,6 +67,66 @@ it('shows no banner with the switch off', function () {
     $this->get('/login')
         ->assertInertia(fn (Assert $page) => $page->where('betaBanner', null));
 });
+
+// Closing the banner (#1243): for the signed-in Member, until their next sign-in.
+
+it('keeps the banner closed on every page once a Member closes it', function () {
+    config(['mail.daily_pass_off' => true]);
+    $this->actingAs(Member::factory()->create());
+
+    $this->from('/dashboard')->post('/beta-banner/closed')->assertRedirect('/dashboard');
+
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('betaBanner', null));
+    $this->get('/help')->assertInertia(fn (Assert $page) => $page->where('betaBanner', null));
+});
+
+it('shows the banner again after the next sign-in', function () {
+    config(['mail.daily_pass_off' => true]);
+    $member = Member::factory()->create();
+    $signIn = ['email' => $member->email, 'password' => 'password'];
+
+    $this->post('/login', $signIn);
+    $this->assertAuthenticatedAs($member);
+    $this->post('/beta-banner/closed');
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('betaBanner', null));
+
+    $this->post('/logout');
+    $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('betaBanner', ['faqHref' => '/help/beta-faq']));
+
+    $this->post('/login', $signIn);
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('betaBanner', ['faqHref' => '/help/beta-faq']));
+});
+
+it('still shows the banner to another Member in the same session', function () {
+    config(['mail.daily_pass_off' => true]);
+
+    $this->actingAs(Member::factory()->create())->post('/beta-banner/closed');
+
+    // A support operator who becomes a Persona keeps the session.
+    $this->actingAs(Member::factory()->create())
+        ->get('/dashboard')
+        ->assertInertia(fn (Assert $page) => $page->where('betaBanner', ['faqHref' => '/help/beta-faq']));
+});
+
+it('gives a guest and a Member on Set password no way to close the banner', function () {
+    config(['mail.daily_pass_off' => true]);
+
+    $this->post('/beta-banner/closed')->assertRedirect('/login');
+    $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('betaBanner', ['faqHref' => '/help/beta-faq']));
+
+    $this->actingAs(Member::factory()->firstSignIn()->create());
+    $this->post('/beta-banner/closed')->assertRedirect(route('set-password'));
+    $this->get('/set-password')->assertInertia(fn (Assert $page) => $page->where('betaBanner', ['faqHref' => '/help/beta-faq']));
+});
+
+it('lets a tier None Member close the banner', function (Category $category) {
+    config(['mail.daily_pass_off' => true]);
+    $this->actingAs(Member::factory()->category($category)->create());
+
+    $this->from('/dashboard')->post('/beta-banner/closed')->assertRedirect('/dashboard');
+
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('betaBanner', null));
+})->with([Category::Donor, Category::Guest]);
 
 // The Beta FAQ is the one help article a guest can read (ADR-0035 §6, the exception to
 // ADR-0025 §1), so a Member stuck at the sign-in page can still find help.

@@ -33,8 +33,8 @@ import {
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import type { RailNode } from '@/chrome/types';
-import { type SharedData } from '@/types';
-import { Link, usePage } from '@inertiajs/vue3';
+import { useActiveRailHref } from '@/composables/useActiveRailHref';
+import { Link } from '@inertiajs/vue3';
 import { PhCaretDown } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
@@ -49,18 +49,13 @@ const props = withDefaults(defineProps<{ item: RailNode; defaultOpen?: boolean; 
 // keeps these last-wins: ~16px left step, no wasted right inset, border-l tree-guide kept.
 const SUB_INDENT = 'mx-0 ml-2 pl-2 pr-0';
 
-const page = usePage<SharedData>();
-// Rail hrefs arrive pre-localized (ADR-0018) — used verbatim. Strip the query string:
-// section pages carry ?tab=… that rail hrefs never do.
-const currentPath = computed(() => page.url.split('?')[0]);
+// The chevron on the highlighted row: a lighter slate on hover, not the charcoal of the other rows.
+const CHEVRON_ON_ACTIVE = 'hover:bg-white/15!';
 
-// Strong active — only the deepest matching node earns this; ancestors get the softer contains-active state (#122).
-const isActive = (href?: string) => href !== undefined && currentPath.value === href;
-
-// Ancestor-aware — the current page is this node or nested beneath it. A section page
-// (/groups/docents/data-sheets) lives under the Group's /groups/docents href, so the
-// Group still counts as "in context" even though no node matches the path exactly.
-const isWithin = (href?: string) => href !== undefined && (currentPath.value === href || currentPath.value.startsWith(`${href}/`));
+// One row is highlighted: the one the current page belongs to, on all of its pages (#1243). Its
+// ancestors get the softer contains-active state (#122).
+const { activeHref, holdsActive, ariaCurrent } = useActiveRailHref();
+const isActive = computed(() => props.item.href !== undefined && props.item.href === activeHref.value);
 
 // Group name (content) → verbatim; structural node → translated label (chrome).
 const label = (node: RailNode) => ('name' in node ? node.name : trans(node.labelKey));
@@ -73,14 +68,13 @@ const navigable = computed(() => props.item.href !== undefined);
 // same way as their parent.
 const children = computed<RailNode[]>(() => (props.item.children ?? []) as RailNode[]);
 
-// "In context" — this node or anything in its subtree contains the current page. Walked
+// "In context" — this node or anything in its subtree is the highlighted row. Walked
 // recursively (not just direct children) so the whole ancestor chain force-opens down to
 // a deeply-nested active page. Drives force-open and the soft contains-active state.
-const containsCurrent = (node: RailNode): boolean => isWithin(node.href) || ((node.children ?? []) as RailNode[]).some(containsCurrent);
-const hasActiveDescendant = computed(() => containsCurrent(props.item));
+const hasActiveDescendant = computed(() => holdsActive(props.item));
 
-// Soft highlight: active page is nested inside but this node isn't the exact match.
-const containsActive = computed(() => hasActiveDescendant.value && !isActive(props.item.href));
+// Soft highlight: the highlighted row is nested inside this one.
+const containsActive = computed(() => hasActiveDescendant.value && !isActive.value);
 
 // Open state: seeded from the section default, force-open while in context, and freely
 // toggled by the chevron afterwards. Navigating in reveals it; the user can still close it.
@@ -95,12 +89,12 @@ watch(hasActiveDescendant, (active) => {
     <template v-if="depth === 0">
         <!-- Leaf — a single navigable row. -->
         <SidebarMenuItem v-if="!children.length">
-            <SidebarMenuButton as-child size="lg" :is-active="isActive(item.href)" :class="['h-10 text-sm', { 'font-medium': containsActive }]">
+            <SidebarMenuButton as-child size="lg" :is-active="isActive" :class="['h-10 text-sm', { 'font-medium': containsActive }]">
                 <a v-if="item.external" :href="item.href" target="_blank" rel="noopener noreferrer">
                     <component :is="item.icon" v-if="item.icon" />
                     <span>{{ label(item) }}</span>
                 </a>
-                <Link v-else-if="navigable" :href="item.href!">
+                <Link v-else-if="navigable" :href="item.href!" :aria-current="ariaCurrent(item.href)">
                     <component :is="item.icon" v-if="item.icon" />
                     <span>{{ label(item) }}</span>
                 </Link>
@@ -117,13 +111,8 @@ watch(hasActiveDescendant, (active) => {
             <SidebarMenuItem>
                 <!-- Navigable peer or Group: the label links in; a separate chevron toggles children. -->
                 <template v-if="navigable">
-                    <SidebarMenuButton
-                        as-child
-                        size="lg"
-                        :is-active="isActive(item.href)"
-                        :class="['h-10 text-sm', { 'font-medium': containsActive }]"
-                    >
-                        <Link :href="item.href!">
+                    <SidebarMenuButton as-child size="lg" :is-active="isActive" :class="['h-10 text-sm', { 'font-medium': containsActive }]">
+                        <Link :href="item.href!" :aria-current="ariaCurrent(item.href)">
                             <component :is="item.icon" v-if="item.icon" />
                             <span>{{ label(item) }}</span>
                         </Link>
@@ -131,7 +120,7 @@ watch(hasActiveDescendant, (active) => {
 
                     <CollapsibleTrigger as-child>
                         <!-- top-0! overrides the primitive's peer-data-[size=lg]/menu-button:top-2.5 variant;. -->
-                        <SidebarMenuAction class="top-0! aspect-auto h-10 w-8 translate-x-1">
+                        <SidebarMenuAction :class="['top-0! aspect-auto h-10 w-8 translate-x-1', { [CHEVRON_ON_ACTIVE]: isActive }]">
                             <PhCaretDown class="transition-transform group-data-[state=open]/collapsible:rotate-180" />
                             <!-- #91: gives the chevron a distinct accessible label ("Toggle Docents subgroups")
                                  so it reads differently from the sibling nav link in the same row. -->
@@ -166,12 +155,8 @@ watch(hasActiveDescendant, (active) => {
     <template v-else>
         <!-- Leaf sub-row. -->
         <SidebarMenuSubItem v-if="!children.length">
-            <SidebarMenuSubButton
-                as-child
-                :is-active="isActive(item.href)"
-                :class="['text-sm', { 'font-medium': isWithin(item.href) && !isActive(item.href) }]"
-            >
-                <Link :href="item.href!">
+            <SidebarMenuSubButton as-child :is-active="isActive" :class="['text-sm', { 'font-medium': containsActive }]">
+                <Link :href="item.href!" :aria-current="ariaCurrent(item.href)">
                     <span>{{ label(item) }}</span>
                 </Link>
             </SidebarMenuSubButton>
@@ -185,8 +170,8 @@ watch(hasActiveDescendant, (active) => {
         <Collapsible v-else v-model:open="open" as-child class="group/collapsible">
             <SidebarMenuSubItem>
                 <div class="relative">
-                    <SidebarMenuSubButton as-child :is-active="isActive(item.href)" :class="['pr-8 text-sm', { 'font-medium': containsActive }]">
-                        <Link :href="item.href!">
+                    <SidebarMenuSubButton as-child :is-active="isActive" :class="['pr-8 text-sm', { 'font-medium': containsActive }]">
+                        <Link :href="item.href!" :aria-current="ariaCurrent(item.href)">
                             <span>{{ label(item) }}</span>
                         </Link>
                     </SidebarMenuSubButton>
@@ -201,6 +186,7 @@ watch(hasActiveDescendant, (active) => {
                         <button
                             type="button"
                             class="text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute top-1 right-1 flex aspect-square w-5 items-center justify-center rounded-md outline-hidden focus-visible:ring-2 [&[data-state=open]>svg]:rotate-180"
+                            :class="{ [CHEVRON_ON_ACTIVE]: isActive }"
                         >
                             <PhCaretDown class="size-4 transition-transform" />
                             <span class="sr-only">{{ trans('nav.toggle', { group: label(item) }) }}</span>

@@ -8,5 +8,6 @@ return [
         'lead' => 'Welcome to DMV v2 Beta!',
         'body' => 'This is a copy of dmv-rom.ca and is replaced every night. Changes here don’t sync to dmv-rom.ca and will be gone tomorrow. Real work continues at dmv-rom.ca.',
         'read_more' => 'Read more',
+        'close' => 'Close the Beta banner',
     ],
 ];

@@ -30,7 +30,7 @@ withDefaults(defineProps<Props>(), {
             <AppContent>
                 <!-- The Beta banner (#1178) heads the content column, not the page: above the
                      sticky top bar it would push the bar down past the fixed rail's offset. -->
-                <BetaBanner />
+                <BetaBanner closable />
                 <AppSidebarHeader :breadcrumbs="breadcrumbs" />
                 <slot />
                 <AppFooter />

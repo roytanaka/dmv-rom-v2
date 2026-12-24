@@ -18,7 +18,7 @@ use RuntimeException;
  * become v2's Group tree.
  *
  * The import owns a Group's name, parent and lifecycle. Every other column is v2's: it gets a
- * first value when the import makes the Group (slug, Kind, capabilities, the About text) and is
+ * first value when the import makes the Group (slug, Kind, capabilities, the About text, the logo) and is
  * never written again, so a Group changed in DMV Settings keeps its settings.
  *
  * The tree: the `Members` pseudo-committee is the DMV root; each committee sits under the
@@ -83,6 +83,7 @@ final class GroupImporter implements Importer
             $this->put(self::COMMITTEE, $row->ID, self::name($row), $parentId, (int) $row->Active === 1, $map['slug'], $this->newGroup($map['kind'], [
                 'display_order' => $map['display_order'] ?? (int) $row->DisplayOrder,
                 'description' => self::about($row->aboutUs),
+                'logo_key' => $map['logo'] ?? null,
                 'has_scheduling' => (int) $row->HasSchedule === 1,
                 // ADR-0039 §1: Objects are on for Gallery Interpreters only, as v2's seed has it.
                 'has_objects' => $symbol === 'gi',

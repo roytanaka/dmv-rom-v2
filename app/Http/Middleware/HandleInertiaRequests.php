@@ -20,6 +20,7 @@ use App\Personas\PersonaDrift;
 use App\Support\AppVersion;
 use App\Support\Authorization\GatedEntry;
 use App\Support\Authorization\NoneTierPages;
+use App\Support\BetaBanner;
 use App\Support\Communications\FlashMessagePopup;
 use App\Support\FeedbackIdentity;
 use App\Support\Flags\Flags;
@@ -138,9 +139,10 @@ class HandleInertiaRequests extends Middleware
             // email says so while the mail switch is on. Invitation sheets are exempt.
             'composerEmailHeld' => BetaMailSwitch::on(),
             // The Beta banner (ADR-0035 §6, #1178): on every page, the sign-in pages too, while
-            // the Beta mail switch is on, so Beta has one switch. It cannot be closed. Null
-            // turns it off; else the Beta FAQ's link in the page's language, readable by a guest.
-            'betaBanner' => BetaMailSwitch::on()
+            // the Beta mail switch is on, so Beta has one switch. A signed-in Member can
+            // close it until their next sign-in (#1243). Null hides it; else the Beta FAQ's link in
+            // the page's language, readable by a guest.
+            'betaBanner' => BetaMailSwitch::on() && ! BetaBanner::isClosed($request)
                 ? ['faqHref' => $this->localizedPath('routes.help.show', ['article' => HelpManifest::BETA_FAQ])]
                 : null,
             // The Flash Message pop-up (ADR-0043 §5): the Member's live, unhidden messages on the
