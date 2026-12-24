@@ -54,7 +54,7 @@ The setting is on the **Group**, not the Schedule. GI is self-serve as a Group, 
 
 **Object clash is a hard block, on the server.** A Sign-up may not carry an Object that another Sign-up carries on a Shift whose time range overlaps, on any Shift in the Group, regular or event, excluding the row being edited. Legacy runs the same check three ways in the browser and once more against events; one overlap query replaces all four, and it runs where legacy's does not, which is the security half of the faithful-port rule.
 
-**What an Object is not.** Legacy's `giArtefact` is 452 rows of a GI content catalog — gallery themes, resources, links to files — of which 144 are flagged _has object_. The 144 are what scheduling needs, by name. Photos, gallery themes and the catalog stay with the content catalog capability of [ADR-0010](0010-group-model.md), which is not built; when it lands, it links to this list rather than replacing it.
+**What an Object is not.** Legacy's `giArtefact` is 452 rows of a GI content catalog — gallery themes, resources, links to files — of which 144 are flagged _has object_. The 144 are what scheduling needs, by name. Photos, gallery themes and the catalog stay with the content catalog capability of [ADR-0010](0010-group-model.md), which is not built; when it lands, it links to this list rather than replacing it. _(Amended 2026-12-23, [#1245](https://github.com/roytanaka/dmv-rom-v2/issues/1245): the content catalog merged into the Document library ([ADR-0030](0030-document-library.md)), and every `giArtefact` row that legacy shows now imports as a Document, the Objects' own rows included.)_
 
 ### 4. Off-site kinds and the object hold
 
@@ -87,7 +87,7 @@ The alternatives were to accept a 25% drop in every GI's reported number, or to 
 - **The weekly template** (`giweeklySchedule`) and the **month-close prune**. The first only ever supplied start times (§2); the second deletes rows this model never creates.
 - **The station categories** (General Museum, Natural History, World Cultures, Special Exhibition, Special Events). The picker sorts by category then name in legacy; ours is a flat, searchable list. A column for grouping is #567's call if 95 names prove too many to scan.
 - **The sign-in page's network gate.** Dead in legacy, and the kiosk is closed (ADR-0023).
-- **Photos and the rest of `giArtefact`.** Content catalog, not scheduling (§3). _(Amended 2026-12-15: the `Comment` of a `hasObject = 1` row is now ported, as the Object's comment; [ADR-0039 §3a](0039-objects-tab-and-capability.md).)_
+- **Photos and the rest of `giArtefact`.** Content catalog, not scheduling (§3). _(Amended 2026-12-15: the `Comment` of a `hasObject = 1` row is now ported, as the Object's comment; [ADR-0039 §3a](0039-objects-tab-and-capability.md).)_ _(Amended 2026-12-23, #1245: the files of `giArtefact` are now ported, as Documents under Information Packages. The five categories above are their top-level Folders.)_
 - **Legacy's three ObjectID string searches and the `override` flag.** Replaced by §3 and §5.
 
 ### 10. Import mapping

@@ -7,9 +7,11 @@ use App\Enums\DocumentVisibility;
 use App\Enums\MeetingFileKind;
 use App\Legacy\DocumentFiles;
 use App\Legacy\Importer;
+use App\Legacy\Maps\DataSheetMap;
 use App\Legacy\Maps\GroupMap;
 use App\Legacy\Run;
 use App\Legacy\TableSync;
+use App\Legacy\UniqueNames;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\DocumentFolder;
@@ -23,8 +25,9 @@ use Illuminate\Support\Carbon;
 use Ramsey\Uuid\Uuid;
 
 /**
- * The document libraries (#1127, spec #1114, ADR-0030): Legacy's general library and the Data
- * Sheets of Docents and ROMWalks become each Group's Folders, Document categories and Documents.
+ * The document libraries (#1127, spec #1114, ADR-0030): Legacy's general library and the tables
+ * some Groups kept their own documents in become each Group's Folders, Document categories and
+ * Documents.
  * Only what Legacy shows imports: a row switched off, or under a Topic, Sub-topic, section, tour
  * or walk switched off, does not. After the run commits, {@see DocumentFiles} copies the files.
  *
@@ -34,14 +37,18 @@ use Ramsey\Uuid\Uuid;
  *   both go to the DMV root. A committee's private Topic is read by the Group, any other by every
  *   Member. A sub-committee's Topics are the sub-group's only: Legacy showed them on the
  *   sub-committee's own page.
- * - Docents' Data Sheets: a tour category (`docentCategory`) is a top-level Folder, its sections
- *   (`docentsection`) its Document categories, a tour (`docenttour`) a Folder under its section,
- *   a sheet (`docentFactsheet`) a Document. The root's Document categories keep the Data Sheets
- *   apart from the Publications (ADR-0030 §4).
+ * - The Data Sheets of Docents, and their copies at Gallery Interpreters, Guides du ROM and
+ *   ROMForYou (#1245), by one method over {@see DataSheetMap}: a category is a top-level Folder,
+ *   its sections its Document categories, a gallery (a Docents tour, a ROMForYou presentation) a
+ *   Folder, a sheet a Document. The root's Document categories keep them, under their Legacy
+ *   menu's name, apart from the Topics, under Publications (ADR-0030 §4).
  * - ROMWalks' Data Sheets: a top-level "Walks" Folder holds a Folder per walk (`walkerWalk`) that
- *   has sheets (`walkerFactsheet`).
- * - Legacy's "original" files, which only Chairs saw, go in a top-level "Originals" Folder read
- *   by the Group, under copies of their Topic and Sub-topic Folders (ADR-0030 §9).
+ *   has a script, a map or sheets (`walkerFactsheet`).
+ * - Les Amis Francophiles' presentations (`famisPresentation`, #1245): one top-level
+ *   "Présentations" Folder with every file of every talk Legacy shows, as Legacy's one list. A
+ *   title starts with the talk's number, so the files sort in order.
+ * - Legacy's "original" files, which only officers saw, go in a top-level "Originals" Folder read
+ *   by the Group, under copies of the Folders they were in (ADR-0030 §9).
  * - Meeting files (ADR-0044 §4, §7): the agenda, minutes and up to six reports of a `Meeting`
  *   attach to the meeting {@see HoursImporter} imported, as `meeting_files`, not to the Group's
  *   library. Executive meetings' and hidden meetings' files import too: the meeting's
@@ -82,8 +89,11 @@ final class DocumentImporter implements Importer
     /** @var array<string, int> v2 Group id by lowercase committee symbol */
     private array $committees;
 
-    /** @var array<string, true> "group|parent|lowercase name" of the Folders and categories this run named */
+    /** @var array<string, true> "group|parent|name key" of the Folders and categories this run named */
     private array $names = [];
+
+    /** @var array<int, string> committee symbol by Group id, of the Groups with Data Sheets */
+    private array $dataSheetGroups = [];
 
     /** @var array<int, int> the Originals Folder by Group id */
     private array $originals = [];
@@ -104,22 +114,21 @@ final class DocumentImporter implements Importer
             $this->committees['home'] = $this->committees['members'];
         }
 
-        // Docents' root categories first: their Topics sit under Publications.
-        $publications = $this->importDocentDataSheets();
-        $this->importLibrary($publications);
+        // Before the general library: the Topics of a Group with Data Sheets sit under Publications.
+        foreach (array_keys(DataSheetMap::LIBRARIES) as $symbol) {
+            $this->importDataSheets($symbol);
+        }
+        $this->importLibrary();
         $this->importWalkerDataSheets();
+        $this->importPresentations();
         $this->importMeetingFiles();
 
         $files = $this->files;
         $run->afterCommit(fn () => (new DocumentFiles)->copy($run, $files));
     }
 
-    /**
-     * The general library: Topics, Sub-topics and sheets.
-     *
-     * @param  array<int, int>  $topicCategory  the root Document category a Group's Topics go under
-     */
-    private function importLibrary(array $topicCategory): void
+    /** The general library: Topics, Sub-topics and sheets. */
+    private function importLibrary(): void
     {
         $legacy = $this->run->legacy;
 
@@ -146,7 +155,7 @@ final class DocumentImporter implements Importer
             }
 
             $visibility = $sub === 0 && (int) $row->isPrivate === 0 ? DocumentVisibility::Members : DocumentVisibility::Group;
-            $folder = $this->folder('InfoCategory', $row->ID, $groupId, null, $name, $visibility, $topicCategory[$groupId] ?? null);
+            $folder = $this->folder('InfoCategory', $row->ID, $groupId, null, $name, $visibility, $this->publications($groupId));
             $topics[(int) $row->ID] = ['group' => $groupId, 'folder' => $folder, 'name' => $name];
         }
 
@@ -187,84 +196,108 @@ final class DocumentImporter implements Importer
     }
 
     /**
-     * Docents' Data Sheets: tour categories, sections, tours and sheets. Returns the Publications
-     * category of the Docents' root, by Group id, for their Topics.
-     *
-     * @return array<int, int>
+     * One Group's Data Sheets ({@see DataSheetMap}): categories, sections, galleries and their
+     * documents.
      */
-    private function importDocentDataSheets(): array
+    private function importDataSheets(string $symbol): void
     {
+        $map = DataSheetMap::LIBRARIES[$symbol];
         $legacy = $this->run->legacy;
-        $groupId = $this->committees['docent'] ?? null;
-        $tourCategories = $legacy->rows($legacy->table('docentCategory')->orderBy('ID'))->all();
+        $groupId = $this->committees[$symbol] ?? null;
+        $rows = $legacy->rows($legacy->table($map['category']['table'])
+            ->when($map['category']['active'], fn ($query) => $query->where('Active', 1))
+            ->orderBy('ID'))->all();
 
-        if ($groupId === null || $tourCategories === []) {
-            return [];
+        if ($groupId === null || $rows === []) {
+            return;
         }
 
-        $dataSheets = $this->category('library', 'docent:data-sheets', $groupId, null, 'Data Sheets');
-        $publications = $this->category('library', 'docent:publications', $groupId, null, 'Publications');
+        $this->dataSheetGroups[$groupId] = $symbol;
+        $menu = $this->category('library', "{$symbol}:data-sheets", $groupId, null, $map['menu']);
 
-        /** @var array<int, array{folder: int, name: string}> $folders */
-        $folders = [];
-        foreach ($tourCategories as $row) {
-            $name = self::name($row->TourCategory, "Category {$row->ID}");
-            $folders[(int) $row->ID] = [
-                'folder' => $this->folder('docentCategory', $row->ID, $groupId, null, $name, DocumentVisibility::Group, $dataSheets),
+        /** @var array<int, array{folder: int, name: string}> $categories */
+        $categories = [];
+        foreach ($rows as $row) {
+            $name = self::name($row->{$map['category']['name']}, "Category {$row->ID}");
+            $categories[(int) $row->ID] = [
+                'folder' => $this->folder($map['category']['table'], $row->ID, $groupId, null, $name, $map['visibility'], $menu),
                 'name' => $name,
             ];
         }
 
-        /** @var array<int, array{category: int, tourCategory: int}> $sections */
+        /** @var array<int, array{id: int, category: int}> $sections */
         $sections = [];
-        foreach ($legacy->rows($legacy->table('docentsection')->where('Active', 1)->orderBy('ID')) as $row) {
-            $parent = $folders[(int) $row->CategoryID] ?? null;
+        if ($map['section'] !== null) {
+            foreach ($legacy->rows($legacy->table($map['section']['table'])->where('Active', 1)->orderBy('ID')) as $row) {
+                $parent = $categories[(int) $row->CategoryID] ?? null;
 
-            if ($parent !== null) {
-                $sections[(int) $row->ID] = [
-                    'category' => $this->category('docentsection', $row->ID, $groupId, $parent['folder'], self::name($row->SectionName, "Section {$row->ID}")),
-                    'tourCategory' => (int) $row->CategoryID,
-                ];
+                if ($parent !== null) {
+                    $name = self::name($row->{$map['section']['name']}, "Section {$row->ID}");
+                    $sections[(int) $row->ID] = [
+                        'id' => $this->category($map['section']['table'], $row->ID, $groupId, $parent['folder'], $name),
+                        'category' => (int) $row->CategoryID,
+                    ];
+                }
             }
         }
 
-        /** @var array<int, array{folder: int, name: string, tourCategory: int}> $tours */
-        $tours = [];
-        foreach ($legacy->rows($legacy->table('docenttour')->where('Active', 1)->orderBy('ID')) as $row) {
-            $section = $sections[(int) $row->SectionID] ?? null;
+        $galleryTable = $map['gallery']['table'];
+        /** @var array<int, array{folder: int, name: string, category: int}> $galleries */
+        $galleries = [];
+        foreach ($legacy->rows($legacy->table($galleryTable)->where('Active', 1)->orderBy('ID')) as $row) {
+            $sectionId = $map['gallery']['section'] === null ? 0 : (int) $row->{$map['gallery']['section']};
+            $section = $sections[$sectionId] ?? null;
+            $categoryId = $map['gallery']['category'] === null ? ($section['category'] ?? 0) : (int) $row->{$map['gallery']['category']};
 
-            if ($section !== null) {
-                $name = self::name($row->Name, "Tour {$row->ID}");
-                $tours[(int) $row->ID] = [
-                    'folder' => $this->folder('docenttour', $row->ID, $groupId, $folders[$section['tourCategory']]['folder'], $name, null, $section['category']),
-                    'name' => $name,
-                    'tourCategory' => $section['tourCategory'],
-                ];
-            }
-        }
-
-        foreach ($legacy->rows($legacy->table('docentFactsheet')->orderBy('ID')) as $row) {
-            $tourId = (int) $row->TourID;
-            $tour = $tours[$tourId] ?? null;
-
-            if ($tour === null) {
+            // Legacy shows a gallery only under its own live category and section.
+            if (! isset($categories[$categoryId]) || ($sectionId !== 0 && ($section === null || $section['category'] !== $categoryId))) {
                 continue;
             }
 
-            $folder = $tour['folder'];
-            if ((int) $row->Original === 1) {
-                $tourCategory = $tour['tourCategory'];
-                $folder = $this->folder('docentCategory'.self::ORIGINAL, $tourCategory, $groupId, $this->originals($groupId), $folders[$tourCategory]['name']);
-                $folder = $this->folder('docenttour'.self::ORIGINAL, $tourId, $groupId, $folder, $tour['name']);
-            }
+            $name = self::name($row->Name, "Gallery {$row->ID}");
+            $folder = $this->folder($galleryTable, $row->ID, $groupId, $categories[$categoryId]['folder'], $name, null, $section['id'] ?? null);
+            $galleries[(int) $row->ID] = ['folder' => $folder, 'name' => $name, 'category' => $categoryId];
 
-            $this->document('docentFactsheet', $row, $groupId, $folder);
+            $this->fileColumns($galleryTable, $row, $groupId, $folder, $map['files']);
         }
 
-        return [$groupId => $publications];
+        if ($map['sheets'] === null) {
+            return;
+        }
+
+        foreach ($legacy->rows($legacy->table($map['sheets']['table'])->orderBy('ID')) as $row) {
+            $galleryId = (int) $row->{$map['sheets']['gallery']};
+            $gallery = $galleries[$galleryId] ?? null;
+
+            if ($gallery === null) {
+                continue;
+            }
+
+            $folder = $gallery['folder'];
+            if ((int) $row->Original === 1) {
+                $categoryId = $gallery['category'];
+                $folder = $this->folder($map['category']['table'].self::ORIGINAL, $categoryId, $groupId, $this->originals($groupId), $categories[$categoryId]['name']);
+                $folder = $this->folder($galleryTable.self::ORIGINAL, $galleryId, $groupId, $folder, $gallery['name']);
+            }
+
+            $this->document($map['sheets']['table'], $row, $groupId, $folder);
+        }
     }
 
-    /** ROMWalks' Data Sheets: a Folder per live walk that has sheets, in one "Walks" Folder. */
+    /** The root Document category a Group's Topics go under: Publications beside Data Sheets, else none. */
+    private function publications(int $groupId): ?int
+    {
+        $symbol = $this->dataSheetGroups[$groupId] ?? null;
+
+        if ($symbol === null) {
+            return null;
+        }
+
+        return $this->categories->idOf('library', "{$symbol}:publications")
+            ?? $this->category('library', "{$symbol}:publications", $groupId, null, 'Publications');
+    }
+
+    /** ROMWalks' Data Sheets: a Folder per live walk that has a script, a map or sheets, in one "Walks" Folder. */
     private function importWalkerDataSheets(): void
     {
         $legacy = $this->run->legacy;
@@ -274,23 +307,63 @@ final class DocumentImporter implements Importer
             return;
         }
 
-        $walks = $legacy->rows($legacy->table('walkerWalk')->where('Active', 1)->orderBy('ID'))
-            ->mapWithKeys(fn (object $row) => [(int) $row->ID => self::name($row->Name, "Walk {$row->ID}")])
-            ->all();
+        $walks = $legacy->rows($legacy->table('walkerWalk')->where('Active', 1)->orderBy('ID'))->keyBy('ID')->all();
+        $folderOf = fn (int $walkId): int => $this->folder('walkerWalk', $walkId, $groupId,
+            $this->folder('library', 'walker:walks', $groupId, null, 'Walks', DocumentVisibility::Group),
+            self::name($walks[$walkId]->Name, "Walk {$walkId}"));
 
-        $folders = [];
         foreach ($legacy->rows($legacy->table('walkerFactsheet')->orderBy('ID')) as $row) {
-            $walkId = (int) $row->WalkID;
+            if (isset($walks[(int) $row->WalkID])) {
+                $this->document('walkerFactsheet', $row, $groupId, $folderOf((int) $row->WalkID));
+            }
+        }
 
-            if (! isset($walks[$walkId])) {
+        foreach ($walks as $walkId => $row) {
+            if (trim($row->ScriptFilename.$row->MapFilename) !== '') {
+                $this->fileColumns('walkerWalk', $row, $groupId, $folderOf($walkId), ['ScriptFilename' => 'Full Script', 'MapFilename' => 'Map of walk']);
+            }
+        }
+    }
+
+    /**
+     * Les Amis Francophiles' presentations: every file of every talk Legacy shows, in one Folder.
+     * A talk with several files puts each one's Legacy name after the title. The description
+     * keeps the columns Legacy listed beside it: the date, the presenter and the reviewer.
+     */
+    private function importPresentations(): void
+    {
+        $legacy = $this->run->legacy;
+        $groupId = $this->committees['famis'] ?? null;
+
+        if ($groupId === null) {
+            return;
+        }
+
+        foreach ($legacy->rows($legacy->table('famisPresentation')->where('ShowHide', 1)->orderBy('ID')) as $row) {
+            $files = array_filter(range(1, 6), fn (int $n) => trim((string) $row->{"Reports{$n}URL"}) !== '');
+
+            if ($files === []) {
                 continue;
             }
 
-            $folders[$walkId] ??= $this->folder('walkerWalk', $walkId, $groupId,
-                $this->folder('library', 'walker:walks', $groupId, null, 'Walks', DocumentVisibility::Group),
-                $walks[$walkId]);
+            $folder = $this->folder('library', 'famis:presentations', $groupId, null, 'Présentations', DocumentVisibility::Members);
+            $talk = self::name($row->Education, "Présentation {$row->ID}");
+            $presenter = self::text($row->Presenter);
+            $reviewer = self::text($row->Researcher);
+            // French in every language: it is the Group's own content, with Legacy's column names.
+            $description = implode(' · ', array_filter([
+                str_starts_with($row->_When, '0000') ? null : substr($row->_When, 0, 10),
+                $presenter === null ? null : "Présentateur : {$presenter}",
+                $reviewer === null ? null : "Relecteur : {$reviewer}",
+            ]));
 
-            $this->document('walkerFactsheet', $row, $groupId, $folders[$walkId]);
+            $titles = [];
+            foreach ($files as $n) {
+                $suffix = count($files) > 1 ? ' ('.self::name($row->{"Reports{$n}Name"}, "Report {$n}").')' : '';
+                $titles["Reports{$n}URL"] = mb_substr($talk, 0, max(0, 255 - mb_strlen($suffix))).$suffix;
+            }
+
+            $this->fileColumns('famisPresentation', $row, $groupId, $folder, $titles, self::text($description));
         }
     }
 
@@ -334,7 +407,7 @@ final class DocumentImporter implements Importer
                 $title = trim((string) $row->Description);
                 $label = 'Meeting file "'.($title === '' ? '' : "{$title}: ").($name ?? ucfirst($key)).'" ('.HoursImporter::MEETING." {$row->ID})";
 
-                $file = $this->file($target, $label, str_starts_with(strtolower($target), 'http'));
+                $file = $this->file($target, $label, self::isAddress($target));
 
                 if ($file !== null) {
                     $meetingFiles->put(HoursImporter::MEETING, "{$row->ID}:{$key}", [
@@ -393,55 +466,83 @@ final class DocumentImporter implements Importer
 
     /**
      * Write a Folder or Document category, whose name is unique in its place. A new one whose
-     * name v2 already has there takes over v2's row if v2 made it. If an import made it (a
-     * Legacy row switched off today, whose row the run deletes at its end), the new one takes
-     * its Legacy key in its name until the old row is gone, so the run never trips the unique
-     * index.
+     * name v2 already has there takes over v2's row if v2 made it. Any other row that still has
+     * the name (one Legacy switched off or renamed today, or one v2 made) keeps it until the run
+     * ends, so this one takes its Legacy key in its name until the next run. The run never trips
+     * the unique index.
      *
      * @param  Builder<DocumentFolder>|Builder<DocumentCategory>  $sameName  the rows in the same place
      * @param  array<string, mixed>  $owned
      */
     private function place(TableSync $sync, string $source, int|string $key, Builder $sameName, array $owned): int
     {
-        if (! $sync->has($source, $key)) {
-            $existing = $sameName->where('name', $owned['name'])->value('id');
+        $existing = $sameName->where('name', $owned['name'])->value('id');
 
-            if ($existing !== null && ! $sync->isKeyed($existing)) {
+        if ($existing !== null && $existing !== $sync->knownId($source, $key)) {
+            if (! $sync->has($source, $key) && ! $sync->isKeyed($existing)) {
                 return $sync->adopt($source, $key, $existing, $owned);
             }
 
-            if ($existing !== null) {
-                $owned['name'] = "{$owned['name']} ({$key})";
-            }
+            $owned['name'] = "{$owned['name']} ({$key})";
         }
 
         return $sync->put($source, $key, $owned);
     }
 
     /** Write one Document from a Legacy sheet row (`Name`, `Filename`, `Comment`, `Update`). */
-    private function document(string $source, object $row, int $groupId, int $folderId, bool $isLink = false): void
+    private function document(string $source, object $row, int $groupId, int $folderId, ?bool $isLink = null): void
     {
-        $title = self::text($row->Name);
-        $file = $this->file((string) $row->Filename, 'Document "'.($title ?? '').'" ('.$source.' '.$row->ID.')', $isLink);
+        $this->putDocument($source, $row->ID, $row->ID, $groupId, $folderId, self::text($row->Name), $row->Filename, $isLink, [
+            'description' => self::text($row->Comment),
+            'uploaded_at' => self::instant($row->Update),
+            // Only a sheet names its uploader. One whose Member row Legacy deleted has none.
+            'uploaded_by_id' => MemberImporter::memberId($this->run, $row->MemberID ?? null),
+        ]);
+    }
+
+    /**
+     * Write a Document for each file column of a Legacy row that is filled in. One row can have
+     * several, so the key is the row's ID and the column. Legacy keeps no upload date for them.
+     *
+     * @param  array<string, string>  $columns  the Document's title by column
+     */
+    private function fileColumns(string $source, object $row, int $groupId, int $folderId, array $columns, ?string $description = null): void
+    {
+        foreach ($columns as $column => $title) {
+            if (trim((string) $row->{$column}) !== '') {
+                $this->putDocument($source, "{$row->ID}:{$column}", $row->ID, $groupId, $folderId, $title, $row->{$column}, null, [
+                    'description' => $description,
+                    'uploaded_at' => null,
+                    'uploaded_by_id' => null,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Write one Document, unless its row names no file and no web address.
+     *
+     * @param  bool|null  $isLink  null: a link when the target starts like a web address
+     * @param  array{description: ?string, uploaded_at: ?Carbon, uploaded_by_id: ?int}  $details
+     */
+    private function putDocument(string $source, int|string $key, int|string $rowId, int $groupId, int $folderId, ?string $title, ?string $target, ?bool $isLink, array $details): void
+    {
+        $isLink ??= self::isAddress($target);
+        $file = $this->file((string) $target, 'Document "'.($title ?? '').'" ('.$source.' '.$rowId.')', $isLink);
 
         if ($file === null) {
             return;
         }
 
-        $owned = [
+        $this->documents->put($source, $key, [
             'group_id' => $groupId,
             'folder_id' => $folderId,
             'category_id' => null,
             'title' => $title,
-            'description' => self::text($row->Comment),
             'kind' => $isLink ? DocumentKind::Link : DocumentKind::File,
             ...$file,
-            'uploaded_at' => self::instant($row->Update),
-            // Only a sheet names its uploader. One whose Member row Legacy deleted has none.
-            'uploaded_by_id' => MemberImporter::memberId($this->run, $row->MemberID ?? null),
-        ];
-
-        $this->documents->put($source, $row->ID, $owned);
+            ...$details,
+        ]);
     }
 
     /**
@@ -488,13 +589,19 @@ final class DocumentImporter implements Importer
      */
     private function unique(string $place, string $name, int|string $key): string
     {
-        if (isset($this->names[$place.'|'.mb_strtolower($name)])) {
+        if (isset($this->names[$place.'|'.UniqueNames::key($name)])) {
             $name = "{$name} ({$key})";
         }
 
-        $this->names[$place.'|'.mb_strtolower($name)] = true;
+        $this->names[$place.'|'.UniqueNames::key($name)] = true;
 
         return $name;
+    }
+
+    /** Whether a Legacy file column holds a web address, not a path. */
+    private static function isAddress(?string $target): bool
+    {
+        return preg_match('#^\s*https?://#i', (string) $target) === 1;
     }
 
     /** Legacy text, trimmed; null when empty. */
