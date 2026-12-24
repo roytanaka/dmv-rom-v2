@@ -18,7 +18,7 @@
 //
 // A `soon` item is a capability slot whose feature hasn't shipped — rendered muted and
 // NON-navigable (no link) in both modes, with the optional `soonLabel` marker. External
-// tabs (e.g. Renew Membership) render as visibly outbound links.
+// tabs open in a new tab and carry the ExternalLinkMark (#1244).
 import { activeSectionHref } from '@/chrome/activeSection';
 import type { NavNode } from '@/chrome/types';
 import ExternalLinkMark from '@/components/ExternalLinkMark.vue';
