@@ -8,6 +8,17 @@ accepted: 2026-10-07
 
 From a grilling session on 2026-10-07. [ADR-0010](0010-group-model.md) listed two capabilities for files: the **document library** and the **content catalog**. Legacy research shows both are the same thing from a reader's view: files in a hierarchy that a Group arranges the way it likes. Legacy's general library is Topic → Sub-topic → file. Docents' Data Sheets are Category → Section → Tour → file. Outreach, Gallery Interpreters, Guides du ROM and ROMWalks each keep a near copy of the Data Sheets pattern. This ADR merges them into one **Document library** and settles its shape. See `GLOSSARY.md` for **Document library**, **Document**, **Folder**, **Document category** and **Librarian**.
 
+> **Note (2026-12-23, [#1245](https://github.com/roytanaka/dmv-rom-v2/issues/1245)): where each near copy is, and that it imports.** The nightly import now brings every Group's own document tables. Each keeps its legacy menu's name as a Document category at the library root, and the Topics of the same Group go under Publications.
+>
+> | Group                | Legacy tables                                                         | Root category        | Visibility |
+> | -------------------- | --------------------------------------------------------------------- | -------------------- | ---------- |
+> | Docents              | `docentCategory` → `docentsection` → `docenttour` → `docentFactsheet` | Data Sheets          | `group`    |
+> | Gallery Interpreters | `giCategory` → `giGalleryTheme` → `giArtefact`                        | Information Packages | `members`  |
+> | Guides du ROM        | `gdrCategory` → `gdrGalleryTheme` → `gdrArtefact`                     | Données              | `members`  |
+> | ROMForYou (Outreach) | `outreachCategory` → `outreachSubject` → `outreachGalleryTheme`       | Education            | `group`    |
+>
+> A ROMForYou presentation is a row with two file columns, so it is a Folder with a PowerPoint and a script. ROMWalks' "Walks" Folder also takes each walk's script and map (`walkerWalk`), for the Group. Les Amis Francophiles kept a flat list of talks (`famisPresentation`): it is one top-level Folder, "Présentations", for every Member. `members` is used where legacy gave the menu to every Member with full access.
+
 ## Decision
 
 1. **The content catalog merges into the Document library.** There is one capability, `has_documents`. The `has_content_catalog` flag and the Content Maintainer role are removed. The **Librarian** uploads, arranges, categorizes, replaces and deletes Documents in their Group.

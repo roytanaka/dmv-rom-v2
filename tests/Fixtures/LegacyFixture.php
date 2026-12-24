@@ -36,6 +36,8 @@ final class LegacyFixture
         'MembersCategoryFees', 'MembersServiceAwards', 'MembersSkills', 'MembersSkillsCategory',
         'InfoCategory', 'InfoSubject', 'InfoSheet',
         'docentCategory', 'docentsection', 'docenttour', 'docentFactsheet', 'walkerWalk', 'walkerFactsheet',
+        'giCategory', 'gdrCategory', 'gdrGalleryTheme', 'gdrArtefact',
+        'outreachCategory', 'outreachSubject', 'outreachGalleryTheme', 'famisPresentation',
         ...self::RECORDS_TABLES,
         'donations',
     ];
@@ -132,8 +134,12 @@ final class LegacyFixture
     /**
      * The document libraries (#1127): the general library (`InfoCategory` Topics, `InfoSubject`
      * Sub-topics, `InfoSheet` files and links), Docents' Data Sheets (`docentCategory` →
-     * `docentsection` → `docenttour` → `docentFactsheet`) and ROMWalks' (`walkerWalk` →
-     * `walkerFactsheet`).
+     * `docentsection` → `docenttour` → `docentFactsheet`) and ROMWalks' (`walkerWalk`, with its
+     * script and map → `walkerFactsheet`). The other Groups' own tables (#1245): Gallery
+     * Interpreters' (`giCategory` → `giGalleryTheme` → `giArtefact`, the last two made with the
+     * Objects tables), Guides du ROM's (`gdrCategory` → `gdrGalleryTheme` → `gdrArtefact`),
+     * ROMForYou's (`outreachCategory` → `outreachSubject` → `outreachGalleryTheme`, which holds
+     * its two files) and Les Amis Francophiles' `famisPresentation`.
      */
     private static function createDocumentTables(): void
     {
@@ -239,6 +245,88 @@ final class LegacyFixture
             $table->timestamp('Update')->useCurrent();
             $table->mediumText('Comment')->nullable();
             $table->tinyInteger('sequenceID')->default(0);
+        });
+
+        $schema->create('giCategory', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('TourCategory', 255)->nullable();
+        });
+
+        // Legacy declares the names of the categories and galleries latin1 inside a utf8 table.
+        $schema->create('gdrCategory', function (Blueprint $table) {
+            $table->charset('utf8mb3');
+            $table->integer('ID', true);
+            $table->string('TourCategory', 255)->charset('latin1')->nullable();
+        });
+
+        $schema->create('gdrGalleryTheme', function (Blueprint $table) {
+            $table->charset('utf8mb3');
+            $table->integer('ID', true);
+            $table->string('Name', 255)->charset('latin1');
+            $table->string('Floor', 15)->charset('latin1')->default('1');
+            $table->integer('CategoryID')->default(1);
+            $table->boolean('Active')->default(true);
+        });
+
+        $schema->create('gdrArtefact', function (Blueprint $table) {
+            $table->charset('utf8mb3');
+            $table->integer('ID', true);
+            $table->string('Name', 255);
+            $table->string('Filename', 255);
+            $table->string('Comment', 255)->default('');
+            $table->timestamp('Update')->useCurrent();
+            $table->integer('GalleryID');
+            $table->tinyInteger('Original')->default(0);
+        });
+
+        $schema->create('outreachCategory', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->char('Name', 50)->nullable();
+            $table->tinyInteger('Active')->default(1);
+            $table->tinyInteger('forTourUse')->default(0);
+        });
+
+        $schema->create('outreachSubject', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Name', 255);
+            $table->integer('CategoryID')->default(1);
+            $table->boolean('Active')->default(true);
+        });
+
+        $schema->create('outreachGalleryTheme', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->string('Name', 255);
+            $table->integer('SubjectID')->default(0);
+            $table->integer('CategoryID')->default(1);
+            $table->string('Powerpoint', 255)->nullable();
+            $table->string('Script', 255)->nullable();
+            $table->boolean('Active')->default(true);
+            $table->tinyInteger('showPDF')->default(0);
+            $table->string('PDFSlides', 255)->nullable();
+            $table->string('PDFText', 255)->nullable();
+        });
+
+        $schema->create('famisPresentation', function (Blueprint $table) {
+            $table->charset('latin1');
+            $table->integer('ID', true);
+            $table->char('Description', 50)->default('');
+            $table->dateTime('_When');
+            $table->char('Presenter', 50)->default('');
+            $table->char('Researcher', 255)->nullable();
+            $table->tinyInteger('ShowHide')->default(1);
+            $table->string('Reports1URL', 255)->nullable();
+            $table->string('Reports1Name', 30)->default('Reports');
+
+            foreach (range(2, 6) as $n) {
+                $table->string("Reports{$n}URL", 255)->default('');
+                $table->string("Reports{$n}Name", 255)->default("Report {$n}");
+            }
+
+            $table->string('Education', 255)->charset('utf8mb3')->default('');
         });
     }
 
