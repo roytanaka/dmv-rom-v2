@@ -2,7 +2,7 @@
 // A help article (#517, PRD #516, ADR-0025). Renders one article's server-sanitized
 // HTML under its breadcrumb and title. The Markdown is rendered and sanitized on the
 // server (HTML input stripped, unsafe links off), so the body is trusted chrome by
-// the time it reaches v-html. The breadcrumb (Help › Section › Title) is resolved at
+// the time it reaches SavedHtml. The breadcrumb (Help › Section › Title) is resolved at
 // the request locale on the server, so it needs no client-side translation. Tip and
 // Note blockquotes arrive as `.callout` blocks carrying `data-callout` (#617).
 // Previous and Next (#620) follow the manifest's published order across sections;
@@ -17,6 +17,7 @@
 // of the help centre's links, which all need sign-in.
 import HelpTopics from '@/components/HelpTopics.vue';
 import RequiredRoleBadge from '@/components/RequiredRoleBadge.vue';
+import SavedHtml from '@/components/SavedHtml.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -72,8 +73,8 @@ const neighbourClass = 'h-auto w-full flex-col gap-1 py-3 whitespace-normal';
     <AuthHeroLayout v-if="guest" wide locale-switch>
         <article class="help-article">
             <h1 class="text-rom-ink mb-4 text-xl font-semibold">{{ title }}</h1>
-            <!-- eslint-disable-next-line vue/no-v-html -- body is server-sanitized chrome (ADR-0025) -->
-            <div class="text-rom-ink flex flex-col gap-4 text-base" v-html="html" />
+            <!-- The body is server-sanitized chrome (ADR-0025) -->
+            <SavedHtml class="text-rom-ink flex flex-col gap-4 text-base" :html="html" />
         </article>
         <p class="mt-8">
             <TextLink :href="route('login')">{{ trans('auth.login.heading') }}</TextLink>
@@ -108,8 +109,8 @@ const neighbourClass = 'h-auto w-full flex-col gap-1 py-3 whitespace-normal';
                             </li>
                         </ul>
                     </nav>
-                    <!-- eslint-disable-next-line vue/no-v-html -- body is server-sanitized chrome (ADR-0025) -->
-                    <div class="text-rom-ink flex flex-col gap-4 text-base" v-html="html" />
+                    <!-- The body is server-sanitized chrome (ADR-0025) -->
+                    <SavedHtml class="text-rom-ink flex flex-col gap-4 text-base" :html="html" />
                 </article>
 
                 <section v-if="sectionArticles?.groups.length" class="flex flex-col gap-4">
@@ -241,7 +242,7 @@ const neighbourClass = 'h-auto w-full flex-col gap-1 py-3 whitespace-normal';
     color: var(--muted-foreground);
 }
 
-/* Tip and Note callouts, in the DesignNote look. The body is v-html, so the
+/* Tip and Note callouts, in the DesignNote look. The body is saved HTML, so the
    Phosphor icon (Lightbulb, Info) is its SVG path as a mask, painted rom-slate. */
 .help-article :deep(.callout) {
     position: relative;

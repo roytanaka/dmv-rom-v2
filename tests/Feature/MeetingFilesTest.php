@@ -286,9 +286,20 @@ it('lists the files for a Participant with their download links', function () {
     $props = meetingFilesTabMeeting(meetingFilesMemberOf($group), $group);
 
     expect($props['files'])->toBe([
-        ['id' => $minutes->id, 'kind' => 'minutes', 'name' => null, 'filename' => 'March minutes.pdf', 'href' => "/meeting-files/{$minutes->id}/download"],
-        ['id' => $report->id, 'kind' => 'report', 'name' => 'Treasurer', 'filename' => 'treasurer.pdf', 'href' => "/meeting-files/{$report->id}/download"],
+        ['id' => $minutes->id, 'kind' => 'minutes', 'name' => null, 'filename' => 'March minutes.pdf', 'href' => "/meeting-files/{$minutes->id}/download", 'is_link' => false],
+        ['id' => $report->id, 'kind' => 'report', 'name' => 'Treasurer', 'filename' => 'treasurer.pdf', 'href' => "/meeting-files/{$report->id}/download", 'is_link' => false],
     ]);
+});
+
+it('marks a report that is a link and not a file', function () {
+    $group = meetingFilesGroup();
+    $meeting = meetingFilesMeeting($group);
+    meetingFilesStored($meeting, ['kind' => 'report', 'name' => 'Treasurer']);
+    $meeting->files()->create(['kind' => 'report', 'name' => 'Budget', 'url' => 'https://example.test/budget']);
+
+    $files = meetingFilesTabMeeting(meetingFilesMemberOf($group), $group)['files'];
+
+    expect(array_column($files, 'is_link', 'name'))->toBe(['Treasurer' => false, 'Budget' => true]);
 });
 
 it('sends no files to a Member who is not a Participant', function () {

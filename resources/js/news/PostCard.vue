@@ -9,6 +9,7 @@
 //
 // A Pinned Post (#985) shows a pin icon and a light tint, no heading. Pin / Unpin sits in the
 // same menu, shown with the `can.pin` hint; pinning replaces the Audience's previous pin.
+import SavedHtml from '@/components/SavedHtml.vue';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -28,7 +29,7 @@ import type { PostCard } from '@/news/types';
 import { router } from '@inertiajs/vue3';
 import { PhDotsThreeVertical, PhPencilSimple, PhPushPin, PhPushPinSlash, PhTrash } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue';
 
 const props = defineProps<{ post: PostCard }>();
 
@@ -46,7 +47,8 @@ const hasActions = computed(() => props.post.can.update || props.post.can.delete
 // The body is clamped by CSS; Read more shows only when the clamp actually hides something.
 // A ResizeObserver re-measures as the card's width changes (rotation, sidebar, font load).
 
-const body = ref<HTMLElement | null>(null);
+const saved = ref<ComponentPublicInstance | null>(null);
+const body = computed(() => saved.value?.$el as HTMLElement | undefined);
 const expanded = ref(false);
 const clamped = ref(false);
 let observer: ResizeObserver | null = null;
@@ -152,12 +154,12 @@ function confirmDelete(): void {
 
         <!-- Sanitised server-side against the Broadcast allowlist (HtmlSanitizer). Long words and
              URLs wrap, and wide images or tables stay inside the card on a phone. -->
-        <div
+        <SavedHtml
             :id="`post-${post.id}-body`"
-            ref="body"
+            ref="saved"
             class="prose prose-sm text-rom-ink mt-2 max-w-none [overflow-wrap:anywhere] [&_img]:h-auto [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto"
             :class="{ 'line-clamp-6': !expanded }"
-            v-html="post.body"
+            :html="post.body"
         />
         <Button
             v-if="clamped || expanded"

@@ -351,6 +351,8 @@ export interface MeetingFile {
     name: string | null;
     filename: string | null;
     href: string;
+    /** A report that is a web address: `href` checks access, then redirects out of the app. */
+    is_link: boolean;
 }
 
 export interface Meeting {

@@ -426,10 +426,16 @@ const destroy = (meeting: Meeting) => {
                                 </TextLink>
                             </p>
 
-                            <!-- Behind the flag (#1195): the files, each through its policy-checked download. -->
+                            <!-- Behind the flag (#1195): the files, each through its policy-checked download.
+                                 A report that is a link redirects from there, out of the app (#1244). -->
                             <ul v-if="meeting.files?.length" class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
                                 <li v-for="file in meeting.files" :key="file.id">
+                                    <TextLink v-if="file.is_link" :href="file.href" external class="inline-flex items-center gap-1.5">
+                                        <PhFileText class="size-4 shrink-0" />
+                                        {{ fileLabel(file) }}
+                                    </TextLink>
                                     <a
+                                        v-else
                                         :href="file.href"
                                         class="text-rom-slate decoration-rom-slate/40 hover:text-rom-slate-700 inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
                                     >

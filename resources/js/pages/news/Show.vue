@@ -3,6 +3,7 @@
 // Group Post, the date with "edited" when edited, title and body. Opened from its title in the
 // feed, and the link the email copy and a Group's Overview point at. The server applies the
 // feed's read rules before rendering (PostPolicy::view).
+import SavedHtml from '@/components/SavedHtml.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PostByline from '@/news/PostByline.vue';
 import type { PostCard } from '@/news/types';
@@ -38,7 +39,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
                 :edited-at="post.edited_at"
             />
             <!-- Sanitised server-side against the Broadcast allowlist (HtmlSanitizer). -->
-            <div class="prose prose-sm text-rom-ink max-w-none break-words" v-html="post.body" />
+            <SavedHtml class="prose prose-sm text-rom-ink max-w-none break-words" :html="post.body" />
         </article>
     </AppLayout>
 </template>

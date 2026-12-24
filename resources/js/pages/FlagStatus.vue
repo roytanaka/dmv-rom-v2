@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SiteStatusTabs from '@/components/SiteStatusTabs.vue';
+import TextLink from '@/components/TextLink.vue';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -60,9 +61,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: title.value, href
                                 <span v-else class="text-muted-foreground">{{ trans('flag_status.no_one') }}</span>
                             </TableCell>
                             <TableCell>
-                                <a v-if="row.cleanupIssue" :href="`${issuesUrl}/${row.cleanupIssue}`" class="underline underline-offset-4"
-                                    >#{{ row.cleanupIssue }}</a
-                                >
+                                <TextLink v-if="row.cleanupIssue" :href="`${issuesUrl}/${row.cleanupIssue}`">#{{ row.cleanupIssue }}</TextLink>
                                 <span v-else class="text-destructive">{{ trans('flag_status.no_issue') }}</span>
                             </TableCell>
                         </TableRow>

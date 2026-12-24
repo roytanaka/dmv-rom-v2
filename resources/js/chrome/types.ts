@@ -46,7 +46,7 @@ interface NavNodeBase {
     href?: string;
     /** Phosphor icon component. */
     icon?: PhosphorIcon;
-    /** Leaves the app (e.g. Renew Membership) — rendered as an outbound link. */
+    /** Leaves the app — opens in a new tab with the ExternalLinkMark (#1244). */
     external?: boolean;
     /**
      * A capability slot whose feature has not shipped yet — rendered as a muted,

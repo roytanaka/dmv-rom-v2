@@ -22,6 +22,7 @@
 // translated `labelKey`) or a content GroupNode (a Group — as-authored `name`,
 // ADR-0004). `label()` branches on which kind a node is, so Group names never enter
 // the translation lookup while structural labels always do.
+import ExternalLinkMark from '@/components/ExternalLinkMark.vue';
 import NavRailItem from '@/components/NavRailItem.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
@@ -92,7 +93,8 @@ watch(hasActiveDescendant, (active) => {
             <SidebarMenuButton as-child size="lg" :is-active="isActive" :class="['h-10 text-sm', { 'font-medium': containsActive }]">
                 <a v-if="item.external" :href="item.href" target="_blank" rel="noopener noreferrer">
                     <component :is="item.icon" v-if="item.icon" />
-                    <span>{{ label(item) }}</span>
+                    <span class="truncate">{{ label(item) }}</span>
+                    <ExternalLinkMark class="shrink-0" />
                 </a>
                 <Link v-else-if="navigable" :href="item.href!" :aria-current="ariaCurrent(item.href)">
                     <component :is="item.icon" v-if="item.icon" />

@@ -2,9 +2,10 @@
 // One message in the Flash Message pop-up (#1162, ADR-0043 §5): its Audience, the sanitised body
 // clamped to a few lines with Read more / Show less, the sender, and Don't show again. Once hidden
 // it reads "This message won't pop up again" with Undo while the dialog is open.
+import SavedHtml from '@/components/SavedHtml.vue';
 import { Button } from '@/components/ui/button';
 import { trans } from 'laravel-vue-i18n';
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue';
 
 export interface FlashPopupMessage {
     id: number;
@@ -18,7 +19,8 @@ defineProps<{ message: FlashPopupMessage; hidden: boolean; busy: boolean }>();
 const emit = defineEmits<{ (e: 'hide'): void; (e: 'undo'): void }>();
 
 // The body is clamped by CSS; Read more shows only when the clamp hides something (as PostCard).
-const body = ref<HTMLElement | null>(null);
+const saved = ref<ComponentPublicInstance | null>(null);
+const body = computed(() => saved.value?.$el as HTMLElement | undefined);
 const expanded = ref(false);
 const clamped = ref(false);
 let observer: ResizeObserver | null = null;
@@ -55,12 +57,12 @@ onBeforeUnmount(() => observer?.disconnect());
 
         <template v-else>
             <!-- Sanitised server-side (HtmlSanitizer, images stripped). -->
-            <div
+            <SavedHtml
                 :id="`flash-message-${message.id}-body`"
-                ref="body"
+                ref="saved"
                 class="prose prose-sm text-rom-ink max-w-none [overflow-wrap:anywhere]"
                 :class="{ 'line-clamp-4': !expanded }"
-                v-html="message.body"
+                :html="message.body"
             />
             <Button
                 v-if="clamped || expanded"

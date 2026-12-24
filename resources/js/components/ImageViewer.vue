@@ -13,6 +13,7 @@
 // JPEG, WebP or GIF file shows as the image. Any other file, an SVG included, shows a file
 // card (icon, name, type, size); it never shows inline. A link shows a card with its address
 // and an Open button that goes through the gated route, and has no Download.
+import ExternalLinkMark from '@/components/ExternalLinkMark.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { formatFileSize } from '@/documents/fileSize';
@@ -21,7 +22,7 @@ import { type SharedData } from '@/types';
 import { isViewableImage, stepIndex, type ViewerEntry } from '@/viewer/entries';
 import { usePage } from '@inertiajs/vue3';
 import { useEventListener } from '@vueuse/core';
-import { PhArrowSquareOut, PhCaretLeft, PhCaretRight, PhDownloadSimple, PhX } from '@phosphor-icons/vue';
+import { PhCaretLeft, PhCaretRight, PhDownloadSimple, PhX } from '@phosphor-icons/vue';
 import { trans } from 'laravel-vue-i18n';
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogTitle } from 'radix-vue';
 import { computed, ref, watch } from 'vue';
@@ -123,8 +124,8 @@ useEventListener('keydown', onKeydown);
                         variant="secondary"
                         class="min-h-11 min-w-11"
                     >
-                        <PhArrowSquareOut aria-hidden="true" />
                         {{ trans('viewer.open') }}
+                        <ExternalLinkMark />
                     </Button>
                     <Button v-else as="a" :href="entry.downloadHref" download variant="secondary" class="min-h-11 min-w-11">
                         <PhDownloadSimple aria-hidden="true" />

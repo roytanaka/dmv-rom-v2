@@ -18,9 +18,10 @@
 //
 // A `soon` item is a capability slot whose feature hasn't shipped — rendered muted and
 // NON-navigable (no link) in both modes, with the optional `soonLabel` marker. External
-// tabs (e.g. Renew Membership) render as visibly outbound links.
+// tabs open in a new tab and carry the ExternalLinkMark (#1244).
 import { activeSectionHref } from '@/chrome/activeSection';
 import type { NavNode } from '@/chrome/types';
+import ExternalLinkMark from '@/components/ExternalLinkMark.vue';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useLocalizedHref } from '@/composables/useLocalizedHref';
 import { type SharedData } from '@/types';
@@ -112,10 +113,11 @@ const maskImage = computed(() => {
                 <span v-if="soonLabel" class="text-[0.625rem] font-semibold tracking-wide uppercase opacity-70">{{ soonLabel }}</span>
             </span>
 
-            <!-- Outbound tab — leaves the app; the trailing icon marks it external. -->
+            <!-- Outbound tab — leaves the app; the trailing mark says so (#1244). -->
             <a v-else-if="item.external" :href="item.href" target="_blank" rel="noopener noreferrer" :class="tabClass(item)">
-                <span>{{ trans(item.labelKey) }}</span>
                 <component :is="item.icon" v-if="item.icon" class="size-4 opacity-80" />
+                <span>{{ trans(item.labelKey) }}</span>
+                <ExternalLinkMark />
             </a>
 
             <Link v-else :href="localizeHref(item.href!)" :aria-current="isActive(item) ? 'page' : undefined" :class="tabClass(item)">
@@ -151,6 +153,7 @@ const maskImage = computed(() => {
                     <a :href="item.href" target="_blank" rel="noopener noreferrer" class="flex w-full items-center gap-3">
                         <component :is="item.icon" v-if="item.icon" class="size-5 opacity-70" />
                         <span>{{ trans(item.labelKey) }}</span>
+                        <ExternalLinkMark />
                     </a>
                 </DropdownMenuItem>
 
