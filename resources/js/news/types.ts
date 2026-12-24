@@ -14,7 +14,7 @@ export interface PostAudienceOption {
 export interface PostCard {
     id: number;
     title: string;
-    // Sanitised HTML (HtmlSanitizer allowlist), safe to render with v-html.
+    // Sanitised HTML (HtmlSanitizer allowlist), safe to render with SavedHtml.
     body: string;
     audience: 'all_members' | 'group';
     group: { id: number; name: string; label: string; slug: string } | null;

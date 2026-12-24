@@ -1156,6 +1156,7 @@ class GroupController extends Controller
                     'name' => $file->name,
                     'filename' => $file->original_filename,
                     'href' => route('meeting-files.download', $file, absolute: false),
+                    'is_link' => $file->url !== null,
                 ])
                 ->values()
                 ->all()] : []),

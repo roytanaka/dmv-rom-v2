@@ -6,7 +6,7 @@ import { useLocalizedHref } from '@/composables/useLocalizedHref';
 import type { SharedData, User } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { PhArrowSquareOut, PhSignOut, PhUserCircle } from '@phosphor-icons/vue';
+import { PhIdentificationCard, PhSignOut, PhUserCircle } from '@phosphor-icons/vue';
 import { computed } from 'vue';
 
 interface Props {
@@ -48,7 +48,7 @@ const renewal = computed(() => page.props.renewal);
              when the Member must act on the Renewal, with the server's text for why (#939). -->
         <DropdownMenuItem v-if="renewal" class="py-2.5" :as-child="true">
             <Link class="block w-full" :href="localizeHref('/renew')" as="button">
-                <PhArrowSquareOut class="mr-2 h-4 w-4" />
+                <PhIdentificationCard class="mr-2 h-4 w-4" />
                 {{ trans(renewal.labelKey) }}
             </Link>
         </DropdownMenuItem>

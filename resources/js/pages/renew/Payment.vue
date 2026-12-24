@@ -2,6 +2,7 @@
 // Step 4 of the Renewal (#941, ADR-0038 §9): the fee, the ROM's Akaraisin page with the amount,
 // and the cheque instructions. Nothing comes back from the ROM's page; Records types the
 // paid-through year when the money arrives.
+import ExternalLinkMark from '@/components/ExternalLinkMark.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
@@ -51,7 +52,7 @@ const money = computed(() =>
                     <p>{{ trans('renewal.payment.card', { amount: money }) }}</p>
                     <p>
                         <a :href="link" target="_blank" rel="noopener nofollow" class="text-primary font-semibold underline underline-offset-4">
-                            {{ trans('renewal.payment.link') }}
+                            {{ trans('renewal.payment.link') }}<ExternalLinkMark />
                         </a>
                     </p>
                 </section>

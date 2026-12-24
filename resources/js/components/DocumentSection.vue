@@ -12,6 +12,7 @@
 // (ADR-0004).
 import DocumentActions from '@/components/DocumentActions.vue';
 import DocumentFolderActions from '@/components/DocumentFolderActions.vue';
+import TextLink from '@/components/TextLink.vue';
 import { describeCounts } from '@/documents/counts';
 import { formatFileSize } from '@/documents/fileSize';
 import { fileTypeIcon } from '@/documents/fileTypeIcon';
@@ -110,17 +111,18 @@ const headingId = computed(() => `document-section-${props.section.category?.id 
                 </TableRow>
                 <TableRow v-for="document in section.documents" :key="document.id">
                     <TableCell class="whitespace-normal">
-                        <a
+                        <!-- The gated route redirects a link away, so the address alone does not show it leaves
+                             the app. The label replaces the text inside, so it says "new tab" itself. -->
+                        <TextLink
                             v-if="document.kind === 'link'"
                             :href="document.href"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="text-rom-ink inline-flex items-center gap-2 font-medium underline-offset-4 hover:underline"
-                            :aria-label="trans('documents.link.open', { name: document.title ?? '' })"
+                            external
+                            class="text-rom-ink! inline-flex items-center gap-2 font-medium no-underline! hover:underline!"
+                            :aria-label="`${trans('documents.link.open', { name: document.title ?? '' })} ${trans('links.new_tab')}`"
                         >
                             <component :is="fileTypeIcon(document)" class="text-muted-foreground h-4 w-4 shrink-0" aria-hidden="true" />
                             {{ document.title }}
-                        </a>
+                        </TextLink>
                         <!-- An image opens in the page's image viewer (#779); the href stays for a new-tab open. -->
                         <a
                             v-else-if="isViewableImage(document.mimeType ?? '')"
