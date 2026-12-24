@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // DMV Settings › one Group (#843, ADR-0036 §5; restyled in #848): the structure form. One form,
 // one PATCH, one Save; each field group is a FormSection card with an id, and from `lg` a
-// FormSectionIndex on the left links to them, marks the one in view and the ones with a
+// FormSectionIndex links to them, marks the one in view and the ones with a
 // validation error (none for an officer who sees fewer than three sections, #1073). A save bar
 // sticks to the bottom of the form with the last-changed line, the error count, Discard and Save
 // changes. The Group's public address (localized, from the server) sits under the h1 as muted

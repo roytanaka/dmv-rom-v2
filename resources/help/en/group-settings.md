@@ -9,7 +9,7 @@ Open the **Settings** tab to change how your Group runs. You need the Scheduler,
 
     ![The Settings tab: the list of sections on the left, and the Emails to members section with Shift reminders and the Empty-desk alert](01.png)
 
-The tab is one page of sections. On a computer, the list on the left jumps to a section and marks the one you are reading.
+The tab is one page of sections. On a computer, the list on the left jumps to a section and marks the one you are reading. On a phone or tablet, the line at the top of the page names the section you are reading. Select it to open the list.
 
 ## What the tab holds
 
@@ -30,7 +30,7 @@ Each setting has a switch. Select it to turn the setting on or off. Its details 
 1. Change the settings you need.
 2. Select **Save changes** in the bar at the bottom of the page.
 
-The bar counts your unsaved changes. **Discard** puts back the saved values. If an entry is wrong, nothing saves. The section with the problem is marked in the list on the left.
+The bar counts your unsaved changes. **Discard** puts back the saved values. If an entry is wrong, nothing saves. The section with the problem is marked in the list of sections.
 
 The lists, **Shift kinds** and the booking types, save as you change them. They don't need **Save changes**.
 

@@ -6,6 +6,11 @@ export const MIN_INDEXED_SECTIONS = 3;
 
 export const showsSectionIndex = (count: number, min: number = MIN_INDEXED_SECTIONS): boolean => count >= min;
 
+// The reading line, in viewport pixels: a third of the screen, but always below the point where a
+// jump puts a section's top (under the sticky bars). On a short screen a third of the way down is
+// behind those bars, and the section before the one in view would be marked.
+export const readingLine = (viewportHeight: number, landing: number): number => Math.max(viewportHeight / 3, landing + 1);
+
 export interface SectionPosition {
     id: string;
     // The section's top edge, in viewport pixels (getBoundingClientRect().top).

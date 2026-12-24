@@ -7,7 +7,7 @@ See which meetings a Group holds, and open the files of the ones you take part i
 1. Open the Group from the Left Side Bar.
 2. Select the **Meetings** tab.
 
-The tab lists **Upcoming** and **Past** meetings. Each one shows its title, date and time, and location. You see the meetings of any Group, even one you are not in.
+The tab lists **Upcoming** and **Past** meetings. Each one shows its title, date and time, and location. When the Group has both, a list of sections takes you to either one. On a computer it is on the left. On a phone or tablet, select the line at the top to open it. You see the meetings of any Group, even one you are not in.
 
 ![Another Group's Meetings tab: each meeting with its title, date and location, and no files](01.png)
 

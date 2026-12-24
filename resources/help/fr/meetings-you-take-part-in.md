@@ -7,7 +7,7 @@ Voyez les réunions que tient un groupe et ouvrez les fichiers de celles auxquel
 1. Ouvrez le groupe depuis la barre latérale.
 2. Sélectionnez l'onglet **Réunions**.
 
-L'onglet liste les réunions **À venir** et **Passées**. Chacune affiche son titre, sa date et son heure, et son lieu. Vous voyez les réunions de n'importe quel groupe, même un groupe dont vous n'êtes pas membre.
+L'onglet liste les réunions **À venir** et **Passées**. Chacune affiche son titre, sa date et son heure, et son lieu. Quand le groupe a les deux, une liste des sections vous mène à l'une ou à l'autre. Sur un ordinateur, elle est à gauche. Sur un téléphone ou une tablette, sélectionnez la ligne en haut pour l'ouvrir. Vous voyez les réunions de n'importe quel groupe, même un groupe dont vous n'êtes pas membre.
 
 ![L'onglet Réunions d'un autre groupe : chaque réunion avec son titre, sa date et son lieu, sans fichiers](01.png)
 

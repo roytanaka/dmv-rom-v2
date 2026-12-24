@@ -9,7 +9,7 @@ Ouvrez l'onglet **Paramètres** pour changer le fonctionnement de votre groupe. 
 
     ![L'onglet Paramètres : la liste des sections à gauche, et la section Courriels aux membres avec Rappels de quart et Alerte de poste vacant](01.png)
 
-L'onglet est une seule page de sections. Sur un ordinateur, la liste à gauche mène à une section et marque celle que vous lisez.
+L'onglet est une seule page de sections. Sur un ordinateur, la liste à gauche mène à une section et marque celle que vous lisez. Sur un téléphone ou une tablette, la ligne en haut de la page nomme la section que vous lisez. Sélectionnez-la pour ouvrir la liste.
 
 ## Ce que contient l'onglet
 
@@ -30,7 +30,7 @@ Chaque paramètre a un interrupteur. Sélectionnez-le pour activer ou désactive
 1. Changez les paramètres voulus.
 2. Sélectionnez **Enregistrer** dans la barre au bas de la page.
 
-La barre compte vos changements non enregistrés. **Annuler** remet les valeurs enregistrées. Si une entrée est erronée, rien ne s'enregistre. La section en cause est marquée dans la liste à gauche.
+La barre compte vos changements non enregistrés. **Annuler** remet les valeurs enregistrées. Si une entrée est erronée, rien ne s'enregistre. La section en cause est marquée dans la liste des sections.
 
 Les listes, **Types de quart** et les types de réservation, s'enregistrent au fur et à mesure. Elles n'ont pas besoin d'**Enregistrer**.
 

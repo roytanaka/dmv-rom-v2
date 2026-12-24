@@ -31,9 +31,9 @@ The new Group's settings page opens. Everything else starts switched off, so set
 
 To move a Group, choose the section first, then the parent. A new section sets the parent to the section itself.
 
-The Left Side Bar picks up the change on the next page. The bar shows who last saved the page, and when. Select **Discard** to put the saved values back. If a field has a problem, the bar counts the problems and the section list on the left marks the section.
+The Left Side Bar picks up the change on the next page. The bar shows who last saved the page, and when. Select **Discard** to put the saved values back. If a field has a problem, the bar counts the problems and the section list marks the section.
 
-On a wide screen, the section list on the left jumps to each part of the form.
+On a wide screen, the section list on the left jumps to each part of the form. On a phone or tablet, select the line at the top of the form to open the list.
 
 Under each capability that is switched on, the page shows how many records the Group has for it. Switch the capability off and the line says how many records become hidden. Nothing is deleted.
 
