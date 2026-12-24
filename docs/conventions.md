@@ -260,13 +260,13 @@ Two unit tests hold repo rules that no linter covers. Each one lists the file an
 
 A Husky pre-commit hook runs `lint-staged` against staged files only:
 
-- `*.php` → `vendor/bin/sail pint`
+- `*.php` → `scripts/pint.sh`: Pint on the host's PHP, or in a container from the Sail image when the host has none
 - `*.{js,ts,vue}` → `prettier --write` then `eslint --fix`
 - `*.css` → `prettier --write`
 
 Auto-fixed files are restaged before the commit completes. If a fix can't be applied automatically (e.g., a real lint error or a syntax error Pint can't normalize), the commit is rejected and you fix it by hand.
 
-The hook is installed automatically by the `prepare` script the first time someone runs `pnpm install`. Sail must be up for PHP commits; if it isn't, start it with `pnpm sail:up`.
+The hook is installed automatically by the `prepare` script the first time someone runs `pnpm install`. With no PHP on the host, Docker must be running for PHP commits. Sail itself can be stopped.
 
 **Bypassing the hook** (`git commit --no-verify`) is discouraged and should not be used to ship style violations or lint errors. Reach for it only when the hook itself is broken (e.g., Sail isn't reachable and you need to land an emergency non-PHP fix). Land the fix, then run `pnpm format && pnpm lint` and commit normally on the next change.
 

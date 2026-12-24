@@ -69,7 +69,7 @@
         "lightningcss-linux-x64-gnu": "^1.33.0"
     },
     "lint-staged": {
-        "*.php": "vendor/bin/pint",
+        "*.php": "sh scripts/pint.sh",
         "*.{js,ts,vue}": [
             "prettier --write",
             "eslint --fix"

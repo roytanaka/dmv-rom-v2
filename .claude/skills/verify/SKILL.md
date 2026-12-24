@@ -30,6 +30,15 @@ Done when it prints `Up: http://localhost:8091`. It makes worktree
 `verify-<name>`, with demo data seeded. `<name>` is the ref minus `origin/`
 (`origin/807-foo` → `807-foo`); pass a second argument to choose it.
 
+Uncommitted work in tracked files: `scripts/verify-up.sh "$(git stash create)" <name>`.
+`git add` new files first, or the preview lacks them.
+
+A flagged page answers 404 until its flag is on. Switch it with the command, in the preview only:
+
+```
+docker exec -w /var/www/html/.claude/worktrees/verify-<name> dmv-rom-v2-laravel.test-1 php artisan flags:switch <flag> on --everyone
+```
+
 ## 3. Find an account
 
 ```
@@ -44,9 +53,10 @@ member or a Secretary is one lookup. The named Personas are in the table in
 
 Use a session of your own (`AGENT_BROWSER_SESSION=verify-<name>`). `page-helpers.js`
 puts its helpers on `window.__help`; a navigation drops them, so inject after every
-`open`:
+`open`. Without the `AGENT_BROWSER_ARGS`, headless Chrome on a Mac can hang on a screenshot:
 
 ```
+export AGENT_BROWSER_ARGS="--disable-gpu-vsync,--disable-frame-rate-limit,--disable-gpu,--use-angle=swiftshader,--enable-unsafe-swiftshader"
 agent-browser open http://localhost:8091/login
 agent-browser eval "$(cat resources/help/screenshot-runner/page-helpers.js)"
 agent-browser eval "window.__help.login('amara.abara@dmv.test', 'password')"
