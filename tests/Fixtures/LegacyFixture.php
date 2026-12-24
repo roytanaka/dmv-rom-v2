@@ -256,12 +256,14 @@ final class LegacyFixture
         // Legacy declares the names of the categories and galleries latin1 inside a utf8 table.
         $schema->create('gdrCategory', function (Blueprint $table) {
             $table->charset('utf8mb3');
+            $table->collation('utf8mb3_general_ci');
             $table->integer('ID', true);
             $table->string('TourCategory', 255)->charset('latin1')->nullable();
         });
 
         $schema->create('gdrGalleryTheme', function (Blueprint $table) {
             $table->charset('utf8mb3');
+            $table->collation('utf8mb3_general_ci');
             $table->integer('ID', true);
             $table->string('Name', 255)->charset('latin1');
             $table->string('Floor', 15)->charset('latin1')->default('1');
@@ -271,6 +273,7 @@ final class LegacyFixture
 
         $schema->create('gdrArtefact', function (Blueprint $table) {
             $table->charset('utf8mb3');
+            $table->collation('utf8mb3_general_ci');
             $table->integer('ID', true);
             $table->string('Name', 255);
             $table->string('Filename', 255);
