@@ -9,7 +9,7 @@ Gardez à jour votre nom, vos coordonnées et votre photo.
 
 ![La page Profil : la liste des sections à gauche, puis la photo, le bouton de fichier et Supprimer la photo, et les champs du nom et du courriel](01.png)
 
-La page est divisée en sections : Renseignements du profil, Coordonnées, Adresse domiciliaire et Adhésion au ROM. Sur un ordinateur, la liste à gauche mène à une section.
+La page est divisée en sections : Renseignements du profil, Coordonnées, Adresse domiciliaire et Adhésion au ROM. Sur un ordinateur, la liste à gauche mène à une section. Sur un téléphone ou une tablette, sélectionnez la ligne en haut de la page pour ouvrir la liste.
 
 ## Changer vos renseignements
 

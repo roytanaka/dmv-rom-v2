@@ -4,7 +4,7 @@
 // Incomplete) are selects; the status date is shown, never typed, since the server moves it with
 // the status. Notes are a log: the page shows it and takes a new line, which the server dates and
 // signs. A reader without edit rights (`canEdit` false) sees the same record, every field disabled.
-// From `lg` a section index sits beside the cards; the Save bar counts unsaved changes (Languages
+// A section index maps the cards; the Save bar counts unsaved changes (Languages
 // are one field of the form) and errors, with Discard (#1104, spec #1100).
 import ApplicantFormFields from '@/components/applicants/ApplicantFormFields.vue';
 import ApplicantRecordActions from '@/components/applicants/ApplicantRecordActions.vue';

@@ -8,6 +8,9 @@ return [
     // L’index des sections (FormSectionIndex) : son étiquette et le point d’une section en erreur.
     'sections' => 'Sections',
     'has_problem' => 'Contient un problème',
+    // L’index sur une ligne sous lg : la place de la section courante et le point des autres sections.
+    'section_place' => ':place sur :count',
+    'problem_in' => 'Contient un problème : :sections',
     // La barre d’enregistrement (FormSaveBar). Courts : les deux boutons tiennent sur une ligne de
     // téléphone.
     'save_changes' => 'Enregistrer',

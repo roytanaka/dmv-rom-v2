@@ -3,7 +3,7 @@
 // the Renewal. The show flag and year, then the Active and Sustaining series (send date, the
 // optional opening message (#1233), two reminder texts; Sustaining also an attachment), then the external addresses, one per line. The save
 // goes as a POST with `_method=PUT`, so an attachment can ride along. A long form (#1105, spec
-// #1100): section index from `lg` and the full Save bar through useSaveBar.
+// #1100): section index and the full Save bar through useSaveBar.
 import FormSaveBar from '@/components/FormSaveBar.vue';
 import FormSection from '@/components/FormSection.vue';
 import FormSectionIndex from '@/components/FormSectionIndex.vue';

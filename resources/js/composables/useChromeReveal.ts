@@ -29,6 +29,14 @@ const menuOpenInBar = () => [...bars].some((bar) => bar.querySelector('[aria-exp
 
 const hidden = computed(() => !isDesktop.value && state.value.hidden);
 
+// The reveal rules applied to a scroll position, for the driver and for a jump asked about ahead.
+const revealAt = (scrollY: number) => nextReveal(state.value, scrollY, { hideAfter: HIDE_AFTER, pinned: focusInBar.value || menuOpenInBar() });
+
+// Whether the chrome will be hidden once a jump lands at `scrollY` (#1242): a jump down hides it,
+// a jump up shows it. The section index asks before it jumps, so the section clears what is there
+// on arrival, not what is there now.
+export const chromeHiddenAt = (scrollY: number): boolean => !isDesktop.value && revealAt(scrollY).hidden;
+
 // Focus moving into a hidden bar (Shift+Tab from the page) makes the browser scroll the
 // page to reach it: Chrome scrolls before focusin on Tab, and after it on focus(). So the
 // handler puts the page back where it was (the scroll event that updates lastY has not
@@ -60,7 +68,7 @@ export function useChromeRevealDriver() {
     const { y } = useWindowScroll();
 
     watch(y, (scrollY) => {
-        state.value = nextReveal(state.value, scrollY, { hideAfter: HIDE_AFTER, pinned: focusInBar.value || menuOpenInBar() });
+        state.value = revealAt(scrollY);
     });
 
     return { hidden };

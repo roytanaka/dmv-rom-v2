@@ -1,7 +1,7 @@
 // The section index's "you are here" rule and its under-three-sections rule (#1073).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { currentSectionId, showsSectionIndex } from './formSectionIndex.ts';
+import { currentSectionId, readingLine, showsSectionIndex } from './formSectionIndex.ts';
 
 const at = (...tops: number[]) => tops.map((top, i) => ({ id: `s${i + 1}`, top }));
 const scrolled = { scrollY: 400, atBottom: false, line: 200 };
@@ -33,4 +33,17 @@ test('at the bottom of the page the last section is current', () => {
 
 test('a page with no sections has none current', () => {
     assert.equal(currentSectionId([], scrolled), null);
+});
+
+test('the reading line is a third of the way down a tall screen', () => {
+    assert.equal(readingLine(900, 120), 300);
+});
+
+test('on a short screen the reading line sits just below where a jump lands', () => {
+    // A phone on its side: 390px tall, with the top bar, the tabs and the index line above.
+    const line = readingLine(390, 205);
+
+    assert.ok(line > 205);
+    // The section a jump landed on is current, not the one before it.
+    assert.equal(currentSectionId(at(-300, 205, 420), { scrollY: 500, atBottom: false, line }), 's2');
 });

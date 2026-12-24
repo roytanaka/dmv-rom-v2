@@ -7,6 +7,9 @@ return [
     // The section index (FormSectionIndex): its nav label and an errored section's dot.
     'sections' => 'Sections',
     'has_problem' => 'Has a problem',
+    // The index as one line below lg: the current section's place, and the dot for problems elsewhere.
+    'section_place' => ':place of :count',
+    'problem_in' => 'Has a problem: :sections',
     // The Save bar (FormSaveBar).
     'save_changes' => 'Save changes',
     'discard' => 'Discard',

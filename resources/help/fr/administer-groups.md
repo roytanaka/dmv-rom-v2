@@ -31,9 +31,9 @@ La page de paramètres du nouveau groupe s’ouvre. Tout le reste commence désa
 
 Pour déplacer un groupe, choisissez d’abord la section, puis le parent. Une nouvelle section règle le parent sur la section elle-même.
 
-La barre latérale gauche prend en compte le changement à la page suivante. La barre du bas indique qui a enregistré la page en dernier, et quand. Sélectionnez **Annuler** pour remettre les valeurs enregistrées. Si un champ a un problème, la barre compte les problèmes et la liste des sections à gauche marque la section.
+La barre latérale gauche prend en compte le changement à la page suivante. La barre du bas indique qui a enregistré la page en dernier, et quand. Sélectionnez **Annuler** pour remettre les valeurs enregistrées. Si un champ a un problème, la barre compte les problèmes et la liste des sections marque la section.
 
-Sur un grand écran, la liste des sections à gauche mène à chaque partie du formulaire.
+Sur un grand écran, la liste des sections à gauche mène à chaque partie du formulaire. Sur un téléphone ou une tablette, sélectionnez la ligne en haut du formulaire pour ouvrir la liste.
 
 Sous chaque fonction activée, la page indique combien de fiches le groupe compte pour elle. Désactivez la fonction et la ligne indique combien de fiches deviennent masquées. Rien n’est supprimé.
 

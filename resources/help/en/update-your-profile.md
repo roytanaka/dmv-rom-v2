@@ -9,7 +9,7 @@ Keep your name, contact details, and photo up to date.
 
 ![The Profile page: the list of sections on the left, then the photo, the file button and Remove photo, and the name and email fields](01.png)
 
-The page is in sections: Profile information, Contact details, Home address and ROM membership. On a computer, the list on the left jumps to a section.
+The page is in sections: Profile information, Contact details, Home address and ROM membership. On a computer, the list on the left jumps to a section. On a phone or tablet, select the line at the top of the page to open the list.
 
 ## Change your details
 

@@ -28,6 +28,7 @@
 // Participants and a blank date. Nothing is saved until the date is chosen; the server copies
 // the Participant entries from the source and never the description or files.
 import DateTimeField from '@/components/DateTimeField.vue';
+import FormSectionIndex from '@/components/FormSectionIndex.vue';
 import MeetingParticipantPicker from '@/components/MeetingParticipantPicker.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Badge } from '@/components/ui/badge';
@@ -41,6 +42,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
+import { showsSectionIndex } from '@/lib/formSectionIndex';
 import { type Meeting, type MeetingFile, type MeetingParticipant, type SharedData } from '@/types';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import {
@@ -76,6 +78,11 @@ const sections = computed(() =>
         .map((key) => ({ key, meetings: props.meetings.filter((meeting) => meeting.is_upcoming === (key === 'upcoming')) }))
         .filter((section) => section.meetings.length > 0),
 );
+
+// The section index (#1242): Past sits under a long Upcoming, so two sections are enough for one.
+// A Group with only one of the two gets none.
+const MIN_SECTIONS = 2;
+const indexedSections = computed(() => sections.value.map(({ key }) => ({ id: `${key}-meetings`, title: trans(`group.meetings.${key}`) })));
 
 const page = usePage<SharedData>();
 
@@ -307,102 +314,144 @@ const destroy = (meeting: Meeting) => {
             </Button>
         </div>
 
-        <!-- Upcoming, then past — each block headed, and only when it has meetings. -->
-        <section v-for="section in sections" :key="section.key" class="flex flex-col gap-4">
-            <h3 class="text-muted-foreground text-sm font-medium tracking-wide uppercase">
-                {{ trans(`group.meetings.${section.key}`) }}
-            </h3>
+        <div
+            v-if="sections.length"
+            :class="{ 'lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8': showsSectionIndex(sections.length, MIN_SECTIONS) }"
+        >
+            <FormSectionIndex
+                :sections="indexedSections"
+                :min-sections="MIN_SECTIONS"
+                :label="trans('forms.sections')"
+                :error-label="trans('forms.has_problem')"
+            />
 
-            <Card v-for="meeting in section.meetings" :id="`meeting-${meeting.id}`" :key="meeting.id" class="scroll-mt-20">
-                <CardHeader>
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                        <div class="flex flex-col gap-1">
-                            <CardTitle class="text-rom-ink flex items-center gap-2 text-lg">
-                                {{ meeting.title }}
-                                <Badge v-if="!meeting.is_published" variant="secondary">{{ trans('group.meetings.draft') }}</Badge>
-                            </CardTitle>
-                            <p class="text-muted-foreground text-sm">{{ formatDateTime(meeting.held_at) }}</p>
-                        </div>
-                        <div
-                            v-if="meeting.can.update || meeting.can.delete || meeting.can.publish || meeting.can.unpublish || meeting.can.copy"
-                            class="flex shrink-0 gap-1"
-                        >
-                            <Button
-                                v-if="meeting.can.publish"
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                class="gap-1.5"
-                                @click="setPublished(meeting, true)"
-                            >
-                                <PhPaperPlaneTilt class="size-4" />
-                                {{ trans('group.meetings.publish') }}
-                            </Button>
-                            <Button
-                                v-if="meeting.can.unpublish"
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                class="gap-1.5"
-                                @click="setPublished(meeting, false)"
-                            >
-                                <PhArrowCounterClockwise class="size-4" />
-                                {{ trans('group.meetings.unpublish') }}
-                            </Button>
-                            <Button v-if="meeting.can.update" type="button" variant="ghost" size="sm" class="gap-1.5" @click="openEdit(meeting)">
-                                <PhPencilSimple class="size-4" />
-                                {{ trans('group.meetings.edit') }}
-                            </Button>
-                            <Button v-if="meeting.can.copy" type="button" variant="ghost" size="sm" class="gap-1.5" @click="openCopy(meeting)">
-                                <PhCopy class="size-4" />
-                                {{ trans('group.meetings.copy') }}
-                            </Button>
-                            <Button v-if="meeting.can.delete" type="button" variant="ghost" size="sm" class="gap-1.5" @click="destroy(meeting)">
-                                <PhTrash class="size-4" />
-                                {{ trans('group.meetings.delete') }}
-                            </Button>
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent class="flex flex-col gap-3">
-                    <p v-if="meeting.description" class="text-rom-ink text-base whitespace-pre-line">{{ meeting.description }}</p>
+            <div class="flex min-w-0 flex-col gap-4">
+                <!-- Upcoming, then past — each block headed, and only when it has meetings. -->
+                <section
+                    v-for="section in sections"
+                    :id="`${section.key}-meetings`"
+                    :key="section.key"
+                    class="flex scroll-mt-[calc(var(--header-offset)+var(--section-bar-offset,0px)+4rem)] flex-col gap-4 lg:scroll-mt-[calc(var(--header-offset)+var(--section-bar-offset,0px)+1rem)]"
+                >
+                    <h3 class="text-muted-foreground text-sm font-medium tracking-wide uppercase">
+                        {{ trans(`group.meetings.${section.key}`) }}
+                    </h3>
 
-                    <p v-if="meeting.location" class="text-muted-foreground flex items-center gap-1.5 text-sm">
-                        <PhMapPin class="size-4 shrink-0" />
-                        {{ meeting.location }}
-                    </p>
+                    <Card v-for="meeting in section.meetings" :id="`meeting-${meeting.id}`" :key="meeting.id" class="scroll-mt-20">
+                        <CardHeader>
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div class="flex flex-col gap-1">
+                                    <CardTitle class="text-rom-ink flex items-center gap-2 text-lg">
+                                        {{ meeting.title }}
+                                        <Badge v-if="!meeting.is_published" variant="secondary">{{ trans('group.meetings.draft') }}</Badge>
+                                    </CardTitle>
+                                    <p class="text-muted-foreground text-sm">{{ formatDateTime(meeting.held_at) }}</p>
+                                </div>
+                                <div
+                                    v-if="
+                                        meeting.can.update || meeting.can.delete || meeting.can.publish || meeting.can.unpublish || meeting.can.copy
+                                    "
+                                    class="flex shrink-0 gap-1"
+                                >
+                                    <Button
+                                        v-if="meeting.can.publish"
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        class="gap-1.5"
+                                        @click="setPublished(meeting, true)"
+                                    >
+                                        <PhPaperPlaneTilt class="size-4" />
+                                        {{ trans('group.meetings.publish') }}
+                                    </Button>
+                                    <Button
+                                        v-if="meeting.can.unpublish"
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        class="gap-1.5"
+                                        @click="setPublished(meeting, false)"
+                                    >
+                                        <PhArrowCounterClockwise class="size-4" />
+                                        {{ trans('group.meetings.unpublish') }}
+                                    </Button>
+                                    <Button
+                                        v-if="meeting.can.update"
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        class="gap-1.5"
+                                        @click="openEdit(meeting)"
+                                    >
+                                        <PhPencilSimple class="size-4" />
+                                        {{ trans('group.meetings.edit') }}
+                                    </Button>
+                                    <Button
+                                        v-if="meeting.can.copy"
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        class="gap-1.5"
+                                        @click="openCopy(meeting)"
+                                    >
+                                        <PhCopy class="size-4" />
+                                        {{ trans('group.meetings.copy') }}
+                                    </Button>
+                                    <Button
+                                        v-if="meeting.can.delete"
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        class="gap-1.5"
+                                        @click="destroy(meeting)"
+                                    >
+                                        <PhTrash class="size-4" />
+                                        {{ trans('group.meetings.delete') }}
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardContent class="flex flex-col gap-3">
+                            <p v-if="meeting.description" class="text-rom-ink text-base whitespace-pre-line">{{ meeting.description }}</p>
 
-                    <p v-if="meeting.video_url" class="text-sm">
-                        <TextLink :href="meeting.video_url" class="inline-flex items-center gap-1.5">
-                            <PhVideoCamera class="size-4 shrink-0" />
-                            {{ trans('group.meetings.video') }}
-                        </TextLink>
-                    </p>
+                            <p v-if="meeting.location" class="text-muted-foreground flex items-center gap-1.5 text-sm">
+                                <PhMapPin class="size-4 shrink-0" />
+                                {{ meeting.location }}
+                            </p>
 
-                    <!-- Behind the flag (#1195): the files, each through its policy-checked download. -->
-                    <ul v-if="meeting.files?.length" class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
-                        <li v-for="file in meeting.files" :key="file.id">
-                            <a
-                                :href="file.href"
-                                class="text-rom-slate decoration-rom-slate/40 hover:text-rom-slate-700 inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
-                            >
-                                <PhFileText class="size-4 shrink-0" />
-                                {{ fileLabel(file) }}
-                            </a>
-                        </li>
-                    </ul>
+                            <p v-if="meeting.video_url" class="text-sm">
+                                <TextLink :href="meeting.video_url" class="inline-flex items-center gap-1.5">
+                                    <PhVideoCamera class="size-4 shrink-0" />
+                                    {{ trans('group.meetings.video') }}
+                                </TextLink>
+                            </p>
 
-                    <ul v-if="meeting.links?.length" class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
-                        <li v-for="link in meeting.links" :key="`${link.kind}-${link.url}`">
-                            <TextLink :href="link.url" class="inline-flex items-center gap-1.5">
-                                <PhFileText class="size-4 shrink-0" />
-                                {{ trans(`group.meetings.link.${link.kind}`) }}
-                            </TextLink>
-                        </li>
-                    </ul>
-                </CardContent>
-            </Card>
-        </section>
+                            <!-- Behind the flag (#1195): the files, each through its policy-checked download. -->
+                            <ul v-if="meeting.files?.length" class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+                                <li v-for="file in meeting.files" :key="file.id">
+                                    <a
+                                        :href="file.href"
+                                        class="text-rom-slate decoration-rom-slate/40 hover:text-rom-slate-700 inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
+                                    >
+                                        <PhFileText class="size-4 shrink-0" />
+                                        {{ fileLabel(file) }}
+                                    </a>
+                                </li>
+                            </ul>
+
+                            <ul v-if="meeting.links?.length" class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+                                <li v-for="link in meeting.links" :key="`${link.kind}-${link.url}`">
+                                    <TextLink :href="link.url" class="inline-flex items-center gap-1.5">
+                                        <PhFileText class="size-4 shrink-0" />
+                                        {{ trans(`group.meetings.link.${link.kind}`) }}
+                                    </TextLink>
+                                </li>
+                            </ul>
+                        </CardContent>
+                    </Card>
+                </section>
+            </div>
+        </div>
 
         <p v-if="!meetings.length" class="text-muted-foreground py-12 text-center text-base">{{ trans('group.meetings.empty') }}</p>
 

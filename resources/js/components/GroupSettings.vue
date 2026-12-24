@@ -5,7 +5,7 @@
 // configuration right; each section renders only behind its own `can` hint, and a scheduling
 // section only while the Group runs scheduling. The server re-checks every save.
 //
-// One form (#1074, spec #1071): FormSection cards, a FormSectionIndex from `lg` (three sections
+// One form (#1074, spec #1071): FormSection cards, a FormSectionIndex (three sections
 // or more), and one FormSaveBar. Each on/off setting is an OnOffSetting whose details show only
 // while it is on. One Save sends every switch section the viewer may edit to the combined
 // endpoint, which saves all or nothing. A section joins the form with an entry in SECTIONS and its

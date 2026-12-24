@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 /*
  * Branded maintenance page (#1155). scripts/deploy.sh runs `artisan down --render="errors::503"`
@@ -9,8 +11,16 @@ use Illuminate\Support\Facades\Route;
  * served before the framework boots, so it must not load any /build/ asset. The visitor's locale is unknown then, so it shows English and French.
  */
 
+// `down` writes a file in storage, and the parallel test processes share that folder: a request
+// in another process would get a 503. So these tests go down in a storage folder of their own.
+beforeEach(function () {
+    $this->storage = sys_get_temp_dir().'/dmv-maintenance-'.Str::uuid();
+    File::ensureDirectoryExists($this->storage.'/framework');
+    $this->app->useStoragePath($this->storage);
+});
+
 afterEach(function () {
-    Artisan::call('up');
+    File::deleteDirectory($this->storage);
 });
 
 function assertBrandedMaintenancePage(string $html): void
@@ -43,6 +53,9 @@ it('shows the branded bilingual page while the app is down for a deploy', functi
 
 it('pre-renders a self-contained page that needs no built assets', function () {
     Artisan::call('down', ['--render' => 'errors::503']);
+
+    // The rest of the suite, in the other processes, stays up.
+    expect(base_path('storage/framework/down'))->not->toBeFile();
 
     // The HTML public/index.php serves before the framework boots.
     $template = json_decode(file_get_contents(storage_path('framework/down')), true)['template'];

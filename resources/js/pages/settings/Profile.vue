@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Account settings › Profile (#1080): one form in section cards (FormSection), an index on the
-// left from `lg` (FormSectionIndex) and one Save bar (FormSaveBar). One save sends every field.
+// Account settings › Profile (#1080): one form in section cards (FormSection), a section
+// index (FormSectionIndex) and one Save bar (FormSaveBar). One save sends every field.
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
