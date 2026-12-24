@@ -3,6 +3,7 @@
 // Below `lg` (#1242) a line names the current section and its place, and opens the same list.
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, type PropType } from 'vue';
 import FormSectionIndex from './FormSectionIndex.vue';
 
 vi.mock('laravel-vue-i18n', () => ({
@@ -171,5 +172,22 @@ describe('FormSectionIndex below lg', () => {
         await nextFrame();
         await nextFrame();
         expect(currentEntries(wrapper)).toEqual(['Dates']);
+    });
+
+    it('marks a new first section when one is added above the current one', async () => {
+        // A Group with only past meetings gets its first upcoming one, saved without a page load.
+        const Page = defineComponent({
+            props: { sections: { type: Array as PropType<typeof SECTIONS>, required: true } },
+            setup: (props) => () => [
+                h(FormSectionIndex, { sections: props.sections, label: 'Sections', errorLabel: 'Has a problem', minSections: 2 }),
+                props.sections.map(({ id }) => h('section', { id, key: id })),
+            ],
+        });
+        document.body.innerHTML = '<div id="app"></div>';
+        const wrapper = mount(Page, { attachTo: '#app', props: { sections: SECTIONS.slice(1, 2) } });
+        await wrapper.setProps({ sections: SECTIONS.slice(0, 2) });
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.findAll('a[aria-current="location"]').map((a) => a.text())).toEqual(['Identity']);
     });
 });

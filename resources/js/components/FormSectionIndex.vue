@@ -43,7 +43,7 @@ const otherProblems = computed(() =>
 );
 
 const nav = useTemplateRef<HTMLElement>('nav');
-const line = useTemplateRef<HTMLButtonElement>('line');
+const trigger = useTemplateRef<HTMLButtonElement>('trigger');
 const listId = useId();
 const open = ref(false);
 
@@ -53,7 +53,7 @@ const JUMP_GAP = 16;
 // Where a jump puts a section's top now, in viewport pixels. From `lg` the line is not rendered
 // (height 0) and the list starts below that point.
 const landing = () => {
-    const lineBox = line.value?.getBoundingClientRect();
+    const lineBox = trigger.value?.getBoundingClientRect();
 
     return lineBox && lineBox.height > 0 ? lineBox.bottom + JUMP_GAP : (nav.value?.getBoundingClientRect().top ?? 0);
 };
@@ -112,7 +112,7 @@ const onScroll = () => {
 // The link itself does the jump; this sets how far below the top of the screen it stops. The
 // chrome moves on a jump, so the section must clear the chrome as it will be on arrival.
 const prepareJump = (element: HTMLElement) => {
-    const lineHeight = line.value?.offsetHeight ?? 0;
+    const lineHeight = trigger.value?.offsetHeight ?? 0;
     const clear = (chrome: string) => {
         element.style.scrollMarginTop = `calc(${chrome} + ${lineHeight + JUMP_GAP}px)`;
     };
@@ -162,7 +162,7 @@ if (typeof window !== 'undefined') {
     useEventListener(document, 'keydown', (event) => {
         if (event.key !== 'Escape' || !open.value) return;
         open.value = false;
-        line.value?.focus();
+        trigger.value?.focus();
     });
 }
 onMounted(track);
@@ -173,6 +173,8 @@ watch(
         if (!props.sections.some((section) => section.id === current.value)) current.value = props.sections[0]?.id ?? null;
         track();
     },
+    // After the page renders, so a section that was just added can be measured.
+    { flush: 'post' },
 );
 </script>
 
@@ -189,7 +191,7 @@ watch(
         @transitionend.self="trackSoon"
     >
         <button
-            ref="line"
+            ref="trigger"
             type="button"
             :aria-expanded="open"
             :aria-controls="listId"
