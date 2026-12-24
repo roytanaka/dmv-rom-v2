@@ -9,9 +9,9 @@ use Illuminate\Http\Request;
 /**
  * Closes the Beta banner for the signed-in Member until their next sign-in (#1243, ADR-0035 §6).
  */
-class BetaBannerController extends Controller
+class CloseBetaBannerController extends Controller
 {
-    public function close(Request $request): RedirectResponse
+    public function __invoke(Request $request): RedirectResponse
     {
         BetaBanner::close($request, $request->user());
 

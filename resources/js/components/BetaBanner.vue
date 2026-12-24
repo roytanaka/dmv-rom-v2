@@ -4,6 +4,7 @@
 // FAQ's link in the page's language; the FAQ is the one help article a guest can read.
 // `closable` (#1243): a signed-in Member can close it until their next sign-in. The pages for
 // someone who cannot sign in leave it out, so the FAQ's link stays.
+import { Button } from '@/components/ui/button';
 import { focusElement } from '@/lib/focusElement';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
@@ -42,14 +43,16 @@ const close = () => {
             {{ trans('beta.banner.body') }}
             <Link :href="banner.faqHref" class="font-semibold underline underline-offset-4">{{ trans('beta.banner.read_more') }}</Link>
         </p>
-        <button
+        <Button
             v-if="closable"
             type="button"
-            class="-my-1 -mr-1 flex size-8 shrink-0 items-center justify-center pointer-coarse:-my-3 pointer-coarse:-mr-3 pointer-coarse:size-11"
+            variant="ghost"
+            size="icon"
+            class="hover:bg-warning/15 hover:text-warning-foreground -my-2 -mr-2 shrink-0 pointer-coarse:-my-3 pointer-coarse:-mr-3"
             :aria-label="trans('beta.banner.close')"
             @click="close"
         >
             <PhX class="size-5" aria-hidden="true" />
-        </button>
+        </Button>
     </aside>
 </template>

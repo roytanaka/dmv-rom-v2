@@ -12,7 +12,6 @@ use App\Http\Controllers\ApplicantPrintController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AudienceController;
-use App\Http\Controllers\BetaBannerController;
 use App\Http\Controllers\BoardPositionController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\BookingEarnedController;
@@ -20,6 +19,7 @@ use App\Http\Controllers\BookingMailController;
 use App\Http\Controllers\BookingTypeController;
 use App\Http\Controllers\BroadcastController;
 use App\Http\Controllers\CategoryChangeController;
+use App\Http\Controllers\CloseBetaBannerController;
 use App\Http\Controllers\CommunicationsController;
 use App\Http\Controllers\CopyMeetingController;
 use App\Http\Controllers\DashboardController;
@@ -704,7 +704,7 @@ Route::middleware(['auth', EnsureFeaturesAreActive::using(Communications::class)
 });
 
 // Close the Beta banner until the Member's next sign-in (#1243, ADR-0035 §6). Open to tier None too.
-Route::post('beta-banner/closed', [BetaBannerController::class, 'close'])
+Route::post('beta-banner/closed', CloseBetaBannerController::class)
     ->middleware(['auth'])
     ->name('beta-banner.close');
 
