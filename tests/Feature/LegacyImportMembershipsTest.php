@@ -153,12 +153,78 @@ it('imports a sub-committee membership, folding a Member\'s rows into one', func
 
     expect(GroupMember::where('group_id', $events->id)->count())->toBe(2)
         ->and($ada->status)->toBe(MembershipStatus::Full)
-        ->and($ada->position)->toBe('Member; Webmaster')
+        ->and($ada->position)->toBe('Webmaster')
         ->and(roleValues($ada))->toBe(['chair', 'secretary'])
         ->and($grace->status)->toBe(MembershipStatus::Resigned)
         ->and($grace->loa_start)->toBeNull()
         ->and(roleValues($grace))->toBe([])
         ->and(latestImportRun()->status)->toBe(LegacyImportStatus::Clean);
+});
+
+it('drops a sub-committee position that only says the person is a member (#1253)', function (string $legacy, ?string $expected) {
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
+    LegacyFixture::subCommitteeMember(['subCommitteeID' => 81, 'MemberID' => 10, 'Position' => $legacy]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $ada = membershipIn(legacyGroup('subCommittee', 81), 'Byron');
+
+    expect($ada->position)->toBe($expected)
+        ->and($ada->position_orders)->toBeNull()
+        ->and(array_column($ada->positionList(), 'position'))->toBe($expected === null ? [] : explode('; ', $expected));
+})->with([
+    'Member' => ['Member', null],
+    'members' => ['members', null],
+    'Membre' => ['Membre', null],
+    'Membres.' => ['Membres.', null],
+    'Member.' => ['Member.', null],
+    'Member; Webmaster' => ['Member; Webmaster', 'Webmaster'],
+    'Webmaster; member; Editor' => ['Webmaster; member; Editor', 'Webmaster; Editor'],
+    'Membership Chair' => ['Membership Chair', 'Membership Chair'],
+    'Member at large' => ['Member at large', 'Member at large'],
+]);
+
+it('keeps the role of a sub-committee member whose position is only "Member" (#1253)', function () {
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
+    LegacyFixture::subCommitteeMember(['subCommitteeID' => 81, 'MemberID' => 10, 'Position' => 'Member', 'Secretary' => 1]);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $ada = membershipIn(legacyGroup('subCommittee', 81), 'Byron');
+
+    expect($ada->position)->toBeNull()
+        ->and(roleValues($ada))->toBe(['secretary']);
+});
+
+it('leaves an ordinary sub-committee member off the Leadership card (#1253)', function () {
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
+    LegacyFixture::member(['MemberID' => 11, 'First_Name' => 'Grace', 'Last_Name' => 'Hopper']);
+    LegacyFixture::subCommitteeMember(['subCommitteeID' => 81, 'MemberID' => 10, 'Position' => 'Member']);
+    LegacyFixture::subCommitteeMember(['subCommitteeID' => 81, 'MemberID' => 11, 'Position' => 'Member; Webmaster']);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $events = legacyGroup('subCommittee', 81);
+    $leaders = $events->memberships()->with('member')->get()->filter(fn (GroupMember $membership) => $membership->positionList() !== []);
+
+    expect($leaders->map(fn (GroupMember $membership) => $membership->member->last_name)->values()->all())->toBe(['Hopper']);
+});
+
+it('drops an Executive position that only says the person is a member, keeping the others\' places (#1253)', function () {
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron']);
+    LegacyFixture::member(['MemberID' => 11, 'First_Name' => 'Bea', 'Last_Name' => 'Cole']);
+    $ada = LegacyFixture::roster('docent', ['MemberID' => 10]);
+    $bea = LegacyFixture::roster('docent', ['MemberID' => 11]);
+    LegacyFixture::exec('docent', $bea, 'Chair', 1);
+    LegacyFixture::exec('docent', $ada, 'Member', 2);
+    LegacyFixture::exec('docent', $ada, 'Member; Webmaster', 3);
+    LegacyFixture::exec('docent', $bea, 'Membres', 4);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    $docents = legacyGroup('Committee', 2);
+    expect(membershipIn($docents, 'Cole')->positionList())->toBe([['position' => 'Chair', 'order' => 0]])
+        ->and(membershipIn($docents, 'Byron')->positionList())->toBe([['position' => 'Webmaster', 'order' => 1]]);
 });
 
 it('maps each Legacy status to a standing, with leave dates only on leave', function (int $statusId, string $status, MembershipStatus $expected) {
