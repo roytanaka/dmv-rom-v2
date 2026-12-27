@@ -519,28 +519,39 @@ const destroy = (meeting: Meeting) => {
                                 </Button>
                             </li>
                         </ul>
-                        <div class="grid gap-2">
-                            <Label for="meeting-file-kind">{{ trans('group.meetings.field.file_kind') }}</Label>
-                            <NativeSelect id="meeting-file-kind" v-model="fileForm.kind" class="w-full">
-                                <option v-for="kind in LINK_KINDS" :key="kind" :value="kind">{{ trans(`group.meetings.link.${kind}`) }}</option>
-                            </NativeSelect>
-                        </div>
-                        <div v-if="fileForm.kind === 'report'" class="grid gap-2">
-                            <Label for="meeting-file-name">{{ trans('group.meetings.field.report_name') }}</Label>
-                            <Input id="meeting-file-name" v-model="fileForm.name" />
-                            <InputError :message="fileForm.errors.name" />
-                        </div>
-                        <div class="grid gap-2">
-                            <Label for="meeting-file">{{ trans('group.meetings.field.file') }}</Label>
-                            <Input id="meeting-file" :key="fileInputKey" type="file" @change="pickFile" />
-                            <Progress v-if="fileForm.progress" :model-value="fileForm.progress.percentage ?? 0" class="h-1.5" />
-                            <InputError :message="fileForm.errors.file" />
-                        </div>
-                        <div>
-                            <Button type="button" variant="outline" size="sm" :disabled="fileForm.processing || !fileForm.file" @click="uploadFile">
-                                {{ trans('group.meetings.upload') }}
-                            </Button>
-                        </div>
+                        <p v-else class="text-muted-foreground text-sm">{{ trans('group.meetings.no_files') }}</p>
+                        <!-- Adding a file is its own area, set apart from the list above (#1255). -->
+                        <fieldset class="mt-2 grid gap-3 border-t pt-4">
+                            <legend class="float-left mb-1 w-full text-sm font-medium">{{ trans('group.meetings.add_file') }}</legend>
+                            <div class="grid gap-2">
+                                <Label for="meeting-file-kind">{{ trans('group.meetings.field.file_kind') }}</Label>
+                                <NativeSelect id="meeting-file-kind" v-model="fileForm.kind" class="w-full">
+                                    <option v-for="kind in LINK_KINDS" :key="kind" :value="kind">{{ trans(`group.meetings.link.${kind}`) }}</option>
+                                </NativeSelect>
+                            </div>
+                            <div v-if="fileForm.kind === 'report'" class="grid gap-2">
+                                <Label for="meeting-file-name">{{ trans('group.meetings.field.report_name') }}</Label>
+                                <Input id="meeting-file-name" v-model="fileForm.name" />
+                                <InputError :message="fileForm.errors.name" />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="meeting-file">{{ trans('group.meetings.field.file') }}</Label>
+                                <Input id="meeting-file" :key="fileInputKey" type="file" @change="pickFile" />
+                                <Progress v-if="fileForm.progress" :model-value="fileForm.progress.percentage ?? 0" class="h-1.5" />
+                                <InputError :message="fileForm.errors.file" />
+                            </div>
+                            <div>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    :disabled="fileForm.processing || !fileForm.file"
+                                    @click="uploadFile"
+                                >
+                                    {{ trans('group.meetings.upload') }}
+                                </Button>
+                            </div>
+                        </fieldset>
                     </div>
 
                     <fieldset v-if="!copying && !meetingsFlag" class="grid gap-2">
