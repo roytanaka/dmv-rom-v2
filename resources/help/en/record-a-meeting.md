@@ -39,14 +39,14 @@ A Group means everyone on its roster today. When someone joins the Group, they b
 
 1. Select **Edit** on the meeting.
 
-    ![The Edit meeting dialog at its Files block: Kind, File and Upload](04.png)
+    ![The Edit meeting dialog at its Files block: the meeting's files, then Add a file with Type, File and Add file](04.png)
 
-2. Under **Files**, pick the **Kind**: Agenda, Minutes or Report.
+2. Under **Add a file**, pick the **Type**: Agenda, Minutes or Report.
 3. For a report, type a **Report name**.
 4. Choose the **File**.
-5. Select **Upload**.
+5. Select **Add file**.
 
-A meeting holds one agenda, one set of minutes and any number of reports. A new agenda or minutes file replaces the old one. Select **Remove** beside a file to delete it.
+The files the meeting already has are listed above **Add a file**. A meeting holds one agenda, one set of minutes and any number of reports. A new agenda or minutes file replaces the old one. Select **Remove** beside a file to delete it.
 
 ## Publish a meeting
 

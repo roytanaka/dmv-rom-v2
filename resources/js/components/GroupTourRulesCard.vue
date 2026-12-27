@@ -38,7 +38,11 @@ const save = () => form.patch(route('groups.tour-rules.update', { group: props.g
 </script>
 
 <template>
-    <Card>
+    <!-- The section index (GroupSettings) links here; the scroll margin matches FormSection's. -->
+    <Card
+        id="tour-rules"
+        class="scroll-mt-[calc(var(--header-offset)+var(--section-bar-offset,0px)+4rem)] lg:scroll-mt-[calc(var(--header-offset)+var(--section-bar-offset,0px)+1rem)]"
+    >
         <CardHeader>
             <CardTitle>{{ trans('group.tour_rules.heading') }}</CardTitle>
         </CardHeader>

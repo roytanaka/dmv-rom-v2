@@ -30,10 +30,10 @@ Une visite que personne ne donne n'a pas de bouton **Courriel**.
 
 1. Ouvrez l'onglet **Paramètres** de votre groupe.
 2. Trouvez la carte **Visites**.
-3. Saisissez le nouveau nom sous **Ajouter une visite**.
-4. Sélectionnez **Ajouter**.
+3. Sélectionnez **Ajouter une visite** en haut de la carte.
+4. Saisissez le nom, puis sélectionnez **Ajouter**.
 
-La nouvelle visite s'ajoute à la fin de la liste. Chaque nom est unique dans votre groupe.
+La nouvelle visite s'ajoute à la fin des visites actives. Chaque nom est unique dans votre groupe.
 
 ## Choisir les types de quart d'une visite
 
@@ -55,11 +55,11 @@ Tout membre peut donner une visite ouverte à tous. Les autres visites demandent
 2. Sélectionnez **Retirer** à côté d'une visite que vous ne donnez plus.
 3. Sélectionnez **Réactiver** pour la donner de nouveau.
 
-Les inscriptions et qualifications passées gardent une visite retirée.
+Les visites retirées passent au bas de la carte, sous **Retirées**. Les inscriptions et qualifications passées gardent une visite retirée.
 
 ## Réordonner ou supprimer une visite
 
-1. Sélectionnez la flèche vers le haut ou vers le bas à côté d'une visite pour la déplacer.
+1. Sélectionnez la flèche vers le haut ou vers le bas à côté d'une visite pour la déplacer. Une visite se déplace parmi les visites actives, ou parmi les visites retirées.
 2. Sélectionnez **Supprimer** pour retirer une visite ajoutée par erreur.
 3. Sélectionnez **Supprimer** de nouveau pour confirmer.
 
