@@ -201,6 +201,23 @@ describe('Group Settings › Sub-groups', () => {
         wrapper.unmount();
     });
 
+    it('lists the Tours and Tour rules cards in the index, after the form sections', () => {
+        const wrapper = mountSettings({
+            subGroupsHref: '/dmv-settings?group=docents',
+            tours: { tours: [], shiftKinds: [] },
+            canManageTours: true,
+            tourRules: { traineeTourId: null, starterTourIds: [], loaRemovesQualifications: false, tours: [] },
+            canManageTourRules: true,
+        });
+
+        expect(document.getElementById('tours')).not.toBeNull();
+        expect(document.getElementById('tour-rules')).not.toBeNull();
+        const index = [...document.querySelectorAll('nav a')].map((a) => a.getAttribute('href'));
+        expect(index).toEqual(['#emails-to-members', '#shift-kinds', '#sub-groups', '#tours', '#tour-rules']);
+        expect(document.querySelector('nav a[href="#tours"]')?.textContent).toContain('group.tours.heading');
+        wrapper.unmount();
+    });
+
     it('is the only section for a Chair of a Group that does not run scheduling', () => {
         const wrapper = mountSettings({ runsScheduling: false, subGroupsHref: '/dmv-settings?group=docents' });
 

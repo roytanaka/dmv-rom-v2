@@ -762,7 +762,7 @@
     }
 
     // Edit on the first meeting card (the next Upcoming one), with the dialog scrolled down to
-    // its Files block: the list, Kind, File and Upload.
+    // its Files block: the list, then Add a file (Type, File, Add file).
     async function openEditMeetingFiles() {
         if (!(await clickAndWaitFor(pageButtonLabelled(/^edit$/i), () => document.getElementById('meeting-file-kind')))) return false;
         document.getElementById('meeting-file-kind').scrollIntoView({ block: 'center' });

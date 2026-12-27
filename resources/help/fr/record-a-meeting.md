@@ -39,14 +39,14 @@ Un groupe désigne toutes les personnes de sa liste de membres aujourd'hui. Quan
 
 1. Sélectionnez **Modifier** sur la réunion.
 
-    ![La fenêtre Modifier la réunion à son bloc Fichiers : Type, Fichier et Téléverser](04.png)
+    ![La fenêtre Modifier la réunion à son bloc Fichiers : les fichiers de la réunion, puis Ajouter un fichier avec Type, Fichier et Ajouter le fichier](04.png)
 
-2. Sous **Fichiers**, choisissez le **Type** : Ordre du jour, Procès-verbal ou Rapport.
+2. Sous **Ajouter un fichier**, choisissez le **Type** : Ordre du jour, Procès-verbal ou Rapport.
 3. Pour un rapport, saisissez un **Nom du rapport**.
 4. Choisissez le **Fichier**.
-5. Sélectionnez **Téléverser**.
+5. Sélectionnez **Ajouter le fichier**.
 
-Une réunion contient un ordre du jour, un procès-verbal et autant de rapports que nécessaire. Un nouvel ordre du jour ou procès-verbal remplace l'ancien. Sélectionnez **Retirer** à côté d'un fichier pour le supprimer.
+Les fichiers que la réunion a déjà sont listés au-dessus de **Ajouter un fichier**. Une réunion contient un ordre du jour, un procès-verbal et autant de rapports que nécessaire. Un nouvel ordre du jour ou procès-verbal remplace l'ancien. Sélectionnez **Retirer** à côté d'un fichier pour le supprimer.
 
 ## Publier une réunion
 

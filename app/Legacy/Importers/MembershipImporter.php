@@ -30,9 +30,12 @@ use Illuminate\Support\Collection;
  *   on leave: on a Resigned or Deceased row Legacy's `LOA` holds the day they left, and v2
  *   keeps leave dates on leave only.
  * - **Position** is the `<symbol>Exec` positions on the Member's roster rows, or the
- *   `subCommitteeMember` Position, joined with "; ". **Position orders** hold each position's
- *   place in Legacy's `<symbol>Exec` list, in the same order, for the Leadership card (#1238);
- *   a sub-committee has none.
+ *   `subCommitteeMember` Position, joined with "; ". A ";"-separated part that only says the
+ *   person is a member ("Member", "Membres", "member.") is dropped ({@see self::positionParts()},
+ *   #1253): Legacy types it for an ordinary sub-committee member, and in v2 any Position lists
+ *   its holder under Leadership. Nothing left is no Position. **Position orders** hold each
+ *   position's place in Legacy's `<symbol>Exec` list, in the same order, for the Leadership
+ *   card (#1238); a dropped part drops its order, and a sub-committee has none.
  * - **Roles** from the role bits ({@see MembershipMap::ROLE_BITS}). A Resigned or Deceased
  *   membership holds none (ADR-0011 §1). A role whose Group lacks the capability behind it is
  *   left out with one warning per Group and role: the capability is v2's to switch on.
@@ -54,6 +57,9 @@ final class MembershipImporter implements Importer
     public const ROLE = 'role';
 
     private const POSITION_LENGTH = 100;
+
+    /** A position part that only says the person is a member, in English or French (#1253). */
+    private const PLACEHOLDER_POSITION = '/^(members?|membres?)\\.?$/iu';
 
     private Run $run;
 
@@ -140,12 +146,17 @@ final class MembershipImporter implements Importer
         // its order is the table's own row order (#1238). Reading it the same way, with no
         // tie-break, keeps that order for the Leadership card.
         foreach ($this->run->legacy->rows($this->run->legacy->table("{$symbol}Exec")->orderBy('DisplayOrder')) as $exec) {
-            $position = trim((string) $exec->Position);
+            $parts = self::positionParts((string) $exec->Position);
             $rosterId = (int) $exec->{$link};
 
-            if ($position !== '' && $rosterId > 0) {
-                $positions[$rosterId][] = $position;
-                $orders[$rosterId][] = $rank++;
+            if ($parts !== [] && $rosterId > 0) {
+                // Every part of one Executive row keeps that row's place.
+                foreach ($parts as $part) {
+                    $positions[$rosterId][] = $part;
+                    $orders[$rosterId][] = $rank;
+                }
+
+                $rank++;
             }
         }
 
@@ -189,9 +200,8 @@ final class MembershipImporter implements Importer
                 continue;
             }
 
-            $position = trim((string) $row->Position);
-            $row->positions = $position === '' ? [] : [$position];
-            $row->position_orders = $position === '' ? [] : [null];
+            $row->positions = self::positionParts((string) $row->Position);
+            $row->position_orders = array_fill(0, count($row->positions), null);
             $rows[$subCommitteeId] ??= [];
 
             $this->collect(self::SUB_COMMITTEE_MEMBER, $row, $rows[$subCommitteeId], $orphans);
@@ -210,6 +220,30 @@ final class MembershipImporter implements Importer
                 $this->put(self::SUB_COMMITTEE_MEMBER, "{$subCommitteeId}:{$memberId}", $groupIds[$subCommitteeId], $memberId, self::fold($memberRows));
             }
         }
+    }
+
+    /**
+     * The parts of a Legacy position that name a post, in order (feedback #124, #1253). Legacy
+     * types "Member" in `subCommitteeMember` for an ordinary member, often before a real post
+     * ("Member; Webmaster"); in v2 any Position puts its holder on the Leadership card, so a
+     * part that only says the person is a member is dropped. Only the whole word is dropped:
+     * "Membership Chair" and "Member at large" are posts.
+     *
+     * @return list<string>
+     */
+    private static function positionParts(string $position): array
+    {
+        $parts = [];
+
+        foreach (explode(';', $position) as $part) {
+            $part = trim($part);
+
+            if ($part !== '' && preg_match(self::PLACEHOLDER_POSITION, $part) !== 1) {
+                $parts[] = $part;
+            }
+        }
+
+        return $parts;
     }
 
     /**
