@@ -10,6 +10,7 @@
 // as-authored.
 import HoursReportActions from '@/components/HoursReportActions.vue';
 import HoursReportNav from '@/components/HoursReportNav.vue';
+import ReportBusy from '@/components/ReportBusy.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -66,39 +67,41 @@ const csvHref = computed(() => route('groups.hours.month.csv', { group: props.gr
                 </Link>
             </nav>
 
-            <Card>
-                <!-- Names the month in view. The picker above does not print, so without
-                     this the printout does not say which month it covers. -->
-                <CardHeader>
-                    <CardTitle class="text-base">{{ formatMonth(month.month) }}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table pin-first-column class="border-t-0">
-                        <thead>
-                            <tr class="text-muted-foreground border-border border-b text-left text-xs tracking-wide uppercase">
-                                <th class="py-2 pr-4 font-semibold">{{ trans('hours.detail.month.column.member') }}</th>
-                                <th class="py-2 pr-4 text-right font-semibold">{{ trans('hours.detail.month.column.scheduled') }}</th>
-                                <th class="py-2 pr-4 text-right font-semibold">{{ trans('hours.detail.month.column.extra') }}</th>
-                                <th class="py-2 text-right font-semibold">{{ trans('hours.detail.month.column.total') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="member in members" :key="member.id" class="border-border/60 border-b">
-                                <td class="text-rom-ink py-1.5 pr-4 font-medium">{{ member.name }}</td>
-                                <td class="py-1.5 pr-4 text-right tabular-nums">{{ member.scheduled_hours }}</td>
-                                <td class="py-1.5 pr-4 text-right tabular-nums">{{ member.extra_hours }}</td>
-                                <td class="text-rom-ink py-1.5 text-right font-semibold tabular-nums">{{ member.total_hours }}</td>
-                            </tr>
-                            <!-- A month the group recorded nothing in — plain, never a broken page. -->
-                            <tr v-if="!members.length">
-                                <td colspan="4" class="text-muted-foreground py-8 text-center">
-                                    {{ trans('hours.detail.month.empty') }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </Table>
-                </CardContent>
-            </Card>
+            <ReportBusy>
+                <Card>
+                    <!-- Names the month in view. The picker above does not print, so without
+                         this the printout does not say which month it covers. -->
+                    <CardHeader>
+                        <CardTitle class="text-base">{{ formatMonth(month.month) }}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Table pin-first-column class="border-t-0">
+                            <thead>
+                                <tr class="text-muted-foreground border-border border-b text-left text-xs tracking-wide uppercase">
+                                    <th class="py-2 pr-4 font-semibold">{{ trans('hours.detail.month.column.member') }}</th>
+                                    <th class="py-2 pr-4 text-right font-semibold">{{ trans('hours.detail.month.column.scheduled') }}</th>
+                                    <th class="py-2 pr-4 text-right font-semibold">{{ trans('hours.detail.month.column.extra') }}</th>
+                                    <th class="py-2 text-right font-semibold">{{ trans('hours.detail.month.column.total') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="member in members" :key="member.id" class="border-border/60 border-b">
+                                    <td class="text-rom-ink py-1.5 pr-4 font-medium">{{ member.name }}</td>
+                                    <td class="py-1.5 pr-4 text-right tabular-nums">{{ member.scheduled_hours }}</td>
+                                    <td class="py-1.5 pr-4 text-right tabular-nums">{{ member.extra_hours }}</td>
+                                    <td class="text-rom-ink py-1.5 text-right font-semibold tabular-nums">{{ member.total_hours }}</td>
+                                </tr>
+                                <!-- A month the group recorded nothing in — plain, never a broken page. -->
+                                <tr v-if="!members.length">
+                                    <td colspan="4" class="text-muted-foreground py-8 text-center">
+                                        {{ trans('hours.detail.month.empty') }}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </ReportBusy>
         </div>
     </AppLayout>
 </template>

@@ -9,6 +9,7 @@
 // (ADR-0004); the group and member names render as-authored.
 import HoursReportActions from '@/components/HoursReportActions.vue';
 import HoursReportNav from '@/components/HoursReportNav.vue';
+import ReportBusy from '@/components/ReportBusy.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import { NativeSelect, type NativeSelectValue } from '@/components/ui/native-select';
@@ -69,42 +70,44 @@ const csvHref = computed(() => route('groups.hours.member.csv', { group: props.g
                 </NativeSelect>
             </div>
 
-            <Card>
-                <!-- Names the Member in view. The picker above does not print, so without
-                     this a printed history says whose hours it is nowhere on the page. The
-                     name renders as-authored (ADR-0004: chrome is translated, content is
-                     not). Absent until a Member is picked, when there is nothing to name. -->
-                <CardHeader v-if="member">
-                    <CardTitle class="text-base">{{ member.name }}</CardTitle>
-                </CardHeader>
-                <CardContent :class="member ? undefined : 'pt-6'">
-                    <!-- No Member picked yet — a prompt, not a broken page. -->
-                    <p v-if="!member" class="text-muted-foreground py-8 text-center">{{ trans('hours.detail.member.none') }}</p>
+            <ReportBusy>
+                <Card>
+                    <!-- Names the Member in view. The picker above does not print, so without
+                         this a printed history says whose hours it is nowhere on the page. The
+                         name renders as-authored (ADR-0004: chrome is translated, content is
+                         not). Absent until a Member is picked, when there is nothing to name. -->
+                    <CardHeader v-if="member">
+                        <CardTitle class="text-base">{{ member.name }}</CardTitle>
+                    </CardHeader>
+                    <CardContent :class="member ? undefined : 'pt-6'">
+                        <!-- No Member picked yet — a prompt, not a broken page. -->
+                        <p v-if="!member" class="text-muted-foreground py-8 text-center">{{ trans('hours.detail.member.none') }}</p>
 
-                    <Table v-else pin-first-column class="border-t-0">
-                        <thead>
-                            <tr class="text-muted-foreground border-border border-b text-left text-xs tracking-wide uppercase">
-                                <th class="py-2 pr-4 font-semibold">{{ trans('hours.detail.member.column.month') }}</th>
-                                <th class="py-2 pr-4 text-right font-semibold">{{ trans('hours.detail.member.column.scheduled') }}</th>
-                                <th class="py-2 pr-4 text-right font-semibold">{{ trans('hours.detail.member.column.extra') }}</th>
-                                <th class="py-2 text-right font-semibold">{{ trans('hours.detail.member.column.total') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="row in rows" :key="row.year_month" class="border-border/60 border-b">
-                                <td class="text-rom-ink py-1.5 pr-4 font-medium">{{ formatMonth(row.month) }}</td>
-                                <td class="py-1.5 pr-4 text-right tabular-nums">{{ row.scheduled_hours }}</td>
-                                <td class="py-1.5 pr-4 text-right tabular-nums">{{ row.extra_hours }}</td>
-                                <td class="text-rom-ink py-1.5 text-right font-semibold tabular-nums">{{ row.total_hours }}</td>
-                            </tr>
-                            <!-- A picked Member with nothing on file — plain, never a broken page. -->
-                            <tr v-if="!rows.length">
-                                <td colspan="4" class="text-muted-foreground py-8 text-center">{{ trans('hours.detail.member.empty') }}</td>
-                            </tr>
-                        </tbody>
-                    </Table>
-                </CardContent>
-            </Card>
+                        <Table v-else pin-first-column class="border-t-0">
+                            <thead>
+                                <tr class="text-muted-foreground border-border border-b text-left text-xs tracking-wide uppercase">
+                                    <th class="py-2 pr-4 font-semibold">{{ trans('hours.detail.member.column.month') }}</th>
+                                    <th class="py-2 pr-4 text-right font-semibold">{{ trans('hours.detail.member.column.scheduled') }}</th>
+                                    <th class="py-2 pr-4 text-right font-semibold">{{ trans('hours.detail.member.column.extra') }}</th>
+                                    <th class="py-2 text-right font-semibold">{{ trans('hours.detail.member.column.total') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="row in rows" :key="row.year_month" class="border-border/60 border-b">
+                                    <td class="text-rom-ink py-1.5 pr-4 font-medium">{{ formatMonth(row.month) }}</td>
+                                    <td class="py-1.5 pr-4 text-right tabular-nums">{{ row.scheduled_hours }}</td>
+                                    <td class="py-1.5 pr-4 text-right tabular-nums">{{ row.extra_hours }}</td>
+                                    <td class="text-rom-ink py-1.5 text-right font-semibold tabular-nums">{{ row.total_hours }}</td>
+                                </tr>
+                                <!-- A picked Member with nothing on file — plain, never a broken page. -->
+                                <tr v-if="!rows.length">
+                                    <td colspan="4" class="text-muted-foreground py-8 text-center">{{ trans('hours.detail.member.empty') }}</td>
+                                </tr>
+                            </tbody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </ReportBusy>
         </div>
     </AppLayout>
 </template>

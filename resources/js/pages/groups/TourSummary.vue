@@ -8,6 +8,7 @@
 // super-tier. Chrome is translated; type names render as-authored (ADR-0004). The table is the
 // ROM listing Table (docs/conventions.md § Table), a data grid with its first column pinned.
 import ExhibitionRevenueForm from '@/components/ExhibitionRevenueForm.vue';
+import ReportBusy from '@/components/ReportBusy.vue';
 import TourReportHeader from '@/components/TourReportHeader.vue';
 import TourReportTotals from '@/components/TourReportTotals.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -55,39 +56,41 @@ const periodName = computed(() =>
                 :amount="exhibition.amount"
             />
 
-            <Card>
-                <CardHeader>
-                    <CardTitle class="text-base">{{ periodName }}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table pin-first-column>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>{{ trans('hours.tours.column.type') }}</TableHead>
-                                <TableHead class="text-right">{{ trans('hours.tours.column.tours') }}</TableHead>
-                                <TableHead class="text-right">{{ trans('hours.tours.column.visitors') }}</TableHead>
-                                <TableHead class="text-right">{{ trans('hours.tours.column.earned') }}</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            <TableRow v-for="type in types" :key="type.id">
-                                <TableCell class="font-medium">{{ type.name }}</TableCell>
-                                <TableCell class="text-right tabular-nums">{{ type.tours }}</TableCell>
-                                <TableCell class="text-right tabular-nums">{{ type.visitors }}</TableCell>
-                                <TableCell class="text-right tabular-nums">{{ money(type.earned) }}</TableCell>
-                            </TableRow>
-                            <TableEmpty v-if="!types.length" :colspan="4">{{ trans('hours.tours.empty') }}</TableEmpty>
-                        </TableBody>
-                        <TourReportTotals
-                            :label-columns="1"
-                            :group-tours="group_tours"
-                            :scheduled="scheduled"
-                            :exhibition-revenue="exhibition_revenue"
-                            :grand-total="grand_total"
-                        />
-                    </Table>
-                </CardContent>
-            </Card>
+            <ReportBusy>
+                <Card>
+                    <CardHeader>
+                        <CardTitle class="text-base">{{ periodName }}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Table pin-first-column>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>{{ trans('hours.tours.column.type') }}</TableHead>
+                                    <TableHead class="text-right">{{ trans('hours.tours.column.tours') }}</TableHead>
+                                    <TableHead class="text-right">{{ trans('hours.tours.column.visitors') }}</TableHead>
+                                    <TableHead class="text-right">{{ trans('hours.tours.column.earned') }}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                <TableRow v-for="type in types" :key="type.id">
+                                    <TableCell class="font-medium">{{ type.name }}</TableCell>
+                                    <TableCell class="text-right tabular-nums">{{ type.tours }}</TableCell>
+                                    <TableCell class="text-right tabular-nums">{{ type.visitors }}</TableCell>
+                                    <TableCell class="text-right tabular-nums">{{ money(type.earned) }}</TableCell>
+                                </TableRow>
+                                <TableEmpty v-if="!types.length" :colspan="4">{{ trans('hours.tours.empty') }}</TableEmpty>
+                            </TableBody>
+                            <TourReportTotals
+                                :label-columns="1"
+                                :group-tours="group_tours"
+                                :scheduled="scheduled"
+                                :exhibition-revenue="exhibition_revenue"
+                                :grand-total="grand_total"
+                            />
+                        </Table>
+                    </CardContent>
+                </Card>
+            </ReportBusy>
         </div>
     </AppLayout>
 </template>

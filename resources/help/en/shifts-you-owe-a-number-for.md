@@ -12,6 +12,8 @@ Find the past shifts that still need a visitor count from you.
 
 A shift on a date after today has no **Post-shift report** section yet.
 
+A booked group tour never needs a count from you, so it is not on the list once it is over. Its visitors are the number on the booking.
+
 > **Tip:** Select the **My sign-ups** heading to close the panel. Select it again to open the panel.
 
 ## Record the count
