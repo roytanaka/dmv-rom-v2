@@ -8,11 +8,13 @@
 // All chrome is translated (ADR-0004); the group and member names render as-authored.
 import HoursReportActions from '@/components/HoursReportActions.vue';
 import HoursReportNav from '@/components/HoursReportNav.vue';
+import ReportBusy from '@/components/ReportBusy.vue';
+import ReportChip from '@/components/ReportChip.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem, type GroupHoursSummary, type SharedData } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
@@ -62,51 +64,51 @@ const csvHref = computed(() => route(`${routeName.value}.csv`, { group: props.gr
                 <span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
                     {{ trans('hours.detail.summary.pick_year') }}
                 </span>
-                <Link
+                <ReportChip
                     v-for="year in fiscalYears"
                     :key="year"
                     :href="route(routeName, { group: group.slug, fy: year })"
-                    :aria-current="year === fiscalYear ? 'page' : undefined"
-                    class="rounded-md px-3 py-1 text-sm font-medium"
-                    :class="year === fiscalYear ? 'bg-rom-ink text-white' : 'text-rom-ink hover:bg-muted border-border border'"
+                    :active="year === fiscalYear"
                 >
                     {{ trans('hours.detail.summary.fiscal_year', { year: String(year) }) }}
-                </Link>
+                </ReportChip>
             </nav>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle class="text-base">{{ trans('hours.detail.summary.fiscal_year', { year: String(fiscalYear) }) }}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table pin-first-column class="border-t-0">
-                        <thead>
-                            <tr class="text-muted-foreground border-border border-b text-left text-xs tracking-wide uppercase">
-                                <th class="py-2 pr-4 font-semibold">{{ trans('hours.detail.summary.column.member') }}</th>
-                                <th v-for="column in months" :key="column.year_month" class="py-2 pr-2 text-right font-semibold">
-                                    {{ formatMonth(column.month) }}
-                                </th>
-                                <th class="py-2 pl-2 text-right font-semibold">{{ trans('hours.detail.summary.column.ytd') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="member in members" :key="member.id" class="border-border/60 border-b">
-                                <td class="text-rom-ink py-1.5 pr-4 font-medium">{{ member.name }}</td>
-                                <td v-for="cell in member.months" :key="cell.year_month" class="py-1.5 pr-2 text-right tabular-nums">
-                                    {{ cell.hours }}
-                                </td>
-                                <td class="text-rom-ink py-1.5 pl-2 text-right font-semibold tabular-nums">{{ member.ytd }}</td>
-                            </tr>
-                            <!-- A fiscal year the group recorded nothing in — plain, never a broken page. -->
-                            <tr v-if="!members.length">
-                                <td :colspan="months.length + 2" class="text-muted-foreground py-8 text-center">
-                                    {{ trans('hours.detail.summary.empty') }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </Table>
-                </CardContent>
-            </Card>
+            <ReportBusy>
+                <Card>
+                    <CardHeader>
+                        <CardTitle class="text-base">{{ trans('hours.detail.summary.fiscal_year', { year: String(fiscalYear) }) }}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Table pin-first-column class="border-t-0">
+                            <thead>
+                                <tr class="text-muted-foreground border-border border-b text-left text-xs tracking-wide uppercase">
+                                    <th class="py-2 pr-4 font-semibold">{{ trans('hours.detail.summary.column.member') }}</th>
+                                    <th v-for="column in months" :key="column.year_month" class="py-2 pr-2 text-right font-semibold">
+                                        {{ formatMonth(column.month) }}
+                                    </th>
+                                    <th class="py-2 pl-2 text-right font-semibold">{{ trans('hours.detail.summary.column.ytd') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="member in members" :key="member.id" class="border-border/60 border-b">
+                                    <td class="text-rom-ink py-1.5 pr-4 font-medium">{{ member.name }}</td>
+                                    <td v-for="cell in member.months" :key="cell.year_month" class="py-1.5 pr-2 text-right tabular-nums">
+                                        {{ cell.hours }}
+                                    </td>
+                                    <td class="text-rom-ink py-1.5 pl-2 text-right font-semibold tabular-nums">{{ member.ytd }}</td>
+                                </tr>
+                                <!-- A fiscal year the group recorded nothing in — plain, never a broken page. -->
+                                <tr v-if="!members.length">
+                                    <td :colspan="months.length + 2" class="text-muted-foreground py-8 text-center">
+                                        {{ trans('hours.detail.summary.empty') }}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </ReportBusy>
         </div>
     </AppLayout>
 </template>

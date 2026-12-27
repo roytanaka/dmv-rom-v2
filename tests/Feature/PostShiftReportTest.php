@@ -2,6 +2,8 @@
 
 use App\Enums\MembershipStatus;
 use App\Enums\Role;
+use App\Models\Booking;
+use App\Models\BookingType;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
@@ -180,6 +182,24 @@ it('sends no report and no seat numbers where the Group collects nothing', funct
         ->where('scheduling.open.shifts.0.can.readReport', false)
         ->missing('scheduling.open.shifts.0.signups.0.visitor_count')
         ->missing('scheduling.open.shifts.0.signups.1.visitor_count'));
+});
+
+it('sends no report on a booked tour, whose visitors are the Booking\'s (#1254)', function () {
+    $this->travelTo(postShiftNow());
+
+    $group = postShiftGroup();
+    $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
+    $shift = postShiftShift($schedule);
+    Booking::factory()->create([
+        'booking_type_id' => BookingType::factory()->create(['group_id' => $group->id])->id,
+        'shift_id' => $shift->id,
+    ]);
+    $me = postShiftMemberOf($group);
+    postShiftSeat($shift, $me);
+
+    viewPostShiftReport($me, $group, $schedule)->assertInertia(fn (Assert $page) => $page
+        ->where('scheduling.open.shifts.0.can.readReport', false)
+        ->missing('scheduling.open.shifts.0.signups.0.visitor_count'));
 });
 
 it('sends co-volunteer numbers in the My sign-ups panel too', function () {

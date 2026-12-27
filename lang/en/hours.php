@@ -5,6 +5,9 @@
 // (ADR-0004); the Group's own name renders as-authored and never enters this lookup.
 // Mirrors lang/fr/hours.php key-for-key.
 return [
+    // Said politely to screen readers while a report chip or tab loads the next report (#1254).
+    'report_loading' => 'Loading the report…',
+
     // The entry form — the two-month additive dialog.
     'entry' => [
         'heading' => 'Record extra hours',
@@ -236,6 +239,8 @@ return [
             'incomplete' => 'Incomplete',
             'incomplete_note' => 'Group bookings are not counted yet, so this figure reads low.',
             'empty' => 'No visitor interactions recorded across the DMV in this fiscal year.',
+            // The bold last row: the DMV root's figure over the whole tree (#1254).
+            'total' => 'Total',
         ],
 
         // Active Members Ranked Hours — every active and provisional Member by total, most first.

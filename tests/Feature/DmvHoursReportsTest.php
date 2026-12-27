@@ -3,6 +3,8 @@
 use App\Enums\Category;
 use App\Enums\Role;
 use App\Enums\StewardshipFunction;
+use App\Models\Booking;
+use App\Models\BookingType;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
@@ -254,6 +256,31 @@ it('breaks each committee into a fourth visitor-interactions row, from the summa
             ->where('committees.0.months.0.interactions', 32) // 25 + 3 + 4
             ->where('committees.0.ytd.interactions', 32)
             ->where('org.months.0.interactions', 32));
+});
+
+it('counts a past booked tour in the visitor-interactions row once, as the Booking\'s visitors', function () {
+    $committee = Group::factory()->create(['parent_id' => $this->root->id, 'name' => 'Docents']);
+    $seat = detailedSignUp($committee, '202504', visitors: 9, extra: 2); // a docent's count on the tour
+    Booking::factory()->create([
+        'booking_type_id' => BookingType::factory()->create(['group_id' => $committee->id])->id,
+        'shift_id' => $seat->shift_id,
+        'visitors' => 30,
+    ]);
+
+    $this->actingAs(orgOfficer($this->root, Role::Statistician))
+        ->get(route('hours.committee-detailed'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('committees.0.months.0.interactions', 30)
+            ->where('org.months.0.interactions', 30));
+});
+
+it('never offers a fiscal year after the current one on the org reports', function () {
+    hoursRow(Group::factory()->create(['parent_id' => $this->root->id]), '202705', scheduled: 2); // Fiscal 2028
+    hoursRow(Group::factory()->create(['parent_id' => $this->root->id]), '202405', scheduled: 2); // Fiscal 2025
+
+    $this->actingAs(orgOfficer($this->root, Role::Statistician))
+        ->get(route('hours.committee-summary'))
+        ->assertInertia(fn (Assert $page) => $page->where('fiscalYears', [2026, 2025]));
 });
 
 // --- Active Members Ranked Hours --------------------------------------------

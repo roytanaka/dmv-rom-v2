@@ -34,6 +34,8 @@ From a grilling session on 2026-10-10, started by Tester reports on staging ([Fe
 
 12. **Two reports.** _Tour Summary_ and _Tour Detail_, each for a month and for the fiscal year to date, as print pages with CSV, behind the Chair and Statistician report gate ([ADR-0022](0022-hours-and-statistics-model.md)). Tour Summary shows tours, visitors and Earned per booking type, then a grand total with the scheduled tours and the month's exhibition revenue. Tour Detail splits the same figures by type and tour. "Tours" counts docent-tours, as the old report does. Exhibition revenue is a monthly number the Statistician enters.
 
+    > **Amendment (2026-12-27, [#1254](https://github.com/roytanaka/dmv-rom-v2/issues/1254)).** The visitor rule here (on a group tour the visitors are the Booking's, on a scheduled tour the Sign-up's) is also the DMV's Summary Visitor Interactions rule: a past Booking's `visitors` count once in its Group's figure, and its Sign-ups add nothing. See [ADR-0023](0023-scheduling-second-pass.md) §6.
+
 ## Consequences
 
 - Scheduled hours come from the Shift's length, so a 45-minute group tour credits 0.75 hours. The old app credited one tour. Group tours almost always run a whole number of hours.

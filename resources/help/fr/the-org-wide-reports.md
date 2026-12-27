@@ -16,7 +16,7 @@ Chaque rapport des heures couvre une année financière. Réglez l'année sous *
 
 - **Sommaire** montre les heures planifiées par comité, mois par mois. Les heures de réunion, les heures supplémentaires et un total global se trouvent dessous.
 - **Détaillé** divise chaque comité en quatre lignes : quarts, réunions, heures supplémentaires et interactions visiteurs.
-- **Interactions visiteurs** montre le nombre de visiteur·euses enregistré par chaque groupe. Tout·e membre peut lire celui-ci, depuis **Mes heures**.
+- **Interactions visiteurs** montre le nombre de visiteur·euses enregistré par chaque groupe, avec une ligne **Total** en bas. Une visite de groupe réservée compte une fois, selon le nombre de visiteur·euses de la réservation, une fois la visite passée. Tout·e membre peut lire celui-ci, depuis **Mes heures**.
 - **Classement des heures** liste les membres actifs et provisoires par total d'heures, du plus élevé au plus bas. Une seconde liste nomme celles et ceux sans heures pour l'instant.
 - **Zéro heure** liste les membres sans aucune heure cette année.
 - **Zéro heure de quart** liste les membres sans heures planifiées.
