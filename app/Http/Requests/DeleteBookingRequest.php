@@ -13,11 +13,15 @@ use Illuminate\Foundation\Http\FormRequest;
 class DeleteBookingRequest extends FormRequest
 {
     /**
-     * Authorize against the BookingPolicy on the route-bound Booking.
+     * Authorize against the BookingPolicy on the route-bound Booking. Its Group must run bookings
+     * first: the super-tier skips the policy's guard (#1261).
      */
     public function authorize(): bool
     {
-        return $this->user()->can('delete', $this->route('booking'));
+        $booking = $this->route('booking');
+
+        return $booking->group->runsBookings()
+            && $this->user()->can('delete', $booking);
     }
 
     /**

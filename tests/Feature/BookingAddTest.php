@@ -406,6 +406,64 @@ it('carries the Booking form pickers to a Booker only', function () {
         ->assertInertia(fn (Assert $page) => $page->where('scheduling.booking_options', null));
 });
 
+// --- Bookings switched off binds super-tier too (#1261) --------------------
+
+it('carries no Booking form pickers to super-tier on a Group that runs no bookings', function () {
+    [$group, $tour, $type] = addBookingGroup();
+    $schedule = bookedSchedule($group, $tour, $type);
+    $group->update(['has_bookings' => false]);
+    $admin = Member::factory()->superTier()->create();
+
+    $this->actingAs($admin)
+        ->get(route('groups.show', ['group' => $group, 'section' => 'scheduling']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('scheduling.booking_options', null)
+            ->where('scheduling.booking_change_options', null));
+
+    $this->actingAs($admin)
+        ->get(route('groups.scheduling.show', ['group' => $group, 'schedule' => $schedule]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('scheduling.booking_options', null)
+            ->where('scheduling.booking_change_options', null)
+            // Reading stays (§5): the Booking still shows, without its office fields or controls.
+            ->where('scheduling.open.shifts.0.booking.tour', 'Ancient Egypt')
+            ->where('scheduling.open.shifts.0.booking.officer', null)
+            ->where('scheduling.open.shifts.0.booking.edit', null)
+            ->where('scheduling.open.shifts.0.booking.can_delete', false)
+            ->where('scheduling.open.shifts.0.booking.can_send_mails', false));
+});
+
+it('still carries the Booking form pickers to super-tier on a Group that runs bookings', function () {
+    [$group, $tour, $type] = addBookingGroup();
+
+    $this->actingAs(Member::factory()->superTier()->create())
+        ->get(route('groups.show', ['group' => $group, 'section' => 'scheduling']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('scheduling.booking_options.tours', [['id' => $tour->id, 'name' => 'Ancient Egypt']])
+            ->where('scheduling.booking_change_options.types', [['id' => $type->id, 'name' => 'Tour Paid']]));
+});
+
+it('refuses super-tier adding a Booking on a Group that runs no bookings', function () {
+    [$group, $tour, $type] = addBookingGroup(['has_bookings' => false]);
+
+    $this->actingAs(Member::factory()->superTier()->create())
+        ->post(route('bookings.store', ['group' => $group]), addBookingPayload($tour, $type))
+        ->assertForbidden();
+
+    expect(Booking::count())->toBe(0);
+});
+
+it('suggests no clients to super-tier on a Group that runs no bookings', function () {
+    [$group, $tour, $type] = addBookingGroup();
+    bookedSchedule($group, $tour, $type);
+    $group->update(['has_bookings' => false]);
+
+    $this->actingAs(Member::factory()->superTier()->create())
+        ->get(route('groups.show', ['group' => $group, 'section' => 'scheduling']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->reloadOnly('bookingClients', fn (Assert $reload) => $reload->where('bookingClients', [])));
+});
+
 it('renders the opened group-tour Schedule under the French route', function () {
     [$group, $tour, $type] = addBookingGroup();
     $schedule = bookedSchedule($group, $tour, $type);

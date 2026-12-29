@@ -28,7 +28,8 @@ class UpdateBookingRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('update', $this->booking());
+        return $this->booking()->group->runsBookings()
+            && $this->user()->can('update', $this->booking());
     }
 
     /**

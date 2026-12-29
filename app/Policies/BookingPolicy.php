@@ -4,15 +4,24 @@ namespace App\Policies;
 
 use App\Enums\Category;
 use App\Enums\Role;
+use App\Http\Controllers\BookingMailController;
 use App\Models\Booking;
 use App\Models\Group;
 use App\Models\Member;
+use App\Support\Bookings\BookingPayloads;
 
 /**
  * Authorization for a Group's Bookings (#795, ADR-0032 §3, §5). The Booker adds them; the Chair
  * implies it ({@see Member::canActAs()}). The capability guards matter: Chair-implication would
  * otherwise grant the power on a Group that runs no bookings or no scheduling. A Scheduler gets
  * nothing here. The super-tier short-circuit lives in `Gate::before` and is never re-checked.
+ *
+ * So the capability guards must also be checked outside this policy, because the super-tier never
+ * reaches them (ADR-0017 §1, #1261): with Bookings off, nobody adds, changes, deletes or mails a
+ * Booking, DMV admins included. The Form Requests, {@see BookingMailController} and
+ * {@see BookingPayloads} each ask {@see Group::runsBookings()} (or `has_bookings`, matching the
+ * method they gate) before the policy, the way {@see MeetingPolicy::abortUnlessGroupRunsMeetings()}
+ * holds `has_meetings`.
  *
  * Reading follows §5: anyone who can read the Schedule sees a Booking's Shift and its Tour; the
  * Group's Members also see the client half ({@see viewDetails()}); the Booker, the Statistician and
@@ -26,8 +35,7 @@ class BookingPolicy
      */
     public function create(Member $actor, Group $group): bool
     {
-        return $group->has_bookings
-            && $group->has_scheduling
+        return $group->runsBookings()
             && $actor->canActAs(Role::Booker, $group);
     }
 
@@ -38,8 +46,7 @@ class BookingPolicy
      */
     public function change(Member $actor, Group $group): bool
     {
-        return $group->has_bookings
-            && $group->has_scheduling
+        return $group->runsBookings()
             && ($actor->canActAs(Role::Booker, $group) || $actor->canActAs(Role::Statistician, $group));
     }
 

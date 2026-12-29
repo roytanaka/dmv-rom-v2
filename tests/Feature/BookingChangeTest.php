@@ -338,6 +338,24 @@ it('refuses anyone else a delete', function (?Role $role) {
     'a Scheduler' => [Role::Scheduler],
 ]);
 
+it('refuses super-tier a change or a delete on a Group that runs no bookings (#1261)', function () {
+    [$group, $tour, $type] = changeBookingGroup();
+    $booking = changeBookingBooked($group, $tour, $type);
+    $group->update(['has_bookings' => false]);
+    $admin = Member::factory()->superTier()->create();
+
+    $this->actingAs($admin)
+        ->patch(route('bookings.update', ['booking' => $booking]), changeBookingPayload($booking, ['client' => 'Riverdale Collegiate']))
+        ->assertForbidden();
+
+    $this->actingAs($admin)
+        ->delete(route('bookings.destroy', ['booking' => $booking]))
+        ->assertForbidden();
+
+    expect(Booking::sole()->client)->toBe('Bayview Public School')
+        ->and(Shift::count())->toBe(1);
+});
+
 // --- The group-tour Schedule -------------------------------------------------
 
 it('refuses deleting a group-tour Schedule that still holds Bookings, even to super-tier', function () {
