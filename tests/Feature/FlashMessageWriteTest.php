@@ -243,6 +243,24 @@ it('lists only the live messages the viewer may change', function () {
             ]));
 });
 
+it('keeps the lines of a message apart in its list excerpt', function () {
+    FlashMessage::factory()->create(['body' => '<p>Shifts are <strong>posted</strong>.<br>Please sign up.</p><p>Thank you</p>']);
+
+    $this->actingAs(Member::factory()->superTier()->create())
+        ->get('/officer/communications')
+        ->assertInertia(fn (Assert $page) => $page->where('flash.messages.0.excerpt', 'Shifts are posted. Please sign up. Thank you'));
+});
+
+it('lists an imported message with no author as sent by the DMV', function (string $locale, string $url) {
+    FlashMessage::factory()->create(['author_id' => null]);
+
+    $this->actingAs(Member::factory()->superTier()->create());
+
+    $this->withLocaleRoutes($locale, fn () => $this->get($url)->assertInertia(fn (Assert $page) => $page
+        ->where('locale', $locale)
+        ->where('flash.messages.0.author', 'DMV')));
+})->with([['en', '/officer/communications'], ['fr', '/fr/officier/communications']]);
+
 it('lists every live message, Group ones included, for the super-tier', function () {
     FlashMessage::factory()->create();
     FlashMessage::factory()->forGroup(Group::factory()->create())->create();

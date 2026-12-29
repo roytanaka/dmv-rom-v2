@@ -30,6 +30,8 @@ return [
         'emailed' => 'Courriel en file d’attente pour :count membre.|Courriel en file d’attente pour :count membres.',
         'held' => 'Courriel enregistré, non envoyé : le courriel est désactivé sur la bêta.',
     ],
+    // L’expéditeur d’un message éclair sans auteur : importé de l’ancien site (#1136).
+    'dmv_sender' => 'DMV',
     // Messages éclair (ADR-0043 §3–§4).
     'flash' => [
         'intro' => 'S’affiche à la première page de chaque visite jusqu’à ce que la personne choisisse Ne plus afficher ou que la date de fin soit passée. Cette liste montre chaque message en cours que vous pouvez modifier.',

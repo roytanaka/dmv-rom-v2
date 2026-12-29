@@ -73,6 +73,7 @@ final class LegacyFixture
         self::createRecordsTables();
         self::createHoursTables();
         self::createNewsAndInvitationTables();
+        self::createFlashMessageTables();
 
         foreach (self::SCHEDULING as $group) {
             $group::create();
@@ -84,7 +85,7 @@ final class LegacyFixture
     {
         $scheduling = array_merge(...array_map(fn (string $group) => $group::TABLES, self::SCHEDULING));
 
-        foreach ([...self::TABLES, ...self::membershipTables(), ...self::OBJECT_TABLES, ...self::HOURS_TABLES, ...self::NEWS_AND_INVITATION_TABLES, ...$scheduling] as $table) {
+        foreach ([...self::TABLES, ...self::membershipTables(), ...self::OBJECT_TABLES, ...self::HOURS_TABLES, ...self::NEWS_AND_INVITATION_TABLES, ...self::FLASH_MESSAGE_TABLES, ...$scheduling] as $table) {
             Schema::connection('legacy')->dropIfExists($table);
         }
     }
@@ -1220,5 +1221,52 @@ final class LegacyFixture
     public static function reply(int $eventId, int $memberId, array $row = []): int
     {
         return self::table('invitationSchedule')->insertGetId(['EventID' => $eventId, 'MemberID' => $memberId] + $row, 'ID');
+    }
+
+    /** The Flash Message tables (#1136), for {@see dropTables()}. */
+    private const FLASH_MESSAGE_TABLES = ['MembersAlert', 'MembersAlertToMember'];
+
+    /** `MembersAlert` (Flash Messages) and `MembersAlertToMember` (each Member's OK count) (#1136). */
+    private static function createFlashMessageTables(): void
+    {
+        $schema = Schema::connection('legacy');
+
+        $schema->create('MembersAlert', function (Blueprint $table) {
+            $table->charset('utf8mb4');
+            $table->collation('utf8mb4_unicode_ci');
+            $table->integer('ID', true);
+            $table->string('committee', 20);
+            $table->mediumText('Message');
+            $table->date('Expiry_Date');
+            $table->smallInteger('OKsRequired')->default(1);
+            $table->timestamp('createdat')->useCurrent();
+            $table->string('createdby', 50);
+            $table->tinyInteger('Active')->default(1);
+        });
+
+        $schema->create('MembersAlertToMember', function (Blueprint $table) {
+            $table->integer('ID', true);
+            $table->integer('AlertID');
+            $table->integer('MemberID');
+            $table->smallInteger('Readings')->default(1);
+            $table->timestamp('LastReadAt')->useCurrent();
+        });
+    }
+
+    /**
+     * Insert one `MembersAlert` row, to all Members and showing for years unless the row says
+     * otherwise, and return its ID.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function flashMessage(array $row = []): int
+    {
+        return self::table('MembersAlert')->insertGetId($row + ['committee' => 'Members', 'Message' => 'Text', 'Expiry_Date' => '2099-12-31', 'createdby' => ''], 'ID');
+    }
+
+    /** Record how many times a Member pressed OK on a Flash Message. */
+    public static function flashReadings(int $alertId, int $memberId, int $readings): void
+    {
+        self::table('MembersAlertToMember')->insert(['AlertID' => $alertId, 'MemberID' => $memberId, 'Readings' => $readings]);
     }
 }

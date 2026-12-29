@@ -60,7 +60,7 @@ final class FlashMessageSection
     /**
      * The live messages the viewer may change, ending soonest first.
      *
-     * @return list<array{id: int, to: string, excerpt: string, body: string, author: string|null, endsOn: string}>
+     * @return list<array{id: int, to: string, excerpt: string, body: string, author: string, endsOn: string}>
      */
     private function messages(Member $member): array
     {
@@ -74,12 +74,20 @@ final class FlashMessageSection
             ->map(fn (FlashMessage $message): array => [
                 'id' => $message->id,
                 'to' => $message->audienceLabel(),
-                'excerpt' => Str::limit(trim(html_entity_decode(strip_tags($message->body))), 80),
+                'excerpt' => $this->excerpt($message->body),
                 'body' => $message->body,
-                'author' => $message->author?->fullName(),
+                'author' => $message->senderName(),
                 'endsOn' => $message->ends_on->toDateString(),
             ])
             ->values()
             ->all();
+    }
+
+    /** The start of a message as plain text, with a space where a line or paragraph ends. */
+    private function excerpt(string $body): string
+    {
+        $spaced = (string) preg_replace('/<(?:br|\/(?:p|li|h[1-3]|blockquote))\b[^>]*>/i', ' ', $body);
+
+        return Str::limit(Str::squish(html_entity_decode(strip_tags($spaced))), 80);
     }
 }

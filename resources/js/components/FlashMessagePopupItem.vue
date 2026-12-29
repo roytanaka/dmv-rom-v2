@@ -10,8 +10,8 @@ import { computed, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance
 export interface FlashPopupMessage {
     id: number;
     to: string;
-    /** The sender's name; null for an imported Legacy message with no author (#1136). */
-    from: string | null;
+    /** The sender's name; the DMV's for an imported Legacy message with no author (#1136). */
+    from: string;
     body: string;
 }
 
