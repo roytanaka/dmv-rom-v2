@@ -702,9 +702,13 @@ class GroupController extends Controller
      * list ({@see GroupMember::positionList()}), then a Position given in v2, A–Z by surname.
      * A role alone puts nobody on the card.
      *
-     * A Group with no Positions falls back to its role holders, one entry per member under
-     * their top role (`role`, translated on the page), ordered by the role catalogue so Chair
-     * leads. Names link through to profiles on the page; departed members are excluded.
+     * Only a Group with an Executive list (a Position with a place from Legacy's
+     * `<symbol>Exec`, a top-level committee) is listed by Position. Any other Group, such as
+     * a Legacy sub-committee, lists its Chairs, as Legacy does (#1253): there Position is
+     * free text that often names a Friends group or a trip, not a post. Each Chair shows
+     * their Position (`position`) or, without one, the Chair role (`role`, translated on the
+     * page), A–Z by surname. Names link through to profiles on the page; departed members
+     * are excluded.
      *
      * The org root is the exception: it carries no Chair. Its leadership is the
      * executive — the super-tier President and Vice-Presidents — so on the root we
@@ -727,36 +731,38 @@ class GroupController extends Controller
         $living = $group->memberships
             ->whereNotIn('status', [MembershipStatus::Resigned, MembershipStatus::Deceased]);
 
-        $positions = $living
-            ->flatMap(fn (GroupMember $membership) => array_map(
-                fn (array $entry) => [...$entry, 'membership' => $membership],
-                $membership->positionList(),
-            ))
-            ->sortBy([
-                fn (array $a, array $b) => ($a['order'] ?? PHP_INT_MAX) <=> ($b['order'] ?? PHP_INT_MAX),
-                fn (array $a, array $b) => [$a['membership']->member->last_name, $a['membership']->member->first_name]
-                    <=> [$b['membership']->member->last_name, $b['membership']->member->first_name],
-            ])
-            ->map(fn (array $entry) => self::leadershipEntry($entry['membership']->member, null, $entry['position']));
-
-        if ($positions->isNotEmpty()) {
-            return $positions->values()->all();
+        // Positions lead only where Legacy kept an Executive list (#1238, #1253).
+        if ($living->contains(fn (GroupMember $membership) => array_filter($membership->position_orders ?? [], fn (?int $order) => $order !== null) !== [])) {
+            return $living
+                ->flatMap(fn (GroupMember $membership) => array_map(
+                    fn (array $entry) => [...$entry, 'membership' => $membership],
+                    $membership->positionList(),
+                ))
+                ->sortBy([
+                    fn (array $a, array $b) => ($a['order'] ?? PHP_INT_MAX) <=> ($b['order'] ?? PHP_INT_MAX),
+                    fn (array $a, array $b) => self::surnameOrder($a['membership'], $b['membership']),
+                ])
+                ->map(fn (array $entry) => self::leadershipEntry($entry['membership']->member, null, $entry['position']))
+                ->values()
+                ->all();
         }
 
-        $order = array_flip(array_column(Role::cases(), 'value'));
-
         return $living
+            ->filter(fn (GroupMember $membership) => $membership->roles->contains(fn (GroupMemberRole $role) => $role->role === Role::Chair))
+            ->sort(self::surnameOrder(...))
             ->map(fn (GroupMember $membership) => self::leadershipEntry(
                 $membership->member,
-                $membership->roles
-                    ->map(fn (GroupMemberRole $role) => $role->role->value)
-                    ->sortBy(fn (string $role) => $order[$role] ?? PHP_INT_MAX)
-                    ->first(),
+                Role::Chair->value,
+                $membership->position === null || trim($membership->position) === '' ? null : $membership->position,
             ))
-            ->whereNotNull('role')
-            ->sortBy(fn (array $entry) => $order[$entry['role']] ?? PHP_INT_MAX)
             ->values()
             ->all();
+    }
+
+    /** A–Z by surname, then first name. */
+    private static function surnameOrder(GroupMember $a, GroupMember $b): int
+    {
+        return [$a->member->last_name, $a->member->first_name] <=> [$b->member->last_name, $b->member->first_name];
     }
 
     /**
