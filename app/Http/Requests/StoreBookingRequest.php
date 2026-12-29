@@ -21,11 +21,15 @@ class StoreBookingRequest extends FormRequest
     use DescribesBooking;
 
     /**
-     * Authorize against the BookingPolicy on the route-bound Group.
+     * Authorize against the BookingPolicy on the route-bound Group. The Group must run bookings
+     * first: the super-tier skips the policy's guard (#1261).
      */
     public function authorize(): bool
     {
-        return $this->user()->can('create', [Booking::class, $this->route('group')]);
+        $group = $this->route('group');
+
+        return $group->runsBookings()
+            && $this->user()->can('create', [Booking::class, $group]);
     }
 
     /**

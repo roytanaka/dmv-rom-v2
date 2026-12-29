@@ -14,7 +14,7 @@ From a grilling session on 2026-10-10, started by Tester reports on staging ([Fe
 
 2. **Docents and GDR only.** Each turns it on with a Group setting, like the other capabilities. Outreach, ROMBus and Walker each run a different variant and are out of scope.
 
-3. **A new per-Group role, Booker.** A Booker adds, changes and deletes Bookings, assigns docents, and sends the Booking mails. The Chair implies it, as with every role ([ADR-0011](0011-authorization-model.md)). The Statistician may also change and delete Bookings. This ports the old app's per-docent "Group Tour" flag, which is a separate power from building the daily schedule, so it is not folded into Scheduler.
+3. **A new per-Group role, Booker.** A Booker adds, changes and deletes Bookings, assigns docents, and sends the Booking mails. The Chair implies it, as with every role ([ADR-0011](0011-authorization-model.md)). The Statistician may also change and delete Bookings. This ports the old app's per-docent "Group Tour" flag, which is a separate power from building the daily schedule, so it is not folded into Scheduler. All of these need the Group to run bookings (Bookings and Scheduling on), and that rule binds super-tier too: with Bookings off, a DMV admin cannot add, change, delete or mail a Booking either (#1261).
 
 4. **Each month's Bookings live in their own Schedule.** The first Booking in a month creates a published Schedule named for that month's group tours, apart from the daily-tour Schedule. This is the old app's separate group-tour month. It also means a draft daily Schedule never hides a Booking made months ahead.
 
