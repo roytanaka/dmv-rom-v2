@@ -13,6 +13,7 @@ use App\Models\ServiceAward;
 use App\Models\Skill;
 use App\Models\SkillCategory;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 use Tests\Fixtures\LegacyFixture;
 
 /*
@@ -109,6 +110,18 @@ it('finds a Member again by MemberID when Legacy changes their email', function 
     // A run straight after changes nothing.
     $this->artisan('legacy:import')->assertSuccessful();
     expect(lastRun()->counts['members'])->toBe(['inserted' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 1]);
+});
+
+it('leaves a Member\'s access tokens alone', function () {
+    LegacyFixture::member(['MemberID' => 10, 'First_Name' => 'Ada', 'Last_Name' => 'Byron', 'EMail' => 'ada@example.com']);
+    $this->artisan('legacy:import')->assertSuccessful();
+    $ada = importedMember('Byron');
+    $token = $ada->createToken('Ada Byron', ['feedback'])->plainTextToken;
+
+    LegacyFixture::table('Members')->where('MemberID', 10)->update(['Primary_Phone' => '416-555-0101']);
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(PersonalAccessToken::findToken($token)?->tokenable?->is($ada))->toBeTrue();
 });
 
 it('leaves the columns v2 owns alone', function () {

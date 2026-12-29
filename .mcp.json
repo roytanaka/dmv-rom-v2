@@ -4,6 +4,10 @@
             "type": "http",
             "url": "https://staging.dmv-rom.ca/mcp/feedback"
         },
+        "dmv-feedback-beta": {
+            "type": "http",
+            "url": "https://beta.dmv-rom.ca/mcp/feedback"
+        },
         "dmv-flags": {
             "type": "http",
             "url": "https://staging.dmv-rom.ca/mcp/flags"

@@ -59,6 +59,6 @@ From a grilling session on 2026-12-15 and 2026-12-16. Once Members use v2 every 
 ## Consequences
 
 - A new first-party package: `laravel/pennant`, with its `features` table in the main database.
-- The Feedback MCP server stays off in production (ADR-0041). The News tool and, from Beta, the flag tool are the first MCP tools that run in production, so their tokens are the first production credentials an AI session holds. Revoke one as with a Feedback token.
+- The News tool and, from Beta, the flag tool are the first MCP tools that run in production _(amended 2026-12-29: the Feedback MCP server runs there too, [ADR-0041](0041-feedback-mcp-server.md) §2)_, so their tokens are the first production credentials an AI session holds. Revoke one as with a Feedback token.
 - Every pull request costs one label. A pull request that forgets it cannot merge, which is the point.
 - A flagged feature's schema reaches production before the feature does, so a half-built feature leaves additive tables or columns that nothing reads until the flag turns on.

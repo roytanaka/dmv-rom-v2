@@ -64,9 +64,31 @@ FEEDBACK_DB_USERNAME=<staging's FEEDBACK_DB_USERNAME>
 FEEDBACK_DB_PASSWORD=<staging's FEEDBACK_DB_PASSWORD>
 ```
 
-Optional: `FEEDBACK_NOTIFY_ADDRESS` emails each new Beta item there (ADR-0029 §16). Leave out `FEEDBACK_MCP_TOKEN` and `SESSION_CONNECTION=feedback`: the Feedback MCP server is off in production (ADR-0041), and Beta keeps its sessions in its own database.
+Optional: `FEEDBACK_NOTIFY_ADDRESS` emails each new Beta item there (ADR-0029 §16). Leave out `FEEDBACK_MCP_TOKEN` and `SESSION_CONNECTION=feedback`: only the staging seeder uses the token, and Beta keeps its sessions in its own database.
 
 Staging's deploy runs the feedback migrations; production's never does. On Beta, a Tester reads their own items, super-tier reads every Beta item, and only the Support-operator (`members:grant-operator`) changes status or deletes.
+
+### Feedback MCP server
+
+Beta serves the feedback MCP server at `https://beta.dmv-rom.ca/mcp/feedback` ([ADR-0041](adr/0041-feedback-mcp-server.md)). It reads only Beta items. `.mcp.json` lists it as `dmv-feedback-beta`, without a token, because the repo is public. Set it up once:
+
+1. Make sure that your Beta account has the Support-operator marker (`members:grant-operator`).
+2. Create a Feedback token over SSH. The command prints the token once, on the last line:
+
+    ```
+    cd ~/domains/beta.dmv-rom.ca/current && /usr/local/php84/bin/php artisan feedback:token <your Beta email>
+    ```
+
+3. For local Claude Code, run this in the repo folder. Local scope keeps the token out of the repo and overrides the entry in `.mcp.json`:
+
+    ```
+    claude mcp add --scope local --transport http dmv-feedback-beta https://beta.dmv-rom.ca/mcp/feedback --header "Authorization: Bearer <token>"
+    ```
+
+4. For cloud sessions, add a network secret for `beta.dmv-rom.ca` to the cloud environment. Set the header to `Authorization` and the value to `Bearer <token>`.
+5. Ask Claude to list the Beta feedback. Check that no staging items show.
+
+The token lasts until you revoke it. `feedback:tokens` lists the tokens, and `feedback:tokens --revoke=<id>` deletes one.
 
 ## Scheduler
 
