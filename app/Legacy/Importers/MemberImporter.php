@@ -8,6 +8,7 @@ use App\Legacy\DateText;
 use App\Legacy\Importer;
 use App\Legacy\Maps\MemberMap;
 use App\Legacy\MemberEmails;
+use App\Legacy\MemberPhotos;
 use App\Legacy\Run;
 use App\Legacy\TableSync;
 use App\Models\FeeCategory;
@@ -24,8 +25,10 @@ use Throwable;
  * The import owns the Legacy-sourced fields of the Member record (ADR-0038 §13): identity,
  * contact, address, Category and the Records fields. Everything else is v2's and survives each
  * run: the password, the First sign-in wrong-try count and lock, the remember token, `super_tier`,
- * `support_operator`, the locale, the last sign-in and the photo. A new Member is inserted with no
- * password, so they sign in with the First sign-in until they choose one (ADR-0035 §7, #1181).
+ * `support_operator`, the locale, the last sign-in and an uploaded photo. After the run commits,
+ * {@see MemberPhotos} copies the Legacy photo of each Member who uploaded none (#1146). A new
+ * Member is inserted with no password, so they sign in with the First sign-in until they choose
+ * one (ADR-0035 §7, #1181).
  *
  * v2 allows an email once, so {@see MemberEmails::assign()} decides which row keeps a shared
  * address. An exec position account is not a Member and is left out (#1224,
@@ -92,13 +95,21 @@ final class MemberImporter implements Importer
 
         $this->releaseEmails($members, $assigned['emails']);
 
+        $photos = [];
+
         foreach ($rows as $row) {
-            $members->put(
+            $id = $members->put(
                 self::SOURCE,
                 $row->MemberID,
                 owned: $this->owned($row, $assigned['emails'][(int) $row->MemberID]),
             );
+
+            if (($filename = self::text($row->PhotoFilename)) !== null) {
+                $photos[$id] = ['memberId' => (int) $row->MemberID, 'filename' => $filename];
+            }
         }
+
+        $run->afterCommit(fn () => app(MemberPhotos::class)->copy($run, $photos));
     }
 
     /**
