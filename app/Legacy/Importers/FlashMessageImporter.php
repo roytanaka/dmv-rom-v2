@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * A message imports while its Legacy row is live (`Active` 1; Legacy's Delete switches it off) and
  * its end date is today or later on the museum's clock. Only a few are live at a time, so one that
  * ends is far more than the deletion brake's share of the table. What ended, and what was written
- * in v2, is therefore removed before the sync ({@see removeEnded()}).
+ * in v2, is therefore removed before the sync ({@see removeNotShowing()}).
  *
  * - `committee` `Members` → All Members; any other symbol → that Group.
  * - `createdby` is the sender's name, matched as a News item's is ({@see MemberNames}). A message
@@ -48,25 +48,25 @@ final class FlashMessageImporter implements Importer
     public function import(Run $run): void
     {
         $this->run = $run;
-        [$showing, $oksRequired] = $this->showing();
+        $showing = $this->showing();
 
-        $this->removeEnded(array_keys($showing));
+        $this->removeNotShowing(array_keys($showing));
 
         $messages = $run->sync(FlashMessage::class, self::OWNED);
         $orphans = [];
 
-        foreach ($showing as $legacyId => $owned) {
-            $id = $messages->put(self::SOURCE, $legacyId, $owned);
-            $orphans = [...$orphans, ...$this->hide($id, $legacyId, $oksRequired[$legacyId])];
+        foreach ($showing as $legacyId => $message) {
+            $id = $messages->put(self::SOURCE, $legacyId, $message['owned']);
+            $orphans = [...$orphans, ...$this->hide($id, $legacyId, $message['oks'])];
         }
 
         $run->missingMembers(self::HIDDEN, self::READINGS, $orphans);
     }
 
     /**
-     * The messages to import, and how many OKs each asks for, both by Legacy ID.
+     * The messages to import by Legacy ID: the owned columns, and how many OKs each asks for.
      *
-     * @return array{array<int, array<string, mixed>>, array<int, int>}
+     * @return array<int, array{owned: array<string, mixed>, oks: int}>
      */
     private function showing(): array
     {
@@ -74,7 +74,8 @@ final class FlashMessageImporter implements Importer
         $authors = MemberNames::of($this->run);
 
         $showing = [];
-        $oksRequired = [];
+        $noGroup = [];
+        $noText = [];
         $unknownAuthors = [];
 
         $query = $this->run->legacy->table(self::SOURCE)
@@ -87,7 +88,7 @@ final class FlashMessageImporter implements Importer
             $toAll = $symbol === GroupMap::ROOT;
 
             if (! $toAll && ! isset($groups[$symbol])) {
-                $this->run->warn('flash_messages', self::SOURCE." {$row->ID} goes to a committee v2 has no Group for (\"{$row->committee}\"): not imported.");
+                $noGroup[] = "{$row->ID} \"{$row->committee}\"";
 
                 continue;
             }
@@ -95,7 +96,7 @@ final class FlashMessageImporter implements Importer
             $body = $this->body((string) $row->Message);
 
             if (trim(strip_tags($body)) === '') {
-                $this->run->warn('flash_messages', self::SOURCE." {$row->ID} has no text: not imported.");
+                $noText[] = (int) $row->ID;
 
                 continue;
             }
@@ -106,8 +107,7 @@ final class FlashMessageImporter implements Importer
                 $unknownAuthors[] = (int) $row->ID;
             }
 
-            $oksRequired[(int) $row->ID] = (int) $row->OKsRequired;
-            $showing[(int) $row->ID] = [
+            $showing[(int) $row->ID] = ['oks' => (int) $row->OKsRequired, 'owned' => [
                 'author_id' => $authorId,
                 'audience' => $toAll ? PostAudience::AllMembers : PostAudience::Group,
                 'group_id' => $toAll ? null : $groups[$symbol],
@@ -116,16 +116,27 @@ final class FlashMessageImporter implements Importer
                 'ended_at' => null,
                 // A TIMESTAMP, read in UTC (config/database.php).
                 'created_at' => $row->createdat,
-            ];
+            ]];
         }
 
-        if ($unknownAuthors !== []) {
-            $count = count($unknownAuthors);
-            $this->run->warn('flash_messages', "{$count} ".self::SOURCE.' '.($count === 1 ? 'row is' : 'rows are')
-                .' signed with a name no one Member has (IDs '.implode(', ', $unknownAuthors).'): signed as the DMV.');
-        }
+        $this->warnRows($noGroup, 'sent to a committee v2 has no Group for', 'not imported');
+        $this->warnRows($noText, 'with no text', 'not imported');
+        $this->warnRows($unknownAuthors, 'signed with a name no one Member has', 'signed as the DMV');
 
-        return [$showing, $oksRequired];
+        return $showing;
+    }
+
+    /**
+     * Report the rows with one problem in one line, with their IDs. Nothing for no rows.
+     *
+     * @param  list<int|string>  $rows
+     */
+    private function warnRows(array $rows, string $problem, string $outcome): void
+    {
+        if ($rows !== []) {
+            $this->run->warn('flash_messages', count($rows).' '.self::SOURCE.' '.(count($rows) === 1 ? 'row' : 'rows')
+                ." {$problem} (IDs ".implode(', ', $rows)."): {$outcome}.");
+        }
     }
 
     /**
@@ -136,7 +147,7 @@ final class FlashMessageImporter implements Importer
      *
      * @param  list<int>  $showing  the Legacy IDs that import
      */
-    private function removeEnded(array $showing): void
+    private function removeNotShowing(array $showing): void
     {
         $ended = array_diff($this->run->legacy->table(self::SOURCE)->pluck('ID')->map(fn ($id) => (int) $id)->all(), $showing);
 

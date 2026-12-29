@@ -165,14 +165,14 @@ it('leaves out a message with no text or an unknown committee, with a warning', 
     $this->artisan('legacy:import')->assertSuccessful();
 
     expect(FlashMessage::count())->toBe(2)
-        ->and(flashImportWarnings())->toBe(['MembersAlert 2 goes to a committee v2 has no Group for ("nosuch"): not imported.']);
+        ->and(flashImportWarnings())->toBe(['1 MembersAlert row sent to a committee v2 has no Group for (IDs 2 "nosuch"): not imported.']);
 
     // One already imported goes too, and does not trip the deletion brake.
     LegacyFixture::table('MembersAlert')->where('ID', $edited)->update(['Message' => '<img src="poster.png">']);
     $this->artisan('legacy:import')->assertSuccessful();
 
     expect(FlashMessage::pluck('body')->all())->toBe(['<p>Kept</p>'])
-        ->and(flashImportWarnings())->toContain('MembersAlert 1 has no text: not imported.');
+        ->and(flashImportWarnings())->toContain('1 MembersAlert row with no text (IDs 1): not imported.');
 });
 
 it('gives a message no author when no one Member has the name it is signed with', function () {
@@ -185,7 +185,7 @@ it('gives a message no author when no one Member has the name it is signed with'
     $this->artisan('legacy:import')->assertSuccessful();
 
     expect(FlashMessage::pluck('author_id')->all())->toBe([null, null, null])
-        ->and(flashImportWarnings())->toBe(['2 MembersAlert rows are signed with a name no one Member has (IDs 1, 2): signed as the DMV.']);
+        ->and(flashImportWarnings())->toBe(['2 MembersAlert rows signed with a name no one Member has (IDs 1, 2): signed as the DMV.']);
 });
 
 it('sanitises HTML typed into a message', function () {
