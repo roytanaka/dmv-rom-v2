@@ -7,7 +7,7 @@
 //
 // `print:hidden` because the nav is chrome, not report content — a printed report carries the
 // matrix, not the way one navigated to it. All labels are translated (ADR-0004).
-import { Link } from '@inertiajs/vue3';
+import ReportChip from '@/components/ReportChip.vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
@@ -35,15 +35,8 @@ const links = computed(() => (props.hasBookings ? [...hoursLinks, ...tourLinks] 
 
 <template>
     <nav class="flex flex-wrap items-center gap-2 print:hidden" :aria-label="trans('hours.report.title')">
-        <Link
-            v-for="link in links"
-            :key="link.key"
-            :href="route(link.route, { group: groupSlug })"
-            :aria-current="link.key === active ? 'page' : undefined"
-            class="rounded-md px-3 py-1 text-sm font-medium"
-            :class="link.key === active ? 'bg-rom-ink text-white' : 'text-rom-ink hover:bg-muted border-border border'"
-        >
+        <ReportChip v-for="link in links" :key="link.key" :href="route(link.route, { group: groupSlug })" :active="link.key === active">
             {{ trans(`hours.detail.nav.${link.key}`) }}
-        </Link>
+        </ReportChip>
     </nav>
 </template>

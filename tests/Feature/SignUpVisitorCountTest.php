@@ -2,6 +2,8 @@
 
 use App\Enums\MembershipStatus;
 use App\Enums\Role;
+use App\Models\Booking;
+use App\Models\BookingType;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\GroupMemberRole;
@@ -258,6 +260,26 @@ it('refuses the write on a Group that collects no visitor count', function () {
     $this->actingAs($member)
         ->patch(route('sign-ups.record', ['signUp' => $signUp->id]), ['visitor_count' => 8])
         ->assertSessionHasErrors('visitor_count');
+
+    expect($signUp->fresh()->visitor_count)->toBeNull();
+});
+
+it('refuses visitor numbers on a booked tour, whose visitors are the Booking\'s (#1254)', function () {
+    $this->travelTo(visitorNow());
+
+    $group = collectingGroup();
+    $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
+    $shift = endedShift($schedule);
+    Booking::factory()->create([
+        'booking_type_id' => BookingType::factory()->create(['group_id' => $group->id])->id,
+        'shift_id' => $shift->id,
+    ]);
+    $member = seatMemberOf($group);
+    $signUp = seatOn($shift, $member);
+
+    $this->actingAs($member)
+        ->patch(route('sign-ups.record', ['signUp' => $signUp->id]), ['visitor_count' => 8, 'extra_interaction_count' => 1])
+        ->assertSessionHasErrors(['visitor_count', 'extra_interaction_count']);
 
     expect($signUp->fresh()->visitor_count)->toBeNull();
 });

@@ -8,12 +8,14 @@
 // committee names render as-authored.
 import HoursReportActions from '@/components/HoursReportActions.vue';
 import OrgHoursReportNav from '@/components/OrgHoursReportNav.vue';
+import ReportBusy from '@/components/ReportBusy.vue';
+import ReportChip from '@/components/ReportChip.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { reportsCrumb } from '@/lib/orgReports';
 import { type BreadcrumbItem, type DmvCommitteeDetailed, type DmvCommitteeRow, type SharedData } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
@@ -63,96 +65,96 @@ const csvHref = computed(() => route('hours.committee-detailed.csv', { fy: props
             <!-- Fiscal-year picker — one link per pickable year, the year in view marked. -->
             <nav class="flex flex-wrap items-center gap-2 print:hidden" :aria-label="trans('hours.dmv.pick_year')">
                 <span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">{{ trans('hours.dmv.pick_year') }}</span>
-                <Link
+                <ReportChip
                     v-for="year in fiscalYears"
                     :key="year"
                     :href="route('hours.committee-detailed', { fy: year })"
-                    :aria-current="year === fiscalYear ? 'page' : undefined"
-                    class="rounded-md px-3 py-1 text-sm font-medium"
-                    :class="year === fiscalYear ? 'bg-rom-ink text-white' : 'text-rom-ink hover:bg-muted border-border border'"
+                    :active="year === fiscalYear"
                 >
                     {{ trans('hours.dmv.fiscal_year', { year: String(year) }) }}
-                </Link>
+                </ReportChip>
             </nav>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle class="text-base">{{ trans('hours.dmv.fiscal_year', { year: String(fiscalYear) }) }}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table pin-first-column class="border-t-0">
-                        <thead>
-                            <tr class="text-muted-foreground border-border border-b text-left text-xs tracking-wide uppercase">
-                                <th class="py-2 pr-4 font-semibold">{{ trans('hours.dmv.detailed.column.committee') }}</th>
-                                <th class="hidden py-2 pr-4 font-semibold md:table-cell">{{ trans('hours.dmv.detailed.column.kind') }}</th>
-                                <th v-for="column in months" :key="column.year_month" class="py-2 pr-2 text-right font-semibold">
-                                    {{ formatMonth(column.month) }}
-                                </th>
-                                <th class="py-2 pl-2 text-right font-semibold">{{ trans('hours.dmv.detailed.column.ytd') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- One four-row block per committee: shifts, meetings, extra, interactions. -->
-                            <template v-for="committee in committees" :key="committee.id">
+            <ReportBusy>
+                <Card>
+                    <CardHeader>
+                        <CardTitle class="text-base">{{ trans('hours.dmv.fiscal_year', { year: String(fiscalYear) }) }}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Table pin-first-column class="border-t-0">
+                            <thead>
+                                <tr class="text-muted-foreground border-border border-b text-left text-xs tracking-wide uppercase">
+                                    <th class="py-2 pr-4 font-semibold">{{ trans('hours.dmv.detailed.column.committee') }}</th>
+                                    <th class="hidden py-2 pr-4 font-semibold md:table-cell">{{ trans('hours.dmv.detailed.column.kind') }}</th>
+                                    <th v-for="column in months" :key="column.year_month" class="py-2 pr-2 text-right font-semibold">
+                                        {{ formatMonth(column.month) }}
+                                    </th>
+                                    <th class="py-2 pl-2 text-right font-semibold">{{ trans('hours.dmv.detailed.column.ytd') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- One four-row block per committee: shifts, meetings, extra, interactions. -->
+                                <template v-for="committee in committees" :key="committee.id">
+                                    <tr
+                                        v-for="(kind, kindIndex) in kinds"
+                                        :key="kind.field"
+                                        class="align-bottom md:align-middle"
+                                        :class="{ 'border-border/60 border-b': kindIndex === kinds.length - 1 }"
+                                    >
+                                        <!-- The name rides the block's first row, not a rowspan: the pinned
+                                             column is each row's first cell, so every row needs its own.
+                                             Below md the Kind column hides and the kind shows here instead,
+                                             so a row's numbers keep their label while the months scroll. -->
+                                        <td class="text-rom-ink py-1 pr-4 font-medium md:pt-1.5 md:pb-0 md:align-top">
+                                            <span v-if="kindIndex === 0" class="block">{{ committee.name }}</span>
+                                            <span class="text-muted-foreground block text-sm font-normal md:hidden">
+                                                {{ trans(`hours.dmv.detailed.kind.${kind.label}`) }}
+                                            </span>
+                                        </td>
+                                        <td class="text-muted-foreground hidden py-1 pr-4 md:table-cell">
+                                            {{ trans(`hours.dmv.detailed.kind.${kind.label}`) }}
+                                        </td>
+                                        <td v-for="(column, monthIndex) in months" :key="column.year_month" class="py-1 pr-2 text-right tabular-nums">
+                                            {{ cell(committee, monthIndex, kind.field) }}
+                                        </td>
+                                        <td class="text-rom-ink py-1 pl-2 text-right font-semibold tabular-nums">{{ committee.ytd[kind.field] }}</td>
+                                    </tr>
+                                </template>
+                                <tr v-if="isEmpty">
+                                    <td :colspan="months.length + 3" class="text-muted-foreground py-6 text-center">
+                                        {{ trans('hours.dmv.detailed.empty') }}
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <!-- The DMV total — the root's whole subtree, so the org total is complete. -->
                                 <tr
                                     v-for="(kind, kindIndex) in kinds"
                                     :key="kind.field"
-                                    class="align-bottom md:align-middle"
-                                    :class="{ 'border-border/60 border-b': kindIndex === kinds.length - 1 }"
+                                    class="text-rom-ink align-bottom font-semibold md:align-middle"
+                                    :class="{ 'border-border border-t-2': kindIndex === 0 }"
                                 >
-                                    <!-- The name rides the block's first row, not a rowspan: the pinned
-                                         column is each row's first cell, so every row needs its own.
-                                         Below md the Kind column hides and the kind shows here instead,
-                                         so a row's numbers keep their label while the months scroll. -->
-                                    <td class="text-rom-ink py-1 pr-4 font-medium md:pt-1.5 md:pb-0 md:align-top">
-                                        <span v-if="kindIndex === 0" class="block">{{ committee.name }}</span>
+                                    <td class="py-1 pr-4 md:pt-2 md:pb-0 md:align-top">
+                                        <span v-if="kindIndex === 0" class="block text-sm tracking-wide uppercase">{{
+                                            trans('hours.dmv.detailed.total')
+                                        }}</span>
                                         <span class="text-muted-foreground block text-sm font-normal md:hidden">
                                             {{ trans(`hours.dmv.detailed.kind.${kind.label}`) }}
                                         </span>
                                     </td>
-                                    <td class="text-muted-foreground hidden py-1 pr-4 md:table-cell">
+                                    <td class="text-muted-foreground hidden py-1 pr-4 font-normal md:table-cell">
                                         {{ trans(`hours.dmv.detailed.kind.${kind.label}`) }}
                                     </td>
                                     <td v-for="(column, monthIndex) in months" :key="column.year_month" class="py-1 pr-2 text-right tabular-nums">
-                                        {{ cell(committee, monthIndex, kind.field) }}
+                                        {{ cell(org, monthIndex, kind.field) }}
                                     </td>
-                                    <td class="text-rom-ink py-1 pl-2 text-right font-semibold tabular-nums">{{ committee.ytd[kind.field] }}</td>
+                                    <td class="py-1 pl-2 text-right tabular-nums">{{ org.ytd[kind.field] }}</td>
                                 </tr>
-                            </template>
-                            <tr v-if="isEmpty">
-                                <td :colspan="months.length + 3" class="text-muted-foreground py-6 text-center">
-                                    {{ trans('hours.dmv.detailed.empty') }}
-                                </td>
-                            </tr>
-                        </tbody>
-                        <tfoot>
-                            <!-- The DMV total — the root's whole subtree, so the org total is complete. -->
-                            <tr
-                                v-for="(kind, kindIndex) in kinds"
-                                :key="kind.field"
-                                class="text-rom-ink align-bottom font-semibold md:align-middle"
-                                :class="{ 'border-border border-t-2': kindIndex === 0 }"
-                            >
-                                <td class="py-1 pr-4 md:pt-2 md:pb-0 md:align-top">
-                                    <span v-if="kindIndex === 0" class="block text-sm tracking-wide uppercase">{{
-                                        trans('hours.dmv.detailed.total')
-                                    }}</span>
-                                    <span class="text-muted-foreground block text-sm font-normal md:hidden">
-                                        {{ trans(`hours.dmv.detailed.kind.${kind.label}`) }}
-                                    </span>
-                                </td>
-                                <td class="text-muted-foreground hidden py-1 pr-4 font-normal md:table-cell">
-                                    {{ trans(`hours.dmv.detailed.kind.${kind.label}`) }}
-                                </td>
-                                <td v-for="(column, monthIndex) in months" :key="column.year_month" class="py-1 pr-2 text-right tabular-nums">
-                                    {{ cell(org, monthIndex, kind.field) }}
-                                </td>
-                                <td class="py-1 pl-2 text-right tabular-nums">{{ org.ytd[kind.field] }}</td>
-                            </tr>
-                        </tfoot>
-                    </Table>
-                </CardContent>
-            </Card>
+                            </tfoot>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </ReportBusy>
         </div>
     </AppLayout>
 </template>

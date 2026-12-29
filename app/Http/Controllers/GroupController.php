@@ -1586,10 +1586,12 @@ class GroupController extends Controller
         // Co-volunteers see each other's numbers so a double count is visible to the people who
         // made it. A reader with no seat and no admin role gets no seat numbers at all. A Shift on
         // a later date has no report yet, for anyone (#772): nobody records before its window.
+        // A Booking's Shift has none either (#1254): a group tour's visitors are the Booking's.
         $offered = $shift->toursOffered();
         $givable = $viewer->toursGivableOn($shift);
 
         $readsReport = $shift->schedule->group->collects_visitor_count
+            && ! $shift->isBooking()
             && ! $shift->isAfterToday()
             && ($canManage || $ownSignUp !== null);
 

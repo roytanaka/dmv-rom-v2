@@ -67,7 +67,8 @@ it('folds a seat the officeholder also holds in their own name into one', functi
     $this->artisan('legacy:import')->assertSuccessful();
 
     $seat = GroupMember::sole();
-    expect($seat->position)->toBe('DMV President; Member')
+    // Ada's own "Member" is no post (#1253); her Secretary role still counts.
+    expect($seat->position)->toBe('DMV President')
         ->and($seat->roles()->pluck('role')->all())->toEqualCanonicalizing([Role::Chair, Role::Secretary]);
 });
 

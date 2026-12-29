@@ -44,8 +44,8 @@ class MemberHoursMatrix
     }
 
     /**
-     * The fiscal years the Member may pick — every year they have any hours in, plus the
-     * current fiscal year so there is always somewhere to land, newest first. Read across
+     * The fiscal years the Member may pick — every year up to the current one that they have any
+     * hours in, plus the current fiscal year so there is always somewhere to land, newest first. Read across
      * all of the Member's records, not just the window in view, so the picker can reach a
      * year two back (§8).
      *
@@ -53,12 +53,16 @@ class MemberHoursMatrix
      */
     private static function pickableFiscalYears(Member $member): array
     {
+        $current = OrgTime::currentFiscalYear();
+
+        // Never a year after the current one (#1254), even with a record dated in the future.
         return HoursRecord::query()
             ->where('member_id', $member->getKey())
             ->distinct()
             ->pluck('year_month')
             ->map(fn (string $yearMonth): int => OrgTime::fiscalYearOf($yearMonth))
-            ->push(OrgTime::currentFiscalYear())
+            ->push($current)
+            ->filter(fn (int $year): bool => $year <= $current)
             ->unique()
             ->sortDesc()
             ->values()

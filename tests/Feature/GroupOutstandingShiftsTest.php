@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\MembershipStatus;
+use App\Models\Booking;
+use App\Models\BookingType;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Member;
@@ -90,6 +92,27 @@ it('lists a past Shift with a null visitor count', function () {
     viewScheduling($member, $group)
         ->assertInertia(fn (Assert $page) => $page
             ->where('scheduling.mine', fn ($mine) => count($mine) === 1));
+});
+
+it('leaves out a past booked tour, which owes no number (#1254)', function () {
+    $this->travelTo(outstandingNow());
+
+    $group = panelGroup();
+    $schedule = Schedule::factory()->published()->create(['group_id' => $group->id]);
+    $shift = Shift::factory()->create([
+        'schedule_id' => $schedule->id,
+        'starts_at' => CarbonImmutable::parse('2026-09-05 10:00'),
+        'ends_at' => CarbonImmutable::parse('2026-09-05 13:00'),
+    ]);
+    Booking::factory()->create([
+        'booking_type_id' => BookingType::factory()->create(['group_id' => $group->id])->id,
+        'shift_id' => $shift->id,
+    ]);
+    $member = panelMemberOf($group);
+    SignUp::factory()->create(['shift_id' => $shift->id, 'member_id' => $member->id]); // null count
+
+    viewScheduling($member, $group)
+        ->assertInertia(fn (Assert $page) => $page->where('scheduling.mine', []));
 });
 
 it('excludes a past Shift whose visitor count is a recorded zero', function () {

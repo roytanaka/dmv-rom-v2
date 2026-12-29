@@ -9,6 +9,7 @@
 // (ADR-0004); member and Schedule names render as-authored.
 import HoursReportActions from '@/components/HoursReportActions.vue';
 import OrgHoursReportNav from '@/components/OrgHoursReportNav.vue';
+import ReportBusy from '@/components/ReportBusy.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { NativeSelect, type NativeSelectValue } from '@/components/ui/native-select';
 import { Table } from '@/components/ui/table';
@@ -60,31 +61,33 @@ const csvHref = computed(() => route('hours.wayfinders-activity.csv', { month: p
                 </NativeSelect>
             </div>
 
-            <Card>
-                <!-- Names the month in view: the picker does not print. -->
-                <CardHeader>
-                    <CardTitle class="text-base">{{ monthName(month.month) }}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table pin-first-column class="border-t-0">
-                        <thead>
-                            <tr class="text-muted-foreground border-border border-b text-left text-xs tracking-wide uppercase">
-                                <th class="py-2 pr-4 font-semibold">{{ trans('hours.dmv.wayfinders.column.member') }}</th>
-                                <th class="py-2 font-semibold">{{ trans('hours.dmv.wayfinders.column.schedule') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="(row, index) in rows" :key="index" class="border-border/60 border-b">
-                                <td class="text-rom-ink py-1.5 pr-4 font-medium">{{ row.member }}</td>
-                                <td class="py-1.5">{{ row.schedule }}</td>
-                            </tr>
-                            <tr v-if="!rows.length">
-                                <td colspan="2" class="text-muted-foreground py-8 text-center">{{ trans('hours.dmv.wayfinders.empty') }}</td>
-                            </tr>
-                        </tbody>
-                    </Table>
-                </CardContent>
-            </Card>
+            <ReportBusy>
+                <Card>
+                    <!-- Names the month in view: the picker does not print. -->
+                    <CardHeader>
+                        <CardTitle class="text-base">{{ monthName(month.month) }}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Table pin-first-column class="border-t-0">
+                            <thead>
+                                <tr class="text-muted-foreground border-border border-b text-left text-xs tracking-wide uppercase">
+                                    <th class="py-2 pr-4 font-semibold">{{ trans('hours.dmv.wayfinders.column.member') }}</th>
+                                    <th class="py-2 font-semibold">{{ trans('hours.dmv.wayfinders.column.schedule') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(row, index) in rows" :key="index" class="border-border/60 border-b">
+                                    <td class="text-rom-ink py-1.5 pr-4 font-medium">{{ row.member }}</td>
+                                    <td class="py-1.5">{{ row.schedule }}</td>
+                                </tr>
+                                <tr v-if="!rows.length">
+                                    <td colspan="2" class="text-muted-foreground py-8 text-center">{{ trans('hours.dmv.wayfinders.empty') }}</td>
+                                </tr>
+                            </tbody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </ReportBusy>
         </div>
     </AppLayout>
 </template>

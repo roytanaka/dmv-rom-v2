@@ -42,6 +42,9 @@ use Illuminate\Validation\Validator;
  * `comment` (#655, PRD #651) is the seat-holder's optional note, at most 2,000 characters, where
  * the Group collects a count. It must be **missing** on an officer's correction of another seat,
  * even as an empty value, and the refusal says why (#668).
+ *
+ * A seat on a **Booking's Shift** records nothing (#1254): a group tour's visitors are the
+ * Booking's, so every field is refused, whatever the Group collects.
  */
 class RecordSignUpVisitorsRequest extends FormRequest
 {
@@ -79,7 +82,20 @@ class RecordSignUpVisitorsRequest extends FormRequest
      */
     public function rules(): array
     {
-        $group = $this->route('signUp')->shift->schedule->group;
+        $shift = $this->route('signUp')->shift;
+        $group = $shift->schedule->group;
+
+        // A Booking's Shift records no visitor numbers (#1254): a group tour's visitors are the
+        // Booking's, counted once in the reports, so every field is refused rather than stored
+        // in a column nobody reads.
+        if ($shift->isBooking()) {
+            return [
+                'visitor_count' => ['prohibited'],
+                'extra_interaction_count' => ['prohibited'],
+                ...array_fill_keys(self::PROVENANCE_FIELDS, ['prohibited']),
+                'comment' => ['missing'],
+            ];
+        }
 
         // GDR's five origins are required together where the Group collects them — four of five
         // fails on the missing field — and prohibited everywhere else. The sum rule is a separate
@@ -120,9 +136,9 @@ class RecordSignUpVisitorsRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
-            $group = $this->route('signUp')->shift->schedule->group;
+            $shift = $this->route('signUp')->shift;
 
-            if (! $group->collects_visitor_provenance || $validator->errors()->isNotEmpty()) {
+            if ($shift->isBooking() || ! $shift->schedule->group->collects_visitor_provenance || $validator->errors()->isNotEmpty()) {
                 return;
             }
 

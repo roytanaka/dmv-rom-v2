@@ -16,7 +16,7 @@ Every hours report covers one fiscal year. Set the year under **Fiscal year**.
 
 - **Summary** shows scheduled hours by committee, month by month. Meeting hours, extra hours, and a grand total sit below.
 - **Detailed** splits each committee into four rows: shifts, meetings, extra hours, and visitor interactions.
-- **Visitor interactions** shows the visitor count each Group recorded. Any Member can read this one, from **My Hours**.
+- **Visitor interactions** shows the visitor count each Group recorded, with a **Total** row at the bottom. A booked group tour counts once, as the visitors on the booking, after the tour has happened. Any Member can read this one, from **My Hours**.
 - **Ranked hours** lists active and provisional Members by total hours, most first. A second list names those with no hours yet.
 - **Zero hours** lists Members with no hours at all this year.
 - **Zero shift hours** lists Members with no scheduled hours.

@@ -5,6 +5,9 @@
 // tout le reste (ADR-0004) ; le nom du groupe reste tel qu'il a été saisi et n'entre jamais
 // dans cette table. Reflète lang/en/hours.php clé pour clé.
 return [
+    // Annoncé poliment aux lecteurs d'écran pendant qu'une puce ou un onglet charge le rapport suivant (#1254).
+    'report_loading' => 'Chargement du rapport…',
+
     // Le formulaire de saisie — la boîte de dialogue additive sur deux mois.
     'entry' => [
         'heading' => 'Enregistrer des heures supplémentaires',
@@ -229,6 +232,8 @@ return [
             'incomplete' => 'Incomplet',
             'incomplete_note' => 'Les réservations de groupe ne sont pas encore comptées, ce chiffre est donc sous-évalué.',
             'empty' => 'Aucune interaction avec les visiteurs enregistrée dans tout le DMV durant cette année financière.',
+            // La dernière ligne en gras : le chiffre de la racine du DMV sur tout l'arbre (#1254).
+            'total' => 'Total',
         ],
 
         // Classement des heures des membres actifs — chaque membre actif et provisoire par total.

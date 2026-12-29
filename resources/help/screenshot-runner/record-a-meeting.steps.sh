@@ -19,7 +19,7 @@ act openNewMeetingDialog 02         # the New meeting dialog: Title, Date and ti
 nav /groups/executive/meetings
 act searchMeetingParticipants 03    # "Docents" typed in the Participant search: Docents, Docents · Executive, people
 nav /groups/executive/meetings
-act openEditMeetingFiles 04         # the Edit meeting dialog scrolled to Files: Kind, File and Upload
+act openEditMeetingFiles 04         # the Edit meeting dialog scrolled to Files: the list, then Add a file
 nav /groups/executive/meetings
 act moveMeetingToDraft 05           # the upcoming meeting as a draft: the Draft badge, Publish and Delete
 act openCopyMeetingDialog 06        # the Copy meeting dialog: title, location, video link and Participants, no date

@@ -30,10 +30,10 @@ A Tour that no one gives has no **Email** button.
 
 1. Open your Group's **Settings** tab.
 2. Find the **Tours** card.
-3. Type the new name under **Add a tour**.
-4. Select **Add**.
+3. Select **Add a tour** at the top of the card.
+4. Type the name, then select **Add**.
 
-The new Tour joins the end of the list. Each name is unique within your Group.
+The new Tour joins the end of the active list. Each name is unique within your Group.
 
 ## Choose the shift kinds for a Tour
 
@@ -55,11 +55,11 @@ Any Member can give a Tour that is open to all. Other Tours need a qualification
 2. Select **Retire** beside a Tour you no longer give.
 3. Select **Restore** to give it again.
 
-Past Sign-ups and qualifications keep a retired Tour.
+Retired Tours move to the bottom of the card, under **Retired**. Past Sign-ups and qualifications keep a retired Tour.
 
 ## Reorder or delete a Tour
 
-1. Select the up or down arrow beside a Tour to move it.
+1. Select the up or down arrow beside a Tour to move it. A Tour moves among the active Tours, or among the retired ones.
 2. Select **Delete** to remove a Tour added in error.
 3. Select **Delete** again to confirm.
 
