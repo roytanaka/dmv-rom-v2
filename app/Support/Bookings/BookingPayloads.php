@@ -72,8 +72,12 @@ class BookingPayloads
             return null;
         }
 
-        $booking->setRelation('group', $shift->schedule->group);
+        $group = $shift->schedule->group;
+        $booking->setRelation('group', $group);
         $booking->setRelation('shift', $shift);
+        // Each office field and control also needs the Group's capability, checked here because
+        // the super-tier skips the policy's guard (#1261). Reading the rest stays (§5).
+        $runs = $group->runsBookings();
 
         return [
             'id' => $booking->id,
@@ -87,7 +91,7 @@ class BookingPayloads
                 'leader' => $booking->leader,
                 'comments' => $booking->comments,
             ] : null,
-            'officer' => $viewer->can('viewOfficerFields', $booking) ? [
+            'officer' => $group->has_bookings && $viewer->can('viewOfficerFields', $booking) ? [
                 'order_number' => $booking->order_number,
                 'order_date' => $booking->order_date?->toDateString(),
                 // Earned (#797, ADR-0032 §7): the correction while set, else worked out on read.
@@ -98,10 +102,10 @@ class BookingPayloads
             ] : null,
             // The change form's values (#796), for a viewer who may change the Booking; null
             // otherwise, and the Edit control does not render.
-            'edit' => $viewer->can('update', $booking) ? self::editValues($shift, $booking) : null,
-            'can_delete' => $viewer->can('delete', $booking),
+            'edit' => $runs && $viewer->can('update', $booking) ? self::editValues($shift, $booking) : null,
+            'can_delete' => $runs && $viewer->can('delete', $booking),
             // The Send Request and Send Confirmation buttons (#799, §9). UI hint only.
-            'can_send_mails' => $viewer->can('sendMails', $booking),
+            'can_send_mails' => $group->has_bookings && $viewer->can('sendMails', $booking),
         ];
     }
 
@@ -117,7 +121,8 @@ class BookingPayloads
      */
     public static function options(Member $viewer, Group $group, string $ability): ?array
     {
-        if (! $viewer->can($ability, [Booking::class, $group])) {
+        // The Group must run bookings first: the super-tier skips the policy's guard (#1261).
+        if (! $group->runsBookings() || ! $viewer->can($ability, [Booking::class, $group])) {
             return null;
         }
 
@@ -140,7 +145,7 @@ class BookingPayloads
      */
     public static function clients(Member $viewer, Group $group): array
     {
-        if (! $viewer->can('suggestClients', [Booking::class, $group])) {
+        if (! $group->runsBookings() || ! $viewer->can('suggestClients', [Booking::class, $group])) {
             return [];
         }
 

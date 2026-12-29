@@ -548,6 +548,16 @@ class Group extends Model
         return $this->end_date->startOfDay()->gte(now()->startOfDay());
     }
 
+    /**
+     * Whether the Group runs bookings (ADR-0032 §3): its Bookings and Scheduling switches are both
+     * on. Adding, changing, deleting, placing on and mailing a Booking need it, for every actor,
+     * super-tier included (#1261).
+     */
+    public function runsBookings(): bool
+    {
+        return $this->has_bookings && $this->has_scheduling;
+    }
+
     /** Whether the Group has been archived (ADR-0036 §2). An expired Group is inactive, not archived. */
     public function isArchived(): bool
     {

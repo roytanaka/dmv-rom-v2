@@ -239,6 +239,19 @@ it('refuses anyone else the buttons', function (?Role $role) {
     'a Statistician' => [Role::Statistician],
 ]);
 
+it('refuses super-tier the buttons on a Group that runs no bookings (#1261)', function () {
+    [$group, $tour, $type] = mailBookingGroup();
+    mailBookingMember($group, qualifiedFor: $tour);
+    $booking = mailBooking($group, $tour, $type);
+    $group->update(['has_bookings' => false]);
+    $admin = Member::factory()->superTier()->create();
+
+    $this->actingAs($admin)->post(route('bookings.request', ['booking' => $booking]))->assertForbidden();
+    $this->actingAs($admin)->post(route('bookings.confirmation', ['booking' => $booking]))->assertForbidden();
+
+    expect(Delivery::count())->toBe(0);
+});
+
 it('tells the Schedule which viewers get the buttons', function () {
     [$group, $tour, $type] = mailBookingGroup();
     $booking = mailBooking($group, $tour, $type);
