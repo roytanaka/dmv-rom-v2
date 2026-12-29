@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Imagick\Driver;
 use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\ImageManager;
+use RuntimeException;
 
 /**
  * The one place that turns an uploaded profile picture into a stored file, shared by
@@ -63,7 +64,7 @@ class ProfilePhotoStorage
             ->cover(self::SIZE, self::SIZE)
             ->encode(new WebpEncoder(quality: 82));
 
-        Storage::disk('public')->put($path, $webp);
+        $this->put($path, $webp);
     }
 
     /**
@@ -78,9 +79,17 @@ class ProfilePhotoStorage
     {
         $path = self::randomPath();
 
-        Storage::disk('public')->put($path, $webp);
+        $this->put($path, $webp);
 
         return $path;
+    }
+
+    /** Write the bytes, or throw: the disk itself only answers false, and a Member would get a broken photo. */
+    private function put(string $path, string $webp): void
+    {
+        if (! Storage::disk('public')->put($path, $webp)) {
+            throw new RuntimeException("The photo could not be written to {$path}.");
+        }
     }
 
     private static function randomPath(): string

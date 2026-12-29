@@ -144,6 +144,21 @@ it('reports a photo that is not a readable image and leaves the Member without o
     'a cut-short JPEG' => [fn () => substr(jpeg(), 0, 30)],
 ]);
 
+it('reports a photo it could not store and leaves the Member without one', function () {
+    memberWithPhoto();
+    LegacyFixture::file('res/Members/photos/member7_Ada Lovelace.jpg', jpeg());
+    // A full disk: Laravel's disk answers false and does not throw (`throw` is off in its config).
+    $disk = Mockery::mock(Storage::disk('public'))->makePartial();
+    $disk->shouldReceive('put')->andReturn(false);
+    Storage::set('public', $disk);
+
+    $this->artisan('legacy:import')->assertSuccessful();
+
+    expect(ada()->photo_path)->toBeNull()
+        ->and(photoProblems())->toHaveCount(1)
+        ->and(photoProblems()[0])->toContain('could not be copied');
+});
+
 it('refuses a photo path that leaves the Legacy upload tree', function () {
     memberWithPhoto('res/../../outside.jpg');
     File::ensureDirectoryExists($this->legacyFiles.'/res');

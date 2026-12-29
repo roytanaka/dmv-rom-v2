@@ -29,7 +29,7 @@ final class MemberPhotos
     public const AREA = 'member_photos';
 
     /** The UUID version of an imported photo's file name. */
-    private const IMPORTED = 5;
+    private const IMPORTED_UUID_VERSION = 5;
 
     public function __construct(private readonly ProfilePhotoStorage $storage) {}
 
@@ -134,6 +134,6 @@ final class MemberPhotos
     private static function isImported(string $path): bool
     {
         return dirname($path) === ProfilePhotoStorage::DIRECTORY
-            && Str::isUuid(basename($path, '.webp'), self::IMPORTED);
+            && Str::isUuid(basename($path, '.webp'), self::IMPORTED_UUID_VERSION);
     }
 }
