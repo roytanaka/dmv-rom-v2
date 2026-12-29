@@ -300,20 +300,32 @@ it('lists a Position with no Legacy place after the ordered ones (#1238)', funct
             ->where('overview.leadership', fn (Collection $leadership) => $leadership->pluck('position')->all() === ['Secretary', 'Co-Chair']));
 });
 
-it('falls back to one row per role holder, by top role, when the Group has no Positions (#1238)', function () {
+it('lists only the Chairs of a Group with no Executive list, with their Position (#1253)', function () {
+    // A Legacy sub-committee has no Executive list: its Positions are free text, often a
+    // Friends group or a trip. Legacy's only leaders there are its Chairs, and so are ours.
     $group = Group::factory()->create();
-    $chair = GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id]);
-    $chair->roles()->create(['role' => Role::Secretary]);
-    $chair->roles()->create(['role' => Role::Chair]);
-    $secretary = GroupMember::factory()->status(MembershipStatus::Full)->create(['group_id' => $group->id]);
-    $secretary->roles()->create(['role' => Role::Secretary]);
+    $member = fn (string $first, string $last, ?string $position, array $roles = [], MembershipStatus $status = MembershipStatus::Full) => tap(
+        GroupMember::factory()->status($status)->create([
+            'group_id' => $group->id,
+            'member_id' => Member::factory()->create(['first_name' => $first, 'last_name' => $last])->id,
+            'position' => $position,
+            'position_orders' => null,
+        ]),
+        fn (GroupMember $membership) => array_map(fn (Role $role) => $membership->roles()->create(['role' => $role]), $roles),
+    );
+
+    $member('Zoe', 'Young', 'Co-Chair; France 2027; Italy 2028', [Role::Chair]);
+    $member('Abe', 'Adams', null, [Role::Chair, Role::Secretary]);
+    $member('Fay', 'Friend', 'Friends of South Asia');
+    $member('Sam', 'Secretary', null, [Role::Secretary]);
+    $member('Rex', 'Resigned', 'Chair', [Role::Chair], MembershipStatus::Resigned);
 
     $this->actingAs(Member::factory()->create())
         ->get(route('groups.show', $group))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('overview.leadership', fn (Collection $leadership) => $leadership->map(fn (array $entry) => [$entry['member_id'], $entry['role'], $entry['position']])->all() === [
-                [$chair->member_id, Role::Chair->value, null],
-                [$secretary->member_id, Role::Secretary->value, null],
+            ->where('overview.leadership', fn (Collection $leadership) => $leadership->map(fn (array $entry) => [$entry['position'], $entry['role'], $entry['name']])->all() === [
+                [null, Role::Chair->value, 'Abe Adams'],
+                ['Co-Chair; France 2027; Italy 2028', Role::Chair->value, 'Zoe Young'],
             ]));
 });
 
