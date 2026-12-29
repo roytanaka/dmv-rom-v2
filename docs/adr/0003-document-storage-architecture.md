@@ -89,6 +89,8 @@ The rationale: a document can carry volunteer PII, so obscurity is not enough an
 
 This does not weaken the Documents decision: the two lanes stay separate, and anything carrying PII (including any future document-shaped member attachment) belongs in the gated lane, not this one. The shared processing/storage mechanism for photos lives in `App\Support\ProfilePhotoStorage` (reused by the replace/remove lifecycle #234 and the demo seeder #235).
 
+_(Amended 2026-12-29, [#1146](https://github.com/roytanaka/dmv-rom-v2/issues/1146): the Legacy import stores Member photos in this lane too. An upload has a random UUID (version 4). An imported photo has a version 5 UUID, made from its Legacy row and file and keyed with the app key, so it is still unguessable. The version tells the import which photos are its own: it never replaces or removes an uploaded photo.)_
+
 ## Amendment (2026-10-07, [ADR-0030](0030-document-library.md)): the Document library
 
 ADR-0030 settles the library this ADR stores files for. It changes four things here:

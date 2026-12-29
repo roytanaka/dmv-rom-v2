@@ -12,9 +12,9 @@ use Intervention\Image\ImageManager;
 
 /**
  * The one place that turns an uploaded profile picture into a stored file, shared by
- * the self-service upload (#233), the replace/remove lifecycle (#234), and the demo
- * seeder (#235) so all three land identical files — public disk, random UUID name,
- * square WebP.
+ * the self-service upload (#233), the replace/remove lifecycle (#234), the demo seeder
+ * (#235) and the Legacy import (#1146) so all land identical files — public disk,
+ * unguessable UUID name, square WebP.
  *
  * The photo lane is deliberately PUBLIC (webserver-served via `storage:link`), unlike
  * the gated Documents lane (ADR-0003 + amendment): a face is opt-in-by-uploading and
@@ -46,12 +46,24 @@ class ProfilePhotoStorage
      */
     public function store(UploadedFile $file): string
     {
+        $path = self::randomPath();
+        $this->storeFile($file->getRealPath(), $path);
+
+        return $path;
+    }
+
+    /**
+     * {@see store()} for an image file already on disk, under a path the caller chooses: the
+     * Legacy import names a photo so that it finds it again (#1146).
+     */
+    public function storeFile(string $source, string $path): void
+    {
         $webp = (string) (new ImageManager(new Driver))
-            ->decodePath($file->getRealPath())
+            ->decodePath($source)
             ->cover(self::SIZE, self::SIZE)
             ->encode(new WebpEncoder(quality: 82));
 
-        return $this->putWebp($webp);
+        Storage::disk('public')->put($path, $webp);
     }
 
     /**
@@ -64,11 +76,16 @@ class ProfilePhotoStorage
      */
     public function putWebp(string $webp): string
     {
-        $path = self::DIRECTORY.'/'.Str::uuid()->toString().'.webp';
+        $path = self::randomPath();
 
         Storage::disk('public')->put($path, $webp);
 
         return $path;
+    }
+
+    private static function randomPath(): string
+    {
+        return self::DIRECTORY.'/'.Str::uuid()->toString().'.webp';
     }
 
     /**

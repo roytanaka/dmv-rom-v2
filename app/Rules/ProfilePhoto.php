@@ -29,7 +29,7 @@ class ProfilePhoto implements ValidationRule
     /**
      * MIME types the host can actually decode and that we re-encode from.
      */
-    private const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+    public const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
