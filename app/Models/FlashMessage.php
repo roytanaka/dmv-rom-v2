@@ -130,6 +130,15 @@ class FlashMessage extends Model
     }
 
     /**
+     * Who it is from, as the pages name them: the author, or the DMV for an imported Legacy
+     * message with no author (#1136).
+     */
+    public function senderName(): string
+    {
+        return $this->author?->fullName() ?? (string) __('communications.dmv_sender');
+    }
+
+    /**
      * Who it goes to, as the pages name it: All Members, or the Group's label.
      */
     public function audienceLabel(): string

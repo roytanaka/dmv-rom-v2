@@ -192,13 +192,14 @@ it('shares nothing when there are no messages', function () {
     expect(flashShownIds())->toBe([]);
 });
 
-it('signs nothing for an imported message with no author', function () {
+it('signs an imported message with no author as the DMV', function (string $locale, string $dashboard) {
     $member = Member::factory()->create();
     $message = FlashMessage::factory()->create(['author_id' => null]);
 
     flashSignIn($member);
 
-    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+    $this->withLocaleRoutes($locale, fn () => $this->get($dashboard)->assertInertia(fn (Assert $page) => $page
+        ->where('locale', $locale)
         ->where('flashMessages.0.id', $message->id)
-        ->where('flashMessages.0.from', null));
-});
+        ->where('flashMessages.0.from', 'DMV')));
+})->with([['en', '/dashboard'], ['fr', '/fr/tableau-de-bord']]);

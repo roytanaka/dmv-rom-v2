@@ -26,7 +26,7 @@ export interface FlashMessageRow {
     to: string;
     excerpt: string;
     body: string;
-    author: string | null;
+    author: string;
     endsOn: string;
 }
 
@@ -100,8 +100,7 @@ function submit(): void {
                     <InputError :message="form.errors.ends_on" />
                 </div>
 
-                <!-- An imported message with no author (#1136) is unsigned: no Signed line. -->
-                <p v-if="signer" class="text-sm">{{ trans('communications.flash.signed', { name: signer }) }}</p>
+                <p class="text-sm">{{ trans('communications.flash.signed', { name: signer }) }}</p>
 
                 <div class="flex gap-2">
                     <Button type="submit" :disabled="form.processing">

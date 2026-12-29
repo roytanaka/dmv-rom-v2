@@ -7,6 +7,7 @@ use App\Legacy\Importers\ApplicantImporter;
 use App\Legacy\Importers\BookingImporter;
 use App\Legacy\Importers\DocumentImporter;
 use App\Legacy\Importers\DonationImporter;
+use App\Legacy\Importers\FlashMessageImporter;
 use App\Legacy\Importers\GroupImporter;
 use App\Legacy\Importers\HoursImporter;
 use App\Legacy\Importers\InvitationImporter;
@@ -59,6 +60,7 @@ final class Import
         // After Hours: a meeting's files attach to the meeting.
         DocumentImporter::class,
         NewsImporter::class,
+        FlashMessageImporter::class,
         InvitationImporter::class,
         ObjectImporter::class,
         // Before Scheduling: a Sign-up names its Tour, and Tours are deleted after Sign-ups.

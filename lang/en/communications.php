@@ -30,6 +30,8 @@ return [
         'emailed' => 'Email queued for :count member.|Email queued for :count members.',
         'held' => 'Email saved, not sent: email is off on Beta.',
     ],
+    // The sender of a Flash Message with no author: imported from the old site (#1136).
+    'dmv_sender' => 'DMV',
     // Flash Messages (ADR-0043 §3–§4).
     'flash' => [
         'intro' => 'Pops up on the first page of each visit until the reader chooses Don\'t show again or the end date passes. This list shows every live message you may change.',

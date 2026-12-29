@@ -27,7 +27,7 @@ final class FlashMessagePopup
     /**
      * The messages for this page, once a visit: empty unless a sign-in marked the visit due.
      *
-     * @return list<array{id: int, to: string, from: string|null, body: string}>
+     * @return list<array{id: int, to: string, from: string, body: string}>
      */
     public static function take(Request $request): array
     {
@@ -55,8 +55,7 @@ final class FlashMessagePopup
             ->map(fn (FlashMessage $message): array => [
                 'id' => $message->id,
                 'to' => $message->audienceLabel(),
-                // An imported Legacy message has no author (#1136): it goes unsigned.
-                'from' => $message->author?->fullName(),
+                'from' => $message->senderName(),
                 'body' => $message->body,
             ])
             ->values()

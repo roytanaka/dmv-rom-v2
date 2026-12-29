@@ -5,6 +5,7 @@ namespace App\Legacy\Importers;
 use App\Enums\PostAudience;
 use App\Legacy\DateText;
 use App\Legacy\Importer;
+use App\Legacy\MemberNames;
 use App\Legacy\Run;
 use App\Models\Post;
 use App\Support\Mail\HtmlSanitizer;
@@ -46,7 +47,7 @@ final class NewsImporter implements Importer
     {
         $this->run = $run;
         $posts = $run->sync(Post::class, self::OWNED);
-        $authors = $this->authorsByName();
+        $authors = MemberNames::of($run);
         $unknownAuthors = [];
 
         foreach ($run->legacy->rows($run->legacy->table(self::SOURCE)->orderBy('ID')) as $row) {
@@ -67,10 +68,9 @@ final class NewsImporter implements Importer
                 continue;
             }
 
-            $name = self::nameKey((string) $row->createdby);
-            $authorId = $name === '' ? null : ($authors[$name] ?? null);
+            $authorId = $authors->idOf((string) $row->createdby);
 
-            if ($name !== '' && $authorId === null) {
+            if ($authorId === null && trim((string) $row->createdby) !== '') {
                 $unknownAuthors[] = (int) $row->ID;
             }
 
@@ -93,40 +93,6 @@ final class NewsImporter implements Importer
         if ($this->fileLinks !== []) {
             $run->warn('posts', count($this->fileLinks).' News items link to a file in Legacy\'s upload tree, which is not imported (News IDs '.implode(', ', $this->fileLinks).'): the link text is kept without the link.');
         }
-    }
-
-    /**
-     * The imported Members by "first last" name, as Legacy writes `createdby`. A name two
-     * Members share names nobody for sure, so it is left out.
-     *
-     * @return array<string, int>
-     */
-    private function authorsByName(): array
-    {
-        $ids = [];
-
-        $query = $this->run->legacy->table(MemberImporter::SOURCE)->select('MemberID', 'First_Name', 'Last_Name');
-
-        foreach ($this->run->legacy->rows($query) as $row) {
-            $ids[self::nameKey($row->First_Name.' '.$row->Last_Name)][] = (int) $row->MemberID;
-        }
-
-        $authors = [];
-
-        foreach ($ids as $name => $memberIds) {
-            $id = count($memberIds) === 1 ? MemberImporter::memberId($this->run, $memberIds[0]) : null;
-
-            if ($id !== null) {
-                $authors[$name] = $id;
-            }
-        }
-
-        return $authors;
-    }
-
-    private static function nameKey(string $name): string
-    {
-        return mb_strtolower((string) preg_replace('/\s+/', ' ', trim($name)));
     }
 
     /** The Post body of a News row. */

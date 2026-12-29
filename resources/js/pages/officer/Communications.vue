@@ -243,7 +243,7 @@ function submit(): void {
                                             {{ message.excerpt }}
                                             <!-- Below the breakpoints the other columns hide; their facts ride under the excerpt. -->
                                             <p class="text-muted-foreground text-sm 2xl:hidden">
-                                                {{ [message.to, message.author].filter(Boolean).join(' · ')
+                                                {{ [message.to, message.author].join(' · ')
                                                 }}<span class="md:hidden"> · {{ formatDateOnly(message.endsOn, page.props.locale) }}</span>
                                             </p>
                                         </TableCell>
@@ -251,7 +251,7 @@ function submit(): void {
                                         <TableCell class="hidden whitespace-nowrap md:table-cell">{{
                                             formatDateOnly(message.endsOn, page.props.locale)
                                         }}</TableCell>
-                                        <TableCell class="hidden 2xl:table-cell">{{ message.author ?? '' }}</TableCell>
+                                        <TableCell class="hidden 2xl:table-cell">{{ message.author }}</TableCell>
                                         <TableCell class="text-right whitespace-nowrap">
                                             <Button type="button" variant="link" size="sm" @click="openFlash(message)">
                                                 {{ trans('communications.flash.edit_action') }}

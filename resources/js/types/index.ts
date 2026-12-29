@@ -202,7 +202,7 @@ export interface SharedData {
     /** The Beta banner (ADR-0035 §6): null with the Beta mail switch off or once the Member closes it, else the Beta FAQ's link in this page's language. */
     betaBanner: { faqHref: string } | null;
     /** The Flash Message pop-up (ADR-0043 §5): the Member's live, unhidden messages on the first page of a visit, else empty. */
-    flashMessages: Array<{ id: number; to: string; from: string | null; body: string }>;
+    flashMessages: Array<{ id: number; to: string; from: string; body: string }>;
     /**
      * Flashed one-shot output that survives a redirect (#362 / #363, PRD #352). A bulk
      * Shift or Sign-up run is N single writes plus a report; the controller flashes it and
