@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
  * The Feature flag MCP endpoint's door (#1088, ADR-0042 §11). Every request needs a Flags
  * token: a Sanctum token with the `flags` ability whose owner passes `isSupportOperator()`
  * on the request, read directly and never through a Gate (as ADR-0041 §3). The endpoint is
- * its own server and runs in production; the feedback server stays off there.
+ * its own server, apart from the feedback server, and both run in production.
  *
  * Asserted from outside: plain HTTP requests carrying a JSON-RPC `tools/list` body.
  */
@@ -83,16 +83,17 @@ it('does not let a Flags token into the feedback endpoint', function () {
     listToolsOnFlagsMcp($this, $token, '/mcp/feedback')->assertForbidden();
 });
 
-// --- Production: flags on, feedback off ---------------------------------------
+// --- Production ---------------------------------------------------------------
 
-it('registers the flags endpoint in production, but not the feedback endpoint', function () {
+it('registers the flags and feedback endpoints in production', function () {
     reloadAiRoutesIn('production');
 
     expect(Route::has('mcp.flags'))->toBeTrue()
-        ->and(Route::has('mcp.feedback'))->toBeFalse();
+        ->and(Route::has('mcp.feedback'))->toBeTrue();
 });
 
-it('serves the flag tools in production and leaves the feedback tools unreachable', function () {
+it('serves the flag tools in production, and keeps each token to its own endpoint', function () {
+    $this->migrateFeedbackDatabase();
     $member = Member::factory()->operator()->create();
     $flags = $member->createToken('Roy Tanaka', ['flags'])->plainTextToken;
     $feedback = $member->createToken('Roy Tanaka', ['feedback'])->plainTextToken;
@@ -101,5 +102,7 @@ it('serves the flag tools in production and leaves the feedback tools unreachabl
 
     listToolsOnFlagsMcp($this, $flags)->assertOk()->assertJsonPath('result.tools.0.name', 'list_flags');
     app('auth')->forgetGuards();
-    listToolsOnFlagsMcp($this, $feedback, '/mcp/feedback')->assertNotFound();
+    listToolsOnFlagsMcp($this, $feedback)->assertForbidden();
+    app('auth')->forgetGuards();
+    listToolsOnFlagsMcp($this, $flags, '/mcp/feedback')->assertForbidden();
 });

@@ -14,8 +14,8 @@ use Laravel\Mcp\Server\Attributes\Version;
  * The Feature flag MCP server (ADR-0042 §11, #1088): lets an assistant holding a Flags token
  * list the flags and switch one on the maintainer's request. Served at `/mcp/flags`
  * (routes/ai.php) in every environment, production included, behind
- * {@see AuthenticateFlagsToken}. A server of its own, so the Feedback server keeps its
- * local-and-staging-only rule (ADR-0041 §2).
+ * {@see AuthenticateFlagsToken}. A server of its own, so a Flags token never reaches
+ * the feedback board, nor a Feedback token the flags.
  */
 #[Name('DMV-ROM Feature flags')]
 #[Version('1.0.0')]

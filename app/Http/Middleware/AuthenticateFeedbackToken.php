@@ -10,14 +10,11 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The feedback MCP endpoint's door (ADR-0041). Two jobs:
- *
- *   1. Layer two of the environment boundary: 404 outside {@see FeedbackServer::ENVIRONMENTS},
- *      before anything else, so a refactor that registers the route in production still
- *      refuses.
- *   2. A Feedback token: a Sanctum bearer token with the `feedback` ability, whose owner
- *      passes {@see Member::isSupportOperator()} on this request. Read directly, never
- *      through a Gate, so super-tier doesn't get it through `Gate::before` (ADR-0017 §5).
+ * The feedback MCP endpoint's door (ADR-0041 §3): a Feedback token, a Sanctum bearer token
+ * with the `feedback` ability, whose owner passes {@see Member::isSupportOperator()} on this
+ * request. Read directly, never through a Gate, so super-tier doesn't get it through
+ * `Gate::before` (ADR-0017 §5). No environment check: this endpoint runs in production (§2),
+ * where the items hold real Member data.
  *
  * On success the `sanctum` guard becomes the request's default, so the MCP tools read the
  * owner with `$request->user()` and the token with `currentAccessToken()`.
@@ -29,8 +26,6 @@ class AuthenticateFeedbackToken
      */
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless(app()->environment(FeedbackServer::ENVIRONMENTS), 404);
-
         $member = Auth::guard('sanctum')->user();
 
         abort_unless($member instanceof Member, 401);
