@@ -567,6 +567,10 @@ class HoursController extends Controller
                 : $group['name'];
             $rows[] = [$name, ...array_column($group['months'], 'interactions'), $group['ytd']];
         }
+        // The Total is the last line (#1254): the root's figure over the whole tree, as on screen.
+        if ($payload['total'] !== null) {
+            $rows[] = [__('hours.dmv.visitors.total'), ...array_column($payload['total']['months'], 'interactions'), $payload['total']['ytd']];
+        }
 
         return CsvExport::download($this->csvName(null, 'visitor-interactions', "fiscal-{$payload['fiscalYear']}"), $rows);
     }
@@ -592,6 +596,7 @@ class HoursController extends Controller
             'fiscalYears' => $this->orgFiscalYears(),
             'months' => $this->monthColumns($stats->months),
             'groups' => $stats->groups,
+            'total' => $stats->total,
             'canViewOrgReports' => $request->user()->can('viewOrgReports', HoursRecord::class),
         ];
     }
@@ -985,12 +990,16 @@ class HoursController extends Controller
      */
     private function reportFiscalYears(Group $group): array
     {
+        $current = OrgTime::currentFiscalYear();
+
+        // Never a year after the current one (#1254), as on the DMV reports.
         return HoursRecord::query()
             ->where('group_id', $group->getKey())
             ->distinct()
             ->pluck('year_month')
             ->map(fn (string $yearMonth): int => OrgTime::fiscalYearOf($yearMonth))
-            ->push(OrgTime::currentFiscalYear())
+            ->push($current)
+            ->filter(fn (int $year): bool => $year <= $current)
             ->unique()
             ->sortDesc()
             ->values()
@@ -1131,19 +1140,24 @@ class HoursController extends Controller
     }
 
     /**
-     * The fiscal years the org-wide reports may be viewed for — every year any record exists
-     * in across the whole org, plus the current fiscal year so the picker always has somewhere
+     * The fiscal years the org-wide reports may be viewed for — every year up to the current one
+     * that any record exists in across the whole org, plus the current fiscal year so the picker always has somewhere
      * to land, newest first.
      *
      * @return list<int>
      */
     private function orgFiscalYears(): array
     {
+        $current = OrgTime::currentFiscalYear();
+
+        // Never a year after the current one (#1254): a record dated in the future still exists,
+        // and the import report is where to look at it, but no report is read for a year to come.
         return HoursRecord::query()
             ->distinct()
             ->pluck('year_month')
             ->map(fn (string $yearMonth): int => OrgTime::fiscalYearOf($yearMonth))
-            ->push(OrgTime::currentFiscalYear())
+            ->push($current)
+            ->filter(fn (int $year): bool => $year <= $current)
             ->unique()
             ->sortDesc()
             ->values()

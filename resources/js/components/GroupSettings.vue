@@ -12,7 +12,8 @@
 // fields in `savedValues`; a save-as-you-go list (Shift kinds, #1077; Booking types inside Group
 // tours, #1076) uses visits that preserve state, so the unsaved switches survive. Sub-groups is
 // the last section, a link to DMV Settings (#1078). The Tours and Tour rules cards still sit below
-// the form until they move to their own tab (ADR-0039).
+// the form until they move to their own tab (ADR-0039); they save on their own, but the section
+// index lists them after the form sections, with no error dot (#1255).
 import GroupBookingTypesList, { type SettingsBookings } from '@/components/GroupBookingTypesList.vue';
 import GroupTourRulesCard, { type SettingsTourRules } from '@/components/GroupTourRulesCard.vue';
 import GroupToursCard, { type SettingsTour } from '@/components/GroupToursCard.vue';
@@ -172,13 +173,15 @@ const saveBar = useSaveBar(form, {
 });
 const { fieldHasError, fieldError, errorCount, unsavedCount, discard } = saveBar;
 
-const indexedSections = computed(() =>
-    formSections.value.map((section) => ({
+const indexedSections = computed(() => [
+    ...formSections.value.map((section) => ({
         id: section.id,
         title: trans(section.titleKey),
         hasError: saveBar.sectionHasError(section.id),
     })),
-);
+    ...(showTours.value ? [{ id: 'tours', title: trans('group.tours.heading'), hasError: false }] : []),
+    ...(showTourRules.value ? [{ id: 'tour-rules', title: trans('group.tour_rules.heading'), hasError: false }] : []),
+]);
 
 const save = () =>
     form

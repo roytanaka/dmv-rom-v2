@@ -138,6 +138,9 @@ class SignUp extends Model
      * on `shifts`), against the current clock so time-travel in a test moves the window with it.
      * The window has a lower bound only; a Shift ended today and one ended 27 days ago both count.
      *
+     * A Booking's Shift is never outstanding (#1254): a group tour's visitors are the Booking's, so
+     * no seat on it owes a number.
+     *
      * @param  Builder<SignUp>  $query
      * @return Builder<SignUp>
      */
@@ -150,7 +153,8 @@ class SignUp extends Model
             ->whereNull('visitor_count')
             ->whereHas('shift', fn (Builder $shift) => $shift
                 ->where('ends_at', '<', $now)
-                ->where('ends_at', '>=', $now->subDays(self::OUTSTANDING_WINDOW_DAYS)));
+                ->where('ends_at', '>=', $now->subDays(self::OUTSTANDING_WINDOW_DAYS))
+                ->whereDoesntHave('booking'));
     }
 
     /**

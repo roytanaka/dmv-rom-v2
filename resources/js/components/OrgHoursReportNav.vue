@@ -6,7 +6,7 @@
 //
 // `print:hidden` because the nav is chrome, not report content. All labels are translated
 // (ADR-0004).
-import { Link } from '@inertiajs/vue3';
+import ReportChip from '@/components/ReportChip.vue';
 import { trans } from 'laravel-vue-i18n';
 
 defineProps<{
@@ -27,15 +27,8 @@ const links = [
 
 <template>
     <nav class="flex flex-wrap items-center gap-2 print:hidden" :aria-label="trans('hours.dmv.nav_label')">
-        <Link
-            v-for="link in links"
-            :key="link.key"
-            :href="route(link.route)"
-            :aria-current="link.key === active ? 'page' : undefined"
-            class="rounded-md px-3 py-1 text-sm font-medium"
-            :class="link.key === active ? 'bg-rom-ink text-white' : 'text-rom-ink hover:bg-muted border-border border'"
-        >
+        <ReportChip v-for="link in links" :key="link.key" :href="route(link.route)" :active="link.key === active">
             {{ trans(`hours.dmv.nav.${link.key}`) }}
-        </Link>
+        </ReportChip>
     </nav>
 </template>

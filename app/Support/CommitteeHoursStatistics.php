@@ -65,7 +65,7 @@ class CommitteeHoursStatistics
             ->get();
 
         // Visitor interactions are the fourth grain (ADR-0023 §6). They read the summary's
-        // composition rule from its one home — Sign-up counts plus a Group's extra interactions —
+        // composition rule from its one home — Sign-up counts, booked group tours and extra interactions —
         // so Detailed and Summary can never diverge. This is a per-Group per-month map; each
         // breakdown rolls it up over its own subtree exactly as it does the three hours grains.
         $interactions = VisitorInteractionStatistics::ownFor($root, $months);

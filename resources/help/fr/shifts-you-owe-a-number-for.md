@@ -12,6 +12,8 @@ Trouvez les quarts passés qui attendent encore un nombre de visiteur·euses de 
 
 Un quart à une date après aujourd'hui n'a pas encore de section **Rapport après le quart**.
 
+Une visite de groupe réservée n'attend jamais de nombre de votre part : elle quitte donc la liste une fois terminée. Ses visiteur·euses sont le nombre inscrit sur la réservation.
+
 > **Astuce :** Sélectionnez le titre **Mes inscriptions** pour fermer le panneau. Sélectionnez-le de nouveau pour ouvrir le panneau.
 
 ## Noter le nombre

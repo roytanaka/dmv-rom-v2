@@ -21,6 +21,8 @@ Notez combien de visiteur·euses vous avez servi·es sur un quart, et ajoutez un
 
 **Enregistrer le quart** reste désactivé tant que vous n'avez pas tapé de nombre. Vous pouvez enregistrer un nombre sans commentaire, mais pas un commentaire sans nombre.
 
+> **Remarque :** Une visite de groupe réservée n'a pas de **Rapport après le quart**. Ses visiteur·euses sont le nombre inscrit sur la réservation : vous n'enregistrez donc pas de nombre pour elle.
+
 Votre entrée se referme en un résumé, et **Enregistré.** apparaît à côté de votre nom. Le résumé montre votre nombre et la première ligne de votre commentaire. **Dernière modification par** montre votre nom et l'heure. Le quart reste dans **Mes inscriptions** jusqu'à ce que vous rechargiez ou quittiez la page. Ensuite, retrouvez-le dans son horaire.
 
 ![Votre entrée enregistrée dans Mes inscriptions : Enregistré., le nombre, le début de votre commentaire, la ligne Dernière modification par et Modifier](02.png)

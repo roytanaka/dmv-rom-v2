@@ -21,6 +21,8 @@ Record how many visitors you served on a shift, and add a note about it if you w
 
 **Record shift** stays off until you type a number. You can save a count with no comment, but not a comment with no count.
 
+> **Note:** A booked group tour has no **Post-shift report**. Its visitors are the number on the booking, so you don't record a count for it.
+
 Your entry closes to a summary, and **Saved.** shows beside your name. The summary shows your count and the first line of your comment. **Last edited by** shows your name and the time. The shift stays in **My sign-ups** until you reload or leave the page. After that, find it in its Schedule.
 
 ![Your saved entry in My sign-ups: Saved., the count, the start of your comment, the Last edited by line, and Change](02.png)

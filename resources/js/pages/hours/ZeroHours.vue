@@ -8,11 +8,13 @@
 // as-authored.
 import HoursReportActions from '@/components/HoursReportActions.vue';
 import OrgHoursReportNav from '@/components/OrgHoursReportNav.vue';
+import ReportBusy from '@/components/ReportBusy.vue';
+import ReportChip from '@/components/ReportChip.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { reportsCrumb } from '@/lib/orgReports';
 import { type BreadcrumbItem, type DmvZeroHours } from '@/types';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
@@ -48,31 +50,26 @@ const csvHref = computed(() => route(`${routeName.value}.csv`, { fy: props.fisca
             <!-- Fiscal-year picker — one link per pickable year, the year in view marked. -->
             <nav class="flex flex-wrap items-center gap-2 print:hidden" :aria-label="trans('hours.dmv.pick_year')">
                 <span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">{{ trans('hours.dmv.pick_year') }}</span>
-                <Link
-                    v-for="year in fiscalYears"
-                    :key="year"
-                    :href="route(routeName, { fy: year })"
-                    :aria-current="year === fiscalYear ? 'page' : undefined"
-                    class="rounded-md px-3 py-1 text-sm font-medium"
-                    :class="year === fiscalYear ? 'bg-rom-ink text-white' : 'text-rom-ink hover:bg-muted border-border border'"
-                >
+                <ReportChip v-for="year in fiscalYears" :key="year" :href="route(routeName, { fy: year })" :active="year === fiscalYear">
                     {{ trans('hours.dmv.fiscal_year', { year: String(year) }) }}
-                </Link>
+                </ReportChip>
             </nav>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle class="text-base">{{ trans('hours.dmv.fiscal_year', { year: String(fiscalYear) }) }}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <ul v-if="members.length" class="flex flex-col gap-1">
-                        <li v-for="member in members" :key="member.id" class="text-rom-ink border-border/60 border-b py-1.5 font-medium">
-                            {{ member.name }}
-                        </li>
-                    </ul>
-                    <p v-else class="text-muted-foreground py-6 text-center">{{ trans('hours.dmv.zero.empty') }}</p>
-                </CardContent>
-            </Card>
+            <ReportBusy>
+                <Card>
+                    <CardHeader>
+                        <CardTitle class="text-base">{{ trans('hours.dmv.fiscal_year', { year: String(fiscalYear) }) }}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <ul v-if="members.length" class="flex flex-col gap-1">
+                            <li v-for="member in members" :key="member.id" class="text-rom-ink border-border/60 border-b py-1.5 font-medium">
+                                {{ member.name }}
+                            </li>
+                        </ul>
+                        <p v-else class="text-muted-foreground py-6 text-center">{{ trans('hours.dmv.zero.empty') }}</p>
+                    </CardContent>
+                </Card>
+            </ReportBusy>
         </div>
     </AppLayout>
 </template>

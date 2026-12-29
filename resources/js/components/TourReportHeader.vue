@@ -6,9 +6,10 @@
 // so the picker is `print:hidden`; the report's card title names the period on paper.
 import HoursReportActions from '@/components/HoursReportActions.vue';
 import HoursReportNav from '@/components/HoursReportNav.vue';
+import ReportChip from '@/components/ReportChip.vue';
 import { NativeSelect, type NativeSelectValue } from '@/components/ui/native-select';
 import { type SharedData, type TourReport } from '@/types';
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, useId } from 'vue';
 
@@ -55,17 +56,13 @@ const pick = (value: NativeSelectValue) => {
             <option v-if="period.kind === 'year'" value="">—</option>
             <option v-for="column in months" :key="column.year_month" :value="column.year_month">{{ formatMonth(column.month) }}</option>
         </NativeSelect>
-        <Link
+        <ReportChip
             v-for="year in fiscalYears"
             :key="year"
             :href="route(routeName, { group: group.slug, fy: year })"
-            :aria-current="period.kind === 'year' && period.fiscal_year === year ? 'page' : undefined"
-            class="rounded-md px-3 py-1 text-sm font-medium"
-            :class="
-                period.kind === 'year' && period.fiscal_year === year ? 'bg-rom-ink text-white' : 'text-rom-ink hover:bg-muted border-border border'
-            "
+            :active="period.kind === 'year' && period.fiscal_year === year"
         >
             {{ trans('hours.tours.fiscal_to_date', { year: String(year) }) }}
-        </Link>
+        </ReportChip>
     </div>
 </template>

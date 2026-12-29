@@ -842,6 +842,8 @@ export interface DmvVisitorSummary {
     fiscalYears: number[];
     months: MemberHoursMonthColumn[];
     groups: DmvVisitorInteractionRow[];
+    /** The DMV root's figure over the whole tree (#1254); null when no Group has figures. */
+    total: DmvVisitorInteractionRow | null;
     /** Whether the viewer may reach the officer-gated org report nav (they are a DMV officer). */
     canViewOrgReports: boolean;
 }
