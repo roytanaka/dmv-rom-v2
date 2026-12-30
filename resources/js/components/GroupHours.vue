@@ -62,7 +62,7 @@ const submit = (yearMonth: string) => {
 
 <template>
     <div class="flex max-w-3xl flex-col gap-6">
-        <!-- Officer link to the Group's fiscal-year report — shown only to a Chair or
+        <!-- Officer link to the Group's reports, opening on the fiscal-year report — shown only to a Chair or
              Statistician (of this Group or an ancestor) the server says may read it. -->
         <Link
             v-if="canViewReports"

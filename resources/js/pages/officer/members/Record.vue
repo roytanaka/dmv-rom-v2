@@ -266,6 +266,13 @@ const pickFiscalYear = (year: NativeSelectValue) => {
     router.reload({ data: { fy: year }, only: ['memberHours'] });
 };
 
+// Category is read only, so its Change link leads to the add form (#1188). It replaces the browser's
+// own jump, which would take the focus away from the field again.
+const goToCategoryForm = () => {
+    document.getElementById('category-history')?.scrollIntoView();
+    document.getElementById('history_category')?.focus({ preventScroll: true });
+};
+
 // The Reinstate marker is history only; every other entry is a Category.
 const historyLabel = (category: string) => (category === 'reinstate' ? trans('records.history.reinstate') : trans(`member.standing.${category}`));
 
@@ -321,7 +328,10 @@ const save = () => {
                     <FormSection id="standing" :title="trans('records.section.standing')">
                         <dl class="grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-2 text-sm">
                             <dt class="text-muted-foreground">{{ trans('records.field.category') }}</dt>
-                            <dd><StandingBadge :standing="member.standing" /></dd>
+                            <dd class="flex flex-wrap items-center gap-3">
+                                <StandingBadge :standing="member.standing" />
+                                <TextLink href="#category-history" @click.prevent="goToCategoryForm">{{ trans('records.history.change') }}</TextLink>
+                            </dd>
                             <template v-if="member.status_date">
                                 <dt class="text-muted-foreground">{{ trans('records.field.status_date') }}</dt>
                                 <dd>{{ formatDateOnly(member.status_date, page.props.locale) }}</dd>

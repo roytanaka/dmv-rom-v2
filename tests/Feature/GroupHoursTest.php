@@ -1,7 +1,10 @@
 <?php
 
 use App\Enums\Category;
+use App\Enums\Role;
 use App\Models\Group;
+use App\Models\GroupMember;
+use App\Models\GroupMemberRole;
 use App\Models\HoursRecord;
 use App\Models\Member;
 use App\Support\OrgTime;
@@ -143,6 +146,23 @@ it('hints entry on for a participating Member, and signs a departed one out', fu
     $this->actingAs(Member::factory()->create(['category' => Category::Resigned]))
         ->get(route('groups.show', ['group' => $group, 'section' => 'hours']))
         ->assertRedirect(route('login'));
+});
+
+it('offers the Group\'s reports to its Chair and not to an ordinary Member (#1188)', function () {
+    $group = hoursReadGroup();
+    $chair = Member::factory()->create();
+    $membership = GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $chair->id]);
+    GroupMemberRole::factory()->create(['group_member_id' => $membership->id, 'role' => Role::Chair]);
+    $member = Member::factory()->create();
+    GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $member->id]);
+
+    $this->actingAs($chair)
+        ->get(route('groups.show', ['group' => $group, 'section' => 'hours']))
+        ->assertInertia(fn (Assert $page) => $page->where('can.viewReports', true));
+
+    $this->actingAs($member)
+        ->get(route('groups.show', ['group' => $group, 'section' => 'hours']))
+        ->assertInertia(fn (Assert $page) => $page->where('can.viewReports', false));
 });
 
 // --- A sub-Group's records are its own --------------------------------------

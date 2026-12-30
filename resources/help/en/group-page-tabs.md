@@ -38,6 +38,8 @@ Your hours in this Group, month by month. You can also record extra hours here.
 
 ![The Hours tab: the Record extra hours form, one row per month](05.png)
 
+A Chair or Statistician also sees **Reports** at the top of this tab. It opens the Group's reports. Read [Run your Group's hours report](run-your-groups-hours-report).
+
 > **Note:** A Group turns on only the tabs it needs, so two Groups may not show the same set. A tab marked **Soon** is not ready yet.
 
 ## What next

@@ -7,9 +7,9 @@ Relisez les heures de chaque membre de votre groupe pour une année financière.
 1. Ouvrez votre groupe depuis la barre latérale.
 2. Sélectionnez l'onglet **Heures**.
 
-    ![L'onglet Heures, vu par un·e Statisticien·ne : Voir le rapport des heures du groupe au-dessus du formulaire](01.png)
+    ![L'onglet Heures, vu par un·e Statisticien·ne : le bouton Rapports au-dessus du formulaire](01.png)
 
-3. Sélectionnez **Voir le rapport des heures du groupe**.
+3. Sélectionnez **Rapports**. Le rapport des heures s'ouvre.
 
     ![Le rapport des heures : une ligne par membre, une colonne par mois, et le cumul annuel](02.png)
 

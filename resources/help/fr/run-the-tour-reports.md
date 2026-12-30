@@ -6,7 +6,7 @@ Totalisez les visites de groupe de votre groupe par type de réservation, pour u
 
 1. Ouvrez votre groupe depuis la barre latérale.
 2. Sélectionnez l'onglet **Heures**.
-3. Sélectionnez **Voir le rapport des heures du groupe**.
+3. Sélectionnez **Rapports**.
 4. Sélectionnez **Sommaire des visites** dans les liens en haut.
 
 Le rapport s'ouvre sur le mois en cours.

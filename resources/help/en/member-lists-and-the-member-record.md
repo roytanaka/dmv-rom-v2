@@ -19,14 +19,23 @@ Each list is sorted by last name. A row shows the name, Category, email, phone a
 1. Find the Member on a list.
 2. Select **Edit**. The Member record opens.
 
-    ![A Member record with the Standing section and the Category history](02.png)
+    ![A Member record with the Change link beside Category, and the Category history below](02.png)
 
 3. Change the fields you need.
 4. Select **Save**.
 
 The record shows who last updated it, and when.
 
-> **Note:** You cannot change a Member's Category on the record. Category moves through a dated Category history entry.
+## Change a Member's Category
+
+A Category changes through a dated entry in the **Category history** section.
+
+1. Open the Member record.
+2. Select **Change** beside **Category**. The page moves to **Category history**.
+3. Choose the new Category.
+4. Enter the date it took effect in **Date**.
+5. For Resigned or Withdrawn, choose a **Departure reason**.
+6. Select **Add entry**. The entry saves at once.
 
 ## See a Member's hours
 

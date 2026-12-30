@@ -91,7 +91,7 @@ return [
     'report' => [
         'title' => 'Rapport des heures',
         // Le lien réservé aux officiers depuis l'onglet Heures du groupe vers ce rapport.
-        'view' => 'Voir le rapport des heures du groupe',
+        'view' => 'Rapports',
         'lead' => 'Les heures de chaque membre pour cette année financière, et le total du groupe.',
         'pick_year' => 'Année financière',
         'fiscal_year' => 'Exercice :year',

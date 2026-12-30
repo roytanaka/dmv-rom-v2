@@ -96,8 +96,8 @@ return [
     // the Group's own hours and its subtree hours side by side, for a Chair or Statistician.
     'report' => [
         'title' => 'Hours report',
-        // The officer-only link from the Group Hours tab to this report.
-        'view' => 'View the group hours report',
+        // The officer-only link from the Group Hours tab to the Group's reports. It opens this one.
+        'view' => 'Reports',
         'lead' => 'Every member\'s hours this fiscal year, and how the group totals up.',
         'pick_year' => 'Fiscal year',
         'fiscal_year' => 'Fiscal :year',

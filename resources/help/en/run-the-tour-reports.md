@@ -6,7 +6,7 @@ Total your Group's group tours by booking type for a month or the fiscal year so
 
 1. Open your Group from the Left Side Bar.
 2. Select the **Hours** tab.
-3. Select **View the group hours report**.
+3. Select **Reports**.
 4. Select **Tour summary** in the links across the top.
 
 The report opens on the current month.

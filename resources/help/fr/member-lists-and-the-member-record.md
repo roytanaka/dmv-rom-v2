@@ -19,14 +19,23 @@ Chaque liste est triée par nom de famille. Une ligne montre le nom, la catégor
 1. Trouvez le membre dans une liste.
 2. Sélectionnez **Modifier**. Le dossier de membre s'ouvre.
 
-    ![Un dossier de membre avec la section Statut et l'historique des catégories](02.png)
+    ![Un dossier de membre avec le lien Modifier à côté de Catégorie, et l'historique de catégorie en dessous](02.png)
 
 3. Changez les champs voulus.
 4. Sélectionnez **Enregistrer**.
 
 Le dossier indique qui l'a mis à jour en dernier, et quand.
 
-> **Note :** Vous ne pouvez pas changer la catégorie d'un membre dans le dossier. La catégorie change par une entrée datée de l'historique des catégories.
+## Changer la catégorie d'un membre
+
+Une catégorie change par une entrée datée dans la section **Historique de catégorie**.
+
+1. Ouvrez le dossier de membre.
+2. Sélectionnez **Modifier** à côté de **Catégorie**. La page passe à **Historique de catégorie**.
+3. Choisissez la nouvelle catégorie.
+4. Entrez la date d'entrée en vigueur dans **Date**.
+5. Pour une démission ou un retrait, choisissez un **Motif du départ**.
+6. Sélectionnez **Ajouter l'entrée**. L'entrée s'enregistre aussitôt.
 
 ## Voir les heures d'un membre
 
