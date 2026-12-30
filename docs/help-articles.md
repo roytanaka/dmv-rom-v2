@@ -170,6 +170,10 @@ new HelpArticle(
   `support_operator`. An empty array means every Member.
 - `route` is the name of the page route the article documents. It adds Help for
   this page to the top-bar Help menu on that page. Null means the article maps to no page.
+- `hiddenInProduction: true` hides the article from every reader in production,
+  and its URL returns 404 there. Beta is a production install. Use it only for an
+  article about a tool that is off in production, such as the Role-switcher. The
+  Help ledger keeps the row. The default is `false`.
 - Add the `HelpSection` case first if the section is new, with its label in
   `lang/en/help.php` and `lang/fr/help.php`.
 

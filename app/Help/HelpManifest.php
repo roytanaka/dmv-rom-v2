@@ -39,7 +39,8 @@ final class HelpManifest
 
     /**
      * Every article, in display order. The overview of a section is listed first so
-     * grouping preserves "overview then tasks" without a second sort.
+     * grouping preserves "overview then tasks" without a second sort. This is the ledger's
+     * list: it keeps the articles that production hides from readers.
      *
      * @return list<HelpArticle>
      */
@@ -429,17 +430,24 @@ final class HelpManifest
             new HelpArticle('renewing-your-membership', HelpSection::Settings, status: ArticleStatus::Published, route: 'renew', routes: ['renew.form', 'renew.skills', 'renew.payment', 'renew.contact']),
 
             // Support (#527, ADR-0009) — the non-production dev Role-switcher, an operator tool.
-            // Its overview (#623, ADR-0025 §5) stays a draft until its screenshots land.
-            new HelpArticle('support', HelpSection::Support, isOverview: true, requires: ['support_operator'], status: ArticleStatus::Published),
-            new HelpArticle('use-the-role-switcher', HelpSection::Support, requires: ['support_operator'], status: ArticleStatus::Published),
-            new HelpArticle('return-to-yourself', HelpSection::Support, requires: ['support_operator'], status: ArticleStatus::Published),
+            // The Role-switcher is off in production, so its articles are hidden there (#1267).
+            new HelpArticle('support', HelpSection::Support, isOverview: true, requires: ['support_operator'], status: ArticleStatus::Published, hiddenInProduction: true),
+            new HelpArticle('use-the-role-switcher', HelpSection::Support, requires: ['support_operator'], status: ArticleStatus::Published, hiddenInProduction: true),
+            new HelpArticle('return-to-yourself', HelpSection::Support, requires: ['support_operator'], status: ArticleStatus::Published, hiddenInProduction: true),
         ];
     }
 
-    /** @return Collection<int, HelpArticle> */
+    /**
+     * The articles that exist for readers here, in display order: every reader method starts
+     * from this list. Production leaves out the articles about tools that are off there (#1267).
+     *
+     * @return Collection<int, HelpArticle>
+     */
     private function collect(): Collection
     {
-        return collect($this->all());
+        return collect($this->all())
+            ->reject(fn (HelpArticle $article) => $article->hiddenInProduction && app()->isProduction())
+            ->values();
     }
 
     /** @return Collection<int, HelpArticle> Published articles only, in display order; keys are not reindexed. */

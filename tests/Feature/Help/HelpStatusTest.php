@@ -60,6 +60,20 @@ it('carries one row per manifest entry with the ledger fields', function () {
                 ->hasAll(['published', 'drafts', 'frenchReviewed'])));
 });
 
+it('keeps the articles hidden in production in the ledger there, with the same counts', function () {
+    // #1267: readers in production never see these three; the ledger still tracks them.
+    $this->actingAs(Member::factory()->superTier()->create());
+
+    $counts = fn () => $this->get('/officer/site-status/help')->assertOk()->inertiaProps('counts');
+    $before = $counts();
+
+    $this->app->detectEnvironment(fn () => 'production');
+
+    expect($counts())->toBe($before)
+        ->and(collect($this->get('/officer/site-status/help')->inertiaProps('rows'))->pluck('slug'))
+        ->toContain('support', 'use-the-role-switcher', 'return-to-yourself');
+});
+
 it('lists an unmapped page route as a gap and omits excluded and stub routes', function () {
     // A manifest that maps nothing, so a real localized route surfaces as a gap and the
     // exclusion list is all that filters — including the help centre's own pages (#562).
