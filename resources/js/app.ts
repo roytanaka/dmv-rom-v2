@@ -1,7 +1,8 @@
 import '../css/app.css';
 
+import { createPageViewTracker, posthogConfig } from '@/lib/analytics';
 import { mountOnce } from '@/lib/mountOnce';
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { i18nVue } from 'laravel-vue-i18n';
 import type { LanguageJsonFileInterface } from 'laravel-vue-i18n/interfaces/language-json-file';
@@ -17,6 +18,16 @@ declare global {
 }
 
 const appName = import.meta.env.VITE_APP_NAME || 'ROM DMV';
+
+// Anonymous page views (ADR-0045): one per visit, only when the server shares the `analytics`
+// prop. PostHog is imported on the first such page, so with no key it is never fetched.
+const trackPageView = createPageViewTracker(async ({ key, host }) => {
+    const { default: posthog } = await import('posthog-js/no-external');
+    posthog.init(key, posthogConfig(host));
+
+    return posthog;
+});
+router.on('navigate', (event) => trackPageView(event.detail.page));
 
 createInertiaApp({
     title: (title) => `${title} | ${appName}`,

@@ -34,6 +34,10 @@ Select Forgot password on the sign-in page. We email you a link to choose a new 
 
 Beta sends only the emails you need to sign in, such as a password link. Reminders, notices and messages to Members are held, so nobody gets an email by mistake.
 
+## Does Beta track what I do?
+
+Beta counts page visits anonymously, so we can see which pages people use. It notes only which page was opened, in which language, on what kind of device. It never notes your name, what you type, or anything else that says who you are.
+
 ## Who do I ask for help?
 
 Email the Volunteer Office at volunteers@rom.on.ca. To learn the app itself, start with [Your first login](getting-started).
