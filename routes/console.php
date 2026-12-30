@@ -16,9 +16,16 @@ Artisan::command('inspire', function () {
 // overlap lock (10-minute expiry, on the database cache store, which is this app's default)
 // keeps a slow pass from double-sending and a crashed one from jamming the queue. The crontab
 // line that runs the scheduler is a per-environment human step in the deploy docs.
+//
+// The heartbeat (ADR-0024 §10, #493): a Sentry cron monitor checks in at the start and end of
+// each pass. Sentry emails the developer when a minute's check-in is more than two minutes late,
+// which is how a dead cron is noticed from outside the host. A pass longer than the overlap lock's
+// 10 minutes counts as failed. No DSN, no check-ins. The daily pass is not monitored: a dead
+// scheduler trips this monitor, and a throwing daily pass reports as an error.
 Schedule::command(DrainDeliveries::class)
     ->everyMinute()
-    ->withoutOverlapping(10);
+    ->withoutOverlapping(10)
+    ->sentryMonitor(monitorSlug: 'mail-drain', checkInMargin: 2, maxRuntime: 10);
 
 // The daily pass (spec #479, ADR-0024 §7, §10) — 06:00 in the org timezone, writes the day's
 // Reminder Deliveries; the Drain sends them within the hour. The same 10-minute overlap lock as
