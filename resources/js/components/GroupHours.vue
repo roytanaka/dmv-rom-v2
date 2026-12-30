@@ -58,6 +58,14 @@ const submit = (yearMonth: string) => {
         onSuccess: () => form.reset('hours', 'interactions'),
     });
 };
+
+// What the last entry did (#435). A zero, a blank or a correction with nothing to subtract moves
+// no number here, so the submitted month says so. Hidden while a new entry for it is on its way.
+const entryStatus = (yearMonth: string) => {
+    const entry = page.props.flash?.hoursEntry;
+    if (entry?.year_month !== yearMonth || forms.get(yearMonth)?.processing) return null;
+    return entry.recorded ? trans('hours.entry.recorded') : trans('hours.entry.unchanged');
+};
 </script>
 
 <template>
@@ -123,6 +131,9 @@ const submit = (yearMonth: string) => {
                         <InputError :message="forms.get(month.year_month)!.errors.interactions" />
                     </div>
                     <Button type="submit" :disabled="forms.get(month.year_month)!.processing">{{ trans('hours.entry.add') }}</Button>
+                    <p v-if="entryStatus(month.year_month)" class="text-muted-foreground py-2 text-sm" role="status">
+                        {{ entryStatus(month.year_month) }}
+                    </p>
                 </form>
             </CardContent>
         </Card>

@@ -214,6 +214,8 @@ export interface SharedData {
         assignmentsBulk: BulkReport | null;
         // The address a Tester just followed a Feedback item with (#857), shown once.
         feedbackFollowing: string | null;
+        // The month just submitted on the Hours tab, and whether the entry changed anything (#435).
+        hoursEntry: { year_month: string; recorded: boolean } | null;
     };
     ziggy: {
         location: string;

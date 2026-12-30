@@ -18,6 +18,9 @@ return [
         'never_updated' => 'Rien d’enregistré pour l’instant',
         'hours_label' => 'Heures à ajouter',
         'add' => 'Ajouter les heures',
+        // À côté du bouton après une saisie : enregistrée, ou sans effet (#435).
+        'recorded' => 'Enregistré.',
+        'unchanged' => 'Aucun changement.',
         'whole_hours' => 'Saisissez des heures entières — les minutes ne nous intéressent pas.',
         // Interactions supplémentaires (#446, ADR-0023 §6) — visiteurs servis en dehors d’un
         // quart, saisis à côté des heures. La note précise qu’il s’agit de visiteurs, non d’heures.
