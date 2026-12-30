@@ -134,3 +134,28 @@ Sentry ([ADR-0024](adr/0024-emailing-model.md) §10) gets every reported excepti
 5. Within two minutes the `mail-drain` monitor appears in Sentry › Crons, created by the first check-in. Set its alert to email you.
 
 The daily pass is not monitored: a dead scheduler trips the Drain's monitor, and a daily pass that throws reports as an error.
+
+## PostHog: anonymous page views
+
+PostHog ([ADR-0045](adr/0045-anonymous-page-view-analytics.md)) counts page visits on Beta: the route name, the language and the device type, and nothing that identifies a Member. It is off wherever `POSTHOG_KEY` is empty, which is every local and test run and staging. Staging stays off, so test clicks don't mix with real use.
+
+**Human step, once, Beta only:**
+
+1. In PostHog, create a project for the app in the **EU** region.
+2. Before anything else, open the project's settings and turn on **Discard client IP data**. PostHog then stores no IP address with any event.
+3. Copy the project's API key (it starts `phc_`; Settings › Project › Project API key). It is a public key: it lets anyone send events, not read them.
+4. Add it to Beta's `~/domains/beta.dmv-rom.ca/shared/.env`:
+
+    ```
+    POSTHOG_KEY=<the project API key>
+    ```
+
+    `POSTHOG_HOST` defaults to `https://eu.i.posthog.com`; leave it out.
+
+5. In `~/domains/beta.dmv-rom.ca/current`, rebuild the config cache:
+
+    ```
+    /usr/local/php84/bin/php artisan config:cache
+    ```
+
+6. Open any Beta page, then check PostHog › Activity: a `$pageview` arrives within a minute, with `route`, `locale` and `$device_type` and no address or title.

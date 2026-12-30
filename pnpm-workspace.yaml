@@ -11,5 +11,6 @@ minimumReleaseAgeExclude: []
 # may run them. Keep this minimal — it's the primary install-time attack surface.
 # Never add `dangerouslyAllowAllBuilds`.
 allowBuilds:
-  esbuild: true
-  vue-demi: true
+    core-js: false
+    esbuild: true
+    vue-demi: true

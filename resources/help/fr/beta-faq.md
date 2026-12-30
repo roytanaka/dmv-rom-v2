@@ -34,6 +34,10 @@ Sélectionnez Mot de passe oublié sur la page de connexion. Nous vous envoyons 
 
 La version bêta envoie seulement les courriels nécessaires pour vous connecter, comme un lien de mot de passe. Les rappels, les avis et les messages aux membres sont retenus, alors personne ne reçoit de courriel par erreur.
 
+## La version bêta suit-elle ce que je fais?
+
+La version bêta compte les visites de pages de façon anonyme, pour savoir quelles pages servent. Elle note seulement la page ouverte, la langue et le type d'appareil. Elle ne note jamais votre nom, ce que vous tapez, ni rien d'autre qui dit qui vous êtes.
+
 ## À qui demander de l'aide?
 
 Écrivez au Bureau des bénévoles à volunteers@rom.on.ca. Pour apprendre à utiliser l'application, commencez par [Votre première connexion](getting-started).

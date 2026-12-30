@@ -138,6 +138,10 @@ class HandleInertiaRequests extends Middleware
             // Composer email is held on Beta (ADR-0043 §7): every composer sheet that can send
             // email says so while the mail switch is on. Invitation sheets are exempt.
             'composerEmailHeld' => BetaMailSwitch::on(),
+            // Anonymous page-view analytics (ADR-0045, #1271): the PostHog key and host, and the
+            // route name the page view carries. Null when no key is set or a Support-operator is
+            // impersonating, and then the browser loads no PostHog script and sends nothing.
+            'analytics' => $this->analytics($request),
             // The Beta banner (ADR-0035 §6, #1178): on every page, the sign-in pages too, while
             // the Beta mail switch is on, so Beta has one switch. A signed-in Member can
             // close it until their next sign-in (#1243). Null hides it; else the Beta FAQ's link in
@@ -299,6 +303,28 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $rail;
+    }
+
+    /**
+     * The analytics prop (ADR-0045, #1271): null unless a PostHog key is set, and null during a
+     * support session, so nothing is sent while a Support-operator acts as a Member. The page
+     * view carries the route name (the same in both languages), never the address.
+     *
+     * @return array{key: string, host: string, route: string|null}|null
+     */
+    private function analytics(Request $request): ?array
+    {
+        $key = config('services.posthog.key');
+
+        if (blank($key) || $request->session()->has(ImpersonationController::OPERATOR_KEY)) {
+            return null;
+        }
+
+        return [
+            'key' => $key,
+            'host' => config('services.posthog.host'),
+            'route' => $request->route()?->getName(),
+        ];
     }
 
     /**
