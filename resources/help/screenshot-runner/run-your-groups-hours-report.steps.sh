@@ -8,6 +8,6 @@
 persona ravi.singh@dmv.test
 start /groups/docents/hours
 
-nav /groups/docents/hours 01          # the Hours tab: the View the group hours report link above the entry form
+nav /groups/docents/hours 01          # the Hours tab: the Reports button above the entry form
 nav /groups/docents/hours/report 02   # the report: the Member rows, the month columns, and the fiscal-year picker
 nav /groups/docents/hours/month 03    # the By month view, reached from the links across the top

@@ -127,6 +127,8 @@ return [
         'category' => 'Category',
         'date' => 'Date',
         'departure_reason' => 'Departure reason',
+        // The link beside the read-only Category (#1188).
+        'change' => 'Change',
         'add' => 'Add entry',
         'remove' => 'Remove entry',
         'empty' => 'No entries yet.',

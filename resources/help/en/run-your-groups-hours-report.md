@@ -7,9 +7,9 @@ Read every Member's hours for your Group across a fiscal year. You need the Stat
 1. Open your Group from the Left Side Bar.
 2. Select the **Hours** tab.
 
-    ![The Hours tab, as a Statistician: View the group hours report above the entry form](01.png)
+    ![The Hours tab, as a Statistician: the Reports button above the entry form](01.png)
 
-3. Select **View the group hours report**.
+3. Select **Reports**. The hours report opens.
 
     ![The hours report: one row per Member, one column per month, and the year-to-date total](02.png)
 

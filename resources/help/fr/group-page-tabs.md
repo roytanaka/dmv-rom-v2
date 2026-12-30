@@ -38,6 +38,8 @@ Vos heures dans ce groupe, mois par mois. Vous pouvez aussi noter des heures sup
 
 ![L'onglet Heures : le formulaire Noter des heures supplémentaires, une ligne par mois](05.png)
 
+Un·e Président·e ou Statisticien·ne voit aussi **Rapports** en haut de cet onglet. Ce bouton ouvre les rapports du groupe. Lisez [Générer le rapport des heures de votre groupe](run-your-groups-hours-report).
+
 > **Note :** Un groupe active seulement les onglets dont il a besoin, donc deux groupes peuvent ne pas montrer le même ensemble. Un onglet marqué **Bientôt** n'est pas encore prêt.
 
 ## Et ensuite

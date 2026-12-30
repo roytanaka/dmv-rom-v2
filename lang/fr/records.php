@@ -127,6 +127,8 @@ return [
         'category' => 'Catégorie',
         'date' => 'Date',
         'departure_reason' => 'Motif du départ',
+        // Le lien à côté de la catégorie en lecture seule (#1188).
+        'change' => 'Modifier',
         'add' => 'Ajouter l’entrée',
         'remove' => 'Retirer l’entrée',
         'empty' => 'Aucune entrée pour l’instant.',
