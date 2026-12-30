@@ -127,7 +127,7 @@ return [
         'category' => 'Catégorie',
         'date' => 'Date',
         'departure_reason' => 'Motif du départ',
-        // The link beside the read-only Category (#1188).
+        // Le lien à côté de la catégorie en lecture seule (#1188).
         'change' => 'Modifier',
         'add' => 'Ajouter l’entrée',
         'remove' => 'Retirer l’entrée',

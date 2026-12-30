@@ -34,8 +34,10 @@ Une catégorie change par une entrée datée dans la section **Historique de cat
 2. Sélectionnez **Modifier** à côté de **Catégorie**. La page passe à **Historique de catégorie**.
 3. Choisissez la nouvelle catégorie.
 4. Entrez la date d'entrée en vigueur dans **Date**.
-5. Pour une démission ou un retrait, choisissez un **Motif du départ**.
+5. Pour Démissionnaire ou Retiré, choisissez un **Motif du départ**.
 6. Sélectionnez **Ajouter l'entrée**. L'entrée s'enregistre aussitôt.
+
+> **Note :** Un passage à Démissionnaire ou Décédé avise les Président·es et met fin aux adhésions du membre à ses groupes. Si vous retirez l'entrée, ces adhésions ne reviennent pas.
 
 ## Voir les heures d'un membre
 

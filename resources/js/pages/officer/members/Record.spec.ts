@@ -211,9 +211,9 @@ describe('Member record lists', () => {
 
     it('takes the reader from the read-only Category to the add form (#1188)', async () => {
         const scrolledTo: string[] = [];
-        Element.prototype.scrollIntoView = function () {
+        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
             scrolledTo.push(this.id);
-        };
+        });
         // The page finds the form by id, so no record from an earlier test may stay in the document.
         document.body.innerHTML = '';
         const wrapper = mountRecord();
@@ -222,6 +222,7 @@ describe('Member record lists', () => {
 
         expect(scrolledTo).toEqual(['category-history']);
         expect(document.activeElement).toBe(wrapper.find('#history_category').element);
+        scroll.mockRestore();
     });
 
     it('says the three lists save as you make them', () => {

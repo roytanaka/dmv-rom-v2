@@ -37,6 +37,8 @@ A Category changes through a dated entry in the **Category history** section.
 5. For Resigned or Withdrawn, choose a **Departure reason**.
 6. Select **Add entry**. The entry saves at once.
 
+> **Note:** A change to Resigned or Deceased tells the Chairs and ends the Member's Group memberships. If you remove the entry, the memberships do not come back.
+
 ## See a Member's hours
 
 The **Member hours** section of the record shows the Member's hours in every Group over one fiscal year, by month. A Group the Member has left still shows. The section is read only.
