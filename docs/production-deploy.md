@@ -92,10 +92,45 @@ The token lasts until you revoke it. `feedback:tokens` lists the tokens, and `fe
 
 ## Scheduler
 
-One cron line runs the scheduler, including the nightly `legacy:import` at 04:30 when `LEGACY_IMPORT_ENABLED=true`:
+**Human step, once per environment, staging first.** One cron line per environment folder runs the Laravel scheduler every minute ([ADR-0024](adr/0024-emailing-model.md) §10). The deploy scripts do not add it: add it by hand in DirectAdmin › **Cron Jobs**, with the full PHP 8.4 path (the host's default `php` is 7.4). Everything else, the Drain (`mail:drain`) included, is scheduled in `routes/console.php`.
+
+Staging:
+
+```
+* * * * * cd /home/dmvromca/domains/staging.dmv-rom.ca/dmv-rom-v2 && /usr/local/php84/bin/php artisan schedule:run >> /dev/null 2>&1
+```
+
+Beta (production):
 
 ```
 * * * * * cd /home/dmvromca/domains/beta.dmv-rom.ca/current && /usr/local/php84/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
 
-`cd current` resolves the symlink each minute, so the cron line never needs to change after a deploy.
+On Beta, `cd current` resolves the symlink each minute, so the line never needs to change after a deploy. The same line runs the nightly `legacy:import` at 04:30 when `LEGACY_IMPORT_ENABLED=true`. Staging keeps `MAIL_MAILER=log`, so its Drain runs without sending real mail.
+
+To check a line works, wait two minutes and open Officer Tools › **Site status** › Mail (super tier): "Scheduler last ran" should be under a minute old.
+
+## Sentry: the heartbeat and crash reports
+
+Sentry ([ADR-0024](adr/0024-emailing-model.md) §10) gets every reported exception from the app, with email addresses scrubbed out, and runs the cron monitor `mail-drain`. The Drain checks in at the start and end of every pass; when a check-in is more than two minutes late, Sentry emails the developer. That is how a dead cron line is noticed from outside the host. Sentry is off wherever `SENTRY_LARAVEL_DSN` is empty, which is every local and test run.
+
+**Human step, once per environment, staging first:**
+
+1. In Sentry, create one Laravel project for the app. Both environments share it; Sentry tells them apart by `APP_ENV`.
+2. Copy the project's DSN (Settings › Client Keys).
+3. Add it to the environment's `.env` (staging: `~/domains/staging.dmv-rom.ca/dmv-rom-v2/.env`; Beta: `~/domains/beta.dmv-rom.ca/shared/.env`):
+
+    ```
+    SENTRY_LARAVEL_DSN=<the DSN>
+    ```
+
+4. In the app folder, rebuild the config cache and send a test event:
+
+    ```
+    /usr/local/php84/bin/php artisan config:cache
+    /usr/local/php84/bin/php artisan sentry:test
+    ```
+
+5. Within two minutes the `mail-drain` monitor appears in Sentry › Crons, created by the first check-in. Set its alert to email you.
+
+The daily pass is not monitored: a dead scheduler trips the Drain's monitor, and a daily pass that throws reports as an error.

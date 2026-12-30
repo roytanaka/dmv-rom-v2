@@ -19,6 +19,7 @@ use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes;
 use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath;
 use Mcamara\LaravelLocalization\Middleware\LocaleCookieRedirect;
 use Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect;
+use Sentry\Laravel\Integration;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -64,6 +65,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['sidebar:state']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        // Crash reports to Sentry (ADR-0024 §10, #493): every reported exception, scrubbed of
+        // email addresses by config/sentry.php. Does nothing when no DSN is set.
+        Integration::handles($exceptions);
+
         // A 419 (CSRF token mismatch) almost always means the session expired
         // while the page sat open. Never show the bare "Page Expired" screen:
         // a guest goes to sign-in and lands back on the page they were on; a
