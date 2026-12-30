@@ -30,6 +30,10 @@ use App\Enums\Role;
  * a report page and its By month / Member history tabs share one article. Each name
  * resolves Help for this page here and counts as mapped in the ledger, just like `route`. The
  * ledger row still shows the primary `route`; {@see mappedRoutes()} joins the two.
+ *
+ * `hiddenInProduction` marks an article about a tool that is off in production (ADR-0025
+ * §6, #1267). There the article does not exist for any reader: no list shows it and its
+ * URL returns 404. The ledger keeps its row. Beta is a production install (ADR-0035 §3).
  */
 final class HelpArticle
 {
@@ -37,6 +41,7 @@ final class HelpArticle
      * @param  list<string>  $requires  Role tokens the task needs; empty means every Member.
      * @param  string|null  $route  The primary route name this article documents, or null.
      * @param  list<string>  $routes  Sibling route names this article also maps, beyond `route`.
+     * @param  bool  $hiddenInProduction  True when the article is about a tool that is off in production.
      */
     public function __construct(
         public readonly string $slug,
@@ -47,6 +52,7 @@ final class HelpArticle
         public readonly FrenchState $fr = FrenchState::MachineTranslated,
         public readonly ?string $route = null,
         public readonly array $routes = [],
+        public readonly bool $hiddenInProduction = false,
     ) {}
 
     /**

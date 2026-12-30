@@ -36,6 +36,7 @@ Browser automation in this repo is the `agent-browser` CLI, allowlisted but with
 5. **Sections mirror the app's navigation.** Getting started, then one section per app area (Dashboard, My Hours, Directory, News, Groups, Scheduling, Hours and reports, Emailing, Settings). One article per task, about one screen of reading. One short overview article per section.
 
 6. **Every logged-in Member sees every article.** No role gating. Members rotate through roles often and should read about a role before they take it on. Each article carries a **Required role** badge (a Group role such as Scheduler or Chair, Super-tier, or Support operator; empty means every Member) shown at the top of the article and beside its title in the index. The badge text is chrome and translated.
+    - _(Amended 2026-12-30, [#1267](https://github.com/roytanaka/dmv-rom-v2/issues/1267).)_ One exception: an article about a tool that is off in production is left out there, for every Member. Its URL returns 404. The manifest entry sets `hiddenInProduction`, and the ledger keeps its row. This depends on the environment, not on a role, so there is still no role gating.
 
 7. **Article status is `draft` or `published`.** Drafts are hidden from the index and the contextual link but reachable by direct URL, so review happens on staging with real chrome. French state is `machine-translated` or `reviewed`.
 

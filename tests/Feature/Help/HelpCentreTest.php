@@ -419,3 +419,69 @@ it('returns 404 for an unknown article slug', function () {
         ->get('/help/does-not-exist')
         ->assertNotFound();
 });
+
+// #1267: an article about a tool that is off in production does not exist for readers there.
+// These run on the real catalogue, where `renewing-your-membership` is the last article before
+// the Support section.
+
+const SUPPORT_SLUGS = ['support', 'use-the-role-switcher', 'return-to-yourself'];
+
+dataset('readers', [
+    'a Member' => [fn () => Member::factory()->create()],
+    'a Support operator' => [fn () => Member::factory()->create(['support_operator' => true])],
+    'super-tier' => [fn () => Member::factory()->superTier()->create()],
+]);
+
+it('leaves the Support section off the index and the topics list in production', function (Member $reader) {
+    $this->app->detectEnvironment(fn () => 'production');
+    $this->actingAs($reader);
+
+    $this->get('/help')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('sections', fn ($sections) => $sections->isNotEmpty() && ! $sections->contains('key', 'support')));
+
+    $this->get('/help/renewing-your-membership')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('topics', fn ($topics) => $topics->isNotEmpty() && ! $topics->contains('key', 'support'))
+            ->where('next', null));
+})->with('readers');
+
+it('returns 404 for the Support articles in production, in both locales', function (Member $reader) {
+    $this->app->detectEnvironment(fn () => 'production');
+    $this->actingAs($reader);
+
+    foreach (SUPPORT_SLUGS as $slug) {
+        $this->get("/help/{$slug}")->assertNotFound();
+    }
+
+    $this->withLocaleRoutes('fr', function () {
+        $this->get('/fr/aide/renewing-your-membership')->assertOk();
+
+        foreach (SUPPORT_SLUGS as $slug) {
+            $this->get("/fr/aide/{$slug}")->assertNotFound();
+        }
+    });
+})->with('readers');
+
+it('shows the Support section and opens its articles outside production', function () {
+    $this->actingAs(Member::factory()->create());
+
+    $this->get('/help')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('sections', fn ($sections) => $sections->contains('key', 'support')));
+
+    $this->get('/help/renewing-your-membership')
+        ->assertInertia(fn (Assert $page) => $page->where('next.href', '/help/support'));
+
+    foreach (SUPPORT_SLUGS as $slug) {
+        $this->get("/help/{$slug}")->assertOk();
+    }
+
+    $this->withLocaleRoutes('fr', function () {
+        foreach (SUPPORT_SLUGS as $slug) {
+            $this->get("/fr/aide/{$slug}")->assertOk();
+        }
+    });
+});

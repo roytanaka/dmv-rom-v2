@@ -544,7 +544,7 @@ _Avoid_: "release notes" (those are the full record on GitHub, for the maintaine
 - An **Officer** sends a **Broadcast** to an **Audience**; any **Member** sends a **Direct message** to one Member; both become one sent record and one **Delivery** per recipient
 - The daily pass writes a **Reminder** Delivery per (Shift, Member) inside the lead window; a **Notice** fires from the action that changes something; the **Drain** sends every Delivery; the **No-email flag** stops a row being written at all
 - A **Host** creates an **Invitation**; each **Guest** on it carries one **Reply**; an Accepted Reply names zero or more of the Invitation's **Options**
-- A **Help section** holds **Help articles**; every article carries an **Article status** and a **Required role** and maps to one app page; the **Help ledger** is the full list, and every logged-in **Member** can read every published article
+- A **Help section** holds **Help articles**; every article carries an **Article status** and a **Required role** and maps to one app page; the **Help ledger** is the full list, and every logged-in **Member** can read every published article, except an article about a tool that is off in production, which is hidden there
 
 ## Example dialogue
 
