@@ -11,7 +11,7 @@ Record the hours you spent helping a Group outside your scheduled Shifts.
 
 3. Find the month you want. The form offers this month and last month.
 4. Type the hours in **Hours to add**.
-5. Select **Add hours**.
+5. Select **Add hours**. A message beside the button says "Recorded." or "Nothing changed."
 
 The hours are added to what is already on file for that month. **Visitors to add** counts people you served outside a Shift, not hours. Leave it empty if it does not apply.
 

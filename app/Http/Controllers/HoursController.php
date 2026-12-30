@@ -46,12 +46,15 @@ class HoursController extends Controller
      * outside a Shift — ride the same form and land in a column of their own, outside
      * `total_hours`. Every real write appends its field-tagged Hours adjustment in the same
      * transaction ({@see HoursRecord::enterExtras()}).
+     *
+     * The flashed `hoursEntry` tells the Member which of the two happened, because a no-op
+     * changes nothing else on the page (#435).
      */
     public function store(StoreHoursRecordRequest $request, Group $group): RedirectResponse
     {
         $actor = $request->user();
 
-        HoursRecord::enterExtras(
+        $record = HoursRecord::enterExtras(
             $actor,
             $group,
             $request->validated('year_month'),
@@ -60,7 +63,10 @@ class HoursController extends Controller
             $actor,
         );
 
-        return back();
+        return back()->with('hoursEntry', [
+            'year_month' => $request->validated('year_month'),
+            'recorded' => $record !== null,
+        ]);
     }
 
     /**

@@ -162,6 +162,9 @@ class HandleInertiaRequests extends Middleware
                 // shown once as "Updates go to <address>" so they can spot a typo. Only the
                 // sender's own next page carries it.
                 'feedbackFollowing' => $request->session()->get('feedbackFollowing'),
+                // Whether the extra-hours entry just submitted was recorded or changed nothing,
+                // and for which month (#435).
+                'hoursEntry' => $request->session()->get('hoursEntry'),
             ],
         ]);
     }

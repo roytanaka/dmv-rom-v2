@@ -11,7 +11,7 @@ Enregistrez les heures passées à aider un groupe en dehors de vos quarts plani
 
 3. Trouvez le mois voulu. Le formulaire propose ce mois-ci et le mois dernier.
 4. Saisissez les heures dans **Heures à ajouter**.
-5. Sélectionnez **Ajouter les heures**.
+5. Sélectionnez **Ajouter les heures**. Un message à côté du bouton indique « Enregistré. » ou « Aucun changement. »
 
 Les heures s'ajoutent à ce qui est déjà enregistré pour ce mois. **Visiteurs à ajouter** compte les personnes servies en dehors d'un quart, pas des heures. Laissez-le vide s'il ne s'applique pas.
 

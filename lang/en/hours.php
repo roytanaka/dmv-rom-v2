@@ -21,6 +21,9 @@ return [
         'never_updated' => 'Nothing recorded yet',
         'hours_label' => 'Hours to add',
         'add' => 'Add hours',
+        // Beside the button after an entry: it was saved, or it had no effect (#435).
+        'recorded' => 'Recorded.',
+        'unchanged' => 'Nothing changed.',
         // Surfaced from the Form Request when a decimal is entered (story 17).
         'whole_hours' => 'Enter whole hours — we are not concerned with minutes.',
         // Extra interactions (#446, ADR-0023 §6) — visitors served outside a shift, entered

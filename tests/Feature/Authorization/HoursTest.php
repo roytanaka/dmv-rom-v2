@@ -7,6 +7,7 @@ use App\Models\HoursAdjustment;
 use App\Models\HoursRecord;
 use App\Models\Member;
 use App\Support\OrgTime;
+use Inertia\Testing\AssertableInertia as Assert;
 
 /*
  * Extra-hours entry write seam (#408, PRD #406, ADR-0022 §2, §4). Exercises the additive
@@ -131,6 +132,35 @@ it('leaves no trace when a negative correction is swallowed by the floor', funct
 
     expect(HoursRecord::count())->toBe(0)
         ->and(HoursAdjustment::count())->toBe(0);
+});
+
+// --- Telling the Member what the entry did (#435) ----------------------------
+
+it('tells the Member whether the entry was recorded or changed nothing', function (array $entry, bool $recorded) {
+    $group = hoursGroup();
+    $member = hoursMemberOf($group);
+
+    $this->actingAs($member)
+        ->from(route('groups.show', $group))
+        ->followingRedirects()
+        ->post(route('hours.store', $group), ['year_month' => currentMonth(), ...$entry])
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('flash.hoursEntry', ['year_month' => currentMonth(), 'recorded' => $recorded]));
+})->with([
+    'hours' => [['hours' => 5], true],
+    'visitors only' => [['hours' => null, 'interactions' => 12], true],
+    'zero in both' => [['hours' => 0, 'interactions' => 0], false],
+    'blank in both' => [['hours' => null, 'interactions' => null], false],
+    'a correction with nothing on file' => [['hours' => -3], false],
+]);
+
+it('names the month the Member submitted', function () {
+    $group = hoursGroup();
+    $previous = OrgTime::entryMonths()[1];
+
+    $this->actingAs(hoursMemberOf($group))
+        ->post(route('hours.store', $group), ['year_month' => $previous, 'hours' => 0])
+        ->assertSessionHas('hoursEntry', ['year_month' => $previous, 'recorded' => false]);
 });
 
 // --- Whole hours only -------------------------------------------------------
