@@ -1,6 +1,6 @@
 import '../css/app.css';
 
-import { createPageViewTracker, posthogConfig } from '@/lib/analytics';
+import { createPageViewTracker, dropStaleSessionIdentity, posthogConfig } from '@/lib/analytics';
 import { mountOnce } from '@/lib/mountOnce';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
@@ -25,6 +25,7 @@ const appName = import.meta.env.VITE_APP_NAME || 'ROM DMV';
 const trackPageView = createPageViewTracker(async ({ key, host }) => {
     const { default: posthog } = await import('posthog-js');
     posthog.init(key, posthogConfig(host));
+    dropStaleSessionIdentity(posthog);
 
     return posthog;
 });

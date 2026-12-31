@@ -6,7 +6,14 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createPageViewTracker, posthogConfig, type AnalyticsMember, type AnalyticsProp, type PageViewClient } from './analytics.ts';
+import {
+    createPageViewTracker,
+    dropStaleSessionIdentity,
+    posthogConfig,
+    type AnalyticsMember,
+    type AnalyticsProp,
+    type PageViewClient,
+} from './analytics.ts';
 
 test('the SDK captures clicks and page leaves, and records no sessions', () => {
     const config = posthogConfig('https://eu.i.posthog.com');
@@ -149,4 +156,12 @@ test('a support session sends nothing, and page views resume after it', async ()
         pageViews().map((p) => (p as { route: string }).route),
         ['dashboard', 'groups.index'],
     );
+});
+
+test("a tab from the anonymous version loses its old ID from PostHog's per-session store", () => {
+    const dropped: string[] = [];
+
+    dropStaleSessionIdentity({ unregister_for_session: (name: string) => void dropped.push(name) });
+
+    assert.deepEqual(dropped, ['distinct_id', '$device_id', '$user_state']);
 });
