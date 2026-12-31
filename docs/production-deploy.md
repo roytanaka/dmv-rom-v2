@@ -90,6 +90,22 @@ Beta serves the feedback MCP server at `https://beta.dmv-rom.ca/mcp/feedback` ([
 
 The token lasts until you revoke it. `feedback:tokens` lists the tokens, and `feedback:tokens --revoke=<id>` deletes one.
 
+### PostHog MCP server
+
+PostHog's hosted MCP server lets Claude query DMV's PostHog project (page views on Beta) from this repo. `.mcp.json` lists it as `dmv-posthog`, without a key, because the repo is public. The server routes to the EU region by the key's account, so the URL is the same for EU projects. Set it up once:
+
+1. Sign in to EU PostHog with the DMV account and create a personal API key with the **MCP Server** preset (Settings › Personal API keys). Scope it to the DMV project only. Copy the key once.
+2. For local Claude Code, run this in the repo folder. Local scope keeps the key out of the repo and overrides the entry in `.mcp.json`:
+
+    ```
+    claude mcp add --scope local --transport http dmv-posthog https://mcp.posthog.com/mcp --header "Authorization: Bearer <key>"
+    ```
+
+3. For cloud sessions, add a network secret for `mcp.posthog.com` to the cloud environment. Set the header to `Authorization` and the value to `Bearer <key>`. The environment must also allow the host `mcp.posthog.com`.
+4. Ask Claude how many page views Beta had this week. Check that the answer comes from the DMV project.
+
+Revoke the key in PostHog to cut off access. A key scoped to one project can't reach any other project in the account.
+
 ## Scheduler
 
 **Human step, once per environment, staging first.** One cron line per environment folder runs the Laravel scheduler every minute ([ADR-0024](adr/0024-emailing-model.md) §10). The deploy scripts do not add it: add it by hand in DirectAdmin › **Cron Jobs**, with the full PHP 8.4 path (the host's default `php` is 7.4). Everything else, the Drain (`mail:drain`) included, is scheduled in `routes/console.php`.

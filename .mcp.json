@@ -11,6 +11,10 @@
         "dmv-flags": {
             "type": "http",
             "url": "https://staging.dmv-rom.ca/mcp/flags"
+        },
+        "dmv-posthog": {
+            "type": "http",
+            "url": "https://mcp.posthog.com/mcp"
         }
     }
 }
