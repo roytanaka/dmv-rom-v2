@@ -47,6 +47,21 @@ export function posthogConfig(host: string): Partial<PostHogConfig> {
     };
 }
 
+/**
+ * The identity keys PostHog keeps in its main store. A tab opened under the first, anonymous
+ * version (v0.7.1, `persistence: 'sessionStorage'`) still holds them in sessionStorage, which
+ * PostHog now reads as its per-session store and adds to every event, so the stale anonymous ID
+ * would override the Member ID on every event after `identify`.
+ */
+export const STALE_SESSION_KEYS: readonly string[] = ['distinct_id', '$device_id', '$user_state'];
+
+/** Drop identity keys left in PostHog's per-session store by the anonymous version. */
+export function dropStaleSessionIdentity(posthog: Pick<PostHog, 'unregister_for_session'>): void {
+    for (const name of STALE_SESSION_KEYS) {
+        posthog.unregister_for_session(name);
+    }
+}
+
 /** The slice of PostHog the tracker calls. */
 export type PageViewClient = Pick<PostHog, 'capture' | 'identify' | 'register' | 'reset' | 'get_distinct_id'>;
 
