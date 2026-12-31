@@ -138,9 +138,9 @@ class HandleInertiaRequests extends Middleware
             // Composer email is held on Beta (ADR-0043 §7): every composer sheet that can send
             // email says so while the mail switch is on. Invitation sheets are exempt.
             'composerEmailHeld' => BetaMailSwitch::on(),
-            // Anonymous page-view analytics (ADR-0045, #1271): the PostHog key and host, and the
-            // route name the page view carries. Null when no key is set or a Support-operator is
-            // impersonating, and then the browser loads no PostHog script and sends nothing.
+            // PostHog analytics (ADR-0045, #1271): the PostHog key and host, the route name the
+            // page view carries, and the signed-in Member's ID and access. Null when no key is set
+            // or a Support-operator is impersonating; then the browser loads no PostHog script.
             'analytics' => $this->analytics($request),
             // The Beta banner (ADR-0035 §6, #1178): on every page, the sign-in pages too, while
             // the Beta mail switch is on, so Beta has one switch. A signed-in Member can
@@ -306,11 +306,13 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * The analytics prop (ADR-0045, #1271): null unless a PostHog key is set, and null during a
-     * support session, so nothing is sent while a Support-operator acts as a Member. The page
-     * view carries the route name (the same in both languages), never the address.
+     * The analytics prop (ADR-0045, amended 2026-12-31): null unless a PostHog key is set, and
+     * null during a support session, so a Support-operator's clicks never land on a Member. The
+     * page view carries the route name (the same in both languages). A signed-in Member is
+     * identified by their Member ID with their Category and whether they hold an officer role or
+     * super-tier, never their name or email.
      *
-     * @return array{key: string, host: string, route: string|null}|null
+     * @return array{key: string, host: string, route: string|null, member: array{id: int, category: string, officer: bool, super_tier: bool}|null}|null
      */
     private function analytics(Request $request): ?array
     {
@@ -320,10 +322,18 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
+        $member = $request->user();
+
         return [
             'key' => $key,
             'host' => config('services.posthog.host'),
             'route' => $request->route()?->getName(),
+            'member' => $member ? [
+                'id' => $member->id,
+                'category' => $member->category->value,
+                'officer' => $member->memberships()->whereHas('roles')->exists(),
+                'super_tier' => $member->isAllDmv(),
+            ] : null,
         ];
     }
 

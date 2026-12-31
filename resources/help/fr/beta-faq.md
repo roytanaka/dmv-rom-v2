@@ -36,7 +36,7 @@ La version bêta envoie seulement les courriels nécessaires pour vous connecter
 
 ## La version bêta suit-elle ce que je fais?
 
-La version bêta compte les visites de pages de façon anonyme, pour savoir quelles pages servent. Elle note seulement la page ouverte, la langue et le type d'appareil. Elle ne note jamais votre nom, ce que vous tapez, ni rien d'autre qui dit qui vous êtes.
+La version bêta note les pages que vous ouvrez et les boutons et liens que vous choisissez, pour voir ce qui fonctionne et où les gens bloquent. Elle les relie à un numéro propre à votre compte, pas à votre nom ni à votre courriel, et ne note jamais ce que vous tapez dans un champ.
 
 ## À qui demander de l'aide?
 

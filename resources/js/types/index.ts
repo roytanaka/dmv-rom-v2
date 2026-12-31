@@ -199,8 +199,8 @@ export interface SharedData {
     flags: string[];
     /** The Beta mail switch is on: composer email is written but never sent (ADR-0043 §7). */
     composerEmailHeld: boolean;
-    /** Anonymous page-view analytics (ADR-0045): null with no PostHog key or during a support session, else the key, host and this page's route name. */
-    analytics: { key: string; host: string; route: string | null } | null;
+    /** PostHog analytics (ADR-0045): null with no PostHog key or during a support session, else the key, host, this page's route name and the signed-in Member (null for a guest). */
+    analytics: import('@/lib/analytics').AnalyticsProp | null;
     /** The Beta banner (ADR-0035 §6): null with the Beta mail switch off or once the Member closes it, else the Beta FAQ's link in this page's language. */
     betaBanner: { faqHref: string } | null;
     /** The Flash Message pop-up (ADR-0043 §5): the Member's live, unhidden messages on the first page of a visit, else empty. */
