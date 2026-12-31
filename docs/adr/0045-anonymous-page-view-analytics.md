@@ -2,47 +2,46 @@
 status: accepted
 date: 2026-12-30
 accepted: 2026-12-30
+amended: 2026-12-31
 ---
 
-# Anonymous page-view analytics with PostHog
+# PostHog analytics
 
-Beta opens to all Members on February 1, 2027. We want to know which pages people use and where they stop, without recording who they are (#1271). The **Sign-in log** already answers who signed in and when; this does not try to. [Sentry](0024-emailing-model.md) covers crashes, not use. PostHog's free plan (1,000,000 events a month) covers the counting, but PostHog Cloud hosts only in the US and the EU, and [ADR-0002](0002-stay-on-stormweb-shared-hosting.md) keeps Member personal information in Canada. So this ADR sends PostHog page counts that identify nobody.
+Beta opens to all Members on February 1, 2027. We want to know which pages people use, what they click and where they get stuck (#1271). The **Sign-in log** already answers who signed in and when. [Sentry](0024-emailing-model.md) covers crashes, not use. PostHog's free plan (1,000,000 events a month) covers the rest.
+
+> **Amended 2026-12-31.** The first version (2026-12-30) sent anonymous page counts only: a route name, a language and a device type, behind a `before_send` allowlist, with nothing that could identify a Member, because PostHog Cloud is outside Canada ([ADR-0002](0002-stay-on-stormweb-shared-hosting.md)). Roy decided page counts alone can't show where people get stuck, and that the app's use data is not sensitive enough to need that. This version sends page addresses and clicks and identifies each Member by Member ID. Session recording stays off.
 
 ## Decision
 
-1. **PostHog, EU region, off by default.** Package `posthog-js`, **flagged for package review** in the pull request. The project key comes from `POSTHOG_KEY` in each environment's `.env`, the host from `POSTHOG_HOST` (default `https://eu.i.posthog.com`). With no key the server shares no `analytics` prop, the browser never imports PostHog, and no request is made. Tests force the key empty.
+1. **PostHog, EU region, off by default.** Package `posthog-js`. The project key comes from `POSTHOG_KEY` in each environment's `.env`, the host from `POSTHOG_HOST` (default `https://eu.i.posthog.com`). With no key the server shares no `analytics` prop, the browser never imports PostHog, and no request is made. Tests force the key empty. Only Beta (and later production) sets a key; staging stays off.
 
-2. **Page views only, sent by hand.** The SDK captures nothing by itself: autocapture, automatic page views, page leaves, dead clicks, heatmaps, exceptions, web vitals, session recording, surveys and feature flags are all off. It is loaded from the `no-external` build with external scripts off, so it never fetches more code from PostHog. After each Inertia visit (Inertia's `navigate` event), the app sends one page view. A reload of the same address (a partial reload, a form sent back with errors) is not a new visit.
+2. **Page views by hand, clicks by PostHog.** After each Inertia visit (Inertia's `navigate` event) the app sends one `$pageview` carrying the route name (`members.show`, the same in both languages) and the locale, and registers both so every click on the page carries them too. A reload of the same address is not a new visit. PostHog's own capture is on for clicks (autocapture), rage clicks, dead clicks, heatmaps and page leaves, with PostHog's usual properties: the full address, page title, referrer, browser, device and the text of what was clicked.
 
-3. **What a page view carries.** The route name (`members.show`, the same in English and French), the locale, and PostHog's device type (Desktop, Mobile or Tablet). PostHog also needs its project key, a random ID it makes up for the browser tab, the tab's visit ID and the marker that keeps the event anonymous (`$process_person_profile: false`), plus its library name and version. That is all.
+3. **Each Member by Member ID.** A signed-in Member is identified with `identify(<Member ID>)` and three person properties: their Category, whether they hold an officer role in any Group, and whether they are super-tier. Their name and email are never sent by the app. A guest stays anonymous. After sign-out the app calls `reset`, so the next person on a shared computer starts with a fresh anonymous ID.
 
-4. **An allowlist, not a blocklist.** PostHog's `before_send` hook (`keepAllowlisted` in `resources/js/lib/analytics.ts`) keeps a page view with only the properties in §3 and drops every other event and every other property, `$set` and `$set_once` included. The page title (a Member's or Applicant's page is titled with their full name), the full address, path, query string (which can hold search text), referrer, screen size, browser and operating system never leave the browser. The route name comes from the server, so it never holds a record's ID.
+4. **What is not sent.** No session recording. No field values: PostHog's autocapture leaves out what is typed into inputs, and the app adds no form data to any event. No exceptions (Sentry has those).
 
-5. **Never identify.** The app never calls `identify` or `alias`, and never sends a Member ID, name, email, Group membership, role or Category. No person profiles are made (`person_profiles: 'identified_only'` with nothing identified).
+5. **No support sessions.** While a Support-operator is impersonating a Member, the server shares no `analytics` prop and the browser sends nothing, so an operator's clicks never land on a Member's ID.
 
-6. **One browser tab, no cookie.** PostHog keeps its random ID in the tab's `sessionStorage`, so a visit hangs together across pages and reloads, but the same person is not followed from one day to the next, and no cookie is set.
+6. **IP addresses.** The PostHog project keeps **Discard client IP data** on.
 
-7. **No support sessions.** While a Support-operator is impersonating a Member, the server shares no `analytics` prop and the browser sends nothing. Page views start again once the support session ends.
+7. **Members are told.** The Beta FAQ says, in English and French, that the app records which pages and buttons Members use, tied to their Member number, to improve the app.
 
-8. **No IP addresses.** The PostHog project has **Discard client IP data** turned on before the key is set in any environment. The browser cannot stop PostHog's servers seeing the connection's address, so this setting is what keeps it out of the stored events. The setup steps are in `docs/production-deploy.md` § PostHog.
-
-9. **Members are told.** The Beta FAQ says, in English and French, that the app counts page visits anonymously.
+8. **The account.** The PostHog organization and Sentry belong to the shared address dev@dmv-rom.ca, not a personal account, so access passes to whoever maintains the app.
 
 ## How this fits ADR-0002
 
-ADR-0002 keeps Member personal information in Canada. A page view under §3 to §8 holds nothing that identifies a Member or that could be tied back to one: a route name, a language, a device type and a random ID that lasts for one browser tab. No personal information is sent, so none leaves Canada. Like Sentry's scrubbed crash reports ([ADR-0024](0024-emailing-model.md) §10), the payload is the residency story: the data at PostHog is counts.
+ADR-0002 keeps Member records in Canada: the database and every stored file stay on Stormweb. What PostHog holds is a record of use: Member IDs, Categories, page addresses and the text of clicked buttons and links. Page titles and clicked links can include another Member's name, for example on a Member's page or in the Member list. Roy accepted this on 2026-12-31: it is use data for improving the app, not Member records, and it is not the personal information ADR-0002 protects (home addresses, emergency contacts, phone numbers, which are typed in fields or shown as text that is not clicked). Turning on session recording would change that, since recordings show whole pages, so it needs its own decision.
 
 ## Considered options
 
-- **Self-hosted PostHog or another tool in Canada.** Needs a server or a container host, which ADR-0002 ruled out for this project.
-- **Server-side counting from our own logs.** Stays in Canada, but Inertia visits after the first page don't reach a page-level log with the device and language in one place, and building reports by hand costs more than the question is worth.
-- **A blocklist of known-bad properties.** Dropped: any property PostHog adds in a later version would be sent until someone noticed. The allowlist sends nothing new until we add it.
-- **Cookieless mode.** PostHog's cookieless mode needs a project setting and hashes the IP address on PostHog's servers. `sessionStorage` gives the same "no cookie, no tracking across days" result without sending more to PostHog.
-- **Session recordings and heatmaps.** Out of scope: they need every piece of page text masked, so they are a separate decision.
+- **Anonymous page counts only** (the 2026-12-30 version). Dropped 2026-12-31: it can't show where people get stuck, return visits or paths through the app.
+- **Self-hosted PostHog or another tool in Canada.** Needs a server or a container host, which ADR-0002 ruled out.
+- **Mask all clicked text** (`mask_all_text`). Keeps names out of click events, but clicks then read as "a link" or "a button", which defeats the purpose. Kept as the one-line switch if names in click events become a problem.
+- **Session recordings.** Left out for now (Roy, 2026-12-31). They would need every records page masked, so they are a separate decision.
 
 ## Consequences
 
-- PostHog's Web analytics dashboard and its URL-based Paths read `$current_url`, which is never sent. Reports break down page views by the `route` property instead.
-- Unique visitors are counted per browser tab, not per person, so the numbers run high when one person opens several tabs.
+- PostHog's Web analytics and Paths work, since page addresses are sent.
 - An ad blocker can stop PostHog loading. The counts are a floor, not a total.
-- Adding a property to a page view means changing `ALLOWED_PROPERTIES` and its test, and checking it against §4 and ADR-0002.
+- Turning on session recording, or sending a name or email, needs this ADR amended first.

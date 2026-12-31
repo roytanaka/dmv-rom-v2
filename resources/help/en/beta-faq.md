@@ -36,7 +36,7 @@ Beta sends only the emails you need to sign in, such as a password link. Reminde
 
 ## Does Beta track what I do?
 
-Beta counts page visits anonymously, so we can see which pages people use. It notes only which page was opened, in which language, on what kind of device. It never notes your name, what you type, or anything else that says who you are.
+Beta records which pages you open and which buttons and links you select, so we can see what works and where people get stuck. It ties them to a number for your account, not your name or email, and never records what you type into a field.
 
 ## Who do I ask for help?
 
