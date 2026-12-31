@@ -130,6 +130,8 @@ To check a line works, wait two minutes and open Officer Tools › **Site status
 
 Sentry ([ADR-0024](adr/0024-emailing-model.md) §10) gets every reported exception from the app, with email addresses scrubbed out, and runs the cron monitor `mail-drain`. The Drain checks in at the start and end of every pass; when a check-in is more than two minutes late, Sentry emails the developer. That is how a dead cron line is noticed from outside the host. Sentry is off wherever `SENTRY_LARAVEL_DSN` is empty, which is every local and test run.
 
+**Account:** the Sentry organization (`rom-dmv`) belongs to dev@dmv-rom.ca, the shared developer address. Sign in with it, not a personal account.
+
 **Human step, once per environment, staging first:**
 
 1. In Sentry, create one Laravel project for the app. Both environments share it; Sentry tells them apart by `APP_ENV`.
@@ -151,9 +153,11 @@ Sentry ([ADR-0024](adr/0024-emailing-model.md) §10) gets every reported excepti
 
 The daily pass is not monitored: a dead scheduler trips the Drain's monitor, and a daily pass that throws reports as an error.
 
-## PostHog: anonymous page views
+## PostHog: page views and clicks
 
-PostHog ([ADR-0045](adr/0045-anonymous-page-view-analytics.md)) counts page visits on Beta: the route name, the language and the device type, and nothing that identifies a Member. It is off wherever `POSTHOG_KEY` is empty, which is every local and test run and staging. Staging stays off, so test clicks don't mix with real use.
+PostHog ([ADR-0045](adr/0045-anonymous-page-view-analytics.md)) records page views and clicks on Beta, each signed-in Member by Member ID with their Category, officer and super-tier flags. Session recording is off. It is off wherever `POSTHOG_KEY` is empty, which is every local and test run and staging. Staging stays off, so test clicks don't mix with real use.
+
+**Account:** the PostHog organization belongs to dev@dmv-rom.ca, the shared developer address. Sign in with it, not a personal account.
 
 **Human step, once, Beta only:**
 
@@ -174,4 +178,4 @@ PostHog ([ADR-0045](adr/0045-anonymous-page-view-analytics.md)) counts page visi
     /usr/local/php84/bin/php artisan config:cache
     ```
 
-6. Open any Beta page, then check PostHog › Activity: a `$pageview` arrives within a minute, with `route`, `locale` and `$device_type` and no address or title.
+6. Open any Beta page, then check PostHog › Activity: a `$pageview` arrives within a minute, with `route` and `locale`, on a person whose distinct ID is your Member ID.

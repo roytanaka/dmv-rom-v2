@@ -49,7 +49,7 @@ return [
         'name' => env('FEEDBACK_MCP_NAME'),
     ],
 
-    // Anonymous page-view analytics (ADR-0045, #1271). Empty key turns PostHog off: no script
+    // PostHog analytics (ADR-0045, #1271). Empty key turns PostHog off: no script
     // loads and nothing is sent. The project lives in PostHog's EU region.
     'posthog' => [
         'key' => env('POSTHOG_KEY'),

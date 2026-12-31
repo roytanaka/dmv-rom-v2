@@ -176,10 +176,12 @@ it('leaves a Past Schedule out of the list (ADR-0037 §4)', function (?Role $rol
 it('shows a past-view officer the Past Schedules only, newest end date first', function (Role $role) {
     $group = schedulingGroup();
     // Created out of order so entry order cannot pass the assertion by accident.
-    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Older past', 'starts_on' => now()->subMonths(4)->startOfMonth(), 'ends_on' => now()->subMonths(4)->endOfMonth()]);
-    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Current', 'starts_on' => now()->startOfMonth(), 'ends_on' => now()->endOfMonth()]);
-    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Recent past', 'starts_on' => now()->subMonth()->startOfMonth(), 'ends_on' => now()->subMonth()->endOfMonth()]);
-    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Upcoming', 'starts_on' => now()->addMonth()->startOfMonth(), 'ends_on' => now()->addMonth()->endOfMonth()]);
+    // Months step from the 1st: from the 31st, now()->subMonth() overflows back into this month.
+    $month = now()->startOfMonth();
+    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Older past', 'starts_on' => $month->copy()->subMonths(4), 'ends_on' => $month->copy()->subMonths(4)->endOfMonth()]);
+    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Current', 'starts_on' => $month->copy(), 'ends_on' => $month->copy()->endOfMonth()]);
+    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Recent past', 'starts_on' => $month->copy()->subMonth(), 'ends_on' => $month->copy()->subMonth()->endOfMonth()]);
+    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Upcoming', 'starts_on' => $month->copy()->addMonth(), 'ends_on' => $month->copy()->addMonth()->endOfMonth()]);
 
     $this->actingAs(schedulingMemberOf($group, $role))
         ->get(route('groups.show', ['group' => $group, 'section' => 'scheduling', 'past' => 1]))
@@ -293,7 +295,7 @@ it('keeps a draft out of an ordinary Member\'s list beside a current published S
 it('shows a draft to the super-tier without membership', function () {
     $group = schedulingGroup();
     Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Pub A']);
-    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Pub B', 'starts_on' => now()->addMonth()->startOfMonth(), 'ends_on' => now()->addMonth()->endOfMonth()]);
+    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Pub B', 'starts_on' => now()->startOfMonth()->addMonth(), 'ends_on' => now()->startOfMonth()->addMonth()->endOfMonth()]);
     Schedule::factory()->draft()->create(['group_id' => $group->id, 'name' => 'Secret draft']);
 
     $this->actingAs(Member::factory()->superTier()->create())
@@ -380,7 +382,7 @@ it('orders the list soonest-first', function () {
     // Created out of order so entry order cannot pass the assertion by accident.
     Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Later', 'starts_on' => now()->addMonths(2)->startOfMonth(), 'ends_on' => now()->addMonths(2)->endOfMonth()]);
     Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Current', 'starts_on' => now()->startOfMonth(), 'ends_on' => now()->endOfMonth()]);
-    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Upcoming', 'starts_on' => now()->addMonth()->startOfMonth(), 'ends_on' => now()->addMonth()->endOfMonth()]);
+    Schedule::factory()->published()->create(['group_id' => $group->id, 'name' => 'Upcoming', 'starts_on' => now()->startOfMonth()->addMonth(), 'ends_on' => now()->startOfMonth()->addMonth()->endOfMonth()]);
 
     $this->actingAs(schedulingMemberOf($group))
         ->get(route('groups.show', ['group' => $group, 'section' => 'scheduling']))

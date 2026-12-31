@@ -19,10 +19,11 @@ declare global {
 
 const appName = import.meta.env.VITE_APP_NAME || 'ROM DMV';
 
-// Anonymous page views (ADR-0045): one per visit, only when the server shares the `analytics`
-// prop. PostHog is imported on the first such page, so with no key it is never fetched.
+// PostHog analytics (ADR-0045): one page view per visit plus PostHog's clicks, only when the
+// server shares the `analytics` prop. PostHog is imported on the first such page, so with no key
+// it is never fetched.
 const trackPageView = createPageViewTracker(async ({ key, host }) => {
-    const { default: posthog } = await import('posthog-js/no-external');
+    const { default: posthog } = await import('posthog-js');
     posthog.init(key, posthogConfig(host));
 
     return posthog;
