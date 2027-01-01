@@ -15,7 +15,7 @@ The **Set password** page opens and greets you by your first name.
 
 ## Choose your password
 
-1. Type your new password. The page says how many characters it needs.
+1. Type your new password. The line under it counts the characters and says **Long enough** once you have enough.
 2. Type it again in **Confirm new password**.
 3. Select **Save password**.
 

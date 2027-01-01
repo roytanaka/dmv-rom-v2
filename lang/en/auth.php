@@ -42,6 +42,14 @@ return [
         'photo_credit' => 'Photo: Narciso Arellano / Unsplash',
     ],
 
+    // The live hint under a new password field on Set password, reset and Account settings
+    // (#1277, ADR-0035 §7). :min comes from the server's password rule.
+    'password_length' => [
+        'empty' => 'At least :min characters.',
+        'count' => ':count of :min characters',
+        'enough' => 'Long enough',
+    ],
+
     // Set password (#1177, ADR-0035 §7): the one page a Member sees after the First sign-in,
     // until they save a v2 password.
     'set_password' => [
@@ -49,7 +57,6 @@ return [
         'heading' => 'Welcome, :name',
         'intro' => 'Choose a new password. From now on you sign in with it instead of your membership number.',
         'password' => 'New password',
-        'password_hint' => 'At least :min characters.',
         'confirm' => 'Confirm new password',
         'submit' => 'Save password',
         'sign_out' => 'Sign out',

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
+import PasswordLengthHint from '@/components/PasswordLengthHint.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,6 +11,7 @@ import { Head, useForm } from '@inertiajs/vue3';
 interface Props {
     token: string;
     email: string;
+    passwordMin: number;
 }
 
 const props = defineProps<Props>();
@@ -52,7 +54,9 @@ const submit = () => {
                         class="mt-1"
                         autofocus
                         placeholder="Password"
+                        aria-describedby="password-hint"
                     />
+                    <PasswordLengthHint id="password-hint" :password="form.password" :min="passwordMin" />
                     <InputError :message="form.errors.password" />
                 </div>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
+import PasswordLengthHint from '@/components/PasswordLengthHint.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { TransitionRoot } from '@headlessui/vue';
@@ -16,6 +17,7 @@ import { type BreadcrumbItem } from '@/types';
 
 interface Props {
     className?: string;
+    passwordMin: number;
 }
 
 defineProps<Props>();
@@ -66,7 +68,7 @@ const updatePassword = () => {
 
         <SettingsLayout>
             <div class="space-y-6">
-                <HeadingSmall :title="trans('settings.password.heading')" :description="trans('settings.password.description')" />
+                <HeadingSmall :title="trans('settings.password.heading')" />
 
                 <form @submit.prevent="updatePassword" class="space-y-6">
                     <div class="grid gap-2">
@@ -91,7 +93,9 @@ const updatePassword = () => {
                             class="mt-1"
                             autocomplete="new-password"
                             :placeholder="trans('settings.password.new_password')"
+                            aria-describedby="password-hint"
                         />
+                        <PasswordLengthHint id="password-hint" :password="form.password" :min="passwordMin" />
                         <InputError :message="form.errors.password" />
                     </div>
 

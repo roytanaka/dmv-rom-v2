@@ -6,6 +6,7 @@ import BetaBanner from '@/components/BetaBanner.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
+import PasswordLengthHint from '@/components/PasswordLengthHint.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import type { SharedData } from '@/types';
@@ -77,9 +78,7 @@ const submit = () => {
                             v-model="form.password"
                             aria-describedby="password-hint"
                         />
-                        <p id="password-hint" class="text-muted-foreground text-sm">
-                            {{ trans('auth.set_password.password_hint', { min: String(passwordMin) }) }}
-                        </p>
+                        <PasswordLengthHint id="password-hint" :password="form.password" :min="passwordMin" />
                         <InputError :message="form.errors.password" />
                     </div>
 

@@ -69,7 +69,6 @@ return [
     'password' => [
         'title' => 'Paramètres du mot de passe',
         'heading' => 'Mettre à jour le mot de passe',
-        'description' => 'Assurez-vous que votre compte utilise un mot de passe long et aléatoire pour rester sécurisé',
         'current_password' => 'Mot de passe actuel',
         'new_password' => 'Nouveau mot de passe',
         'confirm_password' => 'Confirmer le mot de passe',

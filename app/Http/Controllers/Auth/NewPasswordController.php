@@ -23,6 +23,7 @@ class NewPasswordController extends Controller
         return Inertia::render('auth/ResetPassword', [
             'email' => $request->email,
             'token' => $request->route('token'),
+            'passwordMin' => Rules\Password::defaults()->appliedRules()['min'],
         ]);
     }
 
