@@ -46,6 +46,23 @@ function resetPasswordTo(Member $member, string $password): TestResponse
     ]);
 }
 
+/**
+ * Post the Account settings password form in English or French, from the page itself.
+ *
+ * @param  array<string, string>  $fields
+ */
+function changePasswordIn(string $locale, array $fields): TestResponse
+{
+    $url = $locale === 'fr' ? '/fr/parametres/mot-de-passe' : '/settings/password';
+    $response = null;
+
+    test()->withLocaleRoutes($locale, function () use ($url, $fields, &$response) {
+        $response = test()->from($url)->put($url, $fields);
+    });
+
+    return $response;
+}
+
 it('accepts a commonly used password on Set password, without asking a breach service', function () {
     $member = rulesFirstTimer();
 
@@ -113,7 +130,7 @@ it('refuses a password shorter than 8 characters on Account settings', function 
             'password' => 'kestrel',
             'password_confirmation' => 'kestrel',
         ])
-        ->assertSessionHasErrors(['password' => 'The password field must be at least 8 characters.']);
+        ->assertSessionHasErrors(['password' => 'Your password must be at least 8 characters.']);
 
     expect(Hash::check('kestrel', $member->fresh()->password))->toBeFalse();
 });
@@ -122,15 +139,11 @@ it('refuses a password shorter than 8 characters on the French Account settings'
     $member = Member::factory()->create();
 
     $this->actingAs($member);
-    $this->withLocaleRoutes('fr', function () {
-        $this->from('/fr/parametres/mot-de-passe')
-            ->put('/fr/parametres/mot-de-passe', [
-                'current_password' => 'password',
-                'password' => 'kestrel',
-                'password_confirmation' => 'kestrel',
-            ])
-            ->assertSessionHasErrors('password');
-    });
+    changePasswordIn('fr', [
+        'current_password' => 'password',
+        'password' => 'kestrel',
+        'password_confirmation' => 'kestrel',
+    ])->assertSessionHasErrors(['password' => 'Votre mot de passe doit comporter au moins 8 caractères.']);
 
     expect(Hash::check('kestrel', $member->fresh()->password))->toBeFalse();
 });
@@ -151,3 +164,64 @@ it('gives the Account settings page the minimum length for the hint', function (
             ->component('settings/Password')
             ->where('passwordMin', 8));
 });
+
+it('asks for a new password in the page\'s language on Account settings', function (string $locale, string $message) {
+    $this->actingAs(Member::factory()->create());
+
+    changePasswordIn($locale, [
+        'current_password' => 'password',
+        'password' => '',
+        'password_confirmation' => '',
+    ])->assertSessionHasErrors(['password' => $message]);
+})->with([
+    'English' => ['en', 'Enter a new password.'],
+    'French' => ['fr', 'Entrez un nouveau mot de passe.'],
+]);
+
+it('says the two new passwords don’t match in the page\'s language on Account settings', function (string $locale, string $message) {
+    $member = Member::factory()->create();
+    $this->actingAs($member);
+
+    changePasswordIn($locale, [
+        'current_password' => 'password',
+        'password' => 'kestrels',
+        'password_confirmation' => 'falcons1',
+    ])->assertSessionHasErrors(['password' => $message]);
+
+    expect(Hash::check('kestrels', $member->fresh()->password))->toBeFalse();
+})->with([
+    'English' => ['en', 'The two passwords don’t match.'],
+    'French' => ['fr', 'Les deux mots de passe ne correspondent pas.'],
+]);
+
+it('asks for the current password in the page\'s language on Account settings', function (string $locale, string $message) {
+    $member = Member::factory()->create();
+    $this->actingAs($member);
+
+    changePasswordIn($locale, [
+        'current_password' => '',
+        'password' => 'kestrels',
+        'password_confirmation' => 'kestrels',
+    ])->assertSessionHasErrors(['current_password' => $message]);
+
+    expect(Hash::check('kestrels', $member->fresh()->password))->toBeFalse();
+})->with([
+    'English' => ['en', 'Enter your current password.'],
+    'French' => ['fr', 'Entrez votre mot de passe actuel.'],
+]);
+
+it('refuses a wrong current password in the page\'s language on Account settings', function (string $locale, string $message) {
+    $member = Member::factory()->create();
+    $this->actingAs($member);
+
+    changePasswordIn($locale, [
+        'current_password' => 'not-my-password',
+        'password' => 'kestrels',
+        'password_confirmation' => 'kestrels',
+    ])->assertSessionHasErrors(['current_password' => $message]);
+
+    expect(Hash::check('kestrels', $member->fresh()->password))->toBeFalse();
+})->with([
+    'English' => ['en', 'Your current password is incorrect.'],
+    'French' => ['fr', 'Votre mot de passe actuel est incorrect.'],
+]);
