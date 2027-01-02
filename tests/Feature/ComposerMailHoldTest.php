@@ -15,8 +15,8 @@ use Inertia\Testing\AssertableInertia;
  * switch (`mail.daily_pass_off`) on, every composer send (a Directory Broadcast, a Direct message,
  * a Post's "Also email it") still writes its Broadcast record but queues no Delivery, so the Drain
  * has nothing to send, and the send answers `held` so the sent step does not claim a queue.
- * Invitation mail is not a composer send (spec #1158): it delivers as before. Every page shares
- * the switch so a composer can say email is off on Beta.
+ * Invitation mail is held the same way (#1281, ADR-0035 §6). Every page shares the switch so a
+ * composer can say email is off on Beta.
  * Prior art: BroadcastSendTest, DirectMessageTest, PostEmailTest, InvitationSendTest.
  */
 
@@ -124,8 +124,8 @@ it('answers held for a composer send when the switch is on', function (bool $on)
         ->assertJson(['held' => $on]);
 })->with([true, false]);
 
-it('delivers Invitation mail as before when the switch is on', function () {
-    config(['mail.daily_pass_off' => true]);
+it('holds Invitation mail the same way when the switch is on (#1281)', function (bool $on) {
+    config(['mail.daily_pass_off' => $on]);
     $invitation = Invitation::factory()->create();
     Guest::factory()->create(['invitation_id' => $invitation->id, 'member_id' => $this->recipient->id]);
 
@@ -138,7 +138,9 @@ it('delivers Invitation mail as before when the switch is on', function () {
             'body' => '<p>Join us.</p>',
         ])
         ->assertOk()
-        ->assertJson(['queued' => 1, 'held' => false]);
+        ->assertJson(['held' => $on]);
 
-    expect(Broadcast::sole()->deliveries()->count())->toBe(2);
-});
+    // The Guest and the Invitation are untouched; only the email is held.
+    expect(Broadcast::sole()->deliveries()->count())->toBe($on ? 0 : 2)
+        ->and($invitation->guests()->count())->toBe(1);
+})->with(['on' => true, 'off' => false]);

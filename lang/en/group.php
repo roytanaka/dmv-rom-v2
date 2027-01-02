@@ -371,6 +371,8 @@ return [
         'send_confirmation' => 'Send confirmation',
         'request_sent' => 'Request queued.',
         'confirmation_sent' => 'Confirmation queued.',
+        // While the Beta mail switch is on, nothing is queued (#1281).
+        'held' => 'Not sent: email is off on Beta.',
         'copy_email_label' => 'Copy every group-tour email to',
     ],
 

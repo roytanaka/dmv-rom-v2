@@ -62,6 +62,8 @@ return [
         'cancel' => 'Cancel',
         'send' => 'Send',
         'sent' => 'The results are on their way.',
+        // While the Beta mail switch is on, nothing is queued (#1281).
+        'held' => 'Not sent: email is off on Beta.',
     ],
 
     'yes' => 'Yes',

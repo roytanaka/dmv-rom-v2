@@ -194,6 +194,19 @@ it('emails the results as one Notice per chosen Member, skipping no_email', func
         ]);
 });
 
+it('emails no results while the Beta mail switch is on (#1281)', function () {
+    config(['mail.daily_pass_off' => true]);
+    $admin = outputsMemberAdmin();
+    $colleague = Member::factory()->create();
+
+    $this->actingAs($admin)
+        ->post(route('saved-queries.email-results', outputsQuery()), ['member_ids' => [$colleague->id]])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(Delivery::count())->toBe(0);
+});
+
 it('renders the results mail with the note and a link to the run in the recipient locale', function () {
     $admin = outputsMemberAdmin();
     $query = outputsQuery();

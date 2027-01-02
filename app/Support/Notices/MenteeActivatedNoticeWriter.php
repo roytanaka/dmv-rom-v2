@@ -2,8 +2,6 @@
 
 namespace App\Support\Notices;
 
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
 use App\Mail\MenteeActivated;
 use App\Models\Delivery;
 use App\Models\Member;
@@ -22,19 +20,12 @@ class MenteeActivatedNoticeWriter
             return;
         }
 
-        Delivery::create([
-            'kind' => DeliveryKind::Notice,
-            'member_id' => $mentor->getKey(),
-            'email' => $mentor->email,
-            'payload' => [
-                'notice' => MenteeActivated::NOTICE_TYPE,
-                'member' => [
-                    'first_name' => $mentee->first_name,
-                    'last_name' => $mentee->last_name,
-                ],
+        NoticeDelivery::toMember($mentor, [
+            'notice' => MenteeActivated::NOTICE_TYPE,
+            'member' => [
+                'first_name' => $mentee->first_name,
+                'last_name' => $mentee->last_name,
             ],
-            'state' => DeliveryState::Pending,
-            'next_attempt_at' => now(),
         ]);
     }
 }

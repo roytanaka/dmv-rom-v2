@@ -64,7 +64,7 @@ final class CommunicationSender
         return [
             'posted' => $message->post,
             'emailed' => $message->email,
-            'held' => $message->email && $this->broadcasts->holds(BroadcastKind::Broadcast),
+            'held' => $message->email && $this->broadcasts->holds(),
             'queued' => $broadcast?->recipient_count ?? 0,
         ];
     }

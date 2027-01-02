@@ -2,8 +2,6 @@
 
 namespace App\Support\Notices;
 
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
 use App\Models\Delivery;
 use App\Models\Member;
 use App\Models\Shift;
@@ -36,20 +34,13 @@ class SignUpCancellationNoticeWriter
         $snapshot = $this->snapshot($shift, $member);
 
         foreach ($shift->schedule->group->schedulers() as $scheduler) {
-            // The no-email flag silences every mail, checked once here — the sole point a
-            // Notice Delivery is written (#483, ADR-0024 §9).
+            // The no-email flag silences every mail, checked here, where this Notice is handed
+            // to NoticeDelivery (#483, ADR-0024 §9).
             if ($scheduler->no_email) {
                 continue;
             }
 
-            Delivery::create([
-                'kind' => DeliveryKind::Notice,
-                'member_id' => $scheduler->getKey(),
-                'email' => $scheduler->email,
-                'payload' => $snapshot,
-                'state' => DeliveryState::Pending,
-                'next_attempt_at' => now(),
-            ]);
+            NoticeDelivery::toMember($scheduler, $snapshot);
         }
     }
 

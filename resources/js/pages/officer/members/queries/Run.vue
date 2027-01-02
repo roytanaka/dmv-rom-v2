@@ -9,8 +9,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import RecordsSendEmail from '@/emailing/RecordsSendEmail.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type RosterCandidate } from '@/types';
-import { Head, Link } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type RosterCandidate, type SharedData } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { PhDownloadSimple, PhPaperPlaneTilt, PhPencilSimple, PhPrinter } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
@@ -31,6 +31,7 @@ const props = defineProps<{
 
 const emailResultsOpen = ref(false);
 const emailResultsSent = ref(false);
+const page = usePage<SharedData>();
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: trans('records.members'), href: route('officer.members') },
@@ -118,7 +119,9 @@ const rowName = (row: Row, index: number) => [row.cells.first_name, row.cells.la
                 </Button>
             </div>
 
-            <p v-if="emailResultsSent" role="status" class="text-muted-foreground text-base">{{ trans('saved_queries.email_dialog.sent') }}</p>
+            <p v-if="emailResultsSent" role="status" class="text-muted-foreground text-base">
+                {{ trans(page.props.composerEmailHeld ? 'saved_queries.email_dialog.held' : 'saved_queries.email_dialog.sent') }}
+            </p>
 
             <SavedQueryEmailResultsDialog
                 v-model:open="emailResultsOpen"
