@@ -14,6 +14,7 @@ use App\Models\Member;
 use App\Models\ServiceAward;
 use App\Support\MemberHoursMatrix;
 use App\Support\OrgTime;
+use App\Support\Renewal\RenewalPlacements;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -48,6 +49,8 @@ class MemberRecordController extends Controller
             'serviceAwards' => ServiceAward::query()->where('active', true)->orderBy('years')->get(['code', 'years']),
             'boardPositionSuggestions' => BoardPosition::query()->distinct()->orderBy('position')->pluck('position'),
             'signInsCount' => $member->sign_ins_count,
+            // The renewal placements, read only and as plain data (#1283): the renewal form writes them.
+            'renewalPlacements' => RenewalPlacements::forRecord($member),
             // The Category history, newest first (#920, ADR-0038 §4).
             'categoryHistory' => $member->categoryChanges()->newestFirst()->get()
                 ->map(fn (CategoryChange $change) => [

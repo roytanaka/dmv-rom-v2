@@ -93,10 +93,6 @@ const member = {
     code_of_conduct_year: null,
     renewal_year: null,
     renewal_status: null,
-    renewal_placements: null,
-    renewal_other: null,
-    record_form_placements: null,
-    record_form_other: null,
     mentor_name: null,
     volunteer_experience: null,
     past_experience: null,
@@ -108,7 +104,12 @@ const member = {
     board_positions: [{ id: 5, position: 'Treasurer', years: '2024' }],
 };
 
-const mountRecord = (overrides: Partial<typeof member> = {}) =>
+const renewalPlacements = {
+    placements: { items: [] as { name: string; position: string; confirmed: boolean }[], text: null as string | null },
+    other: { items: [] as { name: string; position: string }[], texts: [] as string[], text: null as string | null },
+};
+
+const mountRecord = (overrides: Partial<typeof member> = {}, placements = renewalPlacements) =>
     mount(Record, {
         props: {
             member: { ...member, ...overrides },
@@ -116,6 +117,7 @@ const mountRecord = (overrides: Partial<typeof member> = {}) =>
             serviceAwards: [],
             boardPositionSuggestions: [],
             signInsCount: 0,
+            renewalPlacements: placements,
             lastUpdated: null,
             categoryHistory: [{ id: 11, category: 'applicant', date: '2020-01-01', departure_reason: null }],
             categories: ['current', 'resigned'],
@@ -344,5 +346,39 @@ describe('Member record Save bar', () => {
         await input(wrapper, 'last_award_year').setValue('2022');
 
         expect(input(wrapper, 'next_award_year').element.value).toBe('2027');
+    });
+});
+
+describe('Member record renewal placements', () => {
+    it('lists each placement with its position and whether it was confirmed, in words', () => {
+        const wrapper = mountRecord(
+            {},
+            {
+                placements: {
+                    items: [
+                        { name: 'Docents', position: 'Member', confirmed: true },
+                        { name: 'Outreach', position: 'Chair', confirmed: false },
+                    ],
+                    text: null,
+                },
+                other: { items: [{ name: 'Library', position: 'Co-Chair' }], texts: ['Bus trips'], text: null },
+            },
+        );
+
+        const rows = wrapper.find('[data-test="renewal-placements"]').findAll('tbody tr');
+        expect(rows.map((row) => row.text())).toEqual([
+            expect.stringMatching(/Docents.*Member.*records\.placements\.confirmed/),
+            expect.stringMatching(/Outreach.*Chair.*records\.placements\.not_confirmed/),
+        ]);
+        expect(wrapper.find('[data-test="renewal-other"]').text()).toContain('Library');
+        expect(wrapper.find('[data-test="renewal-other"]').text()).toContain('Bus trips');
+        expect(wrapper.find('textarea#renewal_placements').exists()).toBe(false);
+    });
+
+    it('shows plain text as text, and says so in one line when nothing is saved', () => {
+        const wrapper = mountRecord({}, { placements: { items: [], text: 'docent, gi' }, other: { items: [], texts: [], text: null } });
+
+        expect(wrapper.find('[data-test="renewal-placements"]').text()).toContain('docent, gi');
+        expect(wrapper.find('[data-test="renewal-other"]').text()).toContain('records.placements.other_none');
     });
 });

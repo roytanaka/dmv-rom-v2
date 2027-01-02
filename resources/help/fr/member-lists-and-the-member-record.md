@@ -49,6 +49,10 @@ La section **Heures du membre** du dossier montre les heures du membre dans chaq
 
     ![La section Heures du membre : le choix de l'exercice et les heures d'un groupe par mois](04.png)
 
+## Voir les affectations au renouvellement d'un membre
+
+La section **Renouvellement** du dossier liste les affectations que le membre a choisies dans le formulaire de renouvellement : chaque groupe, son poste dans ce groupe, et s'il l'a confirmé. Les autres affectations qu'il a ajoutées figurent en dessous. La liste est en lecture seule. Le membre la modifie lors de son renouvellement.
+
 ## Ce que contient chaque liste
 
 - **Actuels** contient les bénévoles du département, y compris ceux en congé. Sélectionnez **Photo** sur une ligne pour ajouter ou remplacer la photo du membre. La même fenêtre indique si tous les membres la voient.

@@ -9,6 +9,7 @@ use App\Models\GroupMemberRole;
 use App\Models\GroupStewardship;
 use App\Models\HoursRecord;
 use App\Models\Member;
+use App\Support\Renewal\RenewalPlacements;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -166,10 +167,6 @@ it('lets a member admin update every kept field', function () {
         'code_of_conduct_year' => 2026,
         'renewal_year' => 2026,
         'renewal_status' => 'Active',
-        'renewal_placements' => 'Docents',
-        'renewal_other' => 'Reception',
-        'record_form_placements' => 'Docents, Reception',
-        'record_form_other' => 'ROMBus',
         'mentor_name' => 'Grace Hopper',
         'volunteer_experience' => 'Hospital guide',
         'past_experience' => 'Mathematician',
@@ -482,4 +479,140 @@ describe('Member hours', function () {
             ->get("/officer/members/records/{$member->id}?fy=2026")
             ->assertForbidden();
     });
+});
+
+/*
+ * The renewal placements (#1283): the renewal form writes them as markup; the record reads them
+ * as a list, never edits them, and the page never receives the markup.
+ */
+
+const LEGACY_CHECKLIST = "<tr><td><input type='checkbox' name='committeeName[]'  checked  /></td><td>DMV Board</td><td><input type='text' size='32' value='Treasurer' /></td></tr>";
+const LEGACY_OTHER = "<tr><td><select id='pl0'><option value='0'>Select Committee</option><option value='outreach' selected >Outreach</option></select></td><td><select id='ch0'><option>Member</option><option selected >Chair</option></select></td></tr>"
+    ."<tr><td  colspan='2'><input type='text' size='40' id='OtherCommittee_1' placeholder='Other Placement / Committee'  value='Bus trips'</td></tr>";
+
+function placementsOnRecord(Member $member, ?Member $admin = null): array
+{
+    $placements = null;
+
+    test()->actingAs($admin ?? recordMemberAdmin())
+        ->get(route('officer.members.record', $member))
+        ->assertOk()
+        ->assertInertia(function (Assert $page) use (&$placements) {
+            $page->component('officer/members/Record')
+                ->missing('member.renewal_placements')
+                ->missing('member.renewal_other')
+                ->missing('member.record_form_placements')
+                ->missing('member.record_form_other');
+            $placements = $page->toArray()['props']['renewalPlacements'];
+        });
+
+    return $placements;
+}
+
+it('sends a v2-written checklist and other placements to the record as a list', function () {
+    $library = Group::factory()->create(['name' => 'Library']);
+    $groups = collect([['id' => $library->id, 'name' => 'Library']]);
+    $member = Member::factory()->create();
+    $member->forceFill([
+        'renewal_placements' => RenewalPlacements::render([
+            ['name' => 'Docents', 'position' => 'Member', 'checked' => true],
+            ['name' => 'Visitor Wayfinders', 'position' => 'Chair', 'checked' => false],
+        ]),
+        'renewal_other' => RenewalPlacements::renderOther(
+            [['group_id' => $library->id, 'position' => 'Co-Chair'], ['group_id' => null, 'position' => 'Member']],
+            ['Gallery talks', ''],
+            $groups,
+        ),
+    ])->save();
+
+    expect(placementsOnRecord($member))->toBe([
+        'placements' => ['items' => [
+            ['name' => 'Docents', 'position' => 'Member', 'confirmed' => true],
+            ['name' => 'Visitor Wayfinders', 'position' => 'Chair', 'confirmed' => false],
+        ], 'text' => null],
+        'other' => ['items' => [['name' => 'Library', 'position' => 'Co-Chair']], 'texts' => ['Gallery talks'], 'text' => null],
+    ]);
+});
+
+it('reads a Legacy app fragment, unclosed input included, and keeps a committee that is no longer a Group', function () {
+    $member = Member::factory()->create();
+    $member->forceFill(['renewal_placements' => LEGACY_CHECKLIST, 'renewal_other' => LEGACY_OTHER])->save();
+
+    // No Outreach Group exists: the record still names it, from the option's own text.
+    expect(placementsOnRecord($member))->toBe([
+        'placements' => ['items' => [['name' => 'DMV Board', 'position' => 'Treasurer', 'confirmed' => true]], 'text' => null],
+        'other' => ['items' => [['name' => 'Outreach', 'position' => 'Chair']], 'texts' => ['Bus trips'], 'text' => null],
+    ]);
+});
+
+it('falls back to the record-form twins only when the renewal fields are empty', function () {
+    $admin = recordMemberAdmin();
+    $member = Member::factory()->create();
+    $member->forceFill([
+        'record_form_placements' => "<tr><td>Category</td><td>Active</td></tr><tr><td><input type='checkbox'  checked /> Docents</td><td>Member</td></tr>",
+        'record_form_other' => '<tr><td>Outreach</td><td>Co-Chair</td></tr><tr><td colspan=2>Gallery &lt;talks&gt;</td></tr>',
+    ])->save();
+
+    expect(placementsOnRecord($member, $admin))->toBe([
+        'placements' => ['items' => [['name' => 'Docents', 'position' => 'Member', 'confirmed' => true]], 'text' => null],
+        'other' => ['items' => [['name' => 'Outreach', 'position' => 'Co-Chair']], 'texts' => ['Gallery <talks>'], 'text' => null],
+    ]);
+
+    $member->forceFill(['renewal_placements' => LEGACY_CHECKLIST])->save();
+
+    expect(placementsOnRecord($member, $admin)['placements']['items'])->toBe([['name' => 'DMV Board', 'position' => 'Treasurer', 'confirmed' => true]]);
+});
+
+it('shows plain text as it is and an unreadable fragment without its tags', function () {
+    $admin = recordMemberAdmin();
+    $member = Member::factory()->create();
+    $member->forceFill(['renewal_placements' => 'docent,gi', 'renewal_other' => '<tr><td><b>Library</b> &amp; Archives</tr>'])->save();
+
+    $placements = placementsOnRecord($member, $admin);
+
+    expect($placements['placements'])->toBe(['items' => [], 'text' => 'docent,gi'])
+        ->and($placements['other'])->toBe(['items' => [], 'texts' => ['Library & Archives'], 'text' => null]);
+
+    $member->forceFill(['renewal_other' => '<tr><th>Library</th></tr>'])->save();
+
+    expect(placementsOnRecord($member, $admin)['other'])->toBe(['items' => [], 'texts' => [], 'text' => 'Library']);
+});
+
+it('says nothing is saved with no placements', function () {
+    expect(placementsOnRecord(Member::factory()->create()))->toBe([
+        'placements' => ['items' => [], 'text' => null],
+        'other' => ['items' => [], 'texts' => [], 'text' => null],
+    ]);
+});
+
+it('shows names with markup characters and accents as written', function () {
+    $member = Member::factory()->create();
+    $member->forceFill(['renewal_placements' => RenewalPlacements::render([
+        ['name' => 'Arts & <Crafts> Société', 'position' => 'Vice-présidente', 'checked' => false],
+    ])])->save();
+
+    expect(placementsOnRecord($member)['placements']['items'])
+        ->toBe([['name' => 'Arts & <Crafts> Société', 'position' => 'Vice-présidente', 'confirmed' => false]]);
+});
+
+it('leaves the stored placements untouched when the record is saved', function () {
+    $member = Member::factory()->create();
+    $stored = [
+        'renewal_placements' => LEGACY_CHECKLIST,
+        'renewal_other' => LEGACY_OTHER,
+        'record_form_placements' => '<tr><td>Category</td><td>Active</td></tr>',
+        'record_form_other' => '<tr><td>Outreach</td><td>Chair</td></tr>',
+    ];
+    $member->forceFill($stored)->save();
+
+    $this->actingAs(recordMemberAdmin())
+        ->patch("/members/{$member->id}/record", recordPayload($member, [
+            'renewal_placements' => '',
+            'renewal_other' => 'changed',
+            'record_form_placements' => null,
+            'record_form_other' => 'changed',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect($member->fresh()->only(array_keys($stored)))->toBe($stored);
 });
