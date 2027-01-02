@@ -37,6 +37,20 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * In the page's language (#1284).
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.required' => __('auth.errors.email_required'),
+            'email.email' => __('auth.errors.email_invalid'),
+            'password.required' => __('auth.errors.password_required'),
+        ];
+    }
+
+    /**
      * Attempt to authenticate the request's credentials.
      *
      * @throws ValidationException

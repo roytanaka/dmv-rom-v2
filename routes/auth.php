@@ -7,22 +7,31 @@ use App\Http\Controllers\Auth\SetPasswordController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
-Route::middleware('guest')->group(function () {
-    Route::get('login', [AuthenticatedSessionController::class, 'create'])
+// Sign in, Forgot password and Reset password (ADR-0008 §5, #1284), in both languages:
+// /login ↔ /fr/connexion, /forgot-password ↔ /fr/mot-de-passe-oublie and
+// /reset-password/{token} ↔ /fr/reinitialiser-mot-de-passe/{token}. The route names and the
+// English addresses are unchanged, so links and emails already sent keep working. A page in
+// French builds its links in French, so a signed-out visit to a French page lands on the French
+// sign-in and a reset asked for in French emails the French link.
+Route::group([
+    'prefix' => LaravelLocalization::setLocale(),
+    'middleware' => ['localize', 'guest'],
+], function () {
+    Route::get(LaravelLocalization::transRoute('routes.login'), [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+    Route::post(LaravelLocalization::transRoute('routes.login'), [AuthenticatedSessionController::class, 'store']);
 
-    Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
+    Route::get(LaravelLocalization::transRoute('routes.password.request'), [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
 
-    Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
+    Route::post(LaravelLocalization::transRoute('routes.password.request'), [PasswordResetLinkController::class, 'store'])
         ->name('password.email');
 
-    Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
+    Route::get(LaravelLocalization::transRoute('routes.password.reset'), [NewPasswordController::class, 'create'])
         ->name('password.reset');
 
-    Route::post('reset-password', [NewPasswordController::class, 'store'])
+    Route::post(LaravelLocalization::transRoute('routes.password.store'), [NewPasswordController::class, 'store'])
         ->name('password.store');
 });
 

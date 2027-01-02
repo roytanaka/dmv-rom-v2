@@ -14,6 +14,10 @@ The app works in English and French. You choose which one you see.
 
 The page reloads in your language. Your choice stays until you change it again.
 
+## Before you sign in
+
+The sign-in page has an **English** or **Français** link at the top. So do **Forgot your password?** and the page your reset link opens. Choose one to see the page in that language. A reset link asked for in French opens in French.
+
 ## What changes
 
 The chrome changes: menus, buttons, labels, and Help. The web address changes too. English pages sit at the root. French pages sit under `/fr/`.

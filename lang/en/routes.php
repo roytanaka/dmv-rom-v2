@@ -203,4 +203,11 @@ return [
 
     // Set password (#1177, ADR-0035 §7): the First sign-in's one page.
     'set-password' => 'set-password',
+
+    // Sign in, Forgot password and Reset password (ADR-0008 §5, #1284). Keyed by route name, so
+    // the language switch finds each page's twin. password.store is the reset form's POST.
+    'login' => 'login',
+    'password.request' => 'forgot-password',
+    'password.reset' => 'reset-password/{token}',
+    'password.store' => 'reset-password',
 ];

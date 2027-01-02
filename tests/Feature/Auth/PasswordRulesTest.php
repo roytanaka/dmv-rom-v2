@@ -115,7 +115,7 @@ it('refuses a password shorter than 8 characters on reset', function () {
     $member = Member::factory()->create();
 
     resetPasswordTo($member, 'kestrel')
-        ->assertSessionHasErrors(['password' => 'The password field must be at least 8 characters.']);
+        ->assertSessionHasErrors(['password' => 'Your password must be at least 8 characters.']);
 
     expect(Hash::check('kestrel', $member->fresh()->password))->toBeFalse();
 });

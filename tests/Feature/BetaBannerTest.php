@@ -168,8 +168,9 @@ it('still sends a guest to sign in for every other help article', function () {
     $this->get('/help/change-your-language')->assertRedirect('/login');
     $this->get('/help')->assertRedirect('/login');
 
+    // A French page sends a guest to the French sign-in (#1284).
     $this->withLocaleRoutes('fr', function () {
-        $this->get('/fr/aide/change-your-language')->assertRedirect('/login');
+        $this->get('/fr/aide/change-your-language')->assertRedirect(url('/fr/connexion'));
     });
 });
 

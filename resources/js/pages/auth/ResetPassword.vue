@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 
 interface Props {
     token: string;
@@ -33,19 +34,19 @@ const submit = () => {
 </script>
 
 <template>
-    <AuthLayout title="Reset password" description="Please enter your new password below">
-        <Head title="Reset password" />
+    <AuthLayout :title="trans('auth.reset_password.title')" :description="trans('auth.reset_password.description')" locale-switch>
+        <Head :title="trans('auth.reset_password.title')" />
 
         <form @submit.prevent="submit">
             <div class="grid gap-6">
                 <div class="grid gap-2">
-                    <Label for="email">Email</Label>
+                    <Label for="email">{{ trans('auth.reset_password.email') }}</Label>
                     <Input id="email" type="email" name="email" autocomplete="email" v-model="form.email" class="mt-1 block w-full" readonly />
                     <InputError :message="form.errors.email" class="mt-2" />
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="password">Password</Label>
+                    <Label for="password">{{ trans('auth.reset_password.password') }}</Label>
                     <PasswordInput
                         id="password"
                         name="password"
@@ -53,7 +54,7 @@ const submit = () => {
                         v-model="form.password"
                         class="mt-1"
                         autofocus
-                        placeholder="Password"
+                        :placeholder="trans('auth.reset_password.password')"
                         aria-describedby="password-hint"
                     />
                     <PasswordLengthHint id="password-hint" :password="form.password" :min="passwordMin" />
@@ -61,19 +62,19 @@ const submit = () => {
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="password_confirmation"> Confirm Password </Label>
+                    <Label for="password_confirmation">{{ trans('auth.reset_password.confirm') }}</Label>
                     <PasswordInput
                         id="password_confirmation"
                         name="password_confirmation"
                         autocomplete="new-password"
                         v-model="form.password_confirmation"
                         class="mt-1"
-                        placeholder="Confirm password"
+                        :placeholder="trans('auth.reset_password.confirm')"
                     />
                     <InputError :message="form.errors.password_confirmation" />
                 </div>
 
-                <Button type="submit" class="mt-4 w-full" :loading="form.processing"> Reset password </Button>
+                <Button type="submit" class="mt-4 w-full" :loading="form.processing">{{ trans('auth.reset_password.submit') }}</Button>
             </div>
         </form>
     </AuthLayout>

@@ -184,4 +184,11 @@ return [
 
     // Set password (#1177, ADR-0035 §7): the First sign-in's one page.
     'set-password' => 'definir-mot-de-passe',
+
+    // Connexion, Mot de passe oublié et Réinitialisation (ADR-0008 §5, #1284). Clés au nom de la
+    // route, pour que le lien de langue trouve le pendant de chaque page.
+    'login' => 'connexion',
+    'password.request' => 'mot-de-passe-oublie',
+    'password.reset' => 'reinitialiser-mot-de-passe/{token}',
+    'password.store' => 'reinitialiser-mot-de-passe',
 ];

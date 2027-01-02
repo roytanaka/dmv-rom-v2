@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 
 defineProps<{
     status?: string;
@@ -21,8 +22,8 @@ const submit = () => {
 </script>
 
 <template>
-    <AuthLayout title="Forgot password" description="Enter your email to receive a password reset link">
-        <Head title="Forgot password" />
+    <AuthLayout :title="trans('auth.forgot_password.title')" :description="trans('auth.forgot_password.description')" locale-switch>
+        <Head :title="trans('auth.forgot_password.title')" />
 
         <div v-if="status" class="mb-4 text-center text-sm font-medium text-green-600">
             {{ status }}
@@ -31,19 +32,19 @@ const submit = () => {
         <div class="space-y-6">
             <form @submit.prevent="submit">
                 <div class="grid gap-2">
-                    <Label for="email">Email address</Label>
+                    <Label for="email">{{ trans('auth.forgot_password.email') }}</Label>
                     <Input id="email" type="email" name="email" autocomplete="off" v-model="form.email" autofocus placeholder="email@example.com" />
                     <InputError :message="form.errors.email" />
                 </div>
 
                 <div class="my-6 flex items-center justify-start">
-                    <Button class="w-full" :loading="form.processing"> Email password reset link </Button>
+                    <Button class="w-full" :loading="form.processing">{{ trans('auth.forgot_password.submit') }}</Button>
                 </div>
             </form>
 
             <div class="text-muted-foreground space-x-1 text-center text-sm">
-                <span>Or, return to</span>
-                <TextLink :href="route('login')">log in</TextLink>
+                <span>{{ trans('auth.forgot_password.return_before') }}</span>
+                <TextLink :href="route('login')">{{ trans('auth.forgot_password.return_link') }}</TextLink>
             </div>
         </div>
     </AuthLayout>
