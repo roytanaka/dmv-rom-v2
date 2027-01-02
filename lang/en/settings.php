@@ -73,5 +73,9 @@ return [
         'confirm_password' => 'Confirm password',
         'save' => 'Save password',
         'saved' => 'Saved',
+        'errors' => [
+            'current_password_required' => 'Enter your current password.',
+            'current_password_wrong' => 'Your current password is incorrect.',
+        ],
     ],
 ];

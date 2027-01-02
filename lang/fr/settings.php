@@ -74,5 +74,9 @@ return [
         'confirm_password' => 'Confirmer le mot de passe',
         'save' => 'Enregistrer le mot de passe',
         'saved' => 'Enregistré',
+        'errors' => [
+            'current_password_required' => 'Entrez votre mot de passe actuel.',
+            'current_password_wrong' => 'Votre mot de passe actuel est incorrect.',
+        ],
     ],
 ];
