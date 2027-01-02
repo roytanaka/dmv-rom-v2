@@ -11,6 +11,7 @@ use App\Models\GroupMember;
 use App\Models\Member;
 use App\Models\SavedQuery;
 use App\Support\OrgTime;
+use App\Support\Renewal\RenewalPlacements;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -257,6 +258,8 @@ final class SavedQueryRunner
             'category_history' => $this->joinRows($member->categoryChanges
                 ->sortBy(fn (CategoryChange $change) => [$change->date->toDateString(), $change->id])
                 ->map(fn (CategoryChange $change) => $this->historyLabel($change).' ('.$change->date->toDateString().')')),
+            // Stored as the renewal form's markup; shown as one line of plain text (#1283).
+            'renewal_placements', 'renewal_other', 'record_form_placements', 'record_form_other' => RenewalPlacements::summary($column, $member->getAttribute($column)),
             default => $this->memberCell($member, $column),
         };
     }

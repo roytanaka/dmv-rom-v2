@@ -162,4 +162,5 @@ return [
         'date' => 'Entrez une date au format AAAA-MM-JJ.',
         'too_many' => 'Une requête compte au plus dix conditions.',
     ],
+    'placement_confirmed' => 'confirmé',
 ];

@@ -8,6 +8,7 @@ use App\Models\GroupMemberRole;
 use App\Models\Member;
 use App\Models\MemberLanguage;
 use App\Support\OrgTime;
+use App\Support\Renewal\RenewalPlacements;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -211,7 +212,8 @@ class MemberResource extends JsonResource
             // Records-only: absent for anyone but the Member, Records, or super-tier —
             // never leaked to a peer or a Group officer (ADR-0038 §3).
             $this->mergeWhen($canViewRecordsFields, fn () => [
-                ...$this->resource->only(Member::RECORDS_FIELDS),
+                // The renewal placements are stored markup; the Member record reads them itself (#1283).
+                ...$this->resource->only(array_values(array_diff(Member::RECORDS_FIELDS, RenewalPlacements::FIELDS))),
                 'membership_expiry' => $this->membership_expiry?->toDateString(),
                 'status_date' => $this->status_date?->toDateString(),
                 'departure_reason' => $this->departure_reason?->value,

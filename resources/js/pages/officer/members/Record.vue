@@ -28,7 +28,7 @@ import { formatDateOnly } from '@/lib/dates';
 import { showsSectionIndex } from '@/lib/formSectionIndex';
 import { type BreadcrumbItem, type MemberHours, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { PhX } from '@phosphor-icons/vue';
+import { PhCheckCircle, PhCircle, PhX } from '@phosphor-icons/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 
@@ -40,7 +40,6 @@ const LINES = {
 } as const;
 const AWARD_YEARS = ['entry_year', 'last_award_year', 'next_award_year'] as const;
 const RENEWAL_YEARS = ['code_of_conduct_year', 'renewal_year'] as const;
-const RENEWAL_TEXTS = ['renewal_placements', 'renewal_other', 'record_form_placements', 'record_form_other'] as const;
 const BACKGROUND_TEXTS = ['volunteer_experience', 'past_experience', 'education'] as const;
 
 // Every section in page order, each with the fields whose errors put a dot on its index entry.
@@ -54,7 +53,7 @@ const SECTIONS: readonly { id: string; titleKey: string; fields: readonly string
     { id: 'rom', titleKey: 'records.section.rom', fields: ['membership_number', 'membership_expiry', 'membership_lifetime', 'newsletter_opt_in'] },
     { id: 'dues', titleKey: 'records.section.dues', fields: ['amount_paid', 'paid_through_year', 'fee_category'] },
     { id: 'awards', titleKey: 'records.section.awards', fields: [...AWARD_YEARS, 'service_awards', 'other_awards'] },
-    { id: 'renewal', titleKey: 'records.section.renewal', fields: [...RENEWAL_YEARS, 'renewal_status', ...RENEWAL_TEXTS] },
+    { id: 'renewal', titleKey: 'records.section.renewal', fields: [...RENEWAL_YEARS, 'renewal_status'] },
     { id: 'background', titleKey: 'records.section.background', fields: ['mentor_name', ...BACKGROUND_TEXTS] },
     { id: 'languages', titleKey: 'records.section.languages', fields: [] },
     { id: 'notes', titleKey: 'records.section.notes', fields: ['new_note'] },
@@ -91,10 +90,6 @@ interface RecordMember {
     code_of_conduct_year: number | null;
     renewal_year: number | null;
     renewal_status: string | null;
-    renewal_placements: string | null;
-    renewal_other: string | null;
-    record_form_placements: string | null;
-    record_form_other: string | null;
     mentor_name: string | null;
     volunteer_experience: string | null;
     past_experience: string | null;
@@ -112,6 +107,12 @@ const props = defineProps<{
     serviceAwards: { code: string; years: number }[];
     boardPositionSuggestions: string[];
     signInsCount: number;
+    // The renewal form's placements, read here as plain data (#1283). `text` is a value that held
+    // no placements to list: older plain text, or markup with its tags removed.
+    renewalPlacements: {
+        placements: { items: { name: string; position: string; confirmed: boolean }[]; text: string | null };
+        other: { items: { name: string; position: string }[]; texts: string[]; text: string | null };
+    };
     lastUpdated: { name: string; date: string } | null;
     categoryHistory: { id: number; category: string; date: string; departure_reason: string | null }[];
     memberHours: MemberHours;
@@ -159,10 +160,6 @@ const savedValues = () => ({
     code_of_conduct_year: props.member.code_of_conduct_year ?? ('' as number | ''),
     renewal_year: props.member.renewal_year ?? ('' as number | ''),
     renewal_status: props.member.renewal_status ?? '',
-    renewal_placements: props.member.renewal_placements ?? '',
-    renewal_other: props.member.renewal_other ?? '',
-    record_form_placements: props.member.record_form_placements ?? '',
-    record_form_other: props.member.record_form_other ?? '',
     mentor_name: props.member.mentor_name ?? '',
     volunteer_experience: props.member.volunteer_experience ?? '',
     past_experience: props.member.past_experience ?? '',
@@ -554,10 +551,46 @@ const save = () => {
                                 <Input id="renewal_status" v-model="form.renewal_status" />
                                 <InputError :message="form.errors.renewal_status" />
                             </div>
-                            <div v-for="field in RENEWAL_TEXTS" :key="field" class="grid gap-2 sm:col-span-3">
-                                <Label :for="field">{{ trans(`records.field.${field}`) }}</Label>
-                                <Textarea :id="field" v-model="form[field]" rows="2" />
-                                <InputError :message="form.errors[field]" />
+                            <p class="text-muted-foreground text-sm sm:col-span-3">{{ trans('records.placements.read_only') }}</p>
+                            <div class="grid gap-2 sm:col-span-3" data-test="renewal-placements">
+                                <h3 class="text-sm font-medium">{{ trans('records.field.renewal_placements') }}</h3>
+                                <Table v-if="renewalPlacements.placements.items.length">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>{{ trans('records.placements.placement') }}</TableHead>
+                                            <TableHead>{{ trans('records.placements.position') }}</TableHead>
+                                            <TableHead>{{ trans('records.placements.confirmed') }}</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        <TableRow v-for="(item, index) in renewalPlacements.placements.items" :key="index">
+                                            <TableCell>{{ item.name }}</TableCell>
+                                            <TableCell>{{ item.position }}</TableCell>
+                                            <TableCell>
+                                                <span class="inline-flex items-center gap-1.5">
+                                                    <PhCheckCircle v-if="item.confirmed" class="text-success size-4 shrink-0" aria-hidden="true" />
+                                                    <PhCircle v-else class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+                                                    {{ trans(item.confirmed ? 'records.placements.confirmed' : 'records.placements.not_confirmed') }}
+                                                </span>
+                                            </TableCell>
+                                        </TableRow>
+                                    </TableBody>
+                                </Table>
+                                <p v-else-if="renewalPlacements.placements.text" class="text-sm whitespace-pre-line">
+                                    {{ renewalPlacements.placements.text }}
+                                </p>
+                                <p v-else class="text-muted-foreground text-sm">{{ trans('records.placements.none') }}</p>
+                            </div>
+                            <div class="grid gap-2 sm:col-span-3" data-test="renewal-other">
+                                <h3 class="text-sm font-medium">{{ trans('records.field.renewal_other') }}</h3>
+                                <ul v-if="renewalPlacements.other.items.length || renewalPlacements.other.texts.length" class="grid gap-1 text-sm">
+                                    <li v-for="(item, index) in renewalPlacements.other.items" :key="`item-${index}`">
+                                        {{ item.name }} <span class="text-muted-foreground">· {{ item.position }}</span>
+                                    </li>
+                                    <li v-for="(text, index) in renewalPlacements.other.texts" :key="`text-${index}`">{{ text }}</li>
+                                </ul>
+                                <p v-else-if="renewalPlacements.other.text" class="text-sm whitespace-pre-line">{{ renewalPlacements.other.text }}</p>
+                                <p v-else class="text-muted-foreground text-sm">{{ trans('records.placements.other_none') }}</p>
                             </div>
                         </FormSection>
 

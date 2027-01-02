@@ -49,6 +49,10 @@ The **Member hours** section of the record shows the Member's hours in every Gro
 
     ![The Member hours section: the Fiscal year picker and one Group's hours by month](04.png)
 
+## See a Member's renewal placements
+
+The **Renewal** section of the record lists the placements the Member chose on the renewal form: each Group, their position in it, and whether they confirmed it. Other placements they added show below. The list is read only. The Member changes it when they renew.
+
 ## What each list holds
 
 - **Current** holds the department's volunteers, including those on leave. Select **Photo** on a row to add or replace the Member's photo. The same dialog sets if all Members see it.

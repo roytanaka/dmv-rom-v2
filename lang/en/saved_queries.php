@@ -163,4 +163,5 @@ return [
         'date' => 'Enter a date as YYYY-MM-DD.',
         'too_many' => 'A query holds at most ten conditions.',
     ],
+    'placement_confirmed' => 'confirmed',
 ];
