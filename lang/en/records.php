@@ -136,6 +136,17 @@ return [
         'choose' => 'Choose…',
     ],
 
+    // The renewal placements on the Member record, read only (#1283).
+    'placements' => [
+        'read_only' => 'From the renewal form. The Member changes these when they renew.',
+        'none' => 'No renewal placements saved.',
+        'placement' => 'Placement',
+        'position' => 'Position',
+        'confirmed' => 'Confirmed',
+        'not_confirmed' => 'Not confirmed',
+        'other_none' => 'No other placements saved.',
+    ],
+
     'add' => 'Add',
     'remove' => 'Remove',
     'add_award' => 'Add an award',

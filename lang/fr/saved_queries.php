@@ -62,6 +62,7 @@ return [
         'cancel' => 'Annuler',
         'send' => 'Envoyer',
         'sent' => 'Les résultats sont en route.',
+        'held' => 'Non envoyé : le courriel est désactivé sur la bêta.',
     ],
 
     'yes' => 'Oui',
@@ -161,4 +162,5 @@ return [
         'date' => 'Entrez une date au format AAAA-MM-JJ.',
         'too_many' => 'Une requête compte au plus dix conditions.',
     ],
+    'placement_confirmed' => 'confirmé',
 ];

@@ -3,8 +3,6 @@
 namespace App\Support\Notices;
 
 use App\Enums\Category;
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
 use App\Enums\MembershipStatus;
 use App\Enums\Role;
 use App\Mail\StandingChanged;
@@ -48,20 +46,13 @@ class StandingChangeNoticeWriter
             $snapshot = $this->snapshot($member, $group, $new, $effectiveDate);
 
             foreach ($this->chairsOf($group) as $chair) {
-                // The no-email flag silences every mail, checked once here — the sole point a
-                // Notice Delivery is written (ADR-0024 §9). A flagged Chair gets no row.
+                // The no-email flag silences every mail, checked here, where this Notice is
+                // handed to NoticeDelivery (ADR-0024 §9). A flagged Chair gets no row.
                 if ($chair->no_email) {
                     continue;
                 }
 
-                Delivery::create([
-                    'kind' => DeliveryKind::Notice,
-                    'member_id' => $chair->getKey(),
-                    'email' => $chair->email,
-                    'payload' => $snapshot,
-                    'state' => DeliveryState::Pending,
-                    'next_attempt_at' => now(),
-                ]);
+                NoticeDelivery::toMember($chair, $snapshot);
             }
         }
     }

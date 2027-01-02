@@ -342,6 +342,7 @@ return [
         'send_confirmation' => 'Envoyer la confirmation',
         'request_sent' => 'Demande mise en file d’envoi.',
         'confirmation_sent' => 'Confirmation mise en file d’envoi.',
+        'held' => 'Non envoyé : le courriel est désactivé sur la bêta.',
         'copy_email_label' => 'Copier chaque courriel de visite de groupe à',
     ],
 

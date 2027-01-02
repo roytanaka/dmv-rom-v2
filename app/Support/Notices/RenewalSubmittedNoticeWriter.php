@@ -5,7 +5,6 @@ namespace App\Support\Notices;
 use App\Mail\RenewalSubmitted;
 use App\Models\Delivery;
 use App\Models\Member;
-use App\Support\Mail\BetaMailSwitch;
 
 /**
  * The renewal Notice (#940, ADR-0038 §9, §14.5): a Member saved the renewal form. The Legacy app
@@ -13,7 +12,7 @@ use App\Support\Mail\BetaMailSwitch;
  * changed; it mailed the ROM membership mailboxes the changes. Here: one Notice {@see Delivery} per
  * member of the Records Audience, skipping the no-email flag, on the same rule; the external
  * addresses get a copy when any tracked field or the Category changed. Nothing is written while
- * the Beta mail-off switch is on (ADR-0038 Beta: every Notice is off during Beta).
+ * the Beta mail-off switch is on, as for every Notice ({@see NoticeDelivery}).
  */
 class RenewalSubmittedNoticeWriter
 {
@@ -25,10 +24,6 @@ class RenewalSubmittedNoticeWriter
      */
     public function write(Member $member, int $year, bool $update, array $changes, ?array $categoryChange, bool $expired): void
     {
-        if (BetaMailSwitch::on()) {
-            return;
-        }
-
         if ($update && $changes === [] && $categoryChange === null) {
             return;
         }

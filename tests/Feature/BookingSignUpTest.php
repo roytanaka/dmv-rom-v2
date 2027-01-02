@@ -436,6 +436,21 @@ it('copies the substitution Notice once to the Group copy address when set, and 
     Mail::assertSent(SignUpSubstituted::class, fn (SignUpSubstituted $mail) => $mail->hasTo('groupsales@example.test'));
 });
 
+it('writes no substitution Notice while the Beta mail switch is on, and still moves the seat (#1281)', function () {
+    config(['mail.daily_pass_off' => true]);
+    [$group, $tour, , $holder, $seat] = bookingWithHolder();
+    $group->update(['booking_copy_email' => 'groupsales@example.test']);
+    bookingSignUpMember($group, Role::Booker);
+    $substitute = bookingSignUpMember($group, qualifiedFor: $tour);
+
+    $this->actingAs($holder)
+        ->patch(route('sign-ups.substitute', ['signUp' => $seat->id]), ['member_id' => $substitute->id])
+        ->assertSessionHasNoErrors();
+
+    expect($seat->fresh()->member_id)->toBe($substitute->id)
+        ->and(Delivery::count())->toBe(0);
+});
+
 it('writes no copy when the Group has no copy address', function () {
     [$group, $tour, , $holder, $seat] = bookingWithHolder();
     $substitute = bookingSignUpMember($group, qualifiedFor: $tour);

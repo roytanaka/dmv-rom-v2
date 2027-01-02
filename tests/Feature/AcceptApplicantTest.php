@@ -302,6 +302,26 @@ it('sends the activation mentor Notice to the mentor of the linked Applicant', f
     expect(Delivery::sole()->member_id)->toBe($org['mentor']->id);
 });
 
+it('writes no intake or mentor Notice while the Beta mail switch is on, and still moves the Applicant (#1281)', function () {
+    config(['mail.daily_pass_off' => true]);
+    RenewalSetting::current()->forceFill(['external_addresses' => ['membership@rom.on.ca']])->save();
+    $org = acceptOrg();
+    $applicant = acceptApplicant($org);
+
+    moveApplicant($org['chair'], $applicant, 'accepted')->assertSessionHasNoErrors();
+    moveApplicant($org['chair'], $applicant->fresh(), 'placed', ['placement_group_id' => $org['membership']->id])->assertSessionHasNoErrors();
+    moveApplicant($org['chair'], $applicant->fresh(), 'yellow_card_completed')->assertSessionHasNoErrors();
+    $member = $applicant->fresh()->member;
+    $this->actingAs($org['records'][0])
+        ->post(route('members.category-changes.store', ['member' => $member->id]), ['category' => 'active', 'date' => OrgTime::today()->toDateString()])
+        ->assertSessionHasNoErrors();
+    moveApplicant($org['chair'], $applicant->fresh(), 'incomplete', ['departure_reason' => 'schedule'])->assertSessionHasNoErrors();
+
+    expect($applicant->fresh()->status)->toBe(ApplicantStatus::Incomplete)
+        ->and($member->fresh()->category)->toBe(Category::Active)
+        ->and(Delivery::count())->toBe(0);
+});
+
 it('links the Member record from the Applicant for member administration only', function () {
     $org = acceptOrg();
     $applicant = acceptApplicant($org);

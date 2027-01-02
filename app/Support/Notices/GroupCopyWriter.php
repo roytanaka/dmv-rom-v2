@@ -2,9 +2,6 @@
 
 namespace App\Support\Notices;
 
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
-use App\Models\Delivery;
 use App\Models\Group;
 
 /**
@@ -21,7 +18,8 @@ use App\Models\Group;
 class GroupCopyWriter
 {
     /**
-     * Write the copy of one Notice to the Group's copy address. Nothing when the Group has none.
+     * Write the copy of one Notice to the Group's copy address. Nothing when the Group has none, or
+     * while the Beta mail-off switch is on ({@see NoticeDelivery}).
      *
      * @param  array<string, mixed>  $payload  the Notice payload, `notice` discriminator included
      * @param  string|null  $locale  the language the copy renders in; the app default when null
@@ -32,13 +30,6 @@ class GroupCopyWriter
             return;
         }
 
-        Delivery::create([
-            'kind' => DeliveryKind::Notice,
-            'member_id' => null,
-            'email' => $group->booking_copy_email,
-            'payload' => [...$payload, 'locale' => $locale ?? config('app.locale')],
-            'state' => DeliveryState::Pending,
-            'next_attempt_at' => now(),
-        ]);
+        NoticeDelivery::toAddress($group->booking_copy_email, $payload, $locale);
     }
 }

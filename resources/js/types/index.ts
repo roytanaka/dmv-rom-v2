@@ -197,7 +197,7 @@ export interface SharedData {
     feedbackUsesAccountIdentity: boolean;
     /** Names of the Feature flags on for the signed-in Member (ADR-0042 §10); empty for a guest. A hint only. */
     flags: string[];
-    /** The Beta mail switch is on: composer email is written but never sent (ADR-0043 §7). */
+    /** The Beta mail switch is on: composer and Invitation email is written but never sent, and no Notice is queued (ADR-0043 §7, #1281). */
     composerEmailHeld: boolean;
     /** PostHog analytics (ADR-0045): null with no PostHog key or during a support session, else the key, host, this page's route name and the signed-in Member (null for a guest). */
     analytics: import('@/lib/analytics').AnalyticsProp | null;

@@ -66,6 +66,46 @@ it('exports the chosen columns as CSV named after the query and the date', funct
     ])->and($body)->not->toContain('M-111');
 });
 
+it('shows the renewal placements as one line of plain text in the results and the CSV (#1283)', function () {
+    $admin = outputsMemberAdmin();
+    Member::factory()->create(['first_name' => 'Ann', 'last_name' => 'Adams', 'next_award_year' => 2026])->forceFill([
+        'renewal_placements' => "<tr><td><input type='checkbox' name='committeeName[]'  checked  /></td><td>Docents &amp; Co</td><td><input type='text' size='32' value='Member' /></td></tr>"
+            ."<tr><td><input type='checkbox' name='committeeName[]'  /></td><td>Outreach</td><td><input type='text' size='32' value='Chair' /></td></tr>",
+        'renewal_other' => "<tr><td><select id='pl0'><option value='0'>Select Committee</option><option value='outreach' selected >Société</option></select></td><td><select id='ch0'><option>Member</option><option selected >Chair</option></select></td></tr>"
+            ."<tr><td  colspan='2'><input type='text' size='40' id='OtherCommittee_1' placeholder='Other Placement / Committee'  value='Bus &lt;trips&gt;'</td></tr>",
+        'record_form_placements' => "<tr><td>Category</td><td>Active</td></tr><tr><td><input type='checkbox'  checked /> Docents &amp; Co</td><td>Member</td></tr>",
+        'record_form_other' => '<tr><td>Outreach</td><td>Co-Chair</td></tr>',
+    ])->save();
+    $query = outputsQuery(['last_name', 'renewal_placements', 'renewal_other', 'record_form_placements', 'record_form_other']);
+    $expected = ['Adams', 'Docents & Co (Member, confirmed); Outreach (Chair)', 'Société (Chair); Bus <trips>', 'Docents & Co (Member, confirmed)', 'Outreach (Co-Chair)'];
+
+    $this->actingAs($admin)->get(route('officer.members.queries.run', $query))
+        ->assertInertia(fn (Assert $page) => $page->where('rows.0.cells', array_combine($query->output_columns, $expected)));
+
+    $body = $this->actingAs($admin)->get(route('officer.members.queries.csv', $query))->streamedContent();
+    expect(outputsCsvRows($body)[1])->toBe($expected)
+        ->and($body)->not->toContain('<td')
+        ->and($body)->not->toContain('<input');
+});
+
+it('still filters on the stored placements value', function () {
+    $admin = outputsMemberAdmin();
+    Member::factory()->create(['last_name' => 'Adams', 'next_award_year' => 2026])->forceFill([
+        'renewal_placements' => "<tr><td><input type='checkbox' /></td><td>Docents</td><td><input type='text' value='Member' /></td></tr>",
+    ])->save();
+    Member::factory()->create(['last_name' => 'Brown', 'next_award_year' => 2026]);
+    $query = SavedQuery::create([
+        'name' => 'Docents',
+        'clauses' => [['source' => 'member', 'field' => 'renewal_placements', 'operator' => 'contains', 'value' => 'Docents']],
+        'conjunction' => 'and',
+        'sort' => 'last_name',
+        'output_columns' => ['last_name'],
+    ]);
+
+    $this->actingAs($admin)->get(route('officer.members.queries.run', $query))
+        ->assertInertia(fn (Assert $page) => $page->where('count', 1)->where('rows.0.cells.last_name', 'Adams'));
+});
+
 it('labels the CSV header in French on the French route', function () {
     $admin = outputsMemberAdmin();
     Member::factory()->create(['last_name' => 'Brown', 'next_award_year' => 2026]);
@@ -152,6 +192,19 @@ it('emails the results as one Notice per chosen Member, skipping no_email', func
             'note' => 'For the awards tea.',
             'sender' => 'Rita Records',
         ]);
+});
+
+it('emails no results while the Beta mail switch is on (#1281)', function () {
+    config(['mail.daily_pass_off' => true]);
+    $admin = outputsMemberAdmin();
+    $colleague = Member::factory()->create();
+
+    $this->actingAs($admin)
+        ->post(route('saved-queries.email-results', outputsQuery()), ['member_ids' => [$colleague->id]])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(Delivery::count())->toBe(0);
 });
 
 it('renders the results mail with the note and a link to the run in the recipient locale', function () {

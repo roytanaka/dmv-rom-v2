@@ -136,6 +136,17 @@ return [
         'choose' => 'Choisir…',
     ],
 
+    // Les affectations au renouvellement dans la fiche du membre, en lecture seule (#1283).
+    'placements' => [
+        'read_only' => 'Tirées du formulaire de renouvellement. Le membre les modifie lors de son renouvellement.',
+        'none' => 'Aucune affectation au renouvellement enregistrée.',
+        'placement' => 'Affectation',
+        'position' => 'Poste',
+        'confirmed' => 'Confirmée',
+        'not_confirmed' => 'Non confirmée',
+        'other_none' => 'Aucune autre affectation enregistrée.',
+    ],
+
     'add' => 'Ajouter',
     'remove' => 'Retirer',
     'add_award' => 'Ajouter un prix',

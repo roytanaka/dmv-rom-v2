@@ -2,7 +2,6 @@
 
 namespace App\Support\Mail;
 
-use App\Enums\BroadcastKind;
 use App\Enums\DeliveryKind;
 use App\Enums\DeliveryState;
 use App\Models\Applicant;
@@ -19,9 +18,9 @@ use App\Support\Audiences\ResolvedAudience;
  * resolves the Audience (the picker rule and the no-email skip) and wraps the call in its
  * transaction.
  *
- * On Beta every composer send is held (ADR-0043 §7, extending ADR-0035 §6): with the
- * {@see BetaMailSwitch} on, the record is written but no Delivery is queued, so the Drain sends
- * nothing for it. Invitation mail is not a composer send and delivers as before (spec #1158).
+ * On Beta every send is held (ADR-0043 §7, extending ADR-0035 §6): with the {@see BetaMailSwitch}
+ * on, the record is written but no Delivery is queued, so the Drain sends nothing for it. That
+ * covers Invitation mail too (#1281); nothing is kept to go out when the switch is turned off.
  */
 class BroadcastWriter
 {
@@ -39,7 +38,7 @@ class BroadcastWriter
             'queued_at' => now(),
         ]);
 
-        if ($this->holds($broadcast->kind)) {
+        if ($this->holds()) {
             return $broadcast;
         }
 
@@ -50,12 +49,11 @@ class BroadcastWriter
     }
 
     /**
-     * Whether a send of this kind is held on Beta: every composer send while the switch is on,
-     * never an Invitation.
+     * Whether a send is held on Beta: every send, Invitations included, while the switch is on.
      */
-    public function holds(BroadcastKind $kind): bool
+    public function holds(): bool
     {
-        return $kind !== BroadcastKind::Invitation && BetaMailSwitch::on();
+        return BetaMailSwitch::on();
     }
 
     /**

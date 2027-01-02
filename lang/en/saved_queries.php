@@ -62,6 +62,8 @@ return [
         'cancel' => 'Cancel',
         'send' => 'Send',
         'sent' => 'The results are on their way.',
+        // While the Beta mail switch is on, nothing is queued (#1281).
+        'held' => 'Not sent: email is off on Beta.',
     ],
 
     'yes' => 'Yes',
@@ -161,4 +163,5 @@ return [
         'date' => 'Enter a date as YYYY-MM-DD.',
         'too_many' => 'A query holds at most ten conditions.',
     ],
+    'placement_confirmed' => 'confirmed',
 ];

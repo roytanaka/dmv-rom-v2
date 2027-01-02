@@ -27,6 +27,9 @@ final class RenewalPlacements
     /** The position choices of an "other placement", stored as written. */
     public const POSITIONS = ['Member', 'Chair', 'Co-Chair', 'Vice-Chair', 'Auxiliary'];
 
+    /** The four stored fragments. The renewal form writes them; the Member record only shows them. */
+    public const FIELDS = ['renewal_placements', 'renewal_other', 'record_form_placements', 'record_form_other'];
+
     /**
      * The checklist for a first submission: one item per belonging Membership in an active Group
      * below the org root, its roles as the position ("Member" when none), sorted by Group name.
@@ -210,6 +213,189 @@ final class RenewalPlacements
         }
 
         return $html;
+    }
+
+    /**
+     * What the Member record shows of the placements (#1283): plain data, never markup. The
+     * record-form twins stand in only when the form's own fragment is empty.
+     *
+     * @return array{placements: array{items: list<array{name: string, position: string, confirmed: bool}>, text: string|null}, other: array{items: list<array{name: string, position: string}>, texts: list<string>, text: string|null}}
+     */
+    public static function forRecord(Member $member): array
+    {
+        return [
+            'placements' => self::readChecklist(filled($member->renewal_placements) ? $member->renewal_placements : $member->record_form_placements),
+            'other' => self::readOther(filled($member->renewal_other) ? $member->renewal_other : $member->record_form_other),
+        ];
+    }
+
+    /**
+     * One stored fragment as one line of plain text, for a Saved query's results and CSV:
+     * "Docents (Member, confirmed); Outreach (Chair)".
+     */
+    public static function summary(string $field, ?string $html): ?string
+    {
+        if (in_array($field, ['renewal_placements', 'record_form_placements'], true)) {
+            $read = self::readChecklist($html);
+            $parts = array_map(fn (array $item): string => $item['name'].' ('.implode(', ', array_filter([
+                $item['position'],
+                $item['confirmed'] ? __('saved_queries.placement_confirmed') : null,
+            ], 'filled')).')', $read['items']);
+        } else {
+            $read = self::readOther($html);
+            $parts = [
+                ...array_map(fn (array $item): string => "{$item['name']} ({$item['position']})", $read['items']),
+                ...$read['texts'],
+            ];
+        }
+
+        $text = $read['text'] ?? implode('; ', $parts);
+
+        return $text === '' ? null : $text;
+    }
+
+    /**
+     * Read a checklist for showing: the form's rows (checkbox, name, position input) or the
+     * record form's (checkbox and name, position), its Category row left out. A value with no
+     * table rows is plain text and shows as it is; rows that give no placement show as text with
+     * the tags removed.
+     *
+     * @return array{items: list<array{name: string, position: string, confirmed: bool}>, text: string|null}
+     */
+    public static function readChecklist(?string $html): array
+    {
+        $plain = self::plainText($html);
+
+        if ($plain !== false) {
+            return ['items' => [], 'text' => $plain];
+        }
+
+        $xpath = self::xpath($html);
+        $items = [];
+
+        foreach ($xpath->query('//tr') as $row) {
+            $cells = $xpath->query('./td', $row);
+
+            if ($cells->length < 2) {
+                continue;
+            }
+
+            $checkbox = $xpath->query('.//input[@type="checkbox"]', $cells->item(0))->item(0);
+
+            if ($cells->length >= 3) {
+                $input = $xpath->query('.//input', $cells->item(2))->item(0);
+                $selected = $xpath->query('.//option[@selected]', $cells->item(2))->item(0);
+                $name = self::squish($cells->item(1)->textContent);
+                $position = self::squish($input instanceof DOMElement ? $input->getAttribute('value') : ($selected?->textContent ?? $cells->item(2)->textContent));
+            } else {
+                $name = self::squish($cells->item(0)->textContent);
+                $position = self::squish($cells->item(1)->textContent);
+
+                if ($checkbox === null && $name === 'Category') {
+                    continue;
+                }
+            }
+
+            if ($name !== '') {
+                $items[] = ['name' => $name, 'position' => $position, 'confirmed' => $checkbox instanceof DOMElement && $checkbox->hasAttribute('checked')];
+            }
+        }
+
+        return $items === [] ? ['items' => [], 'text' => self::stripped($xpath)] : ['items' => $items, 'text' => null];
+    }
+
+    /**
+     * Read the other placements for showing: each chosen one by the text of its own option, so a
+     * committee that is no longer a Group still shows, then the free texts. Reads the form's
+     * selects or the record form's rows. Plain text and unreadable markup as for the checklist.
+     *
+     * @return array{items: list<array{name: string, position: string}>, texts: list<string>, text: string|null}
+     */
+    public static function readOther(?string $html): array
+    {
+        $plain = self::plainText($html);
+
+        if ($plain !== false) {
+            return ['items' => [], 'texts' => [], 'text' => $plain];
+        }
+
+        $xpath = self::xpath($html);
+        $items = [];
+        $texts = [];
+
+        if ($xpath->query("//select[@id='pl0' or @id='pl1'] | //input[starts-with(@id, 'OtherCommittee_')]")->length > 0) {
+            foreach ([0, 1] as $i) {
+                $choice = $xpath->query("//select[@id='pl{$i}']/option[@selected]")->item(0);
+                $position = $xpath->query("//select[@id='ch{$i}']/option[@selected]")->item(0);
+
+                if ($choice instanceof DOMElement && ! in_array($choice->getAttribute('value'), ['', '0'], true) && self::squish($choice->textContent) !== '') {
+                    $items[] = ['name' => self::squish($choice->textContent), 'position' => $position === null ? 'Member' : self::squish($position->textContent)];
+                }
+            }
+
+            foreach ($xpath->query("//input[starts-with(@id, 'OtherCommittee_')]") as $input) {
+                $text = $input instanceof DOMElement ? self::squish($input->getAttribute('value')) : '';
+
+                if ($text !== '') {
+                    $texts[] = $text;
+                }
+            }
+
+            return ['items' => $items, 'texts' => $texts, 'text' => null];
+        }
+
+        foreach ($xpath->query('//tr') as $row) {
+            $cells = $xpath->query('./td', $row);
+            $first = $cells->length > 0 ? self::squish($cells->item(0)->textContent) : '';
+
+            if ($first === '') {
+                continue;
+            }
+
+            if ($cells->length >= 2) {
+                $items[] = ['name' => $first, 'position' => self::squish($cells->item(1)->textContent)];
+            } else {
+                $texts[] = $first;
+            }
+        }
+
+        return $items === [] && $texts === []
+            ? ['items' => [], 'texts' => [], 'text' => self::stripped($xpath)]
+            : ['items' => $items, 'texts' => $texts, 'text' => null];
+    }
+
+    /**
+     * A value with no table rows, as text (null when blank): as it is when it holds no tags, with
+     * its tags removed when it does. False when it holds rows to read.
+     */
+    private static function plainText(?string $html): string|false|null
+    {
+        if (blank($html)) {
+            return null;
+        }
+
+        if (preg_match('/<[a-z\/!]/i', $html) !== 1) {
+            return trim($html);
+        }
+
+        if (preg_match('/<\s*(tr|td|select|input)\b/i', $html) !== 1) {
+            return self::squish(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        }
+
+        return false;
+    }
+
+    /** Markup that gave nothing to list, as its text with the tags removed (null when none). */
+    private static function stripped(DOMXPath $xpath): ?string
+    {
+        $text = self::squish($xpath->document->documentElement?->textContent ?? '');
+
+        return $text === '' ? null : $text;
+    }
+
+    private static function squish(string $text): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
     }
 
     private static function xpath(?string $html): ?DOMXPath

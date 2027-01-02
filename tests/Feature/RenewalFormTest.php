@@ -356,6 +356,22 @@ it('reads a Legacy app checklist in edit mode', function () {
             ->where('fields.other_texts.0', 'Bus trips'));
 });
 
+it('opens with the same choices after Records saves the Member record (#1283)', function () {
+    openRenewalForm();
+    $member = renewalFormMember([
+        'renewal_year' => 2027,
+        'renewal_status' => 'Active',
+        'renewal_placements' => "<tr><td><input type='checkbox' name='committeeName[]'  checked  /></td><td>DMV Board</td><td><input type='text' size='32' value='Treasurer' /></td></tr>",
+    ]);
+
+    $this->actingAs(renewalRecordsMember())
+        ->patch("/members/{$member->id}/record", ['first_name' => 'Dana', 'last_name' => 'Okafor', 'email' => $member->email, 'renewal_placements' => ''])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($member)->get('/renew/form')
+        ->assertInertia(fn (Assert $page) => $page->where('placements', [['name' => 'DMV Board', 'position' => 'Treasurer', 'checked' => true]]));
+});
+
 it('writes one Notice per Records Member with the changed fields, skipping no-email', function () {
     openRenewalForm();
     $records = renewalRecordsMember();
