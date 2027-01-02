@@ -34,8 +34,8 @@ class SignUpCancellationNoticeWriter
         $snapshot = $this->snapshot($shift, $member);
 
         foreach ($shift->schedule->group->schedulers() as $scheduler) {
-            // The no-email flag silences every mail, checked once here — the sole point a
-            // Notice Delivery is written (#483, ADR-0024 §9).
+            // The no-email flag silences every mail, checked here, where this Notice is handed
+            // to NoticeDelivery (#483, ADR-0024 §9).
             if ($scheduler->no_email) {
                 continue;
             }

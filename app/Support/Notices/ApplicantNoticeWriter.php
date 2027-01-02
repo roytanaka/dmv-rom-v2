@@ -66,15 +66,7 @@ class ApplicantNoticeWriter
         $recipients->filter()
             ->unique('id')
             ->reject(fn (Member $member): bool => $member->no_email)
-            ->each(fn (Member $member) => $this->deliver($member, $payload));
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     */
-    private function deliver(Member $member, array $payload): void
-    {
-        NoticeDelivery::toMember($member, $payload);
+            ->each(fn (Member $member) => NoticeDelivery::toMember($member, $payload));
     }
 
     /**

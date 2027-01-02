@@ -76,8 +76,8 @@ class BookingMailWriter
     }
 
     /**
-     * One row per recipient with an address and without the no-email flag — checked once here,
-     * the sole point a Booking mail Delivery is written (ADR-0024 §9) — then the Group copy.
+     * One row per recipient with an address and without the no-email flag (ADR-0024 §9), checked
+     * here, where each Booking mail is handed to {@see NoticeDelivery}; then the Group copy.
      *
      * @param  Collection<int, Member>  $recipients
      */

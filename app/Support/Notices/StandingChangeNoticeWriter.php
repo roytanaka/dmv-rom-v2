@@ -46,8 +46,8 @@ class StandingChangeNoticeWriter
             $snapshot = $this->snapshot($member, $group, $new, $effectiveDate);
 
             foreach ($this->chairsOf($group) as $chair) {
-                // The no-email flag silences every mail, checked once here — the sole point a
-                // Notice Delivery is written (ADR-0024 §9). A flagged Chair gets no row.
+                // The no-email flag silences every mail, checked here, where this Notice is
+                // handed to NoticeDelivery (ADR-0024 §9). A flagged Chair gets no row.
                 if ($chair->no_email) {
                     continue;
                 }
