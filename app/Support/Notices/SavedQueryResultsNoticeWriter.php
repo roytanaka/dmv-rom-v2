@@ -2,8 +2,6 @@
 
 namespace App\Support\Notices;
 
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
 use App\Mail\SavedQueryResults;
 use App\Models\Delivery;
 use App\Models\Member;
@@ -24,18 +22,11 @@ class SavedQueryResultsNoticeWriter
             ->where('no_email', false)
             ->whereNotNull('email')
             ->get()
-            ->each(fn (Member $member) => Delivery::create([
-                'kind' => DeliveryKind::Notice,
-                'member_id' => $member->id,
-                'email' => $member->email,
-                'payload' => [
-                    'notice' => SavedQueryResults::NOTICE_TYPE,
-                    'query' => ['id' => $query->id, 'name' => $query->name],
-                    'note' => $note,
-                    'sender' => $sender->fullName(),
-                ],
-                'state' => DeliveryState::Pending,
-                'next_attempt_at' => now(),
+            ->each(fn (Member $member) => NoticeDelivery::toMember($member, [
+                'notice' => SavedQueryResults::NOTICE_TYPE,
+                'query' => ['id' => $query->id, 'name' => $query->name],
+                'note' => $note,
+                'sender' => $sender->fullName(),
             ]));
     }
 }

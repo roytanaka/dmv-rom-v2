@@ -3,8 +3,6 @@
 namespace App\Support\Notices;
 
 use App\Enums\Category;
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
 use App\Enums\MembershipStatus;
 use App\Enums\Role;
 use App\Mail\StandingChanged;
@@ -54,14 +52,7 @@ class StandingChangeNoticeWriter
                     continue;
                 }
 
-                Delivery::create([
-                    'kind' => DeliveryKind::Notice,
-                    'member_id' => $chair->getKey(),
-                    'email' => $chair->email,
-                    'payload' => $snapshot,
-                    'state' => DeliveryState::Pending,
-                    'next_attempt_at' => now(),
-                ]);
+                NoticeDelivery::toMember($chair, $snapshot);
             }
         }
     }

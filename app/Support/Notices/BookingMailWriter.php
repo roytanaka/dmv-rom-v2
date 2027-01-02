@@ -3,8 +3,6 @@
 namespace App\Support\Notices;
 
 use App\Enums\Category;
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
 use App\Enums\MembershipStatus;
 use App\Mail\BookingMail;
 use App\Models\Booking;
@@ -90,14 +88,7 @@ class BookingMailWriter
         $recipients
             ->unique(fn (Member $member): int => $member->getKey())
             ->reject(fn (Member $member): bool => (bool) $member->no_email || blank($member->email))
-            ->each(fn (Member $member) => Delivery::create([
-                'kind' => DeliveryKind::Notice,
-                'member_id' => $member->getKey(),
-                'email' => $member->email,
-                'payload' => $payload,
-                'state' => DeliveryState::Pending,
-                'next_attempt_at' => now(),
-            ]));
+            ->each(fn (Member $member) => NoticeDelivery::toMember($member, $payload));
 
         $this->copy->write($booking->group, $payload, $sender->preferredLocale());
     }

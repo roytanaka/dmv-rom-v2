@@ -135,8 +135,8 @@ class HandleInertiaRequests extends Middleware
             // can hide a flagged nav item or button. Empty for a guest. A hint only: a flagged
             // route answers 404 on its own, and a flag never grants authorization.
             'flags' => Flags::activeFor($request->user()),
-            // Composer email is held on Beta (ADR-0043 §7): every composer sheet that can send
-            // email says so while the mail switch is on. Invitation sheets are exempt.
+            // Email is held on Beta (ADR-0043 §7, #1281): every sheet or button that can send
+            // email, Invitations and Booking mails included, says so while the mail switch is on.
             'composerEmailHeld' => BetaMailSwitch::on(),
             // PostHog analytics (ADR-0045, #1271): the PostHog key and host, the route name the
             // page view carries, and the signed-in Member's ID and access. Null when no key is set

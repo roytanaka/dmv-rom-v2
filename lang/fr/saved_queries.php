@@ -62,6 +62,7 @@ return [
         'cancel' => 'Annuler',
         'send' => 'Envoyer',
         'sent' => 'Les résultats sont en route.',
+        'held' => 'Non envoyé : le courriel est désactivé sur la bêta.',
     ],
 
     'yes' => 'Oui',
