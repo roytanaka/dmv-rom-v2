@@ -2,8 +2,6 @@
 
 namespace App\Support\Notices;
 
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
 use App\Enums\MembershipStatus;
 use App\Enums\StewardshipFunction;
 use App\Models\Delivery;
@@ -49,13 +47,6 @@ class RecordsRoster
     {
         self::members()
             ->reject(fn (Member $member): bool => $member->no_email)
-            ->each(fn (Member $member) => Delivery::create([
-                'kind' => DeliveryKind::Notice,
-                'member_id' => $member->getKey(),
-                'email' => $member->email,
-                'payload' => $payload,
-                'state' => DeliveryState::Pending,
-                'next_attempt_at' => now(),
-            ]));
+            ->each(fn (Member $member) => NoticeDelivery::toMember($member, $payload));
     }
 }

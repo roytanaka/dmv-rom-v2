@@ -34,6 +34,21 @@ class PasswordResetTest extends TestCase
     }
 
     /**
+     * The Beta mail-off switch holds Notices and composer mail, never account email (#1281).
+     */
+    public function test_reset_password_link_is_sent_while_the_beta_mail_switch_is_on()
+    {
+        config(['mail.daily_pass_off' => true]);
+        Notification::fake();
+
+        $user = Member::factory()->create();
+
+        $this->post('/forgot-password', ['email' => $user->email]);
+
+        Notification::assertSentTo($user, ResetPassword::class);
+    }
+
+    /**
      * "Forgot password" sends a link only to a Member who can sign in (#1179, ADR-0035 §7).
      *
      * @return array<string, array{Category, bool}>

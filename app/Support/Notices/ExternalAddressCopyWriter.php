@@ -2,11 +2,7 @@
 
 namespace App\Support\Notices;
 
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
-use App\Models\Delivery;
 use App\Models\RenewalSetting;
-use App\Support\Mail\BetaMailSwitch;
 
 /**
  * The external addresses of the Renewal settings (ADR-0038 §9, §14.5): the ROM mailboxes the
@@ -20,30 +16,19 @@ use App\Support\Mail\BetaMailSwitch;
 class ExternalAddressCopyWriter
 {
     /**
-     * One Notice Delivery per external address. Nothing when the list is empty, or while the Beta
-     * mail-off switch is on (ADR-0038 Beta: every Notice is off during Beta).
+     * One Notice Delivery per external address. Nothing when the list is empty; nothing while the
+     * Beta mail-off switch is on either, as for every Notice ({@see NoticeDelivery}).
      *
      * @param  array<string, mixed>  $payload  the Notice payload, `notice` discriminator included
      */
     public function write(array $payload): void
     {
-        if (BetaMailSwitch::on()) {
-            return;
-        }
-
         foreach (array_unique(RenewalSetting::current()->external_addresses ?? []) as $address) {
             if (blank($address)) {
                 continue;
             }
 
-            Delivery::create([
-                'kind' => DeliveryKind::Notice,
-                'member_id' => null,
-                'email' => $address,
-                'payload' => [...$payload, 'locale' => config('app.locale')],
-                'state' => DeliveryState::Pending,
-                'next_attempt_at' => now(),
-            ]);
+            NoticeDelivery::toAddress($address, $payload);
         }
     }
 }

@@ -102,6 +102,21 @@ it('writes one pending Notice Delivery per Scheduler and Chair, and sends nothin
     expect($row->payload['member']['first_name'])->toBe($holder->first_name);
 });
 
+it('writes no Notice while the Beta mail switch is on, and still drops the seat (#1281)', function () {
+    config(['mail.daily_pass_off' => true]);
+    $group = mailGroup();
+    mailMemberOf($group, role: Role::Scheduler);
+    $holder = mailMemberOf($group);
+    $seat = seatFor($group, $holder);
+
+    $this->actingAs($holder)
+        ->delete(route('sign-ups.destroy', ['signUp' => $seat->id]))
+        ->assertRedirect();
+
+    expect(SignUp::find($seat->id))->toBeNull()
+        ->and(Delivery::count())->toBe(0);
+});
+
 it('writes nothing when a Member takes a Shift — the deliberate silence on sign-up', function () {
     Mail::fake();
 

@@ -112,7 +112,7 @@ class BroadcastController extends Controller
 
         return response()->json([
             'queued' => $broadcast->recipient_count,
-            'held' => $this->writer->holds($kind),
+            'held' => $this->writer->holds(),
             'skipped' => $resolved->skipped->map(fn (Member $member): string => $member->fullName())->values(),
         ]);
     }

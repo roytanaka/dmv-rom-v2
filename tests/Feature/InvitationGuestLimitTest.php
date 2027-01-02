@@ -267,6 +267,17 @@ it('queues one Notice to the Host when a Guest takes the last spot, and sends no
         ->and($notice->email)->toBe($host->email);
 });
 
+it('queues no Notice to the Host while the Beta mail switch is on, and still takes the last spot (#1281)', function () {
+    config(['mail.daily_pass_off' => true]);
+    $invitation = limitedInvitation(2, accepted: 1);
+    $guest = guestAwaitingReply($invitation);
+
+    replyFor($guest, 'accepted')->assertSessionHasNoErrors();
+
+    expect($guest->fresh()->reply)->toBe(Reply::Accepted)
+        ->and(Delivery::count())->toBe(0);
+});
+
 it('queues the Notice when a Host-set Reply reaches the limit, and none when it goes over', function () {
     $host = Member::factory()->create();
     $invitation = limitedInvitation(1, host: $host);

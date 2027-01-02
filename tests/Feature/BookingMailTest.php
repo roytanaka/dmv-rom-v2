@@ -389,6 +389,27 @@ it('writes no copy when the Group has no copy address', function () {
     expect(Delivery::count())->toBe(0);
 });
 
+// --- Beta ---------------------------------------------------------------------------
+
+it('writes no Booking mail while the Beta mail switch is on, and still adds the Booking (#1281)', function () {
+    config(['mail.daily_pass_off' => true]);
+    Mail::fake();
+    [$group, $tour, $type] = mailBookingGroup(['booking_copy_email' => 'groupsales@example.test']);
+    $booker = mailBookingMember($group, Role::Booker);
+    mailBookingMember($group, qualifiedFor: $tour);
+
+    $this->actingAs($booker)
+        ->post(route('bookings.store', ['group' => $group]), mailBookingPayload($tour, $type))
+        ->assertSessionHasNoErrors();
+    $booking = Booking::sole();
+    $this->actingAs($booker)->post(route('bookings.request', ['booking' => $booking]))->assertRedirect();
+    $this->actingAs($booker)->post(route('bookings.confirmation', ['booking' => $booking]))->assertRedirect();
+
+    expect(Delivery::count())->toBe(0);
+    $this->artisan('mail:drain')->assertSuccessful();
+    Mail::assertNothingSent();
+});
+
 // --- The copy-address setting ------------------------------------------------------
 
 it('lets a Booker set and clear the copy address on the Group tours card', function () {

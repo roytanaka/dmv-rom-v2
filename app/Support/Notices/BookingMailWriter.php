@@ -3,8 +3,6 @@
 namespace App\Support\Notices;
 
 use App\Enums\Category;
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
 use App\Enums\MembershipStatus;
 use App\Mail\BookingMail;
 use App\Models\Booking;
@@ -78,8 +76,8 @@ class BookingMailWriter
     }
 
     /**
-     * One row per recipient with an address and without the no-email flag — checked once here,
-     * the sole point a Booking mail Delivery is written (ADR-0024 §9) — then the Group copy.
+     * One row per recipient with an address and without the no-email flag (ADR-0024 §9), checked
+     * here, where each Booking mail is handed to {@see NoticeDelivery}; then the Group copy.
      *
      * @param  Collection<int, Member>  $recipients
      */
@@ -90,14 +88,7 @@ class BookingMailWriter
         $recipients
             ->unique(fn (Member $member): int => $member->getKey())
             ->reject(fn (Member $member): bool => (bool) $member->no_email || blank($member->email))
-            ->each(fn (Member $member) => Delivery::create([
-                'kind' => DeliveryKind::Notice,
-                'member_id' => $member->getKey(),
-                'email' => $member->email,
-                'payload' => $payload,
-                'state' => DeliveryState::Pending,
-                'next_attempt_at' => now(),
-            ]));
+            ->each(fn (Member $member) => NoticeDelivery::toMember($member, $payload));
 
         $this->copy->write($booking->group, $payload, $sender->preferredLocale());
     }

@@ -60,8 +60,8 @@ const props = defineProps<{
 
 const page = usePage<SharedData>();
 
-// Composer email is held on Beta (ADR-0043 §7); Invitation mail is not a composer send and is exempt.
-const emailHeld = computed(() => page.props.composerEmailHeld && props.context !== 'invitation');
+// Email is held on Beta (ADR-0043 §7), Invitation mail included (#1281).
+const emailHeld = computed(() => page.props.composerEmailHeld);
 
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
 

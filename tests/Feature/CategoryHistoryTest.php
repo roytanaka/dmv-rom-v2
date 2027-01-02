@@ -158,6 +158,23 @@ it('on Resigned tells the Chairs and departs the Memberships', function () {
         ->and($membership->fresh()->status)->toBe(MembershipStatus::Resigned);
 });
 
+it('on Resigned tells no Chair while the Beta mail switch is on, and still departs the Memberships (#1281)', function () {
+    config(['mail.daily_pass_off' => true]);
+    $admin = historyMemberAdmin();
+    $member = Member::factory()->create(['category' => Category::Active]);
+    $group = Group::factory()->create();
+    $chairship = GroupMember::factory()->create(['group_id' => $group->id]);
+    GroupMemberRole::factory()->create(['group_member_id' => $chairship->id, 'role' => Role::Chair]);
+    $membership = GroupMember::factory()->create(['group_id' => $group->id, 'member_id' => $member->id, 'status' => MembershipStatus::Full]);
+
+    addEntry($admin, $member, ['category' => 'resigned', 'date' => '2026-10-01', 'departure_reason' => 'moved'])
+        ->assertSessionHasNoErrors();
+
+    expect(Delivery::count())->toBe(0)
+        ->and($member->fresh()->category)->toBe(Category::Resigned)
+        ->and($membership->fresh()->status)->toBe(MembershipStatus::Resigned);
+});
+
 it('on Deceased departs every Membership not already deceased', function () {
     $admin = historyMemberAdmin();
     $member = Member::factory()->create(['category' => Category::Resigned]);

@@ -2,8 +2,6 @@
 
 namespace App\Support\Notices;
 
-use App\Enums\DeliveryKind;
-use App\Enums\DeliveryState;
 use App\Mail\SignUpSubstituted;
 use App\Models\Delivery;
 use App\Models\Member;
@@ -41,14 +39,7 @@ class SignUpSubstitutionNoticeWriter
                 continue;
             }
 
-            Delivery::create([
-                'kind' => DeliveryKind::Notice,
-                'member_id' => $recipient->getKey(),
-                'email' => $recipient->email,
-                'payload' => $snapshot,
-                'state' => DeliveryState::Pending,
-                'next_attempt_at' => now(),
-            ]);
+            NoticeDelivery::toMember($recipient, $snapshot);
         }
 
         $this->copies->write($shift->schedule->group, $snapshot);
