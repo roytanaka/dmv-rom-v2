@@ -7,17 +7,19 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * Changing your own password on Account settings (#1279). The rules Set password and reset
- * use, plus the current password, with messages in the page's language.
+ * Changing your own password on Account settings (#1279). The new-password rules of Set
+ * password and reset, plus the current password. Messages are in the page's language; the
+ * new password's share Set password's wording, so the two screens say the same thing.
  */
 class PasswordUpdateRequest extends FormRequest
 {
     /**
-     * Any signed-in Member; the route's auth middleware makes sure there is one.
+     * Authorize against the MemberPolicy's self branch (ADR-0017), as the other Settings
+     * requests do: explicit, not a blind `return true`.
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('update', $this->user());
     }
 
     /**
@@ -27,7 +29,7 @@ class PasswordUpdateRequest extends FormRequest
     {
         return [
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', Password::defaults(), 'confirmed'],
+            'password' => ['required', 'confirmed', Password::defaults()],
         ];
     }
 

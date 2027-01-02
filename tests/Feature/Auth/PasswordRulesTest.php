@@ -139,15 +139,11 @@ it('refuses a password shorter than 8 characters on the French Account settings'
     $member = Member::factory()->create();
 
     $this->actingAs($member);
-    $this->withLocaleRoutes('fr', function () {
-        $this->from('/fr/parametres/mot-de-passe')
-            ->put('/fr/parametres/mot-de-passe', [
-                'current_password' => 'password',
-                'password' => 'kestrel',
-                'password_confirmation' => 'kestrel',
-            ])
-            ->assertSessionHasErrors(['password' => 'Votre mot de passe doit comporter au moins 8 caractères.']);
-    });
+    changePasswordIn('fr', [
+        'current_password' => 'password',
+        'password' => 'kestrel',
+        'password_confirmation' => 'kestrel',
+    ])->assertSessionHasErrors(['password' => 'Votre mot de passe doit comporter au moins 8 caractères.']);
 
     expect(Hash::check('kestrel', $member->fresh()->password))->toBeFalse();
 });
