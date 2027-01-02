@@ -66,4 +66,34 @@ return [
             'min' => 'Votre mot de passe doit comporter au moins :min caractères.',
         ],
     ],
+
+    // Refus sur Connexion, Mot de passe oublié et Réinitialisation (#1284).
+    'errors' => [
+        'email_required' => 'Entrez votre adresse courriel.',
+        'email_invalid' => 'Entrez une adresse courriel valide.',
+        'password_required' => 'Entrez votre mot de passe.',
+    ],
+
+    // Mot de passe oublié (#1284).
+    'forgot_password' => [
+        'title' => 'Mot de passe oublié',
+        'description' => 'Entrez votre courriel pour recevoir un lien de réinitialisation du mot de passe',
+        'email' => 'Adresse courriel',
+        'submit' => 'Envoyer le lien de réinitialisation',
+        // « Ou retournez à la » puis le lien vers Connexion.
+        'return_before' => 'Ou retournez à la',
+        'return_link' => 'connexion',
+        // La même réponse que le compte existe ou non : le formulaire ne révèle rien.
+        'sent' => 'Un lien de réinitialisation sera envoyé si le compte existe.',
+    ],
+
+    // Réinitialiser le mot de passe (#1284) : la page qu'ouvre un lien de réinitialisation.
+    'reset_password' => [
+        'title' => 'Réinitialiser le mot de passe',
+        'description' => 'Veuillez entrer votre nouveau mot de passe ci-dessous',
+        'email' => 'Courriel',
+        'password' => 'Mot de passe',
+        'confirm' => 'Confirmez le mot de passe',
+        'submit' => 'Réinitialiser le mot de passe',
+    ],
 ];

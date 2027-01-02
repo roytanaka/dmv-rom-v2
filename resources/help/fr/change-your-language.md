@@ -14,6 +14,10 @@ L'application fonctionne en anglais et en français. Vous choisissez celle que v
 
 La page se recharge dans votre langue. Votre choix reste jusqu'à ce que vous le changiez de nouveau.
 
+## Avant de vous connecter
+
+La page de connexion affiche un lien **English** ou **Français** en haut. **Mot de passe oublié?** et la page qu'ouvre votre lien de réinitialisation aussi. Choisissez-en un pour voir la page dans cette langue. Un lien de réinitialisation demandé en français s'ouvre en français.
+
 ## Ce qui change
 
 L'habillage change : menus, boutons, étiquettes et aide. L'adresse Web change aussi. Les pages anglaises se trouvent à la racine. Les pages françaises se trouvent sous `/fr/`.

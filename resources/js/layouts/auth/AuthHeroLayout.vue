@@ -18,7 +18,7 @@ defineProps<{
     description?: string;
     // The application form (#930) needs a wider card than sign-in.
     wide?: boolean;
-    // The apply pages (#949) link to their twin in the other language.
+    // The apply pages (#949) and Sign in (#1284) link to their twin in the other language.
     localeSwitch?: boolean;
 }>();
 

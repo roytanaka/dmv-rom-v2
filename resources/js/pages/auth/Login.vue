@@ -36,7 +36,7 @@ const submit = () => {
 </script>
 
 <template>
-    <AuthHeroLayout :title="trans('auth.login.heading')" :description="trans('auth.login.welcome')">
+    <AuthHeroLayout :title="trans('auth.login.heading')" :description="trans('auth.login.welcome')" locale-switch>
         <Head :title="trans('auth.login.heading')" />
 
         <div v-if="status" class="mb-4 text-sm font-medium text-green-600">

@@ -47,6 +47,11 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     /**
+     * Routes whose language-switch twin keeps the query string: Reset password's email (#1284).
+     */
+    private const TWIN_KEEPS_QUERY = ['password.reset'];
+
+    /**
      * Determines the current asset version.
      *
      * @see https://inertiajs.com/asset-versioning
@@ -940,7 +945,7 @@ class HandleInertiaRequests extends Middleware
      *
      * A locale's url is null when the current page has no registered twin in it —
      * the active locale (no self-link needed) and any locale outside the page's
-     * localized route group (auth, settings, design-system). The component renders
+     * localized route group (design-system and the other unlocalized pages). The component renders
      * those disabled so we never offer a link that 404s (ADR-0008 / #110).
      *
      * @return array{current: string, options: list<array{code: string, label: string, url: string|null}>}
@@ -976,11 +981,19 @@ class HandleInertiaRequests extends Middleware
         // getLocalizedURL(url) must reverse-match the path to a route before
         // applying the segment table — a step that fails FR→EN on the dynamic
         // group route and leaves /groupes untranslated (#121, ADR-0008).
-        return LaravelLocalization::getURLFromRouteNameTranslated(
+        $url = LaravelLocalization::getURLFromRouteNameTranslated(
             $locale,
             "routes.{$routeName}",
             $request->route()->parameters(),
         );
+
+        // The Reset password page carries the email in its query string; its twin keeps it, or
+        // the form in the other language would open with no email (#1284).
+        if ($url !== false && in_array($routeName, self::TWIN_KEEPS_QUERY, true) && $request->getQueryString() !== null) {
+            $url .= '?'.$request->getQueryString();
+        }
+
+        return $url ?: null;
     }
 
     /**

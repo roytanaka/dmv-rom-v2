@@ -66,4 +66,34 @@ return [
             'min' => 'Your password must be at least :min characters.',
         ],
     ],
+
+    // Refusals on Sign in, Forgot password and Reset password (#1284).
+    'errors' => [
+        'email_required' => 'Enter your email address.',
+        'email_invalid' => 'Enter a valid email address.',
+        'password_required' => 'Enter your password.',
+    ],
+
+    // Forgot password (#1284).
+    'forgot_password' => [
+        'title' => 'Forgot password',
+        'description' => 'Enter your email to receive a password reset link',
+        'email' => 'Email address',
+        'submit' => 'Email password reset link',
+        // "Or, return to" then the link to Sign in.
+        'return_before' => 'Or, return to',
+        'return_link' => 'sign in',
+        // The same answer whether or not the account exists, so the form leaks nothing.
+        'sent' => 'A reset link will be sent if the account exists.',
+    ],
+
+    // Reset password (#1284): the page a reset link opens.
+    'reset_password' => [
+        'title' => 'Reset password',
+        'description' => 'Please enter your new password below',
+        'email' => 'Email',
+        'password' => 'Password',
+        'confirm' => 'Confirm password',
+        'submit' => 'Reset password',
+    ],
 ];
