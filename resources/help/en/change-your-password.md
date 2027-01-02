@@ -8,10 +8,10 @@ Change the password you sign in with.
 2. Select **My Profile**.
 3. Select the **Password** tab.
 
-    ![The Password page: Current password, New password, Confirm password, and the Save password button](01.png)
+    ![The Password page: Current password, New password with its length hint, Confirm password, and the Save password button](01.png)
 
 4. Type your current password.
-5. Type your new password, then type it again to confirm.
+5. Type your new password. The line under it says **Long enough** once it has enough characters. Type it again to confirm.
 6. Select **Save password**.
 
 The page confirms with "Saved" when the change goes through.

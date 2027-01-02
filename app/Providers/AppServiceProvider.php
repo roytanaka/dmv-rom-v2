@@ -43,10 +43,11 @@ class AppServiceProvider extends ServiceProvider
         Feature::discover();
         EnsureFeaturesAreActive::whenInactive(fn () => abort(404));
 
-        // Every v2 password (ADR-0035 §7): at least 8 characters, no composition rules, refused
-        // when it appears in a known breach list. The check sends only a 5-character hash prefix,
-        // and passes when the breach service can't be reached.
-        Password::defaults(fn () => Password::min(8)->uncompromised());
+        // Every v2 password (ADR-0035 §7): at least 8 characters and nothing else, on Set password,
+        // reset and Account settings. No composition rules and no breach-list check (removed in
+        // #1277: it refused almost every password Members tried). Pages read the minimum from here
+        // for their length hint.
+        Password::defaults(fn () => Password::min(8));
 
         // Strict-model mode everywhere but production (#153, ADR-0017 §1). Silently
         // dropped mass-assignment — the exact vector that could flip `super_tier` —

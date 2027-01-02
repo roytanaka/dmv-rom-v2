@@ -252,6 +252,9 @@ it('saves Life as the lifetime flag', function () {
 });
 
 it('sets no amount or fee category for a Provisional Member going Active', function () {
+    // The 2026 renewal season: from January a Member with no paid-through year is served the
+    // new calendar year, and the 2026 code of conduct no longer counts.
+    $this->travelTo('2026-11-04 12:00');
     RenewalSetting::current()->forceFill(['show_renewal' => false, 'renewal_year' => 2026])->save();
     $member = renewalFormMember(['paid_through_year' => null, 'code_of_conduct_year' => 2026]);
     placeIn($member, 'Docents');

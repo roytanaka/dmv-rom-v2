@@ -19,6 +19,7 @@ class PasswordController extends Controller
     {
         return Inertia::render('settings/Password', [
             'status' => $request->session()->get('status'),
+            'passwordMin' => Password::defaults()->appliedRules()['min'],
         ]);
     }
 

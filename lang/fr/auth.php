@@ -42,6 +42,14 @@ return [
         'photo_credit' => 'Photo : Narciso Arellano / Unsplash',
     ],
 
+    // L'indication en direct sous un nouveau mot de passe : Définir le mot de passe,
+    // réinitialisation et Paramètres (#1277, ADR-0035 §7). :min vient de la règle du serveur.
+    'password_length' => [
+        'empty' => 'Au moins :min caractères.',
+        'count' => ':count caractères sur :min',
+        'enough' => 'Assez long',
+    ],
+
     // Définir le mot de passe (#1177, ADR-0035 §7) : la seule page qu'un membre voit après la
     // première connexion, jusqu'à ce qu'il enregistre un mot de passe v2.
     'set_password' => [
@@ -49,7 +57,6 @@ return [
         'heading' => 'Bienvenue, :name',
         'intro' => 'Choisissez un nouveau mot de passe. Désormais, vous vous connecterez avec lui au lieu de votre numéro de membre.',
         'password' => 'Nouveau mot de passe',
-        'password_hint' => 'Au moins :min caractères.',
         'confirm' => 'Confirmez le nouveau mot de passe',
         'submit' => 'Enregistrer le mot de passe',
         'sign_out' => 'Se déconnecter',

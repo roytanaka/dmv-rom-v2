@@ -68,7 +68,6 @@ return [
     'password' => [
         'title' => 'Password settings',
         'heading' => 'Update password',
-        'description' => 'Ensure your account is using a long, random password to stay secure',
         'current_password' => 'Current password',
         'new_password' => 'New password',
         'confirm_password' => 'Confirm password',
